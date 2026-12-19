@@ -1,0 +1,7 @@
+{
+ "name": "University of Washington and the U District",
+ "bbox": [-122.3240, 47.6465, -122.2865, 47.6695],
+ "origin": [552140, 5278520],
+ "outlines": "seattle",
+ "lidar": {"kind": "ept", "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/WA_KingCo_1_2021/", "flown": 2021}
+}
