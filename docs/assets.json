@@ -1396,12 +1396,14 @@
   ]
  },
  {
-  "id": "UWFM_5_livery.glb",
+  "id": "uwfm.glb",
   "use": "the secret car",
-  "source": "Supplied by the project owner",
-  "license": "All rights reserved, not covered by the MIT License",
+  "title": "Generic passenger car pack",
+  "source": "https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5",
+  "license": "CC BY 4.0",
   "authors": [
-   "Unknown"
-  ]
+   "Comrade1280"
+  ],
+  "changes": "simplified, textures resized, paint recoloured"
  }
 ]
