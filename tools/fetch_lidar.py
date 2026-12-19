@@ -1,8 +1,10 @@
-"""Stream USGS 3DEP lidar (EPT, King County 2021) for the play area into 1 m rasters. Nothing raw is kept on disk."""
+"""Stream USGS 3DEP lidar (EPT, the region's set: King County 2021 for uw) for the play area into 1 m rasters. Nothing raw is kept on disk."""
 import requests,json,io,numpy as np,laspy,concurrent.futures as cf
 from pyproj import Transformer
+from region import R
+if R['lidar']['kind']=='copc': import fetch_lidar_copc;raise SystemExit
 ex=json.load(open('extent.json'));x0,y0,x1,y1=ex['x0'],ex['y0'],ex['x1'],ex['y1']
-B='https://s3-us-west-2.amazonaws.com/usgs-lidar-public/WA_KingCo_1_2021/'
+B=R['lidar']['url']
 s=requests.Session();e=s.get(B+'ept.json').json()
 b=e['bounds'];size=b[3]-b[0];span=e['span'];print('size',size,'span',span,e['srs'].get('horizontal'),e['dataType'])
 t=Transformer.from_crs(32610,3857,always_xy=True);ti=Transformer.from_crs(3857,32610,always_xy=True)
