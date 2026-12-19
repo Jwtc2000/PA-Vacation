@@ -3,5 +3,6 @@
  "bbox": [-123.4550, 48.1030, -123.4100, 48.1250],
  "origin": [467940, 5329540],
  "outlines": null,
+ "transit": {"gtfs": "https://storage.googleapis.com/mobilitydata-datasets-prod/mdb-279/latest.zip", "name": "Clam Transit", "real": "Clallam Transit System"},
  "lidar": {"kind": "copc", "dataset": "2017 USGS Lidar: Olympic Peninsula, WA (area C3)", "base": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/", "index": "minmax_2017_USGS_lidar_Olympic_WA_m9072.csv", "flown": 2017}
 }
