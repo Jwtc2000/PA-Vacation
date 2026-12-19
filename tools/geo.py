@@ -5,7 +5,7 @@ from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, polygonize
 from shapely import affinity
 from pyproj import Transformer
-from region import OX, OY
+from region import OX, OY, R as REGION
 
 CH = 128
 T = Transformer.from_crs(4326, 32610, always_xy=True)
@@ -89,8 +89,9 @@ def mask(P, grow=0):
 def lp(pts): return Polygon([(gx0 + 2 * a, gz0 + 2 * b) for a, b in pts])
 
 
-# Playable boundary: campus, University District, University Village (2 m raster pixels)
-PLAY = lp([(112, 20), (540, 20), (700, 58), (790, 62), (800, 170), (880, 165), (1070, 250), (1215, 440), (1290, 480), (1250, 740), (1020, 860), (960, 1060), (930, 1228), (560, 1218), (430, 1135), (180, 905), (110, 875)])
+# Playable boundary, from the region file: 2 m raster pixels (the campus, University District and University Village) or longitude and latitude
+_pl = REGION['play']
+PLAY = lp(_pl['raster']) if 'raster' in _pl else Polygon([(x - OX, -(y - OY)) for x, y in (T.transform(*p) for p in _pl['lonlat'])])
 
 
 def hsh(i): return int(hashlib.md5(str(i).encode()).hexdigest()[:8], 16)

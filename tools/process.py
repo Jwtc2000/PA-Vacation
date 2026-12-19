@@ -88,11 +88,11 @@ for w in Wy.values():
     if k and len(ring(N, w)) > 3: ar.append(dict(k=k, P=Polygon(ring(N, w)).buffer(0), t=t))
 for r in R:
     t = r.get('tags', {})
-    if 'building' in t or r['id'] == 5268488: continue
+    if 'building' in t or r['id'] in CAMPR: continue
     k = surf(t, 'B') if t.get('highway') == 'pedestrian' else akind(t); P = poly_of(N, Wy, r) if k else None
     if P: ar.append(dict(k=k, P=P.buffer(0), t=t))
 ar = [a for a in ar if not a['P'].is_empty]
-lake = float(np.median(dtm2[dtm2 < 5.2])); wm = ndi.binary_opening(dtm < lake + .12, iterations=2); lab, n = ndi.label(wm)
+_low = dtm2[dtm2 < REGION['water_below']]; lake = float(np.median(_low)) if _low.size else float(dtm2.min()) - 5; wm = ndi.binary_opening(dtm < lake + .12, iterations=2); lab, n = ndi.label(wm)
 wm = np.isin(lab, 1 + np.where(np.array(ndi.sum(wm, lab, range(1, n + 1))) > 3000)[0])
 out = np.where(wm, lake - np.minimum(.25 + ndi.distance_transform_edt(wm) * .22, 4), dtm)
 print('lake', lake, 'water', wm.mean())
@@ -277,7 +277,7 @@ pedG = mkgraph([q for q in graph if not q['tun'] and q['c'] in FOOT + ('living_s
 print('car edges', len(carG['e']), 'ped edges', len(pedG['e']))
 
 # ---------------- write
-O = '../../public/data'; shutil.rmtree(O, ignore_errors=True); os.makedirs(O + '/c')
+O = '../../' + REGION['out']; shutil.rmtree(O, ignore_errors=True); os.makedirs(O + '/c')
 jd = lambda f, o: open(O + '/' + f, 'w', encoding='utf8').write(json.dumps(o, separators=(',', ':'), ensure_ascii=False))
 hmin = float(out.min()) - 1; o2 = out[:H // 2 * 2, :W // 2 * 2].reshape(H // 2, 2, W // 2, 2).mean((1, 3))
 np.round((o2 - hmin) * 300).clip(0, 65535).astype('<u2').tofile(O + '/terrain.bin'); jd('nav.json', {'car': carG, 'ped': pedG})
@@ -289,7 +289,7 @@ for i, b in enumerate(B):
     if b['uw']:
         d['uw'] = len(reg)
         nm = t.get('name') or t.get('official_name') or ('UW %s %s' % ((t.get('building') if t.get('building') not in ('yes', None) else 'facility').replace('_', ' ').title(), t.get('ref') or abs(hsh(b['id'])) % 10000))
-        reg.append(dict(i=i, name=nm, named=bool(t.get('name')), ref=t.get('ref'), aliases=[t[k] for k in ('alt_name', 'official_name', 'short_name', 'old_name') if k in t], x=round(b['c'].x, 1), z=round(b['c'].y, 1), area=round(b['P'].area), height=round(b['top'], 1), eave=round(b['eh'], 1), floors=b['fl'], floorsSource='osm' if b['lev'] else 'lidar estimate', heightSource='osm or default' if b['new'] else 'usgs lidar 2021', footprintSource=b['src'], kind=t.get('building'), use=t.get('amenity') or t.get('shop') or t.get('leisure'), built=t.get('start_date'), wikidata=t.get('wikidata'), entrances=[dict(x=e[0], z=e[1], main=e[4], source=e[5]) for e in b['en']], interior='inferred, no public floorplan'))
+        reg.append(dict(i=i, name=nm, named=bool(t.get('name')), ref=t.get('ref'), aliases=[t[k] for k in ('alt_name', 'official_name', 'short_name', 'old_name') if k in t], x=round(b['c'].x, 1), z=round(b['c'].y, 1), area=round(b['P'].area), height=round(b['top'], 1), eave=round(b['eh'], 1), floors=b['fl'], floorsSource='osm' if b['lev'] else 'lidar estimate', heightSource='osm or default' if b['new'] else 'usgs lidar %d' % REGION['lidar']['flown'], footprintSource=b['src'], kind=t.get('building'), use=t.get('amenity') or t.get('shop') or t.get('leisure'), built=t.get('start_date'), wikidata=t.get('wikidata'), entrances=[dict(x=e[0], z=e[1], main=e[4], source=e[5]) for e in b['en']], interior='inferred, no public floorplan'))
     C[ck(b['c'].x, b['c'].y)]['b'].append(d)
 
 
@@ -335,7 +335,7 @@ for (i, j), c in C.items():
 places = [dict(n=a['t']['name'], x=round(a['P'].representative_point().x, 1), z=round(a['P'].representative_point().y, 1)) for a in ar if a['t'].get('name') and PLAY.contains(a['P'].representative_point())] + [dict(n=p[4], x=p[1], z=p[2]) for p in props if len(p) > 4]
 jd('world.json', dict(origin=[OX, OY], x0=gx0, z0=gz0, w=W // 2, h=H // 2, cell=2, hmin=hmin, hs=1 / 300, lake=round(lake, 2), chunk=CH, chunks=keys, play=r2(list(PLAY.exterior.coords)[:-1]), campus=[r2(list(p.simplify(2).exterior.coords)) for p in polys(CAMP)], places=places))
 jd('registry.json', reg); jd('pois.json', pois)
-cv2.imwrite(O + '/aerial.jpg', cv2.resize(aer, (1425, 1295), interpolation=cv2.INTER_AREA)[:, :, ::-1], [1, 80])
+cv2.imwrite(O + '/aerial.jpg', cv2.resize(aer, (W // 2, H // 2), interpolation=cv2.INTER_AREA)[:, :, ::-1], [1, 80])
 
 # ---------------- phone map
 S = .8; im = np.full((int(H * S), int(W * S), 3), (226, 232, 236), np.uint8); F = lambda g: np.round((np.array(g) - [gx0, gz0]) * S * 8).astype(np.int32)

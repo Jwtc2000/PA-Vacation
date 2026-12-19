@@ -5,6 +5,8 @@ Set REGION (see region.py); the region's file needs a "transit" key:
 
     REGION=pa python tools/fetch_transit.py [--zip feed.zip] [--out public/data-pa/transit.json]
 
+Run it after process.py, which empties the region's output folder.
+
 Only routes that pass through the region (with a small margin) are kept. For each route: its colour, its patterns
 (one per distinct path and stop list) and every trip's times at the stops of its pattern. Paths are clipped to the
 region but keep their distance along the whole path, so a bus can be placed by interpolating its times.
@@ -20,7 +22,7 @@ MARGIN = 300  # metres kept past the region's edge, so buses drive in from off t
 def main():
     cfg = R.get('transit')
     if not cfg: sys.exit(f'tools/regions/{NAME}.json has no "transit" key')
-    a = argparse.ArgumentParser(); a.add_argument('--zip'); a.add_argument('--out', default=f'public/data-{NAME}/transit.json'); o = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('--zip'); a.add_argument('--out', default=os.path.join(R.get('out', f'public/data-{NAME}'), 'transit.json')); o = a.parse_args()
     raw = open(o.zip, 'rb').read() if o.zip else urllib.request.urlopen(cfg['gtfs'], timeout=60).read()
     zf = zipfile.ZipFile(io.BytesIO(raw))
     rd = lambda f: list(csv.DictReader(io.TextIOWrapper(zf.open(f), "utf-8-sig"))) if f in zf.namelist() else []
