@@ -21,7 +21,10 @@ pipeline {
         ORIGIN_URL = 'https://github.com/Jwtc2000/PA-Vacation.git'
         UPSTREAM_URL = 'https://github.com/TheAgencyMGE/uw-simulator.git'
         RESERVED_ASSET = 'public/assets/models/x/uwfm.glb'
-        ALLOWED_LICENSES = 'MIT ISC BSD BSD-2-Clause BSD-3-Clause Apache-2.0 0BSD CC0-1.0'
+        // Weak-copyleft licenses we accept: MPL-2.0 (lightningcss, a Vite build tool), OFL-1.1 (the bundled
+        // Fontsource fonts) and LGPL-3.0-or-later (libvips inside sharp, used only by the asset tools).
+        // None of them is modified or linked into the game's own code. GPL and AGPL are still flagged.
+        ALLOWED_LICENSES = 'MIT ISC BSD BSD-2-Clause BSD-3-Clause Apache-2.0 0BSD CC0-1.0 MPL-2.0 OFL-1.1 LGPL-3.0-or-later'
     }
 
     stages {
