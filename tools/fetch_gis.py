@@ -24,6 +24,29 @@ t=Transformer.from_crs(4326,32610,always_xy=True)
 xs,ys=zip(*[t.transform(x,y) for x in(W,E) for y in(S,N)])
 x0,x1=int(min(xs))//10*10,int(max(xs))//10*10+10;y0,y1=int(min(ys))//10*10,int(max(ys))//10*10+10
 print('utm',x0,y0,x1,y1)
+D=R.get('dem') or {}
+if D.get('kind')=='usgs1m' and not os.path.exists('dtm.tif'):
+    # USGS 1 m elevation tiles made from the same flight as the region's lidar, so roof heights and ground agree. Tiles are 10 km squares named by their top left corner, with a 6 m collar.
+    import numpy as np,tifffile,cv2
+    C=D.get('cache','../cache');os.makedirs(C,exist_ok=True);o=np.full((y1-y0,x1-x0),np.nan,np.float32)
+    for tx in range(x0//10000,(x1-1)//10000+1):
+        for ty in range(y0//10000+1,(y1-1)//10000+2):
+            n=D['name'].format(x=tx,y=ty);f=os.path.join(C,n)
+            if not os.path.exists(f):
+                r=s.get(D['base']+n,stream=True,timeout=600)
+                if r.status_code==404: print('no tile',n);continue
+                r.raise_for_status()
+                with open(f+'.part','wb') as q:
+                    for c in r.iter_content(1<<20): q.write(c)
+                os.replace(f+'.part',f)
+            t=tifffile.imread(f);L,T=tx*10000-6,ty*10000+6   # left and top edge of the tile
+            c0,c1,r0,r1=max(x0-L,0),min(x1-L,t.shape[1]),max(T-y1,0),min(T-y0,t.shape[0])
+            if c1<=c0 or r1<=r0: continue
+            v=t[r0:r1,c0:c1].astype(np.float32);v[v<-1e4]=np.nan;d=o[r0+y1-T:r1+y1-T,c0+L-x0:c1+L-x0];d[np.isnan(d)]=v[np.isnan(d)]
+    bad=np.isnan(o);print('dem coverage',1-bad.mean())
+    if bad.all(): raise SystemExit('no elevation tiles over this area')
+    if bad.any(): o[bad]=np.nanmin(o)   # the tiles stop offshore; open water sits at the lowest, flattened level
+    tifffile.imwrite('dtm.tif',cv2.resize(o,((x1-x0)//2,(y1-y0)//2),interpolation=cv2.INTER_AREA))
 if not os.path.exists('dtm.tif'):
     w,h=(x1-x0)//2,(y1-y0)//2
     j=jget('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage',bbox=f'{x0},{y0},{x1},{y1}',bboxSR=32610,imageSR=32610,size=f'{w},{h}',format='tiff',pixelType='F32',interpolation='RSP_BilinearInterpolation',f='json')

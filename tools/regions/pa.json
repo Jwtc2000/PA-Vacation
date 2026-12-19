@@ -1,8 +1,13 @@
 {
  "name": "Downtown Port Angeles",
- "bbox": [-123.4550, 48.1030, -123.4100, 48.1250],
+ "bbox": [-123.455, 48.103, -123.41, 48.125],
  "origin": [467940, 5329540],
  "outlines": null,
  "transit": {"gtfs": "https://storage.googleapis.com/mobilitydata-datasets-prod/mdb-279/latest.zip", "name": "Clam Transit", "real": "Clallam Transit System"},
- "lidar": {"kind": "copc", "dataset": "2017 USGS Lidar: Olympic Peninsula, WA (area C3)", "base": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/", "index": "minmax_2017_USGS_lidar_Olympic_WA_m9072.csv", "flown": 2017}
+ "lidar": {"kind": "copc", "dataset": "2017 USGS Lidar: Olympic Peninsula, WA (area C3)", "base": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/", "index": "minmax_2017_USGS_lidar_Olympic_WA_m9072.csv", "flown": 2017},
+ "dem": {"kind": "usgs1m", "base": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WA_Olympic_Peninsula_C3_2017/TIFF/", "name": "USGS_1m_x{x}y{y}_WA_Olympic_Peninsula_C3_2017.tif"},
+ "out": "public/data-pa",
+ "play": {"lonlat": [[-123.45, 48.1065], [-123.45, 48.1238], [-123.415, 48.1238], [-123.415, 48.1065]]},
+ "campus": null,
+ "water_below": 1.2
 }
