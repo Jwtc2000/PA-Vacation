@@ -79,7 +79,7 @@ Your character is stored in IndexedDB and your settings in localStorage, in your
 
 The finished map is in the repository, so you only need this to rebuild it. Python 3 is required. Run from the project folder, in this order:
 
-1. `tools/fetch_gis.py`, `tools/fetch_lidar.py` and `tools/fetch_imagery.py` download the sources.
+1. `tools/fetch_gis.py`, `tools/fetch_osm.py`, `tools/fetch_lidar.py` and `tools/fetch_imagery.py` download the sources. They build the campus unless `REGION` names another file in `tools/regions/`, which has its own [README](../tools/regions/README.md).
 2. `tools/process.py` writes `public/data`.
 3. `tools/apply_looks.py`, `tools/apply_roofs.py` and `tools/apply_signals.py` add facades, roofs and traffic lights.
 4. `tools/clear_roads.py`, `tools/clear_overlaps.py` and `tools/clear_clipping.py` move things that overlap.
