@@ -14,7 +14,7 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 | Fonts | Bricolage Grotesque and Figtree, SIL Open Font License | npm packages `@fontsource-variable/*` |
 | Libraries | Their own licenses | [package.json](package.json) |
 
-**Not for reuse:** the secret car model, `public/assets/models/x/uwfm.glb`, is not covered by the MIT License. All rights reserved. Do not copy it out of the game or use it elsewhere.
+**The secret car in this fork:** upstream's secret car model is all rights reserved and is not included here. `public/assets/models/x/uwfm.glb` is a repainted copy of a coupe from the "Generic passenger car pack" by Comrade1280 (CC BY 4.0), made by `tools/make_secret_car.mjs`. After merging from upstream, run that script again if the file changed.
 
 Three licenses ask something of you:
 
