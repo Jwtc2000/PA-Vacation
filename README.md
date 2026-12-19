@@ -1,59 +1,43 @@
 <div align="center">
 
-<img src="docs/images/hero.webp" alt="A player riding a yellow scooter across Red Square in front of a Gothic library" width="100%">
+# PA-Vacation
 
-# UW Simulator
+**A spin-off of [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator) that takes the game to Port Angeles, Washington.**
 
-**A multiplayer college campus in your browser. Skate it, race it, get a job on it, fight giants over it.**
-
-[![CI](https://github.com/TheAgencyMGE/uw-simulator/actions/workflows/ci.yml/badge.svg)](https://github.com/TheAgencyMGE/uw-simulator/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/code-MIT-4b2e83)](LICENSE)
 [![Node 22.9+](https://img.shields.io/badge/node-22.9%2B-4b2e83)](package.json)
-[![Three.js](https://img.shields.io/badge/three.js-r187-e8c547)](https://threejs.org)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-e8c547)](CONTRIBUTING.md)
+[![Based on UW Simulator](https://img.shields.io/badge/based%20on-UW%20Simulator-e8c547)](https://github.com/TheAgencyMGE/uw-simulator)
 
-[**Quick start**](#quick-start) · [**Guidebook**](docs/GUIDEBOOK.md) · [**Contribute**](CONTRIBUTING.md) · [**Architecture**](docs/ARCHITECTURE.md) · [**Host it**](SETUP.md)
+[**Quick start**](#quick-start) · [**Original project**](https://github.com/TheAgencyMGE/uw-simulator) · [**Credits**](#credits) · [**License**](#license)
 
 </div>
 
-> Unofficial fan parody. Not affiliated with, endorsed by or sponsored by the University of Washington.
+> **This is not UW Simulator.** PA-Vacation is an unofficial, fan-made spin-off built on top of [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator) by [Ryan Panda](https://github.com/TheAgencyMGE) and its contributors. It is not made, endorsed or supported by them. Please don't send PA-Vacation bugs or questions to the original project.
+>
+> Like the original, it is a parody and is not affiliated with, endorsed by or sponsored by the University of Washington, the City of Port Angeles or Clallam County.
 
 ## What is this?
 
-A walkable version of the University of Washington campus and the streets around it, built from open map data and lidar. There is nothing to install and no account to make. Open it, pick a look, and you are on campus with up to 23 other people.
+UW Simulator is a walkable, multiplayer version of the University of Washington campus, built from open map data and lidar. PA-Vacation keeps that game as its backbone and adds a new place to visit: **Port Angeles and Clallam County**, starting with downtown Port Angeles, recreated as close to real life and real scale as the open data allows.
 
-There is no main quest. There is a kitchen that is on fire, a goose that wants your money, a retired professor who will beat you at chess, and a man who needs twenty cups of water.
+The long-term idea is a "vacation": you start on campus in Seattle and travel in game out to the Olympic Peninsula.
 
-<table>
-<tr>
-<td width="50%"><img src="docs/images/quad.webp" alt="The Quad with pink cherry trees in bloom"><br><b>The Quad</b>, always in bloom</td>
-<td width="50%"><img src="docs/images/red-square.webp" alt="Students walking across a brick plaza between libraries"><br><b>Red Square</b>, slippery when wet</td>
-</tr>
-<tr>
-<td><img src="docs/images/tumbling.webp" alt="A player swinging toward nine red giants under a red sky"><br><b>The Tumbling</b>: nine giants, one sword</td>
-<td><img src="docs/images/kitchen.webp" alt="A burger kitchen seen from above with a timer and an order ticket"><br><b>Co-op kitchens</b> for up to four cooks</td>
-</tr>
-</table>
+## Status
 
-## What you can do
+Early days. Right now the game in this repository plays the same as UW Simulator. Port Angeles work is in progress:
 
-| | | |
-|:---:|:---:|:---:|
-| <img src="public/news/race.webp" alt="Scooters racing"><br>**Race** scooters and cars with drifting, items and jumps | <img src="public/news/football.webp" alt="A football match"><br>**Play football** with up to 11 people on your side | <img src="public/news/jobs.webp" alt="A burger stand on the Ave"><br>**Work** nine jobs, from burger cook to giant's dentist |
-| <img src="public/news/barber.webp" alt="The barbershop on the Quad"><br>**Cut hair**, including your friends' | <img src="public/news/carry.webp" alt="A student being carried overhead"><br>**Pick up and throw** nearly anything | <img src="public/news/security.webp" alt="Campus security chasing a player"><br>**Run** from campus security |
-| <img src="public/news/pets.webp" alt="Pets for sale"><br>**Adopt** a puppy, a cat or a goose named Regret | <img src="public/news/buses.webp" alt="A city bus"><br>**Ride** the 45 and walk around inside | <img src="public/news/rides.webp" alt="Odd vehicles"><br>**Drive** a couch, a hot dog or a swan |
-
-Also: skateboard tricks, wall runs, chess, mog battles, co-op side missions, a working phone, day and night, rain, and geese.
-
-**The [Guidebook](docs/GUIDEBOOK.md) explains all of it**: controls, jobs, missions, secrets and prices.
+- [ ] Downtown Port Angeles map (terrain, streets, buildings from open data)
+- [ ] Downtown landmarks
+- [ ] Travel from UW to Port Angeles
+- [ ] Wider Clallam County
 
 ## Quick start
 
 You need [Node.js](https://nodejs.org) 22.9 or newer and a browser with WebGL 2.
 
 ```sh
-git clone https://github.com/TheAgencyMGE/uw-simulator.git
-cd uw-simulator
+git clone https://github.com/Jwtc2000/PA-Vacation.git
+cd PA-Vacation
 npm install
 npm run build
 npm start
@@ -83,38 +67,26 @@ npm run dev
 | `npm run build` | Type check and build into `dist` |
 | `npm run check` | Type check only |
 | `npm test` | All tests, multiplayer server included |
-| `node tests/bots.mjs 20 ABCD` | Sends 20 walking bots to campus `ABCD` |
 
-## How it works
+How the game works, how the map is built and what everything in it does is documented by the original project and still applies here: [Guidebook](docs/GUIDEBOOK.md), [Architecture](docs/ARCHITECTURE.md), [Hosting](SETUP.md).
 
-| Part | Built with |
-|---|---|
-| Game | TypeScript, [Three.js](https://threejs.org), [Rapier](https://rapier.rs) physics, [Vite](https://vite.dev) |
-| Server | Node.js, [Express](https://expressjs.com), [Socket.IO](https://socket.io) |
-| Campus | [OpenStreetMap](https://www.openstreetmap.org/copyright), City of Seattle open data, USGS lidar, processed by Python scripts in `tools/` |
+## Staying in sync with UW Simulator
 
-- **One program.** The same Node process serves the game and runs multiplayer. There is no database and no build step on the host beyond `npm run build`.
-- **Solo is not a lesser mode.** The rules for races, kitchens, football and missions live in `server/` as plain JavaScript. Online the server runs them. Alone, your browser runs the same files.
-- **The server checks movement.** Speed, jumps and flying are verified against the same terrain the game draws. See [server/move.js](server/move.js).
-- **The world streams in** as small chunks around you, so it runs on a laptop with integrated graphics.
+PA-Vacation is a fork, not a rewrite. It regularly pulls in updates from [TheAgencyMGE/uw-simulator](https://github.com/TheAgencyMGE/uw-simulator) so that it gets the original game's new features and fixes. Port Angeles content is kept separate from the original game's files where possible, so those updates merge cleanly.
 
-More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+If something PA-Vacation adds turns out to be useful to the original game, it may be offered back to UW Simulator through that project's own [contributing process](CONTRIBUTING.md).
 
-## Host your own
+## Credits
 
-Any host that runs Node and allows WebSockets works. [SETUP.md](SETUP.md) walks through a free server step by step, and [render.yaml](render.yaml) is a ready blueprint for Render (a paid plan). Limits and other settings are in [.env.example](.env.example).
+**PA-Vacation would not exist without [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator).** The game engine, multiplayer server, campus, characters, jobs, missions and map pipeline all come from that project.
 
-A campus holds 24 people by default. When every campus is full a new one opens, and when the server is full new players wait in line and see their place.
-
-## Contributing
-
-Yes, please. Bug reports, fixes, new jobs, better hats. Start with [CONTRIBUTING.md](CONTRIBUTING.md), which lists good first things to work on. Everyone is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
-
-- Found a bug? [Open an issue](https://github.com/TheAgencyMGE/uw-simulator/issues/new/choose).
-- Found a security hole? Please report it privately: [SECURITY.md](SECURITY.md).
+- UW Simulator was made by [Ryan Panda](https://github.com/TheAgencyMGE) with help from [Arya Gummadi](https://github.com/bulkypanda), [m00grin](https://github.com/m00grin) and [other contributors](https://github.com/TheAgencyMGE/uw-simulator/graphs/contributors).
+- PA-Vacation is maintained by [Jwtc2000](https://github.com/Jwtc2000).
+- Models, sounds, textures and map data belong to their authors and keep their own licenses. They are listed in [NOTICE.md](NOTICE.md) and on the Credits page in the game.
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Seattle buildings and terrain come from City of Seattle open data and USGS lidar. Port Angeles data sources will be credited here and in [NOTICE.md](NOTICE.md) as they are added.
 
 ## License
 
-The code is [MIT](LICENSE). Models, sounds, textures and map data belong to their authors and keep their own licenses, which are listed in [NOTICE.md](NOTICE.md) and on the Credits page in the game.
+The code is [MIT](LICENSE), the same as UW Simulator, and keeps the original copyright notice. Third-party material keeps its own license, as listed in [NOTICE.md](NOTICE.md).
 
-Made by [Ryan Panda](https://github.com/TheAgencyMGE) with help from [Arya Gummadi](https://github.com/bulkypanda), [m00grin](https://github.com/m00grin) and [other contributors](https://github.com/TheAgencyMGE/uw-simulator/graphs/contributors).
+The UW Simulator name and logo belong to the original project, which asks changed versions to use a name of their own; that's why this one is called PA-Vacation. The secret car model (`public/assets/models/x/uwfm.glb`) is all rights reserved by the original author and is not covered by the MIT License.
