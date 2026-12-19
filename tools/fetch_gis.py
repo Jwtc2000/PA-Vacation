@@ -1,7 +1,7 @@
 import requests,json,os,time
 from pyproj import Transformer
+from region import R,W,S,E,N
 A='uw-sim-data-fetch/0.1';s=requests.Session();s.headers['User-Agent']=A
-W,S,E,N=-122.3240,47.6465,-122.2865,47.6695
 def jget(u,**p):
     for i in range(6):
         try:
@@ -11,7 +11,7 @@ def jget(u,**p):
         time.sleep(3)
     raise SystemExit('fail '+u)
 # Seattle building outlines 2023
-if not os.path.exists('sea_outlines.geojson'):
+if R['outlines']=='seattle' and not os.path.exists('sea_outlines.geojson'):
     U='https://services.arcgis.com/ZOyb2t4B0UYuYNYH/arcgis/rest/services/Building_Outlines_2023/FeatureServer/0/query'
     fs=[]
     while True:
