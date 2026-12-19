@@ -36,8 +36,8 @@ Early days. Right now the game in this repository plays the same as UW Simulator
 You need [Node.js](https://nodejs.org) 22.9 or newer and a browser with WebGL 2.
 
 ```sh
-git clone https://github.com/Jwtc2000/uw-simulator-PA.git
-cd uw-simulator-PA
+git clone https://github.com/Jwtc2000/PA-Vacation.git
+cd PA-Vacation
 npm install
 npm run build
 npm start
