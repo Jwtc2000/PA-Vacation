@@ -5,8 +5,8 @@ from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, polygonize
 from shapely import affinity
 from pyproj import Transformer
+from region import OX, OY
 
-OX, OY = 552140, 5278520
 CH = 128
 T = Transformer.from_crs(4326, 32610, always_xy=True)
 ex = json.load(open('extent.json'))
