@@ -1,0 +1,5 @@
+/** PA-Vacation's own name on the loading and title screens. Upstream's NOTICE.md asks changed versions not to use the UW Simulator name or logo (CONTRIBUTING-PA.md rule 3). */
+/** The big heading: the second line is drawn in gold. */
+export const HEADING = 'PA<span>Vacation</span>';
+/** Under the title screen's buttons. Keeps the credit to the original game (rule 2). */
+export const FOOTER = 'Unofficial fan-made spin-off of UW Simulator by Ryan Panda. Not affiliated with the University of Washington or the City of Port Angeles.';
