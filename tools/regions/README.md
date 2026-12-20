@@ -13,6 +13,7 @@ Each file here describes one place the map tools can build. `uw.json` is the cam
 | `campus` | OpenStreetMap relation and way ids of a campus outline, or `null`. Buildings inside get campus styles and a registry entry |
 | `water_below` | Ground lower than this many metres is looked at for the water level (lake or sea) |
 | `out` | Folder `process.py` writes the game data to. It is emptied first |
+| `transit` | Optional. The bus agency's GTFS feed (`gtfs`), the parody name the game shows (`name`) and the real agency (`real`), for `fetch_transit.py` |
 
 ## Downloading a region
 
@@ -45,3 +46,13 @@ Large downloads that several regions could share, such as elevation tiles, are k
 | 2016 Western Washington QL1 (USGS) | Stops east of the Olympic Peninsula |
 
 Lidar from 2017 does not show buildings finished since then. Those fall back to OpenStreetMap floor counts, as campus buildings newer than 2021 do.
+
+## Port Angeles buses
+
+`fetch_transit.py` turns Clallam Transit's public GTFS feed (MobilityData's mirror, so it downloads from the cloud too) into `public/data-pa/transit.json`: every route that passes through downtown, its path, the stops on the map and the full timetable. Signs and the livery say Clam Transit, a parody name; routes, stops and times are the real ones.
+
+```sh
+REGION=pa python tools/fetch_transit.py            # or --zip feed.zip
+```
+
+`process.py` empties the region's `out` folder, so run this after it. Run it again when the agency changes its schedule (the feed says what dates it covers).
