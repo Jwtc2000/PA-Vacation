@@ -47,6 +47,9 @@ Large downloads that several regions could share, such as elevation tiles, are k
 
 Lidar from 2017 does not show buildings finished since then. Those fall back to OpenStreetMap floor counts, as campus buildings newer than 2021 do.
 
+`road_as` renames road classes before the build reads them, for classes the UW area never had: US 101 through Port Angeles is a
+`trunk` road, which is built as a `primary` one.
+
 ## Surroundings and the running game
 
 `REGION=pa python tools/make_surround.py data/cache/tiles` (from the repository root, after `process.py`) writes what the game needs

@@ -42,7 +42,7 @@ BH = {'wall': 1.1, 'retaining_wall': .9, 'fence': 1.7, 'hedge': 1.3, 'jersey_bar
 for w in Wy.values():
     t = w.get('tags', {}); g = ring(N, w)
     if len(g) < 2 or not t: continue
-    hw = t.get('highway'); closed = w['nodes'][0] == w['nodes'][-1] and len(g) > 3
+    hw = t.get('highway'); hw = REGION.get('road_as', {}).get(hw, hw); closed = w['nodes'][0] == w['nodes'][-1] and len(g) > 3
     if hw in WID and t.get('indoor') != 'yes':
         tun = t.get('tunnel') in ('yes', 'covered')
         if closed and t.get('area') == 'yes':
