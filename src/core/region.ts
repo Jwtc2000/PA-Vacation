@@ -13,7 +13,7 @@ export interface Region {
   /** The build makes WebP copies of the photographs. */ webp: boolean;
 }
 const UW: Region = { id: 'uw', name: 'campus', data: 'data/', uw: true, spawn: [-300, 222, Math.PI / 2], title: [-161, 464], photoA: [-256, 1280], peak: [42367.9, 89023], sea: (x, z) => z > 3600 && x < -1700, zone: [], center: [-4, 224], webp: true };
-const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, zone: [[-1438, 1304], [-1427, -618], [1177, -603], [1166, 1319]], center: [-100, -60], webp: false };
+const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false };
 const all: Record<string, Region> = { uw: UW, pa: PA };
 /** Workers have no page address, so the page hands them its region id. */
 export const regionOf = (id: string | null | undefined): Region => all[id ?? ''] ?? UW;
