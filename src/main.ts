@@ -54,6 +54,7 @@ import { skids } from './vehicles/skid';
 import { Loading, applySettings, title } from './ui/menu'
 import { capTextures } from './core/texcap';
 import { loadMap } from './ui/map';
+import { REGION } from './core/region';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
@@ -77,8 +78,8 @@ let last = performance.now(), titleT = 0, tick = 0;
 function frame(now: number) {
   const ms = now - last, dt = clamp(ms / 1000, .001, .1); last = now; const c0 = performance.now(); const w = G.world; G.t += dt; U.uTime.value = G.t;
   if (!G.playing) {
-    titleT += dt; const a = titleT * .035 + 2.2, x = -161 + Math.sin(a) * 44, z = 464 + Math.cos(a) * 44; /* 44 m keeps the whole circle clear of buildings and trees */
-    G.cam.position.set(x, w.T.at(-161, 464) + 19, z); G.cam.lookAt(-161, w.T.at(-161, 464) + 11, 464); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(-161, 60, 464), G.cam.position); G.ui?.update(dt);
+    titleT += dt; const a = titleT * .035 + 2.2, [tx, tz] = REGION.title, x = tx + Math.sin(a) * 44, z = tz + Math.cos(a) * 44; /* 44 m keeps the whole circle clear of buildings and trees */
+    G.cam.position.set(x, w.T.at(tx, tz) + 19, z); G.cam.lookAt(tx, w.T.at(tx, tz) + 11, tz); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(tx, 60, tz), G.cam.position); G.ui?.update(dt);
   } else {
     const I = G.input, ui = G.ui, P = G.player; I.poll(); I.sync(dt); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold || !!G.barber?.sit; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
     if (!hold) { const n = clamp(Math.ceil(dt / (1 / 50)), 1, 4); G.phys.timestep = dt / n; for (let i = 0; i < n; i++) { G.veh.pre(dt / n); G.phys.step(); } const sd = dt * G.mog.rate * G.chess.rage.rate; G.transit.update(dt); P.update(sd); G.undead.update(sd); G.veh.update(dt); G.crowd.update(sd); G.carry.update(sd); G.duel.update(sd); G.game.update(dt); G.ss.update(dt); G.mog.update(dt); G.sec.update(dt); G.errands.update(dt); G.secret.update(dt); G.trials.update(dt); G.hood.update(dt); G.thieves.update(dt); G.pets.update(dt); G.extras.update(dt); G.chess.update(dt); G.pals.update(sd); edge(dt); G.geese.update(dt); G.rag.update(dt); }
@@ -118,7 +119,7 @@ async function start() {
     const wait = G.crowd.list.filter(n => !n.p.root.visible), was = wait.map(n => n.p.root.position.clone()); for (const n of wait) { n.p.root.position.set(G.player.p.x, G.player.p.y - 40, G.player.p.z); n.p.root.visible = true; }
     for (let i = 0; i < 3; i++) { last = performance.now() - 1000 / 30; frame(performance.now()); await new Promise(ok => setTimeout(ok, 0)); } if (G.ss.hero && !G.ss.on) G.ss.hero.visible = false;
     wait.forEach((n, i) => { if (!n.on) { n.p.root.visible = false; n.p.root.position.copy(was[i]); } }); G.net.flush(readState()); G.ui.show(true); G.ui.netChanged(); if (G.net.on) G.ui.banner(`Campus ${G.net.code}`, G.ui.soc.here()); G.input.enabled = true; l.done(); if (ROY.want === 'practice') G.royale.begin('practice'); else if (!s.onboard) { s.onboard = 1; onboard(); } ROY.want = '';
-  } catch (e) { console.error(e); l.fail(`Could not load the campus: ${e instanceof Error ? e.message : e}`); }
+  } catch (e) { console.error(e); l.fail(`Could not load ${REGION.name}: ${e instanceof Error ? e.message : e}`); }
 }
 function onboard() { const L = (a: 'use') => G.input.label(a), T = [`Click the world to look around. ${L('fwd' as 'use')} ${L('left' as 'use')} ${L('back' as 'use')} ${L('right' as 'use')} to walk, ${L('sprint' as 'use')} to run. ${L('jump' as 'use')} + ${L('flip' as 'use')} does a backflip, on wheels too.`, `Sprint and jump alongside a wall to run on it. ${L('jump' as 'use')} again kicks off it.`, `${L('use')} talks to students and sits down. ${L('ride' as 'use')} gets on anything with wheels.`, `${L('race' as 'use')} joins a scooter race. Hold ${L('sprint' as 'use')} and steer to drift.`, `${L('phone' as 'use')} opens your phone. ${L('map' as 'use')} opens the map.`, `${L('mic' as 'use')} turns on voice chat. Walk up to people to hear them. ${L('chat' as 'use')} writes to everyone.`, `${L('emote' as 'use')} waves, dances and worse. ${L('people' as 'use')} shows who is here and invites friends.`, `${L('hero' as 'use')} calls Siddarth. He flies. He lands. He does whatever you ask.`, `${L('pals' as 'use')} asks Husk and Bob for something when they are near. They are somewhere on campus.`]; void T; [].forEach((t: string, i) => setTimeout(() => G.ui.toast(t, 'note', 'How to'), 1500 + i * 7000)); }
 
