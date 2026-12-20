@@ -10,5 +10,6 @@
  "play": {"lonlat": [[-123.472, 48.102], [-123.472, 48.144], [-123.398, 48.144], [-123.398, 48.102]]},
  "campus": null,
  "water_below": 1.2,
+ "road_as": {"trunk": "primary", "trunk_link": "primary_link", "tertiary_link": "unclassified"},
  "surround": {"peak": [-123.463, 47.995], "box": [-5120, -4864, 4608, 3840]}
 }
