@@ -54,7 +54,8 @@ Lidar from 2017 does not show buildings finished since then. Those fall back to 
 
 `REGION=pa python tools/make_surround.py data/cache/tiles` (from the repository root, after `process.py`) writes what the game needs
 beyond the chunks: the relief out to the horizon (`far.bin`, `far.json`), the ground around the map (`outer.bin`), the aerial sheets
-(`photo_*.jpg`) and empty road and bus files for the land past the map. It reads the region's `surround` entry: `peak` is the mountain
+(`photo_*.jpg`) and empty road and bus files for the land past the map. Then `REGION=pa python tools/make_far_buildings.py` fills `farb.bin` with
+every building of the map as a plain box, which the far view draws past the view distance. It reads the region's `surround` entry: `peak` is the mountain
 that gets a finer square of relief, `box` the outer ground in local metres.
 
 The game plays one region per page: `?region=pa` in the address picks it, and its row in `src/core/region.ts` gives the data folder,
