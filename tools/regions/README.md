@@ -47,6 +47,17 @@ Large downloads that several regions could share, such as elevation tiles, are k
 
 Lidar from 2017 does not show buildings finished since then. Those fall back to OpenStreetMap floor counts, as campus buildings newer than 2021 do.
 
+## Surroundings and the running game
+
+`REGION=pa python tools/make_surround.py data/cache/tiles` (from the repository root, after `process.py`) writes what the game needs
+beyond the chunks: the relief out to the horizon (`far.bin`, `far.json`), the ground around the map (`outer.bin`), the aerial sheets
+(`photo_*.jpg`) and empty road and bus files for the land past the map. It reads the region's `surround` entry: `peak` is the mountain
+that gets a finer square of relief, `box` the outer ground in local metres.
+
+The game plays one region per page: `?region=pa` in the address picks it, and its row in `src/core/region.ts` gives the data folder,
+where a visitor starts, the title view, the playable outline and its bus line (`transit`, none by default). Campus-only building
+looks, landmarks and the campus bus loop are off in other regions.
+
 ## Port Angeles buses
 
 `fetch_transit.py` turns Clallam Transit's public GTFS feed (MobilityData's mirror, so it downloads from the cloud too) into `public/data-pa/transit.json`: every route that passes through downtown, its path, the stops on the map and the full timetable. Signs and the livery say Clam Transit, a parody name; routes, stops and times are the real ones.

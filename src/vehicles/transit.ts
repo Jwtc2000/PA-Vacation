@@ -5,16 +5,18 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, angDiff, clamp } from '../core/ctx';
+import { REGION, type BusLine } from '../core/region';
 import { CG, grp } from '../world/world';
 import type { Prompt } from '../game/game';
 import { U } from '../world/materials';
 import { Person, type Look } from '../npc/chars';
 import { busLights, busMaker, busStop, DOORS, FLOOR, LAP, LEN, SEATS, WID, type BusView } from './busmodel';
 
-const V3 = THREE.Vector3, SPEED = 9, ACC = 1.5, DWELL = 12, BUSES = 2;
+const V3 = THREE.Vector3, SPEED = 9, ACC = 1.5, DWELL = 12;
 /** The loop, centre of the street at each corner; each side's half width and how far from its centre the bus drives: the kerb lane, so it pulls up right at the pavement. Then the stops (name, nearest point). */
-const CORNERS: [number, number][] = [[-658, -34.5], [-657.8, -362.6], [-481.3, -361.9], [-481.9, -32.8]], SIDES: [number, number][] = [[4.45, 2.9], [7.1, 5.2], [7.1, 5.2], [4.45, 2.9]];
-const STOPS: [string, number, number][] = [['Brooklyn & 43rd', -656, -166], ['The Ave & 45th', -588, -357], ['15th & 43rd', -487, -151], ['The Ave & 42nd', -552, -37]];
+const DAWG: BusLine = { buses: 2, corners: [[-658, -34.5], [-657.8, -362.6], [-481.3, -361.9], [-481.9, -32.8]], sides: [[4.45, 2.9], [7.1, 5.2], [7.1, 5.2], [4.45, 2.9]], stops: [['Brooklyn & 43rd', -656, -166], ['The Ave & 45th', -588, -357], ['15th & 43rd', -487, -151], ['The Ave & 42nd', -552, -37]] };
+/** The line this region runs: its own (the `transit` entry of its row in core/region.ts), the campus loop on campus, or none, and then no bus or stop is made. */
+const LINE: BusLine | null = REGION.transit ?? (REGION.uw ? DAWG : null), CORNERS = LINE?.corners ?? [], SIDES = LINE?.sides ?? [], STOPS = LINE?.stops ?? [], BUSES = LINE?.buses ?? 0;
 /** Who is at the wheel and who rides along: made when the player comes near, hidden when far. Riders keep off the first free seats. */
 const DRIVERS: Look[] = [{ shape: 'm1', outfit: 1, hair: 1, skin: 2, hairTint: '#85858c', tint: '#4b2e83', pant: '#1d1f26', h: 1 }, { shape: 'f1', outfit: 1, hair: 2, skin: 4, hairTint: '#3a2e29', tint: '#4b2e83', pant: '#1d1f26', h: .98 }];
 const RIDERS: [Look, number][][] = [[[{ shape: 'f0', outfit: 0, hair: 4, skin: 3, hairTint: '#3a2e29', tint: '#c9e0cf', h: .97 }, 11], [{ shape: 'm0', outfit: 2, hair: 2, skin: 1, hairTint: '#8f6640', tint: '#ffe9c9', h: 1 }, 17]], [[{ shape: 'm0', outfit: 0, hair: 3, skin: 4, hairTint: '#3a2e29', tint: '#d8c9ff', h: 1.02 }, 9], [{ shape: 'f0', outfit: 3, hair: 1, skin: 2, hairTint: '#6b4a2e', tint: '#cfd8e0', h: .98 }, 20]]];
@@ -23,6 +25,7 @@ interface Leg { from: number; to: number; t0: number; T: number }
 class Route {
   pts: THREE.Vector3[] = []; acc: number[] = []; L = 0; legs: Leg[] = []; lap = 0; stops: number[] = [];
   constructor() {
+    if (!CORNERS.length) return;
     // inset each side into its kerb lane (the inside of the loop is the right-hand side), and round the corners
     const c = CORNERS.map(([x, z]) => new V3(x, 0, z)), mid = c.reduce((a, b) => a.add(b), new V3()).multiplyScalar(1 / c.length), ins = c.map((p, i) => { const before = SIDES[(i + 3) % 4][1], after = SIDES[i][1], [x, z] = i % 2 ? [before, after] : [after, before]; return p.clone().add(new V3(Math.sign(mid.x - p.x) * x, 0, Math.sign(mid.z - p.z) * z)); });
     const R = 9; for (let i = 0; i < ins.length; i++) { const a = ins[(i + ins.length - 1) % ins.length], b = ins[i], n = ins[(i + 1) % ins.length], da = b.clone().sub(a).normalize(), dn = n.clone().sub(b).normalize(); for (let k = 0; k <= 6; k++) { const t = k / 6, p0 = b.clone().addScaledVector(da, -R), p2 = b.clone().addScaledVector(dn, R); this.pts.push(p0.multiplyScalar((1 - t) ** 2).add(b.clone().multiplyScalar(2 * t * (1 - t))).add(p2.multiplyScalar(t * t))); } }
@@ -54,7 +57,7 @@ export class Transit {
     const w = route.where(t + i * route.lap / BUSES), T = G.world.T, f = route.at(w.s + LEN * .4), b = route.at(w.s - LEN * .4); o.p.lerpVectors(f, b, .5); const yf = T.at(f.x, f.z), yb = T.at(b.x, b.z); o.p.y = (yf + yb) / 2; o.yaw = Math.atan2(f.x - b.x, f.z - b.z); o.pitch = -Math.atan2(yf - yb, LEN * .8); o.stop = w.stop; o.s = w.s; return o;
   }
   /** Is this point, going this way, in the lane the buses use? */
-  inLane(x: number, z: number, dx: number, dz: number) { const s = route.near(x, z), p = route.at(s), q = route.at(s + 1), l = q.distanceTo(p) || 1; return Math.hypot(p.x - x, p.z - z) < 3.2 && ((q.x - p.x) * dx + (q.z - p.z) * dz) / l > .7; }
+  inLane(x: number, z: number, dx: number, dz: number) { if (!BUSES) return false; const s = route.near(x, z), p = route.at(s), q = route.at(s + 1), l = q.distanceTo(p) || 1; return Math.hypot(p.x - x, p.z - z) < 3.2 && ((q.x - p.x) * dx + (q.z - p.z) * dz) / l > .7; }
   /** Bus-local to world. */
   private world(b: Bus, x: number, y: number, z: number, o = new V3()) { return o.set(x, y, z).applyMatrix4(b.m); }
   update(dt: number) {
