@@ -1,4 +1,5 @@
 /** Everything drawn over the world: HUD, dialogue, windows and the photo frame. */
+import { REGION } from '../core/region';
 import { usd } from '../game/econ';
 import * as THREE from 'three';
 import './style.css';
@@ -126,5 +127,5 @@ export class UI {
   private areaT = 0; private areaN = '';
   private area() { if (G.t - this.areaT < 1 && this.areaN) return this.areaN; this.areaT = G.t; const { x, z } = G.player.p; let n = '', bd = 46; for (const p of G.world.meta.places) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; n = p.n; } }
     // finding a named place for the first time gives XP (places only, not streets)
-    if (n && bd < 30 && G.playing && !G.player.frozen && !G.s.found.includes('p:' + n)) { G.s.found.push('p:' + n); const r = G.econ.reward('place', n); if (r.xp) this.toast(`New place: ${n}`, 'note', 'Found'); } if (!n) { let b = 13; for (const e of G.veh.car.e) { if (!e.n) continue; for (let j = 0; j + 3 < e.p.length; j += 2) { const dx = e.p[j + 2] - e.p[j], dz = e.p[j + 3] - e.p[j + 1], l = dx * dx + dz * dz || 1, t = clamp(((x - e.p[j]) * dx + (z - e.p[j + 1]) * dz) / l, 0, 1), d = Math.hypot(x - e.p[j] - dx * t, z - e.p[j + 1] - dz * t); if (d < b) { b = d; n = e.n; } } } } return this.areaN = n || (z < -120 ? 'North campus' : 'Central campus'); }
+    if (n && bd < 30 && G.playing && !G.player.frozen && !G.s.found.includes('p:' + n)) { G.s.found.push('p:' + n); const r = G.econ.reward('place', n); if (r.xp) this.toast(`New place: ${n}`, 'note', 'Found'); } if (!n) { let b = 13; for (const e of G.veh.car.e) { if (!e.n) continue; for (let j = 0; j + 3 < e.p.length; j += 2) { const dx = e.p[j + 2] - e.p[j], dz = e.p[j + 3] - e.p[j + 1], l = dx * dx + dz * dz || 1, t = clamp(((x - e.p[j]) * dx + (z - e.p[j + 1]) * dz) / l, 0, 1), d = Math.hypot(x - e.p[j] - dx * t, z - e.p[j + 1] - dz * t); if (d < b) { b = d; n = e.n; } } } } return this.areaN = n || (!REGION.uw ? REGION.name : z < -120 ? 'North campus' : 'Central campus'); }
 }

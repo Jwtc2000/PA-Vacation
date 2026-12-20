@@ -1,4 +1,5 @@
 /** Streams the city in 128 m chunks around the player: near chunks carry colliders and detail, far chunks are light. */
+import { REGION } from '../core/region';
 import * as THREE from 'three';
 import { readGrid } from '../../server/grid.js';
 import type RAPIER from '@dimforge/rapier3d-compat';
@@ -49,19 +50,19 @@ export class World {
   propMeshes(n: string) { return this.pools[n].meshes; }
   bush(x: number, z: number, r = .5): [number, number, number] | null { for (let t = 0; t < 4; t++) for (const a of this.scatter[t]?.items.values() ?? []) for (let i = 0; i < a.length; i += 8) { const d = Math.hypot(a[i] - x, a[i + 2] - z); if (d < r + a[i + 4] * .6) return [a[i], a[i + 2], a[i + 4]]; } return null; }
   async init(progress: (p: number, s: string) => void) {
-    const J = (f: string) => fetch('data/' + f).then(r => { if (!r.ok) throw new Error(`Missing game data: ${f}`); return r.json(); });
-    progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch('data/' + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v));
-    const pois: Poi[] = allPois.filter((p: Poi) => !AVE[p.b]); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb); this.T = new Terrain(meta, h, o16, rel); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
+    const J = (f: string) => fetch(REGION.data + f).then(r => { if (!r.ok) throw new Error(`Missing game data: ${f}`); return r.json(); });
+    progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch(REGION.data + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v));
+    const pois: Poi[] = allPois.filter((p: Poi) => !REGION.uw || !AVE[p.b]); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb); this.T = new Terrain(meta, h, o16, rel); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
     pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
-    progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1 })), ...AVE_TEXT]);
+    progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1 })), ...(REGION.uw ? AVE_TEXT : [])]);
     progress(.45, 'Planting trees'); const tl = new THREE.TextureLoader(), bark = await Promise.all(['bark', 'bark2'].map(n => tl.loadAsync(`assets/tex/${n}.webp`))); for (const b of bark) { b.wrapS = b.wrapT = THREE.RepeatWrapping; b.colorSpace = THREE.SRGBColorSpace; b.anisotropy = 4; }
     this.sky = new Sky(this.scene, this.r, meta.lake, this.far.scene); await Promise.all([loadPhotos(this.r), this.far.init(meta, this.T, info, (x, z) => this.exists.has(key(Math.floor(x / CH), Math.floor(z / CH))))]); (this.sky.water.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.mask; this.trees = new Trees(this.scene, this.r, bark, await Trees.models()); this.grass = new Grass(this.scene, this);
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
     const sc = await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
-    for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, ri: info, rd: rel.d, aveSign: pois.length, base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
+    for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
     for (const p of meta.places as { n: string; x: number; z: number }[]) if (ART.test(p.n)) arts.push({ ...p, r: hash(p.x | 0, p.z | 0) * 6.28 });
-    this.landmarks = buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }); for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
+    this.landmarks = REGION.uw ? buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }) : []; for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
   }
   private mkJets(x: number, y: number, z: number) {
     const n = 9000, p = new Float32Array(n * 3), v = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const c = i < 3600, a = Math.random() * 6.28, rg = (i % 24) / 24 * 6.283; p.set(c ? [0, 0, 0] : [Math.cos(rg) * 15, 0, Math.sin(rg) * 15], i * 3); const s = c ? Math.random() ** 1.6 * 1.5 : .4; v.set(c ? [Math.cos(a) * s, 15.5 + Math.random() * 2, Math.sin(a) * s, Math.random()] : [-Math.cos(rg) * 3 + (Math.random() - .5) * .5, 7 + Math.random(), -Math.sin(rg) * 3 + (Math.random() - .5) * .5, Math.random()], i * 4); }
@@ -71,7 +72,7 @@ export class World {
 
   private request(cx: number, cz: number, near: boolean) {
     const k = key(cx, cz); let w = 0; for (let i = 1; i < this.ws.length; i++) if (this.load[i] < this.load[w]) w = i; if (this.load[w] >= 2) return false;
-    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REPLACED, signs: near ? this.signs.get(k) ?? [] : [] } satisfies GenReq); return true;
+    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : [], signs: near ? this.signs.get(k) ?? [] : [] } satisfies GenReq); return true;
   }
   private install(q: GenRes) {
     const k = key(q.cx, q.cz); this.pend.delete(k); const old = this.chunks.get(k); if (old) this.drop(old, false);
