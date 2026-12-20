@@ -4,6 +4,8 @@ import { EDM_LEN, renderEdmLoop } from './edm';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
 interface Track { n: string; a: string; f: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
+/** The title screen's music. It loops until the game starts (tools/make_menu_music.py). */
+export const MENU: Track = { n: 'Chill Wave', a: 'Kevin MacLeod', f: 'menu.mp3' };
 /** One bar of the mog battle music, in seconds. */
 const BAR = 60 / 130 * 4;
 interface Beat { s: AudioBufferSourceNode; g: GainNode }
@@ -87,12 +89,13 @@ export class Sound {
   skid(v: number) { if (this.ctx) this.level('skid', v, 0, .05); }
   play(i: number) { this.track = (i + TRACKS.length) % TRACKS.length; this.playing = true; G.s.howl = { track: this.track, on: true }; }
   stop() { this.playing = false; G.s.howl.on = false; }
-  /** Plays the theme on the title screen without touching the save. */
-  theme() { this.track = 0; this.playing = true; }
+  private titleOn = false;
+  /** Starts or stops the title screen's music without touching the save. */
+  theme(on = true) { this.titleOn = on; if (!on && !this.playing) this.el?.pause(); }
   private el?: HTMLAudioElement;
   private seq() {
-    if (!this.playing) { this.el?.pause(); return; } const c = this.ctx!, T = TRACKS[this.track % TRACKS.length];
-    if (!this.el) { this.el = new Audio(); this.el.onended = () => { this.track = (this.track + 1) % TRACKS.length; }; c.createMediaElementSource(this.el).connect(this.bus.music); } const u = 'assets/snd/' + T.f; if (!this.el.src.endsWith(u)) this.el.src = u; if (this.el.paused) void this.el.play().catch(() => { });
+    const t = this.titleOn; if (!this.playing && !t) { this.el?.pause(); return; } const c = this.ctx!, T = t ? MENU : TRACKS[this.track % TRACKS.length];
+    if (!this.el) { this.el = new Audio(); this.el.onended = () => { this.track = (this.track + 1) % TRACKS.length; }; c.createMediaElementSource(this.el).connect(this.bus.music); } this.el.loop = t; const u = 'assets/snd/' + T.f; if (!this.el.src.endsWith(u)) this.el.src = u; if (this.el.paused) void this.el.play().catch(() => { });
   }
   /** Starts a four bar loop on the music bus. */
   private beat(n: string, len: number, from = 0): Beat | undefined { const c = this.ctx, b = this.buf[n]?.[0]; if (!c || !b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopEnd = Math.min(len, b.duration); g.gain.value = 0; s.connect(g); g.connect(this.bus.music); s.start(0, from); return { s, g }; }
