@@ -11,20 +11,21 @@ import { push, sweep, type Box } from './hit';
 import { Flip } from './ride';
 import { helm } from './racer';
 import { Wild } from './wild';
+import { Gearbox, TOP_88 } from '../audio/engine';
 
 const V3 = THREE.Vector3;
 export class Drive {
-  /** The secret car drives by its own rules. */ wild = new Wild();
+  /** The secret car drives by its own rules. */ wild = new Wild(); /** What the engine sounds like it is doing. */ box = new Gearbox();
   private steer = 0; private pitch = 0; private roll = 0; private up = new V3(); private vy = -2; private hit = 0; wheel = 0; private flip = new Flip(); private air = 0; private off = new V3();
-  start(r: Ride) { this.wild.stop(); this.steer = this.pitch = this.roll = this.wheel = this.hit = 0; this.vy = -2; this.up.copy(r.pos); this.flip.reset(); this.air = 0; }
+  start(r: Ride) { this.wild.stop(); this.box.start(); this.steer = this.pitch = this.roll = this.wheel = this.hit = 0; this.vy = -2; this.up.copy(r.pos); this.flip.reset(); this.air = 0; }
   /** What goes out to other players. */
   wire(r: Ride) { if (r.type === SECRET && this.wild.live) return this.wild.wire(); return { lean: this.roll + this.hr, pitch: this.pitch + this.hp, push: 0, trick: 0, flip: this.flip.on ? this.flip.a : 0 }; }
   step(r: Ride, dt: number, mesh: THREE.InstancedMesh | undefined, hold: boolean) {
-    if (r.type === SECRET && !G.rag.racing) { const sp = this.wild.step(r, dt, mesh, hold); sitOn(G.player.person, r.group, SEAT[SECRET], G.t, sp, true); return; } if (this.wild.live) { this.wild.stop(); this.start(r); r.speed = Math.min(r.speed, 24); r.fov = 0; }
-    const I = G.input, P = G.player, c = CARS[r.type], a = P.frozen || hold ? { x: 0, y: 0 } : I.axis(), th = clamp(a.y + I.pad.rt - I.pad.lt, -1, 1), up = G.gear.car(), max = (c.len > 6 ? 17 : r.type === 'couch' ? 19 : 24) * up.top * (I.held('sprint') ? 1.15 : 1), f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), T = G.world.T, slope = T.at(r.pos.x + f.x * 2, r.pos.z + f.z * 2) - T.at(r.pos.x - f.x * 2, r.pos.z - f.z * 2);
+    if (r.type === SECRET && !G.rag.racing) { const sp = this.wild.step(r, dt, mesh, hold); sitOn(G.player.person, r.group, SEAT[SECRET], G.t, sp, true); this.box.step(sp * .45, G.player.frozen || hold ? 0 : Math.max(0, G.input.axis().y), dt); G.snd.engine(this.box.rpm, this.box.load, 1.2); return; } if (this.wild.live) { this.wild.stop(); this.start(r); r.speed = Math.min(r.speed, 24); r.fov = 0; }
+    const I = G.input, P = G.player, c = CARS[r.type], a = P.frozen || hold ? { x: 0, y: 0 } : I.axis(), th = clamp(a.y + I.pad.rt - I.pad.lt, -1, 1), up = G.gear.car(), max = c.len > 6 ? 17 * up.top : r.type === 'couch' ? 19 * up.top : TOP_88 /* PA-Vacation: standard cars top out at 88 mph; the bigger motor and sprint pull harder instead */, pull = up.top * (I.held('sprint') ? 1.35 : 1), f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), T = G.world.T, slope = T.at(r.pos.x + f.x * 2, r.pos.z + f.z * 2) - T.at(r.pos.x - f.x * 2, r.pos.z - f.z * 2);
     if (hold) r.speed = 0;
     // throttle forward, brake then reverse backward, rolls to a stop with neither
-    if (th > .05) r.speed = r.speed < -.3 ? r.speed + 14 * dt : Math.min(max * th, r.speed + 7 * up.top * th * (1 - Math.max(0, r.speed) / (max * 1.1)) * dt);
+    if (th > .05) r.speed = r.speed < -.3 ? r.speed + 14 * dt : Math.min(max * th, r.speed + 7 * pull * th * (1 - Math.max(0, r.speed) / (max * 1.1)) * dt);
     else if (th < -.05) r.speed = r.speed > .3 ? r.speed - 14 * dt : Math.max(-7, r.speed - 5 * dt);
     else r.speed *= 1 - damp(.25, dt);
     if (P.ground) r.speed -= slope * .25 * 9.8 * dt; if (P.surface() === 'grass') r.speed *= 1 - damp(.5, dt); if (I.held('jump') && P.ground) r.speed *= 1 - damp(3, dt); // handbrake
@@ -51,7 +52,7 @@ export class Drive {
     r.pos.copy(P.p); P.yaw = r.yaw; P.speed = sp; this.up.set(P.p.x, Math.abs(P.p.y - this.up.y) > .8 ? P.p.y : lerp(this.up.y, P.p.y, damp(14, dt)), P.p.z); r.group.position.copy(this.up); r.group.position.y += this.hy;
     this.pitch = lerp(this.pitch, P.ground ? -Math.atan2(slope, 4) - G.kart.tilt(P.p.x, P.p.z, r.yaw) : clamp(-this.vy * .04, -.3, .22), damp(P.ground ? 14 : 4, dt)); this.roll = lerp(this.roll, clamp(this.steer * r.speed * .02, -.08, .08), damp(5, dt)); r.group.rotation.set(this.pitch + this.hp, r.yaw, -(this.roll + this.hr), 'YXZ'); if (this.flip.on) this.flip.apply(r.group, .75); const seat = SEAT[r.type]; if (seat) sitOn(P.person, r.group, seat, G.t, sp, r.type === SECRET);
     this.wheel += r.speed * dt / (c.b.ax?.[2] ?? .32); if (mesh) { const at = mesh.geometry.attributes.aRoll as THREE.InstancedBufferAttribute | undefined; if (at) { at.array[0] = this.wheel % (Math.PI * 10); at.needsUpdate = true; } const st = mesh.geometry.attributes.aSteer as THREE.InstancedBufferAttribute | undefined; if (st) { st.array[0] = this.steer; st.needsUpdate = true; } }
-    /* an electric hum */ G.snd.roll('scooter', sp * .45, P.ground); G.s.stats.driven = (G.s.stats.driven ?? 0) + sp * dt;
+    /* the engine */ this.box.step(r.speed, P.frozen || hold ? 0 : Math.max(0, r.speed < -.3 ? -th : th), dt); G.snd.engine(this.box.rpm, this.box.load, c.len > 6 ? 1.3 : 1); G.s.stats.driven = (G.s.stats.driven ?? 0) + sp * dt;
   }
   /** Hydraulics: each press kicks a corner, or the whole car, on a soft spring. Height, nose and tilt each have their own. */
   private hy = 0; private hp = 0; private hr = 0; private hv = [0, 0, 0]; private kick = 0;
