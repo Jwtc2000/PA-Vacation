@@ -1,0 +1,179 @@
+// Extra supply-chain checks for PA-Vacation.
+// The build and the tests run in GitHub Actions (.github/workflows/ci.yml); nothing here repeats them.
+// Advisory only: findings mark the build UNSTABLE. Only the reserved-asset guard fails it.
+// The agent labelled "pa-vacation" provides Node 22, gitleaks, osv-scanner and license-checker-rseidelsohn,
+// each pinned to one version and checked against its checksum when the agent was built.
+// No dependency code runs here: install scripts are off for every npm call, and nothing is built or tested.
+pipeline {
+    agent { label 'pa-vacation' }
+
+    options {
+        timeout(time: 20, unit: 'MINUTES')
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    environment {
+        NPM_CONFIG_IGNORE_SCRIPTS = 'true'
+        NPM_CONFIG_FUND = 'false'
+        NPM_CONFIG_UPDATE_NOTIFIER = 'false'
+        NPM_CONFIG_CACHE = "${env.WORKSPACE}@tmp/npm-cache"
+        ORIGIN_URL = 'https://github.com/Jwtc2000/PA-Vacation.git'
+        UPSTREAM_URL = 'https://github.com/TheAgencyMGE/uw-simulator.git'
+        RESERVED_ASSET = 'public/assets/models/x/uwfm.glb'
+        // Weak-copyleft licenses we accept: MPL-2.0 (lightningcss, a Vite build tool), OFL-1.1 (the bundled
+        // Fontsource fonts) and LGPL-3.0-or-later (libvips inside sharp, used only by the asset tools).
+        // None of them is modified or linked into the game's own code. GPL and AGPL are still flagged.
+        ALLOWED_LICENSES = 'MIT ISC BSD BSD-2-Clause BSD-3-Clause Apache-2.0 0BSD CC0-1.0 MPL-2.0 OFL-1.1 LGPL-3.0-or-later'
+    }
+
+    stages {
+        stage('Install') {
+            steps {
+                sh '''
+                    mkdir -p reports
+                    : > reports/summary.txt
+                    echo "node $(node --version), npm $(npm --version), gitleaks $(gitleaks version), $(osv-scanner --version | head -n 1)"
+                '''
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'npm ci failed') {
+                    sh '''
+                        set +e
+                        npm ci --ignore-scripts --no-audit > reports/npm-ci.txt 2>&1
+                        rc=$?
+                        tail -n 20 reports/npm-ci.txt
+                        [ "$rc" -eq 0 ] && echo "install: ok" >> reports/summary.txt || echo "install: FAILED" >> reports/summary.txt
+                        exit "$rc"
+                    '''
+                }
+            }
+        }
+
+        stage('Registry signatures') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'a package is unsigned or its provenance did not verify') {
+                    sh '''
+                        set +e
+                        npm audit signatures > reports/npm-signatures.txt 2>&1
+                        rc=$?
+                        cat reports/npm-signatures.txt
+                        [ "$rc" -eq 0 ] && echo "signatures: ok" >> reports/summary.txt || echo "signatures: FINDINGS" >> reports/summary.txt
+                        exit "$rc"
+                    '''
+                }
+            }
+        }
+
+        stage('Known vulnerabilities') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'npm audit reports high or critical vulnerabilities') {
+                    sh '''
+                        set +e
+                        npm audit --audit-level=high --json > reports/npm-audit.json 2> reports/npm-audit.err
+                        rc=$?
+                        node -e 'const m = (require("./reports/npm-audit.json").metadata || {}).vulnerabilities; console.log("npm audit:", JSON.stringify(m));'
+                        [ "$rc" -eq 0 ] && echo "npm audit: ok" >> reports/summary.txt || echo "npm audit: FINDINGS" >> reports/summary.txt
+                        exit "$rc"
+                    '''
+                }
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'OSV-Scanner reports vulnerabilities') {
+                    sh '''
+                        set +e
+                        osv-scanner scan source --lockfile package-lock.json --format json --output-file reports/osv.json > reports/osv.txt 2>&1
+                        rc=$?
+                        tail -n 5 reports/osv.txt
+                        osv-scanner scan source --lockfile package-lock.json >> reports/osv.txt 2>&1
+                        [ "$rc" -eq 0 ] && echo "osv: ok" >> reports/summary.txt || echo "osv: FINDINGS" >> reports/summary.txt
+                        exit "$rc"
+                    '''
+                }
+            }
+        }
+
+        stage('Secret scan') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'gitleaks found something in the new commits') {
+                    sh '''
+                        set +e
+                        git fetch --quiet --no-tags "$ORIGIN_URL" "+refs/heads/main:refs/remotes/origin/main" || { echo "secrets: NOT CHECKED" >> reports/summary.txt; exit 2; }
+                        echo "commits scanned: $(git rev-list --count origin/main..HEAD)"
+                        gitleaks git --no-banner --no-color --redact --log-opts="origin/main..HEAD" --report-format json --report-path reports/gitleaks.json . > reports/gitleaks.txt 2>&1
+                        rc=$?
+                        cat reports/gitleaks.txt
+                        [ "$rc" -eq 0 ] && echo "secrets: ok" >> reports/summary.txt || echo "secrets: FINDINGS" >> reports/summary.txt
+                        exit "$rc"
+                    '''
+                }
+            }
+        }
+
+        stage('License report') {
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'a dependency has a license outside the allowed list') {
+                    sh '''
+                        set +e
+                        license-checker-rseidelsohn --excludePrivatePackages --summary > reports/licenses-summary.txt 2>&1
+                        license-checker-rseidelsohn --excludePrivatePackages --json --out reports/licenses.json > /dev/null 2>&1 || { echo "licenses: NOT CHECKED" >> reports/summary.txt; exit 2; }
+                        cat reports/licenses-summary.txt
+                        node -e '
+                            const allowed = new Set(process.env.ALLOWED_LICENSES.split(" "));
+                            const ok = (expr) => String(expr).replace(/[()*]/g, "").split(/ OR /i)
+                                .some((alt) => alt.split(/ AND /i).every((id) => allowed.has(id.trim())));
+                            const all = require("./reports/licenses.json");
+                            const flagged = Object.keys(all).filter((name) => !ok(all[name].licenses)).sort();
+                            const lines = flagged.map((name) => name + "  " + all[name].licenses);
+                            require("fs").writeFileSync("reports/licenses-flagged.txt", lines.join("\\n") + (lines.length ? "\\n" : ""));
+                            console.log("outside the allowed list (" + process.env.ALLOWED_LICENSES + "): " + flagged.length);
+                            lines.forEach((line) => console.log("  " + line));
+                            process.exit(flagged.length ? 1 : 0);
+                        '
+                        rc=$?
+                        [ "$rc" -eq 0 ] && echo "licenses: ok" >> reports/summary.txt || echo "licenses: $(wc -l < reports/licenses-flagged.txt) to review" >> reports/summary.txt
+                        exit "$rc"
+                    '''
+                }
+            }
+        }
+
+        stage('Reserved-asset guard') {
+            steps {
+                script {
+                    // 0: our file differs from upstream's (or one side has no such file). 1: identical. 2: could not be checked.
+                    def rc = sh(returnStatus: true, script: '''
+                        git fetch --quiet --depth=1 --no-tags "$UPSTREAM_URL" main || exit 2
+                        theirs=$(git rev-parse --verify --quiet "FETCH_HEAD:$RESERVED_ASSET") || { echo "upstream has no $RESERVED_ASSET"; exit 0; }
+                        ours=$(git rev-parse --verify --quiet "HEAD:$RESERVED_ASSET") || { echo "this tree has no $RESERVED_ASSET"; exit 0; }
+                        echo "upstream: $theirs"
+                        echo "here:     $ours"
+                        [ "$theirs" != "$ours" ]
+                    ''')
+                    if (rc == 0) {
+                        sh 'echo "asset guard: ok" >> reports/summary.txt'
+                    } else if (rc == 1) {
+                        sh 'echo "asset guard: FAILED, upstream\'s reserved model is back" >> reports/summary.txt'
+                        error("${env.RESERVED_ASSET} is identical to upstream's all-rights-reserved file. Replace it before merging.")
+                    } else {
+                        sh 'echo "asset guard: NOT CHECKED" >> reports/summary.txt'
+                        unstable('The reserved-asset guard could not read upstream.')
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (fileExists('reports/summary.txt')) {
+                    currentBuild.description = readFile('reports/summary.txt').trim().split('\n').join(' | ')
+                }
+            }
+            archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+        }
+        cleanup {
+            deleteDir()
+            dir("${env.WORKSPACE}@tmp") {
+                deleteDir()
+            }
+        }
+    }
+}
