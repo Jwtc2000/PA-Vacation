@@ -1,5 +1,4 @@
 /** Rules of the world: time, weather, people to talk to, things to find, the route line and everything you can press E on. */
-import { REGION } from '../core/region';
 import * as THREE from 'three';
 import { G, angDiff, emit, on } from '../core/ctx';
 import { hash } from '../world/types';
