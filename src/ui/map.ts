@@ -1,4 +1,5 @@
 /** The minimap and the full map: campus, the whole city around it, and the land out to Rainier. */
+import { REGION } from '../core/region';
 import { photoUrl } from '../world/materials';
 import { G, clamp } from '../core/ctx';
 import { CAST } from '../game/data';
@@ -7,7 +8,7 @@ import { ZONE, inside } from '../world/bounds';
 import type { UI } from './ui';
 import { btn, h, miles } from './dom';
 
-const pic = (n: string) => { const i = new Image(); i.src = 'data/' + n; return i; }, PX = .8;
+const pic = (n: string) => { const i = new Image(); i.src = REGION.data + n; return i; }, PX = .8;
 let asked = false, img!: HTMLImageElement, city!: HTMLImageElement, land!: { i: HTMLImageElement; s: number }[];
 /** Starts the map pictures downloading (about 3 MB). Called when play starts rather than at page load, so they stay out of the way of the title screen's own downloads. */
 export function loadMap() { if (asked) return; asked = true; img = pic('map.jpg'); city = pic('map_city.jpg'); land = ([['d', 260000], ['b', 25600]] as const).map(([n, s]) => ({ i: pic(photoUrl(n).replace(/^data\//, '')), s })); }
