@@ -9,7 +9,8 @@ from geo import *
 
 bN, bW, bR = load('osm_buildings.json')
 N, Wy, R = load('osm_ways.json')
-CAMP = unary_union([poly_of(N, Wy, r) for r in R if r['id'] == 5268488] + [Polygon(ring(N, Wy[412521866]))]).buffer(0)
+_c = REGION.get('campus') or {}; CAMPR = set(_c.get('relations', ()))   # the campus outline, for regions that have one
+CAMP = unary_union([poly_of(N, Wy, r) for r in R if r['id'] in CAMPR] + [Polygon(ring(N, Wy[w])) for w in _c.get('ways', ())]).buffer(0)
 nodes = json.load(open('osm_nodes.json', encoding='utf8'))['elements']
 for e in nodes:
     x, y = T.transform(e['lon'], e['lat']); e['x'], e['z'] = x - OX, -(y - OY)
@@ -33,7 +34,7 @@ for r in bR:
         P = poly_of(bN, bW, r)
         if P: addb(P, r['tags'], -r['id'], 'osm')
 _tr = STRtree([b['P'] for b in B]); n0 = len(B); _add = []
-for f in json.load(open('sea_outlines.geojson'))['features']:
+for f in json.load(open('sea_outlines.geojson'))['features'] if REGION.get('outlines') == 'seattle' else []:
     g = f['geometry']
     if not g: continue
     for c in ([g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']):

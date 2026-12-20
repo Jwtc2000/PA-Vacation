@@ -1,7 +1,11 @@
 {
  "name": "University of Washington and the U District",
- "bbox": [-122.3240, 47.6465, -122.2865, 47.6695],
+ "bbox": [-122.324, 47.6465, -122.2865, 47.6695],
  "origin": [552140, 5278520],
  "outlines": "seattle",
- "lidar": {"kind": "ept", "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/WA_KingCo_1_2021/", "flown": 2021}
+ "lidar": {"kind": "ept", "url": "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/WA_KingCo_1_2021/", "flown": 2021},
+ "out": "public/data",
+ "play": {"raster": [[112, 20], [540, 20], [700, 58], [790, 62], [800, 170], [880, 165], [1070, 250], [1215, 440], [1290, 480], [1250, 740], [1020, 860], [960, 1060], [930, 1228], [560, 1218], [430, 1135], [180, 905], [110, 875]]},
+ "campus": {"relations": [5268488], "ways": [412521866]},
+ "water_below": 5.2
 }

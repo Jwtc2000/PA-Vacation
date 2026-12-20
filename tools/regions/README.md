@@ -8,6 +8,11 @@ Each file here describes one place the map tools can build. `uw.json` is the cam
 | `origin` | UTM zone 10N easting and northing (EPSG:32610) that becomes x 0, z 0 in the game |
 | `outlines` | Extra building footprints besides OpenStreetMap: `seattle` for the city's 2023 outlines, or `null` |
 | `lidar` | Where building heights come from: `ept` (a USGS Entwine set) or `copc` (tiles listed in an index, such as NOAA Digital Coast's copies) |
+| `dem` | Ground elevation. Left out, `fetch_gis.py` asks the USGS elevation service. `usgs1m` reads the USGS 1 m tiles from a named lidar project instead, which is sharper and matches that project's lidar |
+| `play` | The playable boundary: `lonlat` points, or `raster` points in 2 m pixels of the downloaded box |
+| `campus` | OpenStreetMap relation and way ids of a campus outline, or `null`. Buildings inside get campus styles and a registry entry |
+| `water_below` | Ground lower than this many metres is looked at for the water level (lake or sea) |
+| `out` | Folder `process.py` writes the game data to. It is emptied first |
 
 ## Downloading a region
 
@@ -20,9 +25,12 @@ python ../../tools/fetch_gis.py
 python ../../tools/fetch_osm.py
 python ../../tools/fetch_lidar.py
 python ../../tools/fetch_imagery.py
+python ../../tools/process.py
 ```
 
-`fetch_gis.py` writes `extent.json`, which the others read, so run it first.
+`fetch_gis.py` writes `extent.json`, which the others read, so run it first. `process.py` writes the region's `out` folder, `public/data-pa` for Port Angeles. The game does not load that folder yet, and the later steps (`apply_looks.py` and the rest) still work on `public/data` only.
+
+Large downloads that several regions could share, such as elevation tiles, are kept in `data/cache`.
 
 ## Port Angeles lidar
 
