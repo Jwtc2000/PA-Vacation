@@ -10,10 +10,11 @@ export interface Region {
   /** Sea level water: where the lake level is not the only water. Regions on the coast are all sea. */ sea: (x: number, z: number) => boolean;
   /** Everywhere a player can go, and the middle of it. */ zone: [number, number][]; center: [number, number];
   /** Its bus line, where it is not the campus loop. */ transit?: BusLine;
+  /** The route line follows streets, where the map has few footpaths of its own. */ roadRoutes?: boolean;
   /** The build makes WebP copies of the photographs. */ webp: boolean;
 }
 const UW: Region = { id: 'uw', name: 'campus', data: 'data/', uw: true, spawn: [-300, 222, Math.PI / 2], title: [-161, 464], photoA: [-256, 1280], peak: [42367.9, 89023], sea: (x, z) => z > 3600 && x < -1700, zone: [], center: [-4, 224], webp: true };
-const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false };
+const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false, roadRoutes: true };
 const all: Record<string, Region> = { uw: UW, pa: PA };
 /** Workers have no page address, so the page hands them its region id. */
 export const regionOf = (id: string | null | undefined): Region => all[id ?? ''] ?? UW;
