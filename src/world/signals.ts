@@ -11,7 +11,7 @@ export class Signals {
     this.mesh = new THREE.InstancedMesh(new THREE.CircleGeometry(.115, 14), new THREE.MeshBasicMaterial({ toneMapped: false }), 160); this.mesh.frustumCulled = false; this.mesh.count = 0; G.scene.add(this.mesh);
   }
   /** Remembers where the posts of a chunk stand. */
-  place(props: [string, number, number, number, ...unknown[]][]) { for (const p of props) if (p[0] === 'signal') this.at.set(p[4] as number, [p[1], G.world.T.at(p[1], p[2]), p[2], p[3]]); }
+  place(props: [string, number, number, number, ...unknown[]][]) { for (const p of props) if (p[0] === 'signal' && this.list[p[4] as number]) this.at.set(p[4] as number, [p[1], G.world.T.at(p[1], p[2]), p[2], p[3]]); }
   /** 0 red, 1 amber, 2 green. */
   state(k: number) { const s = this.list[k], u = (G.t + s[3] * 7.3 + (s[2] ? CYCLE / 2 : 0)) % CYCLE; return u < 10 ? 2 : u < 12.6 ? 1 : 0; }
   /** Distance before the junction where a car on this approach must stop now, or -1 to drive on. */

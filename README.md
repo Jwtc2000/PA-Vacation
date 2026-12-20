@@ -74,7 +74,7 @@ How the game works, how the map is built and what everything in it does is docum
 
 PA-Vacation is a fork, not a rewrite. It regularly pulls in updates from [TheAgencyMGE/uw-simulator](https://github.com/TheAgencyMGE/uw-simulator) so that it gets the original game's new features and fixes. Port Angeles content is kept separate from the original game's files where possible, so those updates merge cleanly.
 
-If something PA-Vacation adds turns out to be useful to the original game, it may be offered back to UW Simulator through that project's own [contributing process](CONTRIBUTING.md).
+If something PA-Vacation adds turns out to be useful to the original game, it may be offered back to UW Simulator through that project's own [contributing process](CONTRIBUTING.md). Nothing is sent there before then: see [CONTRIBUTING-PA.md](CONTRIBUTING-PA.md) for the rules this project works by.
 
 ## Credits
 
