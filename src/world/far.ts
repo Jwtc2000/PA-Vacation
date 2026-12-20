@@ -1,4 +1,5 @@
 /** Everything past the streets around you: real relief out to Rainier and the Olympics under real aerial photographs, every mapped building, and the long bridges. Drawn first with its own camera range, then the local world is drawn over it. */
+import { REGION } from '../core/region';
 import * as THREE from 'three';
 import { Relief, type ReliefInfo, type Terrain, type WorldMeta } from './types';
 import { PHOTO, PHOTOS } from './materials';
@@ -23,7 +24,7 @@ export class Far {
   /** Where the near water sheet may show: 1 = water or land drawn in detail, 0 = land that only exists in this distant view. */
   mask!: THREE.DataTexture; private homes: { m: THREE.Mesh; g: THREE.InstancedBufferGeometry; n: number; x: number; z: number; r: number }[] = []; static MASK = 15000;
   async init(meta: WorldMeta, T: Terrain, j: Info, near: (x: number, z: number) => boolean) {
-    const [bb, wide] = await Promise.all([fetch('data/farb.bin').then(r => r.arrayBuffer()), fetch('data/roads_wide.json').then(r => r.json()) as Promise<{ e: [number, number, number[], number, number][] }>]), H = T.far.d, O = meta.outer, X0 = O.x0, Z0 = O.z0, X1 = O.x0 + O.w * O.cell, Z1 = O.z0 + O.h * O.cell, sea = (x: number, z: number) => z > 3600 && x < -1700, A = j.A, NR = j.rad.length, lake = meta.lake;
+    const [bb, wide] = await Promise.all([fetch(REGION.data + 'farb.bin').then(r => r.arrayBuffer()), fetch(REGION.data + 'roads_wide.json').then(r => r.json()) as Promise<{ e: [number, number, number[], number, number][] }>]), H = T.far.d, O = meta.outer, X0 = O.x0, Z0 = O.z0, X1 = O.x0 + O.w * O.cell, Z1 = O.z0 + O.h * O.cell, sea = REGION.sea, A = j.A, NR = j.rad.length, lake = meta.lake;
     const land = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `varying vec3 w,nr;varying float fl;attribute float flat_;${CURVE}void main(){w=(modelMatrix*vec4(position,1.)).xyz;nr=normal;fl=flat_;gl_Position=projectionMatrix*viewMatrix*vec4(crv(w),1.);}`, fragmentShader: `varying vec3 w,nr;varying float fl;uniform float t;${HAZE}${NS}${PHOTO}
 void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.xz),y=w.y;vec3 c=photo(w.xz);float urb=(1.-smoothstep(9000.,26000.,r))*(1.-smoothstep(150.,260.,y));c*=mix(1.,.82+.36*n(w.xz*.09),1.-smoothstep(300.,2600.,d));
  float lit=max(dot(N,sun),0.);c*=sunC*lit*.32+ambC*(.55+.45*N.y);float W=smoothstep(.75,.97,fl);

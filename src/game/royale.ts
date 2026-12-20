@@ -1,5 +1,6 @@
 /** UW Royale: the Husky Bus, skydiving and gliding in, the rune stones, the vault with the UW Token, mischief boxes, practice rivals and the winner's moment.
  * The rules live in server/royale.js. The server runs them for online matches; practice runs its own copy with thirty bots. */
+import { REGION } from '../core/region';
 import * as THREE from 'three';
 import { G, angDiff, clamp, damp, lerp } from '../core/ctx';
 import { btn, h } from '../ui/dom';
@@ -270,7 +271,7 @@ export class UWRoyale {
   private tornMap(fresh = false) {
     if (this.torn && !fresh) return this.torn; const P = this.plan!, c = h('canvas', 'torn'); if (!fresh) this.torn = c; const m = G.world.meta, img = new Image(); c.width = c.height = 180; c.ariaLabel = 'A torn piece of the campus map with an X on it';
     img.onload = () => { const g = c.getContext('2d')!, k = .8, S = 200 * k, sx = (P.vault.x - m.x0) * k - S / 2, sz = (P.vault.z - m.z0) * k - S / 2, r = rng(P.seed + 99); g.save(); g.beginPath(); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, q = 70 + r() * 18; g.lineTo(90 + Math.cos(a) * q, 90 + Math.sin(a) * q); } g.closePath(); g.clip(); g.translate(90, 90); g.rotate(P.turn * Math.PI / 2); g.drawImage(img, sx, sz, S, S, -90, -90, 180, 180); g.strokeStyle = '#d0021b'; g.lineWidth = 6; g.beginPath(); g.moveTo(-10, -10); g.lineTo(10, 10); g.moveTo(10, -10); g.lineTo(-10, 10); g.stroke(); g.restore(); };
-    img.src = 'data/map.jpg'; return c;
+    img.src = REGION.data + 'map.jpg'; return c;
   }
 
   // ---------------- the three puzzles
