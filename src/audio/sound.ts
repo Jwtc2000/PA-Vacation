@@ -1,6 +1,7 @@
-/** Every sound is a recording (sources in assets/credits.json). A sound without a recording stays silent; the one exception is the music made in code for the SAE DJ (edm.ts). */
+/** Every sound is a recording (sources in assets/credits.json). A sound without a recording stays silent; the exceptions are the music made in code for the SAE DJ (edm.ts) and the car engine (engine.ts). */
 import { G } from '../core/ctx';
 import { EDM_LEN, renderEdmLoop } from './edm';
+import { BASE_RPM, renderEngineLoop } from './engine';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
 interface Track { n: string; a: string; f: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
@@ -85,6 +86,13 @@ export class Sound {
   /** A short hum when someone speaks in a speech bubble. p: how high the voice is. */
   voice(p: number, _len: number) { this.smp(p > 1.15 ? 'voice_f' : 'voice_m', .4, undefined, p > 1.15 ? 1 : p < .7 ? .85 : 1, .04); }
   roll(kind: string, sp: number, ground: boolean) { const c = this.ctx; if (!c) return; this.rollT = c.currentTime; this.level('roll_' + kind, ground ? Math.min(1, sp * .14) : 0, .75 + Math.min(.7, sp * .06), .06); }
+  private eng?: { s: AudioBufferSourceNode; f: BiquadFilterNode; g: GainNode }; private engT = 0; private engBuf?: AudioBuffer;
+  /** The car the player drives: rpm from the gearbox (engine.ts), load 0 (coasting) to 1 (flat out), loud 1 for a normal car. Fades out when the calls stop. */
+  engine(rpm: number, load: number, loud = 1) {
+    const c = this.ctx; if (!c || c.state !== 'running') return; this.engT = c.currentTime;
+    if (!this.eng) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.engBuf ??= renderEngineLoop(c); s.loop = true; f.type = 'lowpass'; f.Q.value = 1.2; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.bus.sfx); s.start(); this.eng = { s, f, g }; }
+    const t = c.currentTime, r = rpm / 6000; this.eng.s.playbackRate.setTargetAtTime(Math.max(.15, rpm / BASE_RPM), t, .04); this.eng.f.frequency.setTargetAtTime(500 + load * 2600 + r * 2200, t, .06); this.eng.g.gain.setTargetAtTime(loud * (.22 + load * .3 + r * .25), t, .06);
+  }
   /** Tires sliding, 0 to 1. */
   skid(v: number) { if (this.ctx) this.level('skid', v, 0, .05); }
   play(i: number) { this.track = (i + TRACKS.length) % TRACKS.length; this.playing = true; G.s.howl = { track: this.track, on: true }; }
@@ -165,7 +173,7 @@ export class Sound {
   menu() { if (this.ctx?.state === 'running') this.seq(); }
   update(dt: number) {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
-    if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
+    if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.eng && t - this.engT > .15) { const e = this.eng; e.g.gain.setTargetAtTime(0, t, .15); e.s.stop(t + 1); this.eng = undefined; } if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
     this.level('rain', k.cur.rain * .8); this.level('wind', .25 + k.cur.cloud * .3); this.level('crowd', Math.min(.8, n * .05)); const ave = Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330; this.level('city', ave ? .75 : .22); this.level('birds', k.night > .5 || k.cur.rain > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
     this.level('fountain', Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
     this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();

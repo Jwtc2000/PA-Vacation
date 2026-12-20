@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Person } from '../npc/chars';
 import type { Baked } from '../core/assets';
 import { aim, grip, lean, limb } from '../npc/pose';
-export interface RideState { roll: number; lean: number; speed: number; pushing: number; air: number; trick: number; t: number; vy?: number; land?: number; pop?: number; /** Skateboard only, see skate.ts: crouching for a pop, dragging the tail, trick number and how far through it, stance. */ crouch?: number; brake?: number; tk?: number; tp?: number; goofy?: boolean }
+export interface RideState { roll: number; lean: number; speed: number; pushing: number; air: number; trick: number; t: number; vy?: number; land?: number; pop?: number; /** Skateboard only, see skate.ts: crouching for a pop, dragging the tail, trick number and how far through it, stance. */ crouch?: number; brake?: number; tk?: number; tp?: number; goofy?: boolean; /** Holding sprint on a board or bike: 0 to 1, a lower, more forward tuck (PA-Vacation). */ tuck?: number }
 interface Fit { grip?: THREE.Vector3; pedL?: [number, number]; pedR?: [number, number]; ck?: [number, number]; deck: number; dx: number; seat?: THREE.Vector3 }
 /** The crank turns at 0.4 of the wheel, so both are back at their start only after five turns of the wheel. */
 export const WRAP = Math.PI * 10;
@@ -76,8 +76,9 @@ export function ridePose(pr: Person, kind: string, b: Baked, g: THREE.Object3D, 
   const foot = (k: 'l' | 'r', x: number, y: number, z: number, yaw: number, pitch: number, kx: number, kz: number) => { limb(B['thigh_' + k], B['calf_' + k], B['foot_' + k], W(x, y + .075, z), D(kx, .1, kz), side.set(1, 0, 0).applyQuaternion(it.getWorldQuaternion(q1))); q0.copy(rootInv).multiply(flat[k]); q1.setFromEuler(E.set(pitch, yaw, 0, 'YXZ')); const w = gq.clone().multiply(q1).multiply(q0); B['calf_' + k].getWorldQuaternion(q0); B['foot_' + k].quaternion.copy(q0.invert().multiply(w)); B['foot_' + k].updateWorldMatrix(false, true); };
   const hand = (k: 'l' | 'r', x: number, y: number, z: number, px: number, py: number, pz: number, ax: number, ay: number, az: number, gr = 1) => { const m = k === 'l' ? 1 : -1; limb(B['upperarm_' + k], B['lowerarm_' + k], B['hand_' + k], W(x, y, z), D(px * m, py, pz)); aim(B['hand_' + k], B['middle_01_' + k], D(ax * m, ay, az)); if (gr) grip(pr, k, gr); };
   if (kind === 'bike') {
-    const wob = Math.sin(s.roll * .4) * .012; it.position.set(wob, f.seat!.y + .1 - .95 * sc, f.seat!.z + .03); root.updateWorldMatrix(false, true);
-    lean(pr, 'spine_01', .3, 0, wob * 2); lean(pr, 'spine_02', .2); lean(pr, 'spine_03', .12); lean(pr, 'neck_01', -.22); lean(pr, 'Head', -.24);
+    // sprinting: hips a little lower and further forward so the knees bend more, chest down toward the bars, head up to see the road
+    const wob = Math.sin(s.roll * .4) * .012, tk = s.tuck ?? 0; it.position.set(wob, f.seat!.y + .1 - .95 * sc - tk * .03, f.seat!.z + .03 + tk * .05); root.updateWorldMatrix(false, true);
+    lean(pr, 'spine_01', .3 + tk * .22, 0, wob * 2); lean(pr, 'spine_02', .2 + tk * .14); lean(pr, 'spine_03', .12 + tk * .06); lean(pr, 'neck_01', -.22 - tk * .18); lean(pr, 'Head', -.24 - tk * .16);
     const a = s.roll * .4, cs = Math.cos(a), sn = Math.sin(a), ped = (p: [number, number]): [number, number] => [f.ck![0] + p[0] * cs - p[1] * sn, f.ck![1] + p[0] * sn + p[1] * cs];
     for (const [k, m, pd] of [['l', 1, f.pedL!], ['r', -1, f.pedR!]] as const) { const [y, z] = ped(pd), up = (y - f.ck![0]) / .15; foot(k, m * .12, y + .035, z - .11, 0, .12 - up * .16, m * .12, 1); }
     hand('l', f.grip!.x, f.grip!.y + .055, f.grip!.z - .07, .8, -.5, -.45, -.05, -.35, 1); hand('r', -f.grip!.x, f.grip!.y + .055, f.grip!.z - .07, .8, -.5, -.45, -.05, -.35, 1);
