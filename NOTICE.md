@@ -11,6 +11,7 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 | Everything on the Credits page in the game | As listed for each item | [public/assets/credits.json](public/assets/credits.json) |
 | Map data | © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright) | [docs/assets.json](docs/assets.json) |
 | Buildings and terrain | City of Seattle open data, USGS lidar and imagery | [docs/assets.json](docs/assets.json) |
+| Live weather in Port Angeles | National Weather Service observations (public domain); fallback [Weather data by Open-Meteo.com](https://open-meteo.com/), CC BY 4.0 | [src/regions/live.ts](src/regions/live.ts) |
 | Fonts | Bricolage Grotesque and Figtree, SIL Open Font License | npm packages `@fontsource-variable/*` |
 | Libraries | Their own licenses | [package.json](package.json) |
 
