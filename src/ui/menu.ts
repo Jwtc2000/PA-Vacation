@@ -25,7 +25,9 @@ export class Loading { el = h('div', 'load'); private u = h('u'); private s = h(
 export async function title(ui: UI): Promise<void> {
   const had = await readSave(); const link = Net.invite(); let made = !!had; G.s = had ?? newState('', { ...randomLook(1 + Math.random() * 1e6 | 0), h: 1 });
   return new Promise(ok => {
-    let poll = 0; const done = () => { clearInterval(poll); ui.closeAll(); if (!G.net.on) G.net.rest(); ok(); }, sure = (f: () => void) => { if (made) f(); else character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); f(); }); };
+    /* The title music starts with the first click or key press, since browsers only allow sound after one. */
+    const wake = () => { G.snd.start(); G.snd.theme(); }; addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
+    let poll = 0; const done = () => { clearInterval(poll); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); G.snd.theme(false); ui.closeAll(); if (!G.net.on) G.net.rest(); ok(); }, sure = (f: () => void) => { if (made) f(); else character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); f(); }); };
     const m = ui.modal('title', undefined, { esc: () => { } }); m.className = 'title'; const t = h('h1'), n = h('nav'), st = h('p', 'stl'); t.innerHTML = 'UW<span>Simulator</span>'; st.setAttribute('role', 'status'); m.append(t, st, n);
     let busy = false; const go = async (w: Want) => { if (busy) return; busy = true; st.textContent = 'Joining…'; const e = await ui.soc.join(w); busy = false; if (!e) { done(); return; } if (e !== 'left') { st.textContent = e === 'off' ? 'Server unreachable' : why(e); G.snd.ui('fail'); } else st.textContent = ''; };
     const bt = (a: string, f: () => void, s = '') => { const b = btn(a, () => { G.snd.start(); G.snd.ui('click'); f(); }, ''); if (s) b.append(h('small', '', s)); n.append(b); return b; }; const main = link ? bt(`Join ${link}`, () => sure(() => void go({ code: link }))) : bt('Play', () => sure(() => void go({}))); if (link) bt('Play anywhere', () => sure(() => void go({})));

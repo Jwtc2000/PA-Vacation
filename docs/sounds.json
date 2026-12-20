@@ -552,5 +552,15 @@
   "used": [
    "dog_sniff"
   ]
+ },
+ {
+  "file": "Chill Wave",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600048",
+  "used": [
+   "menu music"
+  ]
  }
 ]
