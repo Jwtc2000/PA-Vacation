@@ -1,5 +1,6 @@
 /** The place this page plays. One region is loaded at a time; `?region=pa` picks one, and the campus is the default.
  *  A region's map data is built by tools/ into its own folder under public/ (see tools/regions/README.md). */
+import type { Place } from '../regions/live';
 /** A bus loop: the centre of the street at each of its four corners in driving order, each side's half width and how far from its centre the bus drives, and the stops (name, nearest point). */
 export interface BusLine { buses: number; corners: [number, number][]; sides: [number, number][]; stops: [string, number, number][] }
 export interface Region {
@@ -12,9 +13,10 @@ export interface Region {
   /** Its bus line, where it is not the campus loop. */ transit?: BusLine;
   /** The route line follows streets, where the map has few footpaths of its own. */ roadRoutes?: boolean;
   /** The build makes WebP copies of the photographs. */ webp: boolean;
+  /** A real place: its clock, sun and weather follow real life (src/regions/live.ts). The campus keeps its own short day. */ live?: Place;
 }
 const UW: Region = { id: 'uw', name: 'campus', data: 'data/', uw: true, spawn: [-300, 222, Math.PI / 2], title: [-161, 464], photoA: [-256, 1280], peak: [42367.9, 89023], sea: (x, z) => z > 3600 && x < -1700, zone: [], center: [-4, 224], webp: true };
-const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false, roadRoutes: true };
+const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false, roadRoutes: true, live: { lat: 48.1181, lon: -123.4307, tz: 'America/Los_Angeles', station: 'KCLM' } };
 const all: Record<string, Region> = { uw: UW, pa: PA };
 /** Workers have no page address, so the page hands them its region id. */
 export const regionOf = (id: string | null | undefined): Region => all[id ?? ''] ?? UW;

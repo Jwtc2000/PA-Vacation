@@ -8,6 +8,9 @@ import { CAST, DUCKS, PHOTO_SPOTS, WEATHER } from './data';
 import { Router, type Route } from './route';
 import type { Npc } from '../npc/crowd';
 import { Kit, KM } from '../world/kit';
+import { REGION } from '../core/region';
+import { SPRING } from '../world/sky';
+import { livePlace, liveWeather, pollWeather, realClock, sunOn } from '../regions/live';
 
 export interface Prompt { label: string; go: () => void; d: number; key?: 'use' | 'ride' }
 export interface Spot { x: number; z: number; n: string }
@@ -45,12 +48,12 @@ export class Game {
 
   // ---------------- time
   /** Skips time forward. Only does anything when nobody else shares the sky. */
-  advance(h: number) { if (G.net.on) return; const s = G.s; s.hour += h; while (s.hour >= 24) { s.hour -= 24; s.day++; } this.hourly(); }
-  private clock(dt: number) { const s = G.s; if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } else { s.hour += dt / 60 * G.set.timeScale; if (s.hour >= 24) { s.hour -= 24; s.day++; } } this.hourly(); }
+  advance(h: number) { if (G.net.on || livePlace(REGION, G.set.live)) return; const s = G.s; s.hour += h; while (s.hour >= 24) { s.hour -= 24; s.day++; } this.hourly(); }
+  private clock(dt: number) { const s = G.s, L = livePlace(REGION, G.set.live); G.world.sky.sol = SPRING; if (L) { /* a real place: its own wall clock, sun and sky */ const ms = G.net.on ? G.net.now() : Date.now(), c = realClock(ms, L.tz); s.day = c.day; s.hour = c.hour; G.world.sky.sol = sunOn(ms, L); pollWeather(L, () => this.weather(), ms); } else if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } else { s.hour += dt / 60 * G.set.timeScale; if (s.hour >= 24) { s.hour -= 24; s.day++; } } this.hourly(); }
   private hourly() { const h = Math.floor(G.s.hour); if (h === this.lastHour) return; this.lastHour = h; emit('hour', { hour: h }); this.weather(); if (h >= 8 && h <= 21 && Math.hypot(G.player.p.x + 240, G.player.p.z - 40) < 420) G.snd.ui('bell'); }
   /** Siddarth can overrule the forecast until the next block of hours. */
   wishWeather(w: string) { this.wish = G.s.day * 6 + Math.floor(G.s.hour / 4); G.s.weather = w; G.world.sky.set(w as 'clear'); }
-  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 6 + Math.floor(s.hour / 4)) return; s.weather = forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
+  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 6 + Math.floor(s.hour / 4)) return; s.weather = (livePlace(REGION, G.set.live) && liveWeather()) || forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
 
   // ---------------- route line
   /** Recomputes the route on the next frame. */
