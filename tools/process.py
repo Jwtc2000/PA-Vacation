@@ -334,7 +334,16 @@ keys = []
 for (i, j), c in C.items():
     if i * CH < gx0 - CH or i * CH > gx0 + W or j * CH < gz0 - CH or j * CH > gz0 + H: continue
     jd(f'c/{i}_{j}.json', c); keys.append([i, j])
-places = [dict(n=a['t']['name'], x=round(a['P'].representative_point().x, 1), z=round(a['P'].representative_point().y, 1)) for a in ar if a['t'].get('name') and PLAY.contains(a['P'].representative_point())] + [dict(n=p[4], x=p[1], z=p[2]) for p in props if len(p) > 4]
+# Named grounds that are not a surface, such as school and college campuses, by the region's `place_tags` (tag: values)
+grounds = []
+for e in list(Wy.values()) + R:
+    t = e.get('tags', {}); nm = t.get('name')
+    if not nm or 'building' in t or not any(t.get(k) in v for k, v in REGION.get('place_tags', {}).items()): continue
+    try: P = Polygon(ring(N, e)).buffer(0) if e['type'] == 'way' and e['nodes'][0] == e['nodes'][-1] and len(ring(N, e)) > 3 else poly_of(N, Wy, e) if e['type'] == 'relation' else None
+    except Exception: P = None
+    if P is not None and not P.is_empty and PLAY.contains(P.representative_point()): grounds.append(dict(n=nm, x=round(P.representative_point().x, 1), z=round(P.representative_point().y, 1)))
+print('named grounds', [g['n'] for g in grounds])
+places = grounds + [dict(n=a['t']['name'], x=round(a['P'].representative_point().x, 1), z=round(a['P'].representative_point().y, 1)) for a in ar if a['t'].get('name') and PLAY.contains(a['P'].representative_point())] + [dict(n=p[4], x=p[1], z=p[2]) for p in props if len(p) > 4]
 jd('world.json', dict(origin=[OX, OY], x0=gx0, z0=gz0, w=W // 2, h=H // 2, cell=2, hmin=hmin, hs=1 / 300, lake=round(lake, 2), chunk=CH, chunks=keys, play=r2(list(PLAY.exterior.coords)[:-1]), campus=[r2(list(p.simplify(2).exterior.coords)) for p in polys(CAMP)], places=places))
 jd('registry.json', reg); jd('pois.json', pois)
 cv2.imwrite(O + '/aerial.jpg', cv2.resize(aer, (W // 2, H // 2), interpolation=cv2.INTER_AREA)[:, :, ::-1], [1, 80])
