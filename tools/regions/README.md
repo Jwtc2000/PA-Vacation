@@ -64,6 +64,14 @@ roads and out of junctions.
 Then `REGION=pa python tools/clear_paths.py` (same place) keeps walkers out of buildings: footpaths that OpenStreetMap draws
 through a building leave the walking graph, and paths along a wall are narrowed in it. Both steps are safe to repeat.
 
+`REGION=pa REGION_ANY_DIR=1 python tools/grade_roads.py` then grades every road and car park into the ground (`terrain.bin`): smooth
+along its length, level across, with banks cut or filled beside it and the land next to a street a kerb's height above it. It also sets
+the ends of road bridges to the height of the road that meets them. Run it once for each `process.py`, after any other tool that changes
+the ground: it marks `world.json` as `graded` and stops when run again.
+
+After `fetch_transit.py`, `REGION=pa REGION_ANY_DIR=1 python tools/clear_stops.py` moves bus stop signs that stand on the tarmac to the
+kerb. Safe to repeat.
+
 ## Surroundings and the running game
 
 `REGION=pa python tools/make_surround.py data/cache/tiles` (from the repository root, after `process.py`) writes what the game needs
