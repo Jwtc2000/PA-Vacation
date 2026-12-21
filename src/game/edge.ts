@@ -1,8 +1,8 @@
 /** Warns at the edge of the playable map, counts down, then puts the player back a few steps inside it. Campus royale has a tighter edge and returns to Red Square. */
-import { REGION } from '../core/region';
 import { G } from '../core/ctx';
 import { blockedAt } from '../npc/mass';
 import { ZONE, inside } from '../world/bounds';
+import { REGION } from '../core/region';
 const LIMIT = 6, SPAWN = { x: REGION.spawn[0], z: REGION.spawn[1], yaw: REGION.spawn[2] };
 /** A clear spot at or near a point, so people who arrive at the same place do not stand inside each other. */
 export function spread(x: number, z: number): [number, number] {
