@@ -30,9 +30,11 @@ export function localClock(ms: number, tz: string) {
 /** The service day `back` days before the one ms falls on (-1 is tomorrow): its date, weekday, the services running and the moment its
  *  timetable counts from. GTFS times count from noon less 12 hours, so 25:30 is half past one the next morning, and on the night the
  *  clocks change the day is 23 or 25 hours long: counting from that moment keeps every trip at its timetabled wall-clock time. */
+const days = new WeakMap<TransitData, Map<string, { ymd: string; dow: number; on: Set<string>; t0: number }>>();
 export function serviceDay(d: TransitData, ms: number, back = 0) {
+  let m = days.get(d); if (!m) days.set(d, m = new Map()); const key = `${Math.floor(ms / 60000)} ${back}`, had = m.get(key); if (had) return had; if (m.size > 8) m.clear(); // worked out once a minute: Intl is slow for every frame
   const c = localClock(ms, d.tz), u = Date.UTC(+c.ymd.slice(0, 4), +c.ymd.slice(4, 6) - 1, +c.ymd.slice(6, 8) - back, 12), n = localClock(u, d.tz), ymd = new Date(u).toISOString().slice(0, 10).replace(/-/g, ''), dow = ((c.dow - back) % 7 + 7) % 7;
-  const noon = u - (Date.UTC(+n.ymd.slice(0, 4), +n.ymd.slice(4, 6) - 1, +n.ymd.slice(6, 8)) + Math.round(n.sec) * 1000 - u); return { ymd, dow, on: running(d, ymd, dow), t0: noon - 43200e3 };
+  const noon = u - (Date.UTC(+n.ymd.slice(0, 4), +n.ymd.slice(4, 6) - 1, +n.ymd.slice(6, 8)) + Math.round(n.sec) * 1000 - u); const v = { ymd, dow, on: running(d, ymd, dow), t0: noon - 43200e3 }; m.set(key, v); return v;
 }
 
 /** Services running on a date (YYYYMMDD, weekday 0 = Monday). */
@@ -71,7 +73,7 @@ export function busesAt(d: TransitData, ms: number): Bus[] {
   const days = [serviceDay(d, ms), serviceDay(d, ms, 1)], out: Bus[] = []; // today's trips, and yesterday's that run past midnight
   for (const route of d.routes) for (const [pi, pat] of route.pats.entries()) for (const [ti, tr] of pat.trips.entries()) {
     for (const { on, t0 } of days) {
-      if (!on.has(tr[0])) continue; const t = (ms - t0) / 1000 - tr[1]; const w = tripAt(pat, game(pat, tr), t); if (!w) continue; const q = pointAt(pat, w.s); if (!q) continue;
+      if (!on.has(tr[0])) continue; const t = (ms - t0) / 1000 - tr[1], A = tr[2], W = tr[3]; if (t < A[0] - MIN_DWELL || t > A[A.length - 1] + W[W.length - 1]) continue; /* not running now */ const w = tripAt(pat, game(pat, tr), t); if (!w) continue; const q = pointAt(pat, w.s); if (!q) continue;
       const at = w.stop >= 0 ? pat.stops[w.stop][0] : -1; let next = -1; for (const [i, s] of pat.stops) if (i >= 0 && s > w.s + .5) { next = i; break; }
       out.push({ key: `${route.id}:${pi}:${ti}`, route, pat, x: q.x, z: q.z, yaw: q.yaw, at, next, leaves: w.leaves, s: w.s, sign: signOf(route, pat) });
     }
