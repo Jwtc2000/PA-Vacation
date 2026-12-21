@@ -56,3 +56,12 @@ export function busesQueueInsteadOfOverlapping() {
   ok(moved > 0, 'nothing ever queued'); ok(wide <= 3.6 + 1e-9 /* one bay each side */, `a bus ${wide} m to the side`); return `${moved} bus-moments queued, at most ${wide} m to the side`;
 }
 export function gwtcIsSpelledOut() { ok(stopName('GWTC') === 'Gateway Transit Center' && stopName('Lincoln & 8th') === 'Lincoln & 8th', stopName('GWTC')); }
+/** Leaving Gateway together (9:00 Monday, the 13:15 pulse), every drawn bus moves at most CATCH_UP × 0.2 s along its path per 0.2 s (no hops, even past a bus ahead), and no bus is ever inside another. */
+export function busesLeaveGatewayInTurn() {
+  const worst: string[] = []; let big = 0;
+  for (const [h, m0] of [[9, -1], [13, 14]] as const) { let last = new Map<string, number>(); const drawn = new Map<string, number>(); for (let t = 0; t < 90 * 5; t++) { const ms = wed(h, 0, 0) + (m0 * 60 + 45) * 1000 * (m0 < 0 ? 0 : 1) - (m0 < 0 ? 15000 : 0) + t * 200, L = queue(busesAt(D, ms), 15, 3.6, drawn, .2), now = new Map(L.map(b => [b.key, b.s]));
+    for (const [k, s] of now) { const p = last.get(k); if (p !== undefined && Math.abs(s - p) > big) { big = Math.abs(s - p); if (big > 4.01) worst.push(`${k} s ${p.toFixed(1)}→${s.toFixed(1)} at ${h}:${m0} +${(t / 5).toFixed(1)} s`); } }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z; ok(!(Math.abs(dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) < 12 && Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)) < 2.6), `${a.key} and ${b.key} overlap at ${h}:${m0} +${(t / 5).toFixed(1)} s`); }
+    last = now; } }
+  ok(!worst.length, worst.slice(0, 4).join('; ')); return `largest step ${big.toFixed(2)} m in 0.2 s`;
+}
