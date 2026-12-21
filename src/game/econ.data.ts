@@ -1,6 +1,8 @@
 /** Every price, pay, XP amount and unlock in the game, in one place. Money is in dollars, XP in points.
  * Pairs are [first time, every time after]: the first time anything is done pays much more than repeats. */
 
+import { REGION } from '../core/region';
+
 /** Money a new character starts with. */
 export const START_MONEY = 60;
 
@@ -82,7 +84,7 @@ export const SHOP: Item[] = [
   { id: 'car-sport', n: 'Teslo Modal 3', kind: 'car', price: 18000, lvl: 12, car: ['sedan2', 1] },
   { id: 'car-horn', n: 'Fanfare car horn', kind: 'tune', price: 90, lvl: 5, note: 'For every car you own' },
   { id: 'car-tires', n: 'Sticky tires', kind: 'tune', price: 500, lvl: 6, note: 'Your cars turn harder' },
-  { id: 'car-engine', n: 'Bigger motor', kind: 'tune', price: 900, lvl: 7, note: 'Your cars: 20% more pull to their top speed' },
+  { id: 'car-engine', n: 'Bigger motor', kind: 'tune', price: 900, lvl: 7, note: REGION.uw ? 'Your cars: +20% top speed' : 'Your cars: 20% more pull to their top speed' },
   { id: 'car-hydro', n: 'Hydraulics', kind: 'tune', price: 1200, lvl: 9, note: 'The backflip key makes your cars hop' },
   { id: 'car-couch', n: 'Motorized couch', kind: 'car', price: 5000, lvl: 10, car: ['couch', 0], note: 'Seats three. Steers like one.' },
   { id: 'car-hotdog', n: 'Hot dog car', kind: 'car', price: 12000, lvl: 13, car: ['hotdog', 0], note: 'Mustard included' },

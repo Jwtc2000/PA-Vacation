@@ -29,13 +29,13 @@
     "vite",
     "parody"
   ],
-  "homepage": "https://github.com/TheAgencyMGE/uw-simulator#readme",
+  "homepage": "https://github.com/Jwtc2000/PA-Vacation#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/TheAgencyMGE/uw-simulator.git"
+    "url": "git+https://github.com/Jwtc2000/PA-Vacation.git"
   },
   "bugs": {
-    "url": "https://github.com/TheAgencyMGE/uw-simulator/issues"
+    "url": "https://github.com/Jwtc2000/PA-Vacation/issues"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
