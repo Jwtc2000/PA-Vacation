@@ -108,7 +108,7 @@ export async function loadTransit(base: string): Promise<TransitData> { const r 
 /** Short codes in the feed, spelled out for signs. */
 const ALIAS: Record<string, string> = { GWTC: 'Gateway Transit Center' };
 export const stopName = (n: string) => ALIAS[n] ?? n;
-/** Buses on the same street going the same way (two routes leaving Gateway together) queue nose to tail instead of driving through each other. Later keys move back along their own path. */
+/** Buses on the same street going the same way (two routes leaving Gateway together), or waiting at the same stop, queue nose to tail instead of driving through each other. Later keys move back along their own path. */
 export function queue(L: Bus[], gap = 15 /* a 12 m bus and a little room */): Bus[] {
-  const done: Bus[] = []; for (const b of [...L].sort((p, q) => (p.key < q.key ? -1 : 1))) { for (let k = 0; k < 4 && done.some(o => Math.hypot(o.x - b.x, o.z - b.z) < gap && Math.abs(Math.atan2(Math.sin(o.yaw - b.yaw), Math.cos(o.yaw - b.yaw))) < .7); k++) { const q = pointAt(b.pat, b.s - gap); if (!q) break; b.s -= gap; b.x = q.x; b.z = q.z; } done.push(b); } return done;
+  const done: Bus[] = []; for (const b of [...L].sort((p, q) => (p.key < q.key ? -1 : 1))) { for (let k = 0; k < 4 && done.some(o => Math.hypot(o.x - b.x, o.z - b.z) < gap && (o.at >= 0 && b.at >= 0 /* two waiting at one stop, whichever way they face */ || Math.abs(Math.atan2(Math.sin(o.yaw - b.yaw), Math.cos(o.yaw - b.yaw))) < .7)); k++) { const q = pointAt(b.pat, b.s - gap); if (!q) break; b.s -= gap; b.x = q.x; b.z = q.z; } done.push(b); } return done;
 }

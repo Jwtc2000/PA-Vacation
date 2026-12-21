@@ -48,11 +48,11 @@ export function boardCountsYesterdaysLateTripsAndTomorrowsFirst() {
   ok(departures(line(SUN, 8 * 3600), 1, PST(11, 7, 23, 0)).length === 0, 'a bus that ends at a stop does not leave from it');
 }
 
-/** Over a whole weekday, buses going the same way never sit inside each other (routes 26 and 30 leave Gateway together), and the queue only ever moves a bus back along its own path. */
+/** Over a whole weekday, buses going the same way, or waiting at one stop, never sit inside each other (routes 26 and 30 leave Gateway together), and the queue only ever moves a bus back along its own path. */
 export function busesQueueInsteadOfOverlapping() {
   let moved = 0; for (let t = 6 * 60; t < 21 * 60; t += 1) { const raw = busesAt(D, wed(Math.floor(t / 60), t % 60)), before = new Map(raw.map(b => [b.key, b.s])), L = queue(raw);
     for (const b of L) { const s0 = before.get(b.key)!; ok(b.s <= s0 + 1e-9, `${b.key} moved forward`); if (b.s < s0) moved++; }
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], same = Math.abs(Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw))) < .7, d = Math.hypot(a.x - b.x, a.z - b.z); if (same && d < 8 && a.pat.len > 15 && b.pat.len > 15) ok(b.s < 15 || a.s < 15, `${a.key} and ${b.key} ${d.toFixed(1)} m apart at ${t} min`); } }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], same = a.at >= 0 && b.at >= 0 || Math.abs(Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw))) < .7, d = Math.hypot(a.x - b.x, a.z - b.z); if (same && d < 8 && a.pat.len > 15 && b.pat.len > 15) ok(b.s < 15 || a.s < 15, `${a.key} and ${b.key} ${d.toFixed(1)} m apart at ${t} min`); } }
   ok(moved > 0, 'nothing ever queued'); return `${moved} bus-minutes queued`;
 }
 export function gwtcIsSpelledOut() { ok(stopName('GWTC') === 'Gateway Transit Center' && stopName('Lincoln & 8th') === 'Lincoln & 8th', stopName('GWTC')); }
