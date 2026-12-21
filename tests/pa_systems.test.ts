@@ -4,7 +4,7 @@ import fs from 'fs';
 import { REGIONS as GAME, regionOf } from '../src/core/region';
 import { REGIONS as SERVER, DATA, WEATHER_HOSTS, cleanRegion } from '../server/regions.js';
 import { livePlace, sharedSky } from '../src/regions/live';
-import { departures, pointAt, stopName, type TransitData } from '../src/regions/pa/transit';
+import { busesAt, departures, pointAt, stopName, type TransitData } from '../src/regions/pa/transit';
 import { readGrid } from '../server/grid.js';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const PA = regionOf('pa'), UW = regionOf('uw');
@@ -32,13 +32,10 @@ export function joiningAndLeavingChangesTheSkyOnce() { sharedSky(false); ok(shar
 const D: TransitData = JSON.parse(fs.readFileSync('public/data-pa/transit.json', 'utf8')), m = JSON.parse(fs.readFileSync('public/data-pa/world.json', 'utf8'));
 const h = readGrid(fs.readFileSync('public/data-pa/terrain.bin')), ground = (x: number, z: number) => m.hmin + h[Math.round((z - m.z0) / m.cell) * m.w + Math.round((x - m.x0) / m.cell)] * m.hs;
 
-/** Where the feed itself leaves a stop off its route's path: route 26's short West Side trips start at Lauridsen & C, but their shape starts 137 m south
- *  at West 16th, so those buses wait there. Known, not to grow. */
-const OFF_PATH = ['26 Lauridsen & C'];
 /** Each stop flag stands where its buses stop: on dry land on the map (a few are past the edge of the play area, along the routes out of town), and within a few metres of the path every bus that serves it drives. */
 export function stopFlagsStandBesideTheirBuses() {
   const used = new Set<number>(), far: string[] = [];
-  for (const r of D.routes) for (const p of r.pats) for (const [i, s] of p.stops) { if (i < 0) continue; used.add(i); const q = pointAt(p, s), [, n, x, z] = D.stops[i]; if ((!q || Math.hypot(q.x - x, q.z - z) > 25) && !OFF_PATH.includes(`${r.n} ${n}`)) far.push(`${r.n} ${n} ${q ? Math.hypot(q.x - x, q.z - z).toFixed(0) + ' m' : 'off the path'}`); }
+  for (const r of D.routes) for (const p of r.pats) for (const [i, s] of p.stops) { if (i < 0) continue; used.add(i); const q = pointAt(p, s), [, n, x, z] = D.stops[i]; if ((!q || Math.hypot(q.x - x, q.z - z) > 25)) far.push(`${r.n} ${n} ${q ? Math.hypot(q.x - x, q.z - z).toFixed(0) + ' m' : 'off the path'}`); }
   ok(!far.length, `stops away from their route: ${far.join('; ')}`);
   for (const i of used) { const [, n, x, z] = D.stops[i]; ok(x >= m.x0 && z >= m.z0 && x < m.x0 + m.w * m.cell && z < m.z0 + m.h * m.cell, `${n} is off the map`); ok(ground(x, z) > m.lake, `${n} is in the water`); }
   return `${used.size} stops`;
@@ -49,4 +46,18 @@ export function everyStopHasANameAndABus() {
   for (let i = 0; i < D.stops.length; i++) { const n = stopName(D.stops[i][1]); ok(n.length > 2 && !/^[A-Z]{2,5}$/.test(n), `stop ${i} is called "${n}"`); }
   const none = D.stops.map((s, i) => [s[1], i] as const).filter(([, i]) => served.has(i) && !departures(D, i, Date.UTC(2027, 0, 13, 17), 1).length).map(([n]) => n);
   ok(!none.length, `no departures all day from ${none.join(', ')}`);
+}
+/** Route 26's short West Side trips start at Lauridsen & C, but the feed's path for them starts 137 m south at West 16th. fetch_transit.py draws
+ *  the path back along Lauridsen and C Street to the stop, so the bus waits at its flag and then drives the street south, never cutting across a block. */
+export function route26ShortTripsStartAtTheirFlag() {
+  const C = D.stops.findIndex(s => s[1] === 'Lauridsen & C'), [, , x, z] = D.stops[C], r = D.routes.find(q => q.n === '26')!, p = r.pats.find(q => q.stops[0][0] === C)!;
+  ok(!!p, 'no route 26 pattern starts at Lauridsen & C'); const q = pointAt(p, 0)!; ok(Math.hypot(q.x - x, q.z - z) < 15, `the path starts ${Math.hypot(q.x - x, q.z - z).toFixed(0)} m from the flag`);
+  // along the lead-in to West 16th, the path never runs more than a street's half width off a road
+  const segs: [number, number, number, number, number][] = []; for (const f of fs.readdirSync('public/data-pa/c')) for (const rd of JSON.parse(fs.readFileSync('public/data-pa/c/' + f, 'utf8')).r ?? [] as { c: string; w: number; p: number[] }[]) if (['pri', 'sec', 'ter', 'res', 'ser', 'tru'].includes(rd.c)) for (let i = 2; i < rd.p.length; i += 2) { const [ax, az, bx, bz] = rd.p.slice(i - 2, i + 2); if (Math.abs(ax - x) < 400 && Math.abs(az - z) < 400) segs.push([ax, az, bx, bz, rd.w]); }
+  const off = (px: number, pz: number) => Math.min(...segs.map(([ax, az, bx, bz, w]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - t * dx, pz - az - t * dz) - w / 2; }));
+  const next = p.stops[1][1]; for (let s = 0; s <= next; s += 2) { const o = pointAt(p, s)!, d = off(o.x, o.z); ok(d < 1, `${s} m along, the path is ${d.toFixed(1)} m off the street`); }
+  // the first such trip of a weekday: just before it leaves, the bus stands at the flag
+  const tr = p.trips.filter(t => t[0].startsWith('Regular_service-Weekday')).sort((a, b) => a[1] - b[1])[0], at = (sec: number) => busesAt(D, Date.UTC(2027, 0, 13, 8) + sec * 1000).find(b => b.pat === p && b.key.endsWith(':' + p.trips.indexOf(tr)));
+  const b0 = at(tr[1] - 5)!; ok(!!b0 && b0.s < 1 && Math.hypot(b0.x - x, b0.z - z) < 15, `waiting bus: ${b0 && [b0.s, Math.hypot(b0.x - x, b0.z - z).toFixed(0)]}`);
+  return `waits ${Math.hypot(b0.x - x, b0.z - z).toFixed(0)} m from the flag`;
 }
