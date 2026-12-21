@@ -57,7 +57,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 <table>
 <tr>
 <td width="50%"><img src="docs/images/pa/strait-deal-auto.webp" alt="A small car lot with three cars and a sign reading Strait Deal Auto"><br><b>Strait Deal Auto</b>: every deal a Strait deal</td>
-<td width="50%"><img src="docs/images/pa/map.webp" alt="The in-game street map of downtown Port Angeles and its waterfront"><br><b>The in-game map</b>, with search</td>
+<td width="50%"><img src="docs/images/pa/map.webp" alt="The in-game street map of downtown Port Angeles and its waterfront"><br><b>The in-game map</b>, with search, and teleport when you play alone</td>
 </tr>
 </table>
 
