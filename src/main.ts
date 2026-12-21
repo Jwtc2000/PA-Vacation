@@ -56,6 +56,7 @@ import { capTextures } from './core/texcap';
 import { loadMap } from './ui/map';
 import { REGION } from './core/region';
 import { deer } from './regions/pa/deer';
+import { offCampus } from './regions/campus';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
@@ -132,4 +133,5 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
   const tick = () => new Promise(q => { const c = new MessageChannel(); c.port1.onmessage = () => q(0); c.port2.postMessage(0); });
   Object.assign(window, { G, D: { post, THREE, perf, U, frame, async pump(ms = 1000) { const e = performance.now() + ms; let n = 0; while (performance.now() < e) { frame(performance.now()); n++; await tick(); } return { n, ...perf, ...G.world.stats() }; }, /** Deterministic stepping at a fixed rate, for tests. */ async step(sec: number, hz = 30) { const n = Math.round(sec * hz); for (let i = 0; i < n; i++) { last = performance.now() - 1000 / hz; frame(performance.now()); if (i % 4 === 0) await tick(); } return n; } } });
 }
+offCampus(); // PA-Vacation: campus-only jobs, missions and props stay on the campus
 void boot();

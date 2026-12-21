@@ -21,6 +21,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Upstream's secret car is all rights reserved and must never come back (CONTRIBUTING-PA rule 4). This step is part
+      # of the required `test` check, so a pull request that restores it cannot merge. It checks a fixed list of reserved
+      # blobs, then upstream's current file; if upstream can't be reached it warns and relies on the list.
+      - name: Reserved-asset guard
+        run: node tools/pa/check_reserved.mjs --upstream
       - run: npm ci
       - run: npm run build
       - run: npm test
