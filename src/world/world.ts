@@ -13,6 +13,7 @@ import { Grass } from './grass';
 import { Far } from './far';
 import { view } from '../core/lod';
 import { Sky } from './sky';
+import { streams } from './streams';
 import { ZONE, inside } from './bounds';
 import { Patch } from '../regions/pa/ridge';
 import { buildLandmarks, REPLACED, type Landmark } from './landmarks';
@@ -57,7 +58,7 @@ export class World {
     pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
     progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1 })), ...(REGION.uw ? AVE_TEXT : [])]);
     progress(.45, 'Planting trees'); const tl = new THREE.TextureLoader(), bark = await Promise.all(['bark', 'bark2'].map(n => tl.loadAsync(`assets/tex/${n}.webp`))); for (const b of bark) { b.wrapS = b.wrapT = THREE.RepeatWrapping; b.colorSpace = THREE.SRGBColorSpace; b.anisotropy = 4; }
-    this.sky = new Sky(this.scene, this.r, meta.lake, this.far.scene); await Promise.all([loadPhotos(this.r), this.far.init(meta, this.T, info, (x, z) => this.exists.has(key(Math.floor(x / CH), Math.floor(z / CH))))]); (this.sky.water.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.mask; if (this.far.seaMask) (this.sky.sea.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.seaMask; this.trees = new Trees(this.scene, this.r, bark, await Trees.models()); this.grass = new Grass(this.scene, this);
+    this.sky = new Sky(this.scene, this.r, meta.lake, this.far.scene); await Promise.all([loadPhotos(this.r), this.far.init(meta, this.T, info, (x, z) => this.exists.has(key(Math.floor(x / CH), Math.floor(z / CH))))]); (this.sky.water.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.mask; if (this.far.seaMask) (this.sky.sea.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.seaMask; if (REGION.streams) this.scene.add(streams((await J('streams.json')).s, this.sky.water.material as THREE.ShaderMaterial)); this.trees = new Trees(this.scene, this.r, bark, await Trees.models()); this.grass = new Grass(this.scene, this);
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
     const sc = await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, p: pd, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
