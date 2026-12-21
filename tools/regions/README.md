@@ -61,6 +61,9 @@ than this, so the deck does not dip into the gap. Without it every bridge end is
 After `process.py`, `REGION=pa python tools/clear_streets.py` (from the repository root) moves trees and street furniture off the
 roads and out of junctions.
 
+Then `REGION=pa python tools/clear_paths.py` (same place) keeps walkers out of buildings: footpaths that OpenStreetMap draws
+through a building leave the walking graph, and paths along a wall are narrowed in it. Both steps are safe to repeat.
+
 ## Surroundings and the running game
 
 `REGION=pa python tools/make_surround.py data/cache/tiles` (from the repository root, after `process.py`) writes what the game needs
