@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { busesAt, departures, localClock, queue, running, serviceDay, stopName, type TransitData } from '../src/regions/pa/transit';
+import { busesAt, departures, KEEP_UP, localClock, queue, running, serviceDay, stopName, touches, type Drawn, type TransitData } from '../src/regions/pa/transit';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const D: TransitData = JSON.parse(fs.readFileSync('public/data-pa/transit.json', 'utf8'));
 const GTC = D.stops.findIndex(s => /Gateway Transit Center/.test(s[1]));
@@ -59,9 +59,20 @@ export function gwtcIsSpelledOut() { ok(stopName('GWTC') === 'Gateway Transit Ce
 /** Leaving Gateway together (9:00 Monday, the 13:15 pulse), every drawn bus moves at most CATCH_UP × 0.2 s along its path per 0.2 s (no hops, even past a bus ahead), and no bus is ever inside another. */
 export function busesLeaveGatewayInTurn() {
   const worst: string[] = []; let big = 0;
-  for (const [h, m0] of [[9, -1], [13, 14]] as const) { let last = new Map<string, number>(); const drawn = new Map<string, number>(); for (let t = 0; t < 90 * 5; t++) { const ms = wed(h, 0, 0) + (m0 * 60 + 45) * 1000 * (m0 < 0 ? 0 : 1) - (m0 < 0 ? 15000 : 0) + t * 200, L = queue(busesAt(D, ms), 15, 3.6, drawn, .2), now = new Map(L.map(b => [b.key, b.s]));
+  for (const [h, m0] of [[9, -1], [13, 14]] as const) { let last = new Map<string, number>(); const drawn: Drawn = new Map(); for (let t = 0; t < 90 * 5; t++) { const ms = wed(h, 0, 0) + (m0 * 60 + 45) * 1000 * (m0 < 0 ? 0 : 1) - (m0 < 0 ? 15000 : 0) + t * 200, L = queue(busesAt(D, ms), 15, 3.6, drawn, .2), now = new Map(L.map(b => [b.key, b.s]));
     for (const [k, s] of now) { const p = last.get(k); if (p !== undefined && Math.abs(s - p) > big) { big = Math.abs(s - p); if (big > 4.01) worst.push(`${k} s ${p.toFixed(1)}→${s.toFixed(1)} at ${h}:${m0} +${(t / 5).toFixed(1)} s`); } }
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z; ok(!(Math.abs(dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) < 12 && Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)) < 2.6), `${a.key} and ${b.key} overlap at ${h}:${m0} +${(t / 5).toFixed(1)} s`); }
     last = now; } }
   ok(!worst.length, worst.slice(0, 4).join('; ')); return `largest step ${big.toFixed(2)} m in 0.2 s`;
 }
+/** A bus held behind another (route 14 behind 24 after the 13:15 pulse) gets back on its timetable a quarter faster than the timetable's pace, or at KEEP_UP
+ *  where the timetable has it standing at a stop: it hurries, it does not race. */
+export function heldBusesHurryButDoNotRace() {
+  const drawn: Drawn = new Map(); let most = 0, who = '', fast = '';
+  for (let t = 0; t < 200 * 5; t++) { const ms = wed(13, 14, 40) + t * 200, was = new Map([...drawn].map(([k, v]) => [k, { ...v }])), L = queue(busesAt(D, ms), 15, 3.6, drawn, .2);
+    for (const b of L) { const p = was.get(b.key); if (!p || p.s >= p.raw - 1 || b.raw! < p.raw || b.raw! - p.raw > 400) continue; const v = (b.s - p.s) / .2, pace = (b.raw! - p.raw) / .2; if (p.raw - p.s > most) { most = p.raw - p.s; who = b.key; }
+      if (v > Math.max(KEEP_UP, pace * 1.25) + .01 && !fast) fast = `${b.key} ran ${v.toFixed(1)} m/s with its timetable at ${pace.toFixed(1)} m/s, ${(p.raw - p.s).toFixed(0)} m behind, at 13:14:40 +${(t / 5).toFixed(1)} s`; } }
+  ok(most > 50, `no bus was held back (most ${most.toFixed(0)} m)`); ok(!fast, fast); return `most behind: ${who.split(':')[0]} by ${most.toFixed(0)} m`;
+}
+/** A bus coming into view waits while another is still drawn where it would be: 2.4 m behind and 1.8 m aside touches, a bay away (3.6 m) does not. */
+export function aBusDoesNotAppearInsideAnother() { const o = { x: 0, z: 0, yaw: 0 }; ok(touches(1.8, -2.4, o) && !touches(3.6, -2.4, o) && !touches(0, 13, o) && touches(-2.4, 1.8, { x: 0, z: 0, yaw: Math.PI / 2 }), 'touches'); }
