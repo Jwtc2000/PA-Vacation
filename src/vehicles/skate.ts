@@ -9,6 +9,8 @@ import { G, clamp, damp, emit, lerp } from '../core/ctx';
 import { aim, grip, lean, limb } from '../npc/pose';
 import { fit, keepPose, unpose, type RideState } from './ride';
 import type { Ride } from './vehicles';
+import { REGION } from '../core/region';
+import { sprint } from '../regions/speed';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2, mix = (a: number, b: number, t: number) => a + (b - a) * t, ss = (t: number) => t * t * (3 - 2 * t);
 const T = new V3(), P = new V3(), S = new V3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), E = new THREE.Euler();
@@ -67,7 +69,7 @@ export class Skate {
   /** What goes out to other players. */
   wire() { return { lean: this.lean, pitch: this.pitch, push: this.push % 1, trick: this.tp * TAU, tk: this.tk, goofy: this.goofy }; }
   step(r: Ride, dt: number, b: Baked, mesh: THREE.InstancedMesh | undefined, hold: boolean) {
-    const I = G.input, Pl = G.player, a = Pl.frozen || hold ? { x: 0, y: 0 } : I.axis(), fast = I.held('sprint') && !Pl.frozen && !hold, max = fast ? 11 : 6.8, f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), Tr = G.world.T, slope = Tr.at(r.pos.x + f.x, r.pos.z + f.z) - Tr.at(r.pos.x - f.x, r.pos.z - f.z), gnd = Pl.ground && this.vy <= 0;
+    const I = G.input, Pl = G.player, a = Pl.frozen || hold ? { x: 0, y: 0 } : I.axis(), SP = sprint(REGION.uw), fast = I.held('sprint') && (REGION.uw || !Pl.frozen && !hold), max = fast ? SP.board : 6.8, f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), Tr = G.world.T, slope = Tr.at(r.pos.x + f.x, r.pos.z + f.z) - Tr.at(r.pos.x - f.x, r.pos.z - f.z), gnd = Pl.ground && this.vy <= 0;
     if (hold) r.speed = 0;
     // pushing: each push is one step off the board; only the part with the foot on the ground adds speed
     if (gnd && a.y > .1 && !this.push && r.speed < max * .92 && !this.crouch) this.push = .001;
@@ -75,7 +77,7 @@ export class Skate {
     // S drags the tail to slow down, rolling down a slope speeds up, grass is slow going
     this.brake = lerp(this.brake, a.y < -.1 && gnd ? 1 : 0, damp(8, dt)); if (a.y < -.1 && gnd) r.speed = r.speed > .2 ? Math.max(0, r.speed - 6.5 * dt) : Math.max(-1.2, r.speed - 1.5 * dt);
     // sprint: a low tuck, pushing harder and cutting the wind
-    this.tuck = lerp(this.tuck, fast && gnd ? 1 : 0, damp(6, dt)); r.speed *= 1 - damp(.08 - this.tuck * .04, dt); if (gnd) r.speed -= slope * 2.4 * dt; if (gnd && Pl.surface() === 'grass' && !G.race.mine) r.speed *= 1 - damp(r.speed > 2 ? 1.2 : 0, dt); r.speed = clamp(r.speed, -2, 15);
+    this.tuck = lerp(this.tuck, fast && SP.tuck && gnd ? 1 : 0, damp(6, dt)); r.speed *= 1 - damp(.08 - this.tuck * .04, dt); if (gnd) r.speed -= slope * 2.4 * dt; if (gnd && Pl.surface() === 'grass' && !G.race.mine) r.speed *= 1 - damp(r.speed > 2 ? 1.2 : 0, dt); r.speed = clamp(r.speed, -2, 15);
     // carving: leaning on the heels or toes turns the board, tighter when slow; in the air the rider can turn the board around
     const sp = Math.abs(r.speed), turn = -a.x * (gnd ? lerp(2.4, 1.1, clamp(sp / 10, 0, 1)) * clamp(sp / 1.5, .3, 1) * (r.speed < -.1 ? -1 : 1) : 3.4); r.yaw += turn * dt; this.lean = lerp(this.lean, gnd ? clamp(turn * sp * .05, -.4, .4) : 0, damp(7, dt));
     // ollie: hold to crouch, let go to pop, higher the longer the crouch (up to a third of a second)

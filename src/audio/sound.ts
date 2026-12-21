@@ -1,5 +1,6 @@
 /** Every sound is a recording (sources in assets/credits.json). A sound without a recording stays silent; the exceptions are the music made in code for the SAE DJ (edm.ts) and the car engine (engine.ts). */
 import { G } from '../core/ctx';
+import { REGION } from '../core/region';
 import { EDM_LEN, renderEdmLoop } from './edm';
 import { BASE_RPM, renderEngineLoop } from './engine';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
@@ -175,7 +176,7 @@ export class Sound {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
     if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.eng && t - this.engT > .15) { const e = this.eng; e.g.gain.setTargetAtTime(0, t, .15); e.s.stop(t + 1); this.eng = undefined; } if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
     this.level('rain', k.cur.rain * .8); this.level('wind', .25 + k.cur.cloud * .3); this.level('crowd', Math.min(.8, n * .05)); const ave = Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330; this.level('city', ave ? .75 : .22); this.level('birds', k.night > .5 || k.cur.rain > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
-    this.level('fountain', Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
+    this.level('fountain', REGION.uw ? Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6 : 0 /* Drumheller Fountain is on the campus */); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
     this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
   }
 }

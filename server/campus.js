@@ -15,14 +15,14 @@ import { ground } from './ground.js';
 
 const id = n => crypto.randomBytes(n).toString('base64url');
 export class Member {
-  constructor(slot, socket, name, look) { this.pid = id(6); this.token = id(18); this.slot = slot; this.socket = socket; this.name = name; this.look = look; this.state = null; this.fresh = false; this.leftAt = 0; this.activeAt = Date.now(); this.ref = new Referee(ground()); this.fixAt = 0; }
+  constructor(slot, socket, name, look, region = 'uw') { this.pid = id(6); this.token = id(18); this.slot = slot; this.socket = socket; this.name = name; this.look = look; this.state = null; this.fresh = false; this.leftAt = 0; this.activeAt = Date.now(); this.ref = new Referee(ground(region)); this.fixAt = 0; }
   get on() { return !!this.socket; }
   info() { return { pid: this.pid, slot: this.slot, name: this.name, look: this.look, on: this.on }; }
 }
 
 export class Campus {
-  /** mode is 'hang' for the open campus or 'royale' for UW Royale matches. */
-  constructor(io, code, cfg, open, mode = 'hang') { this.io = io; this.code = code; this.cfg = cfg; this.open = open; this.mode = mode; this.cap = mode === 'royale' ? cfg.royaleCap : cfg.hardCap; this.members = new Map(); this.emptyAt = Date.now(); this.race = new Race(); this.pizza = new Pizza(); this.barber = new Barbers(); this.foot = new Football(); this.kit = new Kitchens(); this.duels = new Duels(this); this.pals = new Pals(crypto.randomInt(2 ** 31), Date.now()); this.mis = new Missions(); this.roy = mode === 'royale' ? new Royale({ min: cfg.royaleMin, lobbyMs: cfg.royaleLobbyMs }) : null; }
+  /** mode is 'hang' for the open campus or 'royale' for UW Royale matches. region is the map it plays (server/regions.js). */
+  constructor(io, code, cfg, open, mode = 'hang', region = 'uw') { this.region = region; this.io = io; this.code = code; this.cfg = cfg; this.open = open; this.mode = mode; this.cap = mode === 'royale' ? cfg.royaleCap : cfg.hardCap; this.members = new Map(); this.emptyAt = Date.now(); this.race = new Race(); this.pizza = new Pizza(); this.barber = new Barbers(); this.foot = new Football(); this.kit = new Kitchens(); this.duels = new Duels(this); this.pals = new Pals(crypto.randomInt(2 ** 31), Date.now()); this.mis = new Missions(); this.roy = mode === 'royale' ? new Royale({ min: cfg.royaleMin, lobbyMs: cfg.royaleLobbyMs }) : null; }
   sendRace() { this.io.to(this.code).emit('race', this.race.take()); }
   sendPizza() { this.emit('pizza', this.pizza.take()); }
   sendBarber() { this.emit('barber', this.barber.take()); }
@@ -44,7 +44,7 @@ export class Campus {
   add(socket, name, look) {
     const used = new Set([...this.members.values()].map(m => m.slot)); let slot = 0; while (used.has(slot)) slot++;
     const taken = new Set([...this.members.values()].map(m => m.name)); let n = name; for (let i = 2; taken.has(n); i++) n = `${name.slice(0, 13)} ${i}`;
-    const m = new Member(slot, null, n, look); this.members.set(m.pid, m); this.seat(m, socket); return m;
+    const m = new Member(slot, null, n, look, this.region); this.members.set(m.pid, m); this.seat(m, socket); return m;
   }
   /** Connects a socket to a member, new or returning. */
   seat(m, socket) { const old = m.socket; if (old && old !== socket) { old.data.member = old.data.campus = null; old.leave(this.code); old.emit('bye', { why: 'elsewhere' }); old.disconnect(true); } m.socket = socket; m.leftAt = 0; m.activeAt = Date.now(); socket.data.member = m; socket.data.campus = this; socket.join(this.code); this.emit('in', m.info(), socket); }
