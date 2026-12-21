@@ -2,6 +2,7 @@
 import type { TossMsg } from '../../server/toss.js';
 import { io, type Socket } from 'socket.io-client';
 import { G } from '../core/ctx';
+import { REGION } from '../core/region';
 import type { Look } from '../npc/chars';
 import { pack, unpack, SIZE, type State } from './proto';
 import { packPose, puppet } from './puppet';
@@ -13,6 +14,7 @@ import type { RaceState } from '../../server/race.js';
 import type { PalState } from '../../server/pals.js';
 import type { MissionOp, MissionState } from '../../server/mission.js';
 import type { RoyaleState, Sab } from '../../server/royale.js';
+import { WORDS } from '../regions/words';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
 interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; ice: RTCIceServer[]; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
@@ -21,7 +23,7 @@ export interface Row { code: string; n: number; max: number }
 export interface Want { code?: string; make?: 'open' | 'private'; mode?: 'royale' }
 /** Where the server lives. Empty means the same place the page came from. */
 const HOST = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? '', KEY = 'uwsim.seat';
-const WHY: Record<string, string> = { none: 'Code not found', full: 'Campus full', max: 'All campuses full', slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.' };
+const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.' };
 export const why = (e: string) => WHY[e] ?? WHY.server;
 
 export class Net {
@@ -33,16 +35,17 @@ export class Net {
   now() { return Date.now() + this.skew; }
   /** A link such as /ABCD, or ?join=ABCD, asks for a certain campus. */
   static invite() { const m = location.pathname.match(/\/([A-Za-z]{6}|[A-Za-z]{4})$/) ?? location.search.match(/[?&]join=([A-Za-z]{6}|[A-Za-z]{4})\b/); return m ? m[1].toUpperCase() : ''; }
-  link() { return `${HOST || location.origin}/${this.code}`; }
+  /** Outside the campus the link keeps the map, so a friend lands on the same one. */
+  link() { return `${HOST || location.origin}/${this.code}${REGION.id === 'uw' ? '' : `?region=${REGION.id}`}`; }
   private dial(): Promise<boolean> {
     if (this.sock?.connected) return Promise.resolve(true); if (!this.sock) { this.sock = io(HOST || undefined, { transports: ['websocket', 'polling'], reconnectionDelay: 600, reconnectionDelayMax: 4000, timeout: 8000 }); this.wire(this.sock); } else this.sock.connect();
     const s = this.sock; return new Promise(ok => { let n = 0; const end = (r: boolean) => { s.off('connect', yes); s.off('connect_error', no); clearTimeout(t); if (!r && !this.on) s.disconnect(); ok(r); }, yes = () => end(true), no = () => { if (++n > 1) end(false); }, t = setTimeout(() => end(false), 9000); s.on('connect', yes); s.on('connect_error', no); });
   }
   private ask<T>(ev: string, d?: unknown): Promise<T | No> { return new Promise(ok => { if (!this.sock?.connected) return ok({ ok: false, err: 'off' }); this.sock.timeout(6000).emit(ev, d, (e: unknown, r: T) => ok(e ? { ok: false, err: 'off' } : r)); }); }
-  async servers(): Promise<{ list: Row[]; players: number } | null> { if (!await this.dial()) return null; const r = await this.ask<{ ok: true; list: Row[]; players: number }>('servers'); return r.ok ? r : null; }
+  async servers(): Promise<{ list: Row[]; players: number } | null> { if (!await this.dial()) return null; const r = await this.ask<{ ok: true; list: Row[]; players: number }>('servers', { region: REGION.id }); return r.ok ? r : null; }
   /** Asks for a seat. Resolves to null once seated, or to the reason why not. While in line, wait(position) is called and the promise stays open until a seat comes up. */
   async join(name: string, look: Look, want: Want = {}, wait?: (pos: number) => void): Promise<string | null> {
-    if (!await this.dial()) return 'off'; const r = await this.ask<Seat>('join', { name, look, ...want, token: this.saved(want) }); if (r.ok) { this.seat(r); return null; } if (r.err !== 'queue') return r.err; if (this.on) this.drop();
+    if (!await this.dial()) return 'off'; const r = await this.ask<Seat>('join', { name, look, ...want, region: REGION.id, token: this.saved(want) }); if (r.ok) { this.seat(r); return null; } if (r.err !== 'queue') return r.err; if (this.on) this.drop();
     this.queue = r.pos ?? 1; this.onQueue = wait; wait?.(this.queue); return new Promise(ok => { this.waiting = s => { this.waiting = undefined; this.queue = 0; this.seat(s); ok(null); }; this.giveUp = () => { this.waiting = undefined; this.queue = 0; this.sock?.emit('leave'); ok('left'); }; });
   }
   /** Leaves for good and carries on alone. */
@@ -62,7 +65,7 @@ export class Net {
   private wire(s: Socket) {
     s.on('disconnect', () => { if (this.waiting) this.giveUp(); if (!this.on) return; this.lost = true; G.duel?.lost(); G.ui?.toast('Connection lost. Getting your seat back…', 'warn'); G.ui?.netChanged(); });
     s.on('connect', async () => {
-      if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
+      if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, region: REGION.id, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
       if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
     });
     s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number }) => { if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x, p.y, p.z); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });

@@ -14,6 +14,8 @@ Each file here describes one place the map tools can build. `uw.json` is the cam
 | `place_tags` | Optional. Tags whose named areas become place names in the game (the area shown on screen, the GPS and the helper's places), such as `{"amenity": ["school", "college"]}` for school and college grounds |
 | `water_below` | Ground lower than this many metres is looked at for the water level (lake or sea) |
 | `out` | Folder `process.py` writes the game data to. It is emptied first |
+| `surround` | Optional, for `make_surround.py`: the mountain the relief is sharpest over (`peak`), the box of 8 m coarse ground in game metres (`box`) and its height step (`hs`, default .02, which tops out at 1,305 m) |
+| `ridge` | Optional, for `make_ridge.py`: a road out of the map to drive (`roads`, a name pattern), its width, the 1 m lidar DEM tile under its lower part (`lidar`) and the USGS 1/3 arc-second tiles for the rest (`dem13`) |
 | `transit` | Optional. The bus agency's GTFS feed (`gtfs`), the parody name the game shows (`name`) and the real agency (`real`), for `fetch_transit.py` |
 
 ## Downloading a region
@@ -30,7 +32,9 @@ python ../../tools/fetch_imagery.py
 python ../../tools/process.py
 ```
 
-`fetch_gis.py` writes `extent.json`, which the others read, so run it first. `process.py` writes the region's `out` folder, `public/data-pa` for Port Angeles. The game does not load that folder yet, and the later steps (`apply_looks.py` and the rest) still work on `public/data` only.
+`fetch_gis.py` writes `extent.json`, which the others read, so run it first. The tools stop with an error when the folder you run them from is not the region's raw folder (`data/raw` for `uw`, `data/raw-<name>` otherwise), so a `REGION` left set in the shell cannot mix two regions; `make_surround.py` and `fetch_transit.py` run from the project folder instead. `REGION_ANY_DIR=1` turns the check off. `fetch_gis.py` also stops if the folder's `extent.json` was made for another box.
+
+Tiles that still fail after a few tries stop the tool with a list of them instead of becoming holes, sea or black: run it again to retry (cached tiles are kept). An Overpass answer with a `remark` (a query that timed out or ran out of memory) counts as a failure and is not saved. `ALLOW_HOLES=1` builds anyway, leaving the failed tiles as holes, as the tools used to. Elevation tiles the USGS does not publish at all (a 404, out at sea) are expected and filled with the lowest ground, as before. `process.py` writes the region's `out` folder, `public/data-pa` for Port Angeles. The game does not load that folder yet, and the later steps (`apply_looks.py` and the rest) still work on `public/data` only.
 
 Large downloads that several regions could share, such as elevation tiles, are kept in `data/cache`.
 
@@ -51,11 +55,18 @@ Lidar from 2017 does not show buildings finished since then. Those fall back to 
 `road_as` renames road classes before the build reads them, for classes the UW area never had: US 101 through Port Angeles is a
 `trunk` road, which is built as a `primary` one.
 
+`bridge_pin_within` (metres) keeps a bridge's end at the height the lidar saw when the ground model is cut away beneath it by more
+than this, so the deck does not dip into the gap. Without it every bridge end is pinned to the ground, as the UW build does.
+
+After `process.py`, `REGION=pa python tools/clear_streets.py` (from the repository root) moves trees and street furniture off the
+roads and out of junctions.
+
 ## Surroundings and the running game
 
 `REGION=pa python tools/make_surround.py data/cache/tiles` (from the repository root, after `process.py`) writes what the game needs
 beyond the chunks: the relief out to the horizon (`far.bin`, `far.json`), the ground around the map (`outer.bin`), the aerial sheets
-(`photo_*.jpg`) and empty road and bus files for the land past the map. It reads the region's `surround` entry: `peak` is the mountain
+(`photo_*.jpg`) and empty road and bus files for the land past the map. Then `REGION=pa python tools/make_far_buildings.py` fills `farb.bin` with
+every building of the map as a plain box, which the far view draws past the view distance. It reads the region's `surround` entry: `peak` is the mountain
 that gets a finer square of relief, `box` the outer ground in local metres.
 
 The game plays one region per page: `?region=pa` in the address picks it, and its row in `src/core/region.ts` gives the data folder,
@@ -71,3 +82,14 @@ REGION=pa python tools/fetch_transit.py            # or --zip feed.zip
 ```
 
 `process.py` empties the region's `out` folder, so run this after it. Run it again when the agency changes its schedule (the feed says what dates it covers).
+
+## The road to Hurricane Ridge
+
+Port Angeles has a drive out of the map: Hurricane Ridge Road, from the south end of Race Street up to the visitor centre lot at about 1,600 m. Past the town there is no map data, so the game makes open country itself (roads from `roads_wide.json` on aerial photographs, trees where the photographs show forest). `make_ridge.py` adds a band of 2 m ground along the road with the road graded into the hillside (`ridge.bin`), the road and its parking lots, and the area players may go (`src/regions/pa/reach.ts`). Run it after `make_surround.py`, from the project folder:
+
+```sh
+REGION=pa python tools/make_surround.py data/cache outer   # only when the surround box changes
+REGION=pa python tools/make_ridge.py data/cache
+```
+
+The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts for now.

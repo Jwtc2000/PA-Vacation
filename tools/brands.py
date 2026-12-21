@@ -37,3 +37,9 @@ def brand(n, k, seen):
         if r not in seen: break
     seen.add(r)
     return r
+
+
+# PA-Vacation: outside the campus, made-up names lose their campus words (tools/local_names.py, tools/regions/<region>.names.json).
+from local_names import localize as _localize
+_brand = brand
+def brand(n, k, seen): return _localize(_brand(n, k, seen))

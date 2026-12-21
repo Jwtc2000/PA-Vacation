@@ -28,11 +28,15 @@ export class Pets {
   private c?: Companion; private show: { dog?: DogBody; cat?: Walker } = {}; private busy = false; private label = ''; private fries = 40; private fry?: THREE.Mesh; private own: Owner = { x: 0, y: 0, z: 0, yaw: 0, pace: 0, foot: true };
   private get mine() { return G.s.pet ?? null; }
   async init() {
-    const T = G.world.T, s = kiosk({ name: 'Pets ’R’ Ours', sub: 'Puppies · cats · one goose', color: '#2a6a4a', goods: 'pets' }); s.position.set(SHOP.x, T.at(SHOP.x, SHOP.z), SHOP.z); s.rotation.y = Math.PI / 2; G.scene.add(s); const f = penOf(2.6); f.position.set(PEN.x, T.at(PEN.x, PEN.z), PEN.z); G.scene.add(f);
-    const d = await DogBody.make(); d.root.scale.setScalar(.6); d.root.position.set(PEN.x - .5, T.at(PEN.x, PEN.z) + .04, PEN.z - .5); d.root.rotation.y = 1; G.scene.add(d.root); d.go('sitting'); const c = new Walker('cat'); c.root.position.set(PEN.x + .55, T.at(PEN.x, PEN.z) + .04, PEN.z + .4); c.root.rotation.y = 2; c.sit = 1; c.joy = .2; G.scene.add(c.root); this.show = { dog: d, cat: c };
+    await this.stall();
     // a pet from before there was a kennel moves into it
     const K = (G.s.kennel ??= []); if (this.mine && !K.some(k => k.id === this.mine!.id)) K.push(this.mine); for (const k of PETS) if (k.shop && G.s.owned.includes(k.shop) && !K.some(q => q.id === k.id)) K.push({ id: k.id, name: k.n, tricks: 0 });
     if (this.mine) await this.out(this.mine.id); else G.gear.apply(false);
+  }
+  /** The store window and the pen beside it, with a dog and a cat in the pen. Only the campus has it (src/regions/campus.ts). */
+  async stall() {
+    const T = G.world.T, s = kiosk({ name: 'Pets ’R’ Ours', sub: 'Puppies · cats · one goose', color: '#2a6a4a', goods: 'pets' }); s.position.set(SHOP.x, T.at(SHOP.x, SHOP.z), SHOP.z); s.rotation.y = Math.PI / 2; G.scene.add(s); const f = penOf(2.6); f.position.set(PEN.x, T.at(PEN.x, PEN.z), PEN.z); G.scene.add(f);
+    const d = await DogBody.make(); d.root.scale.setScalar(.6); d.root.position.set(PEN.x - .5, T.at(PEN.x, PEN.z) + .04, PEN.z - .5); d.root.rotation.y = 1; G.scene.add(d.root); d.go('sitting'); const c = new Walker('cat'); c.root.position.set(PEN.x + .55, T.at(PEN.x, PEN.z) + .04, PEN.z + .4); c.root.rotation.y = 2; c.sit = 1; c.joy = .2; G.scene.add(c.root); this.show = { dog: d, cat: c };
   }
   /** Adds a pet to the kennel and calls it. */
   async adopt(id: PetId) { const k = PETS.find(q => q.id === id)!, K = (G.s.kennel ??= []); if (!K.some(q => q.id === id)) K.push({ id, name: k.n, tricks: 0 }); G.econ.xp(30); await this.out(id); G.ui.toast(id === 'goose' ? 'Regret is yours now. It regrets nothing.' : id === 'crow' ? 'Poe lands on your shoulder. He has plans for your fries. Everyone’s fries.' : `${k.n} follows you home. Well, everywhere.`, 'note'); }
@@ -52,7 +56,7 @@ export class Pets {
     C.errand = { to: () => at.set(n.x, n.y + 1.25, n.z), done: () => { C.crow!.call(); G.snd.foot('jump', .3); G.crowd.bark(n, pick(['My fries!', 'Hey! That bird!', 'Is that bird with you?', 'It took a fry. It looked at me first.'])); this.fry ??= new THREE.Mesh(new THREE.BoxGeometry(.075, .0085, .0085), new THREE.MeshStandardMaterial({ color: '#f2c14a', roughness: .7 })); C.crow!.mouth.add(this.fry); setTimeout(() => { this.fry?.removeFromParent(); G.s.stats.fries = (G.s.stats.fries ?? 0) + 1; if (G.s.stats.fries % 3 === 0) { G.econ.money(1, 'A coin from your crow'); G.ui.toast('Poe ate the fry and gave you a dollar. Do not ask where it is from.', 'note'); } }, 9000); } }; return true;
   }
   prompts(L: Prompt[]) {
-    const p = G.player.p; if (Math.hypot(p.x - SHOP.x, p.z - SHOP.z) < 3) L.push({ label: 'Pets ’R’ Ours: buy a pet', go: () => void this.store(), d: .3 });
+    const p = G.player.p; if (this.show.dog && Math.hypot(p.x - SHOP.x, p.z - SHOP.z) < 3) L.push({ label: 'Pets ’R’ Ours: buy a pet', go: () => void this.store(), d: .3 });
     const m = this.mine, C = this.c; if (!m || !C || C.trick > 0 || C.errand || G.player.mode !== 'foot' || G.player.speed > .6) return; const o = C.root.position; if (Math.hypot(p.x - o.x, p.z - o.z) < 2.2) { const k = PETS.find(q => q.id === m.id)!; this.label ||= m.tricks < k.tricks.length ? `Practice a trick with ${m.name}` : `${m.name}: ${pick(k.tricks)}!`; L.push({ label: this.label, go: () => this.practice(k), d: 1.4 }); }
   }
   private async store() {

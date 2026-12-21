@@ -1,8 +1,9 @@
 /** Vehicles. Bodies are CC-BY models baked to one mesh each (docs/assets.json lists authors); parked and moving cars share them. */
 import * as THREE from 'three';
 import { loadBaked, type Baked } from '../core/assets';
+import { POLICE } from '../regions/police';
 export interface CarSpec { name: string; len: number; w: number; roof: number; paint: boolean; b: Baked }
-const NAMES: Record<string, string> = { sedan: 'old sedan', sedan2: 'land yacht', wagon: 'wagon', pickup: 'pickup', hatch: 'hatchback', hatch2: 'new hatchback', van: 'work van', compact: 'compact', boxtruck: 'box truck', ambulance: 'ambulance', police: 'campus patrol car', bus: 'city bus', foodtruck: 'ice cream truck', pizzatruck: 'pizza truck', car0: 'city car', car1: 'coupe', car2: 'crossover', car3: 'minivan', car4: 'off-roader', car5: 'big pickup', car6: 'faded sedan', car7: 'midlife crisis', car8: 'SUV', car9: 'estate car', uwfm: 'UWFM 5' };
+const NAMES: Record<string, string> = { sedan: 'old sedan', sedan2: 'land yacht', wagon: 'wagon', pickup: 'pickup', hatch: 'hatchback', hatch2: 'new hatchback', van: 'work van', compact: 'compact', boxtruck: 'box truck', ambulance: 'ambulance', police: POLICE.car, bus: 'city bus', foodtruck: 'ice cream truck', pizzatruck: 'pizza truck', car0: 'city car', car1: 'coupe', car2: 'crossover', car3: 'minivan', car4: 'off-roader', car5: 'big pickup', car6: 'faded sedan', car7: 'midlife crisis', car8: 'SUV', car9: 'estate car', uwfm: 'UWFM 5' };
 import { JOKES, makeJoke } from './jokes';
 export const CARS: Record<string, CarSpec> = {};
 /** The secret car (mission/secret.ts). Never parked by the world and never driven by traffic. */
