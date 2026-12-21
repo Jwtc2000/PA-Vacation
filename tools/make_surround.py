@@ -1,6 +1,7 @@
 """Builds what lies past a region's detailed map, for regions that have no hand-made city ring: coarse ground around the map (outer.bin), relief out to the horizon (far.bin, far.json) and aerial photographs for the distance (photo_*.jpg). The campus uses fetch_outer.py, make_outer.py and make_far.py instead.
 Elevation is AWS terrarium tiles, photographs are USGS National Map imagery (public domain).
-Usage, from the project folder: REGION=pa python tools/make_surround.py <cache>"""
+Usage, from the project folder: REGION=pa python tools/make_surround.py <cache> [outer]
+With `outer` only the coarse ground (outer.bin) and its map sheet (map_city.jpg) are made again, for a new surround box."""
 import sys, os, json, math, time, numpy as np, cv2, requests
 from concurrent.futures import ThreadPoolExecutor
 from pyproj import Transformer
@@ -53,26 +54,33 @@ def points(kind, z, x, zz):
     return mosaic(kind, z, q(x), q(zz)).ravel()[:n]
 
 
-M = json.load(open(f'{O}/world.json', encoding='utf8')); LAKE = M['lake']
+M = json.load(open(f'{O}/world.json', encoding='utf8')); LAKE = M['lake']; ALL = sys.argv[2:] != ['outer']
+px_, py_ = fwd.transform(*S['peak']); cx, cz = px_ - OX, OY - py_
 # 1. relief in rings around the origin, finer near the middle, and a finer square over the region's mountain
 A = 900; rad = np.concatenate([np.linspace(0, 2400, 25), np.geomspace(2500, 170000, 120)]); ang = np.arange(A) / A * 2 * np.pi; RR, TT = np.meshgrid(rad, ang, indexing='ij'); X, Z = np.sin(TT) * RR, np.cos(TT) * RR; H = np.zeros(X.shape, np.float32)
-for lo, hi, z in ((0, 15000, 12), (15000, 45000, 10), (45000, 2e5, 8)): m = (RR >= lo) & (RR < hi); H[m] = points('dem', z, X[m], Z[m])
-px_, py_ = fwd.transform(*S['peak']); cx, cz = px_ - OX, OY - py_; N = 230; g = (np.arange(N) / (N - 1) - .5) * 30000; GX, GZ = np.meshgrid(cx + g, cz + g); RH = mosaic('dem', 11, GX, GZ); print('peak', RH.max(), 'm,', round(math.hypot(cx, cz) / 1000, 1), 'km away', flush=True)
-np.concatenate([H.ravel(), RH.ravel()]).clip(-5, 4500).__mul__(8).astype('<i2').tofile(f'{O}/far.bin')
-json.dump({'A': A, 'rad': [round(float(r), 1) for r in rad], 'rn': {'x': round(cx, 1), 'z': round(cz, 1), 'n': N, 's': 30000}, 'roads': []}, open(f'{O}/far.json', 'w'), separators=(',', ':'))
+for lo, hi, z in ((0, 15000, 12), (15000, 45000, 10), (45000, 2e5, 8)) if ALL else (): m = (RR >= lo) & (RR < hi); H[m] = points('dem', z, X[m], Z[m])
+N = 230; g = (np.arange(N) / (N - 1) - .5) * 30000; GX, GZ = np.meshgrid(cx + g, cz + g)
+if ALL: RH = mosaic('dem', 11, GX, GZ); print('peak', RH.max(), 'm,', round(math.hypot(cx, cz) / 1000, 1), 'km away', flush=True)
+if ALL: np.concatenate([H.ravel(), RH.ravel()]).clip(-5, 4500).__mul__(8).astype('<i2').tofile(f'{O}/far.bin')
+if ALL: json.dump({'A': A, 'rad': [round(float(r), 1) for r in rad], 'rn': {'x': round(cx, 1), 'z': round(cz, 1), 'n': N, 's': 30000}, 'roads': []}, open(f'{O}/far.json', 'w'), separators=(',', ':'))
 # 2. coarse ground around the map; open water sits a little under the water level
 x0, z0, x1, z1 = S['box']; CELL = 8; W, Hh = (x1 - x0) // CELL, (z1 - z0) // CELL; GX, GZ = np.meshgrid(x0 + (np.arange(W) + .5) * CELL, z0 + (np.arange(Hh) + .5) * CELL); h = mosaic('dem', 14, GX, GZ); h = np.where(h < .4, LAKE - 2, np.maximum(h, LAKE + .3))
-hmin, hs = -5., .02; np.round((h - hmin) / hs).clip(0, 65535).astype('<u2').tofile(f'{O}/outer.bin')
+# heights are stored as hmin + hs * 0..65535: hs .02 tops out at 1,305 m, so a box over the mountains gives a larger hs
+hmin, hs = -5., S.get('hs', .02); np.round((h - hmin) / hs).clip(0, 65535).astype('<u2').tofile(f'{O}/outer.bin')
 M['outer'] = dict(x0=x0, z0=z0, w=W, h=Hh, cell=CELL, hmin=hmin, hs=hs); open(f'{O}/world.json', 'w', encoding='utf8').write(json.dumps(M, separators=(',', ':'), ensure_ascii=False)); print('outer', W, Hh, 'water', round(float((h < LAKE).mean()), 2), flush=True)
 # 3. photographs, from 3 m a pixel over the town to 130 m a pixel at the horizon
 SH = [('a', 0, 0, 11264, 4096, 15), ('b', 0, 0, 25600, 2048, 14), ('c', 0, 0, 80000, 2048, 12), ('d', 0, 0, 260000, 2048, 10), ('r', cx, cz, 30000, 2048, 13)]
-for n, ax, az, size, px, z in SH:
+for n, ax, az, size, px, z in SH if ALL else ():
     g = (np.arange(px) + .5) / px * size - size / 2; im = mosaic('img', z, *np.meshgrid(ax + g, az + g))
     cv2.imwrite(f'{O}/photo_{n}.jpg', im, [1, 80]); print('photo', n, round(size / px, 1), 'm/px', os.path.getsize(f'{O}/photo_{n}.jpg'), flush=True)
-json.dump([dict(n=n, x=ax, z=az, s=sz) for n, ax, az, sz, _, _ in SH], open(f'{O}/photo.json', 'w'))
+if ALL: json.dump([dict(n=n, x=ax, z=az, s=sz) for n, ax, az, sz, _, _ in SH], open(f'{O}/photo.json', 'w'))
 # 4. nothing mapped past the detailed map yet: no distant buildings, highways or outer streets
-open(f'{O}/farb.bin', 'wb').close()
-for f in ('roads_wide.json', 'nav_outer.json'): json.dump({'n': [], 'e': []}, open(f'{O}/{f}', 'w'))
-nav = json.load(open(f'{O}/nav.json'))
-if 'sig' not in nav: nav['sig'] = []; json.dump(nav, open(f'{O}/nav.json', 'w'), separators=(',', ':'))
-cv2.imwrite(f'{O}/map_city.jpg', cv2.resize(cv2.imread(f'{O}/photo_a.jpg')[int((z0 + 5632) / 11264 * 4096):int((z1 + 5632) / 11264 * 4096), int((x0 + 5632) / 11264 * 4096):int((x1 + 5632) / 11264 * 4096)], (W, Hh), interpolation=cv2.INTER_AREA), [1, 82])
+if ALL:
+    open(f'{O}/farb.bin', 'wb').close()
+    for f in ('roads_wide.json', 'nav_outer.json'): json.dump({'n': [], 'e': []}, open(f'{O}/{f}', 'w'))
+    nav = json.load(open(f'{O}/nav.json'))
+    if 'sig' not in nav: nav['sig'] = []; json.dump(nav, open(f'{O}/nav.json', 'w'), separators=(',', ':'))
+# the map sheet of the coarse ground: cut from photo_a where it reaches, else photographed again at 8 m a pixel
+if max(-x0, -z0, x1, z1) <= 5632: sheet = cv2.resize(cv2.imread(f'{O}/photo_a.jpg')[int((z0 + 5632) / 11264 * 4096):int((z1 + 5632) / 11264 * 4096), int((x0 + 5632) / 11264 * 4096):int((x1 + 5632) / 11264 * 4096)], (W, Hh), interpolation=cv2.INTER_AREA)
+else: sheet = mosaic('img', 14, GX, GZ)
+cv2.imwrite(f'{O}/map_city.jpg', sheet, [1, 82])
