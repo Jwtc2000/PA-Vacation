@@ -56,6 +56,7 @@ import { capTextures } from './core/texcap';
 import { loadMap } from './ui/map';
 import { REGION } from './core/region';
 import { offCampus } from './regions/campus';
+import { WORDS } from './regions/words';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
@@ -119,7 +120,7 @@ async function start() {
     // The students who are not out yet stand 40 m under the player for those frames too, so their shaders are ready when they walk up.
     const wait = G.crowd.list.filter(n => !n.p.root.visible), was = wait.map(n => n.p.root.position.clone()); for (const n of wait) { n.p.root.position.set(G.player.p.x, G.player.p.y - 40, G.player.p.z); n.p.root.visible = true; }
     for (let i = 0; i < 3; i++) { last = performance.now() - 1000 / 30; frame(performance.now()); await new Promise(ok => setTimeout(ok, 0)); } if (G.ss.hero && !G.ss.on) G.ss.hero.visible = false;
-    wait.forEach((n, i) => { if (!n.on) { n.p.root.visible = false; n.p.root.position.copy(was[i]); } }); G.net.flush(readState()); G.ui.show(true); G.ui.netChanged(); if (G.net.on) G.ui.banner(`Campus ${G.net.code}`, G.ui.soc.here()); G.input.enabled = true; l.done(); if (ROY.want === 'practice') G.royale.begin('practice'); else if (!s.onboard) { s.onboard = 1; onboard(); } ROY.want = '';
+    wait.forEach((n, i) => { if (!n.on) { n.p.root.visible = false; n.p.root.position.copy(was[i]); } }); G.net.flush(readState()); G.ui.show(true); G.ui.netChanged(); if (G.net.on) G.ui.banner(`${WORDS.One} ${G.net.code}`, G.ui.soc.here()); G.input.enabled = true; l.done(); if (ROY.want === 'practice') G.royale.begin('practice'); else if (!s.onboard) { s.onboard = 1; onboard(); } ROY.want = '';
   } catch (e) { console.error(e); l.fail(`Could not load ${REGION.name}: ${e instanceof Error ? e.message : e}`); }
 }
 function onboard() { const L = (a: 'use') => G.input.label(a), T = [`Click the world to look around. ${L('fwd' as 'use')} ${L('left' as 'use')} ${L('back' as 'use')} ${L('right' as 'use')} to walk, ${L('sprint' as 'use')} to run. ${L('jump' as 'use')} + ${L('flip' as 'use')} does a backflip, on wheels too.`, `Sprint and jump alongside a wall to run on it. ${L('jump' as 'use')} again kicks off it.`, `${L('use')} talks to students and sits down. ${L('ride' as 'use')} gets on anything with wheels.`, `${L('race' as 'use')} joins a scooter race. Hold ${L('sprint' as 'use')} and steer to drift.`, `${L('phone' as 'use')} opens your phone. ${L('map' as 'use')} opens the map.`, `${L('mic' as 'use')} turns on voice chat. Walk up to people to hear them. ${L('chat' as 'use')} writes to everyone.`, `${L('emote' as 'use')} waves, dances and worse. ${L('people' as 'use')} shows who is here and invites friends.`, `${L('hero' as 'use')} calls Siddarth. He flies. He lands. He does whatever you ask.`, `${L('pals' as 'use')} asks Husk and Bob for something when they are near. They are somewhere on campus.`]; void T; [].forEach((t: string, i) => setTimeout(() => G.ui.toast(t, 'note', 'How to'), 1500 + i * 7000)); }
