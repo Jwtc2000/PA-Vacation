@@ -1,37 +1,66 @@
 <div align="center">
 
+<img src="docs/images/pa/hero.webp" alt="Downtown Port Angeles from above the waterfront, with streets climbing toward the green Olympic Mountains" width="100%">
+
 # PA-Vacation
 
-**A spin-off of [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator) that takes the game to Port Angeles, Washington.**
+**Port Angeles, Washington, in your browser. Skate the waterfront, watch the buses roll in, drive up to Hurricane Ridge.**
 
+[![CI](https://github.com/Jwtc2000/PA-Vacation/actions/workflows/ci.yml/badge.svg)](https://github.com/Jwtc2000/PA-Vacation/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/code-MIT-4b2e83)](LICENSE)
 [![Node 22.9+](https://img.shields.io/badge/node-22.9%2B-4b2e83)](package.json)
 [![Based on UW Simulator](https://img.shields.io/badge/based%20on-UW%20Simulator-e8c547)](https://github.com/TheAgencyMGE/uw-simulator)
+[![Contributors wanted](https://img.shields.io/badge/contributors-wanted-e8c547)](#help-us-build-port-angeles)
 
-[**Quick start**](#quick-start) · [**Original project**](https://github.com/TheAgencyMGE/uw-simulator) · [**Credits**](#credits) · [**License**](#license)
+[**Quick start**](#quick-start) · [**Help us build it**](#help-us-build-port-angeles) · [**Roadmap**](#roadmap) · [**How it works**](#how-it-works) · [**Credits**](#credits)
 
 </div>
 
-> **This is not UW Simulator.** PA-Vacation is an unofficial, fan-made spin-off built on top of [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator) by [Ryan Panda](https://github.com/TheAgencyMGE) and its contributors. It is not made, endorsed or supported by them. Please don't send PA-Vacation bugs or questions to the original project.
+> **This is not UW Simulator.** PA-Vacation is an unofficial, fan-made spin-off of [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator) by [Ryan Panda](https://github.com/TheAgencyMGE) and its contributors, who do not make, endorse or support it. Please don't send PA-Vacation bugs or questions to the original project.
 >
-> Like the original, it is a parody and is not affiliated with, endorsed by or sponsored by the University of Washington, the City of Port Angeles or Clallam County.
+> Like the original, it is a parody. It is not affiliated with, endorsed by or sponsored by the University of Washington, the City of Port Angeles or Clallam County.
 
 ## What is this?
 
-UW Simulator is a walkable, multiplayer version of the University of Washington campus, built from open map data and lidar. PA-Vacation keeps that game as its backbone and adds a new place to visit: **Port Angeles and Clallam County**, starting with downtown Port Angeles, recreated as close to real life and real scale as the open data allows.
+A walkable, multiplayer Port Angeles at real scale, built from open map data and lidar. The streets, hills, shoreline and building shapes come from the real town. There is nothing for players to install and no account to make.
 
-The long-term idea is a "vacation": you start on campus in Seattle and travel in game out to the Olympic Peninsula.
+UW Simulator did this for the University of Washington campus. PA-Vacation keeps that game as its backbone and takes it on holiday to the Olympic Peninsula, starting with Port Angeles and growing into Clallam County.
 
-## Status
+<table>
+<tr>
+<td width="50%"><img src="docs/images/pa/gateway-buses.webp" alt="Blue and white buses lined up on the street beside a brick building downtown"><br><b>Gateway Transit Center</b>, where you arrive</td>
+<td width="50%"><img src="docs/images/pa/ridge-road.webp" alt="A red station wagon on a mountain road with a steep drop and forested hills to the right"><br><b>The road to Hurricane Ridge</b>, with no guardrails yet</td>
+</tr>
+<tr>
+<td><img src="docs/images/pa/sunset.webp" alt="A low sun over the harbor and the downtown waterfront"><br><b>Sunset over the harbor</b>, at the real time</td>
+<td><img src="docs/images/pa/ediz-hook.webp" alt="A long, narrow spit of land with a few buildings running out between two stretches of sea"><br><b>Ediz Hook</b>, all the way out</td>
+</tr>
+<tr>
+<td><img src="docs/images/pa/peninsula-college.webp" alt="College buildings on a lawn crossed by paths, in front of a line of trees and mountains"><br><b>Peninsula College</b>, and the town's school campuses</td>
+<td><img src="docs/images/pa/deer.webp" alt="A buck walking down a steep green slope above a road"><br><b>Black-tailed deer</b>, who have the right of way</td>
+</tr>
+</table>
 
-Early days. The game starts on the UW campus as before; Port Angeles is a second map you open with `?region=pa` (see [Playing Port Angeles](#playing-port-angeles)).
+<sub>Screenshots are from the game, some with a free camera and the on-screen display hidden.</sub>
 
-- [x] Downtown Port Angeles map (terrain, streets, buildings from open data and 2017 USGS lidar)
-- [x] Live Port Angeles weather (National Weather Service, with Open-Meteo as a fallback)
-- [x] Clallam Transit bus routes and timetables, from the agency's public GTFS feed
-- [ ] Downtown landmarks
-- [ ] Travel from UW to Port Angeles
-- [ ] Wider Clallam County
+## What you can do
+
+- **Explore the town.** Downtown, the waterfront, Ediz Hook, the neighborhoods above the bluff: about 7 by 5 km and more than 11,000 buildings.
+- **Drive to Hurricane Ridge.** Roughly 30 km of mountain road, with no loading screen. Watch for deer.
+- **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. You can't ride them yet.
+- **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too.
+- **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
+- **Get around** by skateboard, scooter, bike, car, wall run or backflip.
+- **Bring friends.** Port Angeles has its own online servers.
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/pa/strait-deal-auto.webp" alt="A small car lot with three cars and a sign reading Strait Deal Auto"><br><b>Strait Deal Auto</b>: every deal a Strait deal</td>
+<td width="50%"><img src="docs/images/pa/map.webp" alt="The in-game street map of downtown Port Angeles and its waterfront"><br><b>The in-game map</b>, with search</td>
+</tr>
+</table>
+
+The original campus is still included, with its jobs, races, football and missions. Those don't exist in Port Angeles yet, which is [where you come in](#help-us-build-port-angeles).
 
 ## Quick start
 
@@ -45,17 +74,13 @@ npm run build
 npm start
 ```
 
-Open http://localhost:3000. Open it in a second tab to see two players.
-
-### Playing Port Angeles
-
-Add `?region=pa` to the address: http://localhost:3000/?region=pa with `npm start`, or http://localhost:5199/?region=pa with the dev server below. Without it you get the UW campus.
+Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=pa` you get the UW campus.
 
 **First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone, `N` opens the map.
 
 ### Working on the code
 
-Run these in two terminals, then open http://localhost:5199. Changes to the game reload by themselves.
+Run these in two terminals, then open http://localhost:5199/?region=pa. Changes to the game reload by themselves.
 
 ```sh
 npm run server
@@ -74,7 +99,64 @@ npm run dev
 | `npm run check` | Type check only |
 | `npm test` | All tests, multiplayer server included |
 
-How the game works, how the map is built and what everything in it does is documented by the original project and still applies here: [Guidebook](docs/GUIDEBOOK.md), [Architecture](docs/ARCHITECTURE.md), [Hosting](SETUP.md).
+## Help us build Port Angeles
+
+**We are looking for contributors, and you don't have to write code.** If you live in Port Angeles, grew up there or just visited once, you know things the map data doesn't.
+
+| You are | You could |
+|---|---|
+| **A local** | Tell us what looks wrong: a building with the wrong shape or color, a missing path, a place name nobody uses |
+| **A photographer** | Share your own photos of buildings and landmarks for us to model from. They are used as reference, not put in the game |
+| **A mapper** | Improve Port Angeles on [OpenStreetMap](https://www.openstreetmap.org/#map=15/48.1181/-123.4307). Sidewalks, footpaths, building heights and names help most, and they reach the game the next time we rebuild the map |
+| **A 3D artist** | Model a downtown landmark or a prop |
+| **A developer** | Build jobs, races and missions for Port Angeles, or pick something from the list below |
+| **A player** | Play it, break it and [tell us how](https://github.com/Jwtc2000/PA-Vacation/issues/new/choose) |
+
+### Where help is needed most
+
+- **Downtown landmarks.** Most buildings have the right footprint and height but a generic front.
+- **Things to do.** Port Angeles needs jobs, races and missions of its own.
+- **Hurricane Ridge.** Guardrails, road signs, real tunnels and something to find at the top.
+- **Buses you can ride.** They keep to the timetable but don't take passengers yet.
+- **Streets.** Traffic lights and more footpaths and sidewalks.
+- **School campuses.** Dry Creek Elementary is still outside the map.
+
+### How to join in
+
+1. **Have an idea or found a problem?** [Open an issue](https://github.com/Jwtc2000/PA-Vacation/issues/new/choose). For anything big, please do this before you build it.
+2. **Making a change?** Fork this repository, make a branch, and open a pull request here with one change in it. Run `npm run check` and `npm test` first, and add a screenshot if the change is visible.
+3. **Read the two short guides.** [CONTRIBUTING.md](CONTRIBUTING.md) comes from the original project and covers setup, code and assets. [CONTRIBUTING-PA.md](CONTRIBUTING-PA.md) has the rules for this one, and wins where they differ.
+
+Three rules matter most: real streets but **parody business names** and no real logos, only **material you have the right to share**, and **nothing gets sent to the original project** from here without asking first. Everyone is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+Some links in the guides and issue forms still lead to the original project. For PA-Vacation, use [this repository's issues](https://github.com/Jwtc2000/PA-Vacation/issues). If you find a security problem, open an issue that says only that you found one, without details, and we will arrange a private way to talk.
+
+## Roadmap
+
+- [x] Port Angeles map: terrain, streets and buildings, out to Ediz Hook
+- [x] Real time, daylight and weather
+- [x] Bus routes and timetables
+- [x] Drive to Hurricane Ridge
+- [x] Peninsula College and the town's school campuses
+- [x] Online play in Port Angeles
+- [ ] Downtown landmarks
+- [ ] Jobs, races and missions for Port Angeles
+- [ ] The trip there: start at the Edmonds ferry terminal, board the ferry, step off the bus in Port Angeles
+- [ ] More of Clallam County
+
+## How it works
+
+| Part | Built with |
+|---|---|
+| Game | TypeScript, [Three.js](https://threejs.org), [Rapier](https://rapier.rs) physics, [Vite](https://vite.dev) |
+| Server | Node.js, [Express](https://expressjs.com), [Socket.IO](https://socket.io) |
+| Port Angeles | [OpenStreetMap](https://www.openstreetmap.org/copyright), USGS lidar, elevation and imagery, processed by Python scripts in `tools/` |
+
+- **One region at a time.** The game loads the campus or Port Angeles, never both, and streams the world in small chunks around you.
+- **Heights are measured.** Terrain and roofs in town come from a 2017 USGS lidar survey. The upper part of the ridge road uses coarser USGS elevation data.
+- **Port Angeles has its own folders.** Its code is in `src/regions/pa` and `src/pa`, its map in `public/data-pa`, and its settings in [tools/regions](tools/regions/README.md), which also explains how to rebuild the map.
+
+The rest is documented by the original project and still applies: [Guidebook](docs/GUIDEBOOK.md) (written for the campus), [Architecture](docs/ARCHITECTURE.md) and [Hosting](SETUP.md).
 
 ## Staying in sync with UW Simulator
 
