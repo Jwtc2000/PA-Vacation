@@ -14,10 +14,19 @@ export interface Region {
   /** Real buses from a timetable (transit.json in its data folder), drawn by src/regions/pa/buses.ts. */ timetable?: boolean;
   /** The build makes WebP copies of the photographs. */ webp: boolean;
   /** A real place: its clock, sun and weather follow real life (src/regions/live.ts). The campus keeps its own short day. */ live?: Place;
+  /** Where the phone's car service drops you, where the campus has its own list (STOPS in src/game/game.ts). The first is by the start point; a place name the map does not know falls back to it. */ stops?: { x: number; z: number; n: string }[];
 }
 const UW: Region = { id: 'uw', name: 'campus', data: 'data/', uw: true, spawn: [-300, 222, Math.PI / 2], title: [-161, 464], photoA: [-256, 1280], peak: [42367.9, 89023], sea: (x, z) => z > 3600 && x < -1700, zone: [], center: [-4, 224], webp: true };
-const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false, live: { lat: 48.1181, lon: -123.4307, tz: 'America/Los_Angeles', station: 'KCLM' }, timetable: true };
+const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false, live: { lat: 48.1181, lon: -123.4307, tz: 'America/Los_Angeles', station: 'KCLM' },
+  /* places from public/data-pa/world.json near a footpath; Ediz Hook has no footpaths in the map yet, so the car service could not set you down there */
+  stops: [{ x: -55, z: -165, n: 'Gateway Transit Center' }, { x: 128, z: -217, n: 'City Pier' }, { x: -214, z: -63, n: 'Conrad Dyar Fountain Park' }, { x: -150, z: 198, n: 'Veterans Memorial Park' }, { x: 253, z: 51, n: 'Haynes Viewpoint' }, { x: -554, z: -441, n: 'Valley Creek Estuary Park' }, { x: 950, z: 202, n: '9/11 Memorial Waterfront Park' }], timetable: true };
 const all: Record<string, Region> = { uw: UW, pa: PA };
+/** Every region, for the build (vite.config.ts). */
+export const REGIONS: readonly Region[] = Object.values(all);
 /** Workers have no page address, so the page hands them its region id. */
 export const regionOf = (id: string | null | undefined): Region => all[id ?? ''] ?? UW;
 export const REGION: Region = regionOf(typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('region'));
+/** The save slot of a region's player. The campus keeps the slot saves have always used; each other region has its own, so progress in one never shows up in another. */
+export const slotOf = (id: string) => id === 'uw' ? 'me' : 'region:' + id;
+/** A slot that belongs to one of the other regions. */
+export const regionSlot = (k: unknown) => String(k).startsWith('region:');

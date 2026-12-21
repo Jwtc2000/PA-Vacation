@@ -72,6 +72,7 @@ export class Game {
     const w = await G.ui.dialogue(['them|' + pick(L)], n.name, ['Chat', 'Compliment them', 'Ask for directions', 'Bye'], n.major);
     if (w === 0) await G.ui.dialogue(['them|' + pick(['My roommate labels air.', 'I love it here. Don’t tell anyone. I have a brand.', 'I once waited so long for a crosswalk that I graduated.', 'The Loop is “arriving”. It’s been arriving since spring.', 'A man in a cape landed on my lunch. He apologized. It was a whole thing.'])], n.name);
     else if (w === 1) await G.ui.dialogue([Math.random() < .8 ? 'them|That’s the nicest thing anyone’s said to me outside.' : 'them|…Are you selling something?'], n.name);
+    else if (w === 2 && !G.world.reg.some(e => e.named && e.area > 900 && !G.world.outside(e.x, e.z))) await G.ui.dialogue(['them|No idea. I’m not from here either.'], n.name); // PA-Vacation: a map with no named buildings yet
     else if (w === 2) { const r = G.world.reg.filter(e => e.named && e.area > 900 && !G.world.outside(e.x, e.z)), b = pick(r), P = G.player.p, d = Math.hypot(b.x - P.x, b.z - P.z), dir = ['south', 'southeast', 'east', 'northeast', 'north', 'northwest', 'west', 'southwest'][Math.round(((Math.atan2(b.x - P.x, b.z - P.z) / (Math.PI / 4)) + 8) % 8) % 8]; if (await G.ui.dialogue([`them|${b.name}? About ${Math.round(d * 3.281 / 50) * 50} feet ${dir}. There’s a hill. There’s always a hill.`], n.name, ['Mark it on my map', 'Thanks']) === 0) { const l = this.loc('b:' + b.name); this.mark(l.x, l.z, l.n); } }
   }
 
