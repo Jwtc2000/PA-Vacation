@@ -7,7 +7,7 @@ import { G } from '../../core/ctx';
 import { REGION } from '../../core/region';
 import { CG, grp } from '../../world/world';
 import { busMaker, LEN, WID, type BusView } from '../../vehicles/busmodel';
-import { busesAt, departures, LIVERY, loadTransit, pointAt, type Bus, type TransitData } from './transit';
+import { busesAt, departures, LIVERY, loadTransit, pointAt, queue, stopName, type Bus, type TransitData } from './transit';
 
 /** Buses are drawn within SHOW metres of the player, at most POOL at once; boards are drawn and kept up to date within BOARD metres. */
 const SHOW = 450, POOL = 8, BOARD = 60, F = "'Figtree Variable',system-ui,sans-serif";
@@ -19,10 +19,10 @@ export class RealBuses {
   private make = busMaker(); private seats: Seat[] = []; private stops: Stop[] = []; private tick = 0;
   constructor(private d: TransitData) {
     // each stop faces the street its buses take: the nearest point of any path through it
-    this.stops = d.stops.map(([, , x, z], i) => { let yaw = 0, best = 1e9; for (const r of d.routes) for (const p of r.pats) for (const [k, s] of p.stops) if (k === i) for (const ds of [-8, 0, 8]) { const q = pointAt(p, s + ds); if (q) { const dd = Math.hypot(q.x - x, q.z - z); if (dd < best && dd > .5) { best = dd; yaw = Math.atan2(q.x - x, q.z - z); } } } return { i, x, z, yaw, g: null, shown: '' }; });
+    this.stops = d.stops.map(([, , x, z], i) => { let yaw = 0, best = 1e9; for (const r of d.routes) for (const p of r.pats) for (const [k, s] of p.stops) if (k === i) for (const ds of [-8, 0, 8]) { const q = pointAt(p, s + ds); if (q) { const dd = Math.hypot(q.x - x, q.z - z); if (dd < best && dd > .5) { best = dd; yaw = Math.atan2(q.x - x, q.z - z); } } } return { i, x, z, yaw, g: null, shown: '-' /* not drawn yet: an empty list draws too */ }; });
   }
   update(dt: number, ms: number) {
-    const P = G.player.p, all = busesAt(this.d, ms).map(b => ({ b, far: Math.hypot(b.x - P.x, b.z - P.z) })).filter(o => o.far < SHOW).sort((a, b) => a.far - b.far).slice(0, POOL), keep = new Set(all.map(o => o.b.key));
+    const P = G.player.p, all = queue(busesAt(this.d, ms)).map(b => ({ b, far: Math.hypot(b.x - P.x, b.z - P.z) })).filter(o => o.far < SHOW).sort((a, b) => a.far - b.far).slice(0, POOL), keep = new Set(all.map(o => o.b.key));
     for (const s of this.seats) if (s.key && !keep.has(s.key)) { s.key = ''; s.v.g.visible = false; s.body.setEnabled(false); }
     for (const { b, far } of all) { const s = this.seats.find(q => q.key === b.key) ?? this.free(b); if (s) this.place(s, b, far, dt); }
     if ((this.tick -= dt) < 0) { this.tick = 2; this.boards(ms); }
@@ -37,7 +37,7 @@ export class RealBuses {
     v.g.position.set((f.x + k.x) / 2, (yf + yk) / 2, (f.z + k.z) / 2); v.g.rotation.set(-Math.atan2(yf - yk, LEN * .8), yaw, 0, 'YXZ'); s.body.setNextKinematicTranslation(v.g.position); s.body.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(v.g.rotation));
     const moved = b.s - s.s; s.s = b.s; if (Math.abs(moved) < 20) s.roll += moved / .48; if (far > 150) return; v.inside.visible = far < 110;
     s.open = THREE.MathUtils.clamp(s.open + (b.at >= 0 && b.leaves > 2 ? dt : -dt) / 1.1, 0, 1); v.doors(s.open); for (const w of v.wheels) w.rotation.x = s.roll * (w.parent!.userData.flip as number);
-    const name = (i: number) => this.d.stops[i]?.[1].replace(/^Port Angeles /, '') ?? ''; v.next.text(b.at >= 0 ? name(b.at) : b.next >= 0 ? `Next: ${name(b.next)}` : b.sign);
+    const name = (i: number) => stopName(this.d.stops[i]?.[1] ?? '').replace(/^Port Angeles /, ''); v.next.text(b.at >= 0 ? name(b.at) : b.next >= 0 ? `Next: ${name(b.next)}` : b.sign);
   }
   /** Signs near the player: made when first seen, their boards redrawn with the next departures. */
   private boards(ms: number) {
@@ -45,7 +45,7 @@ export class RealBuses {
   }
   /** A pole with the Clam Transit flag and a lit board, by the kerb, facing the street. */
   private sign(q: Stop) {
-    const g = new THREE.Group(), name = this.d.stops[q.i][1], pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 3, 8), new THREE.MeshStandardMaterial({ color: '#9aa0a8', metalness: .6, roughness: .4 })); pole.position.y = 1.5; g.add(pole);
+    const g = new THREE.Group(), name = stopName(this.d.stops[q.i][1]), pole = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 3, 8), new THREE.MeshStandardMaterial({ color: '#9aa0a8', metalness: .6, roughness: .4 })); pole.position.y = 1.5; g.add(pole);
     const face = (w: number, h: number, px: number) => { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: .5, emissive: '#fff', emissiveMap: t, emissiveIntensity: .35, side: THREE.DoubleSide })); return { c, t, m }; };
     const flag = face(.5, .6, 256), x = flag.c.getContext('2d')!, w = flag.c.width, h = flag.c.height; x.fillStyle = LIVERY.navy; x.fillRect(0, 0, w, h); x.fillStyle = LIVERY.stripe; x.fillRect(0, h * .38, w, h * .08); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${h * .16}px ${F}`; x.fillText('BUS', w / 2, h * .2); x.font = `700 ${h * .09}px ${F}`; x.fillText(LIVERY.name, w / 2, h * .58, w * .9); x.font = `500 ${h * .07}px ${F}`; x.fillText(name.replace(/^Port Angeles /, ''), w / 2, h * .76, w * .92); flag.t.needsUpdate = true; flag.m.position.set(.27, 2.65, 0); flag.m.rotation.y = Math.PI / 2; g.add(flag.m);
     const board = face(.6, .5, 384); board.m.position.set(0, 1.55, .06); g.add(board.m);
