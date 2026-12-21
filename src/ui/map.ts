@@ -4,6 +4,7 @@ import { photoUrl } from '../world/materials';
 import { G, clamp } from '../core/ctx';
 import { CAST } from '../game/data';
 import { ZONE, inside } from '../world/bounds';
+import { teleportButton } from '../regions/teleport';
 
 import type { UI } from './ui';
 import { btn, h, miles } from './dom';
@@ -34,7 +35,7 @@ export function minimap(c: HTMLCanvasElement) {
 
 export function openMap(ui: UI, pick?: Pick) {
   loadMap(); let sel: Pt | null = null, sure = false, live = 0; const el = ui.modal('map', () => { removeEventListener('resize', draw); clearInterval(live); pick?.ok(sure ? sel : null); }); el.className = 'map';
-  const c = h('canvas'), sd = h('div', 'mside'), q = h('input', 'fld'), res = h('div', 'res'), inf = h('small'), fly = btn('', () => { sure = true; ui.close(); }), x = btn(pick ? 'Never mind' : 'Close map', () => ui.close(), 'btn alt'); q.placeholder = 'Find a building'; q.ariaLabel = q.placeholder; fly.style.display = 'none'; sd.append(h('h2', '', pick?.title ?? 'Map'), q, inf, res, fly, x); el.append(c, sd, h('div', 'credit', REGION.uw ? 'Map data © OpenStreetMap contributors (ODbL), City of Seattle, USGS' : 'Map data © OpenStreetMap contributors (ODbL), USGS'));
+  const c = h('canvas'), sd = h('div', 'mside'), q = h('input', 'fld'), res = h('div', 'res'), inf = h('small'), fly = btn('', () => { sure = true; ui.close(); }), x = btn(pick ? 'Never mind' : 'Close map', () => ui.close(), 'btn alt'), tp = pick ? null : teleportButton(ui); q.placeholder = 'Find a building'; q.ariaLabel = q.placeholder; fly.style.display = 'none'; sd.append(h('h2', '', pick?.title ?? 'Map'), q, inf, res, fly, ...tp ? [tp.el] : [], x); el.append(c, sd, h('div', 'credit', REGION.uw ? 'Map data © OpenStreetMap contributors (ODbL), City of Seattle, USGS' : 'Map data © OpenStreetMap contributors (ODbL), USGS'));
   const m = G.world.meta, s = G.s, g = c.getContext('2d')!, reg = G.world.reg.filter(r => r.named && inside(r.x, r.z, ZONE) > -10).sort((a, b) => b.area - a.area), least = () => Math.min((innerWidth - 340) / (BOX[2] - BOX[0]), innerHeight / (BOX[3] - BOX[1])) * .94; let cx = G.player.p.x, cz = G.player.p.z, k = 1.1;
   const keep = () => { const r = 170 / k; cx = clamp(cx, BOX[0] - r, BOX[2]); cz = clamp(cz, BOX[1], BOX[3]);  };
   const draw = () => {
@@ -50,7 +51,7 @@ export function openMap(ui: UI, pick?: Pick) {
     if (sel) { dot(sel.x, sel.z, '#e8c547', 11); lab(sel.n === 'your pin' ? 'Here' : sel.n, X(sel.x), Z(sel.z) - 18, '700 16px ' + F, '#e8c547'); } for (const p of m.places) if (NAMED.includes(p.n) && k > .35) lab(p.n, X(p.x), Z(p.z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); for (const [n, x, z] of REGION.uw ? FAR_NAMES : []) lab(n, X(x), Z(z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); if (k < .35) lab(REGION.uw ? 'UW' : REGION.name, X(REGION.uw ? -100 : REGION.center[0]), Z(REGION.uw ? 250 : REGION.center[1]), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); const mn = 2600 / (k * k); for (const e of reg) if (e.area > mn) lab(e.name, X(e.x), Z(e.z), '600 13px ' + F);
     g.save(); g.translate(X(G.player.p.x), Z(G.player.p.z)); g.rotate(Math.PI - G.player.yaw); arrow(g); g.restore();
   };
-  const tell = () => { if (pick) { inf.textContent = ''; return; } const r = G.game.route; inf.textContent = s.waypoint ? `Route to ${s.waypoint.n}${r ? `, ${miles(r.l)}, about ${Math.max(1, Math.round(r.l / 200))} min at a jog` : ''}.` : ''; };
+  const tell = () => { if (pick) { inf.textContent = ''; return; } const r = G.game.route, hint = tp?.sync() ?? ''; inf.textContent = s.waypoint ? `Route to ${s.waypoint.n}${r ? `, ${miles(r.l)}, about ${Math.max(1, Math.round(r.l / 200))} min at a jog` : ''}.` : hint; };
   const go = (x: number, z: number, n: string) => {
     const wet = G.world.T.at(x, z) < m.lake + .2, bad = G.world.outside(x, z) ? 'Nothing there' : pick && wet ? 'Water' : ''; if (bad) { inf.textContent = bad; G.snd.ui('fail'); if (pick) { sel = null; fly.style.display = 'none'; } draw(); return; } if (n !== 'your pin') { cx = x; cz = z; } G.snd.ui('click');
     if (pick) { sel = { x, z, n }; inf.textContent = `${n === 'your pin' ? 'Your pin' : n}, ${miles(Math.hypot(x - G.player.p.x, z - G.player.p.z))}`; fly.style.display = ''; fly.textContent = n === 'your pin' ? `${pick.verb} there` : `${pick.verb} to ${n}`; draw(); fly.focus({ preventScroll: true }); } else { G.game.mark(x, z, n); tell(); draw(); list(); }
