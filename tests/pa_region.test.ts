@@ -35,3 +35,10 @@ export async function campusKeepsItsSystems() {
 }
 /** Port Angeles, in a process of its own: no campus lists, prompts, marks or bell, its own stops and save slot (tests/pa_offcampus.mjs). */
 export function portAngelesSwitchesOffCampusSystems() { const r = spawnSync(process.execPath, ['tests/pa_offcampus.mjs'], { encoding: 'utf8' }); ok(r.status === 0, (r.stdout + r.stderr).trim()); }
+
+/** Leaving the map on the road to Hurricane Ridge puts you back on that road (src/game/edge.ts snaps to the nearest road when a straight line back toward town misses the winding band): so every point of the ridge road must be inside where players may go. */
+export async function ridgeRoadIsInsideTheReach() {
+  const { REACH } = await import('../src/regions/pa/reach'), w = JSON.parse(fs.readFileSync('public/data-pa/roads_wide.json', 'utf8')) as { e: [number, number, number[]][]; ridge: { e: number } }, R = REACH.pa; let n = 0;
+  for (const [, , p] of w.e.slice(w.ridge.e)) for (let k = 0; k < p.length; k += 2) { ok(inside(p[k], p[k + 1], R), `ridge road point ${p[k]}, ${p[k + 1]} is outside the reach`); n++; }
+  ok(n > 100, `${n} ridge road points`); return `${n} points`;
+}

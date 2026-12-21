@@ -12,7 +12,8 @@ const pic = (n: string) => { const i = new Image(); i.src = REGION.data + n; ret
 let asked = false, img!: HTMLImageElement, city!: HTMLImageElement, land!: { i: HTMLImageElement; s: number }[];
 /** Starts the map pictures downloading (about 3 MB). Called when play starts rather than at page load, so they stay out of the way of the title screen's own downloads. */
 export function loadMap() { if (asked) return; asked = true; img = pic('map.jpg'); city = pic('map_city.jpg'); land = ([['d', 260000], ['b', 25600]] as const).map(([n, s]) => ({ i: pic(photoUrl(n).slice(REGION.data.length)), s })); }
-const BOX = [-1700, -1500, 1500, 1700];
+/** How far the full map pans and zooms out: the campus and the U District around it, or another region's whole playable box. */
+const BOX = REGION.zone.length ? [Math.min(...REGION.zone.map(p => p[0])), Math.min(...REGION.zone.map(p => p[1])), Math.max(...REGION.zone.map(p => p[0])), Math.max(...REGION.zone.map(p => p[1]))] : [-1700, -1500, 1500, 1700];
 /** Sheets from coarse to fine. X and Z turn world meters into pixels, k is pixels per meter. */
 function sheets(g: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, k: number) { loadMap(); const m = G.world.meta, o = m.outer, ok = (i: HTMLImageElement) => i.complete && i.naturalWidth > 0; if (k < 1.2) { for (const l of land) if (ok(l.i)) g.drawImage(l.i, X(-l.s / 2), Z(-l.s / 2), l.s * k, l.s * k); } if (ok(city)) g.drawImage(city, X(o.x0), Z(o.z0), o.w * o.cell * k, o.h * o.cell * k); if (k > .05 && ok(img)) g.drawImage(img, X(m.x0), Z(m.z0), img.width / PX * k, img.height / PX * k); }
 const FAR_NAMES: [string, number, number][] = [['Mount Rainier', 42368, 89023], ['Downtown Seattle', -2300, 5400], ['Space Needle', -3246, 4193], ['Gas Works Park', -2310, 1075], ['Green Lake', -2700, -2700], ['Capitol Hill', -1200, 3600]];
