@@ -49,3 +49,11 @@ export function schoolCampusesAreSearchablePlaces() {
   for (const n of ['Peninsula College', 'Port Angeles High School', 'Stevens Middle School', 'Roosevelt Elementary School', 'Hamilton Elementary School']) { const p = m.places.find(q => q.n === n); ok(!!p, `${n} is not a place`); ok(inside(p!.x, p!.z, PA.zone), `${n} is outside the play area`); }
   return `${m.places.length} places`;
 }
+
+/** The return from the map's edge finds the ridge road from anywhere along it (src/game/edge.ts road()), not a spot in town: the playtest of 2026-12-21 left the road 9.6 km up and was sent to west town. */
+export async function edgeReturnFindsTheRidgeRoad() {
+  const { road } = await import('../src/game/edge'), { REACH } = await import('../src/regions/pa/reach'), nav = JSON.parse(fs.readFileSync('public/data-pa/nav.json', 'utf8')), w = JSON.parse(fs.readFileSync('public/data-pa/roads_wide.json', 'utf8'));
+  const g = { n: [], adj: [], e: [...nav.car.e, ...w.e.map(([a, b, p]: [number, number, number[]]) => ({ a, b, p, l: 0, w: 7, c: 'pri' }))] }, R = REACH.pa; let n = 0;
+  for (const [, , p] of w.e.slice(w.ridge.e)) for (let k = 0; k < p.length; k += 40) { const x = p[k] + 150, z = p[k + 1], [a, b] = road(x, z, g as never); ok(Math.hypot(a - x, b - z) <= 150.01, `from ${x}, ${z} the road was ${Math.hypot(a - x, b - z).toFixed(0)} m away at ${a.toFixed(0)}, ${b.toFixed(0)}`); ok(inside(a, b, R), `${a}, ${b} is outside the reach`); n++; }
+  return `${n} points up the ridge`;
+}
