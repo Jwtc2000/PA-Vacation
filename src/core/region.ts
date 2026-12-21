@@ -13,6 +13,9 @@ export interface Region {
   /** Whether the sea's water sheet is drawn around a camera here. Left out, the campus rule: only near Puget Sound. */ seaNear?: (x: number, z: number) => boolean;
   /** Everywhere a player can go, and the middle of it. */ zone: [number, number][]; center: [number, number];
   /** Its bus line, where it is not the campus loop. */ transit?: BusLine;
+  /** The route line follows streets, where the map has few footpaths of its own. */ roadRoutes?: boolean;
+  /** Traffic keeps to a lane on one-way streets wide enough for two. */ oneWayLanes?: boolean;
+  /** Parked cars that are always there, beyond the ones the map data places: x, z, heading. */ parked?: [number, number, number][];
   /** Real buses from a timetable (transit.json in its data folder), drawn by src/regions/pa/buses.ts. */ timetable?: boolean;
   /** The build makes WebP copies of the photographs. */ webp: boolean;
   /** A real place: its clock, sun and weather follow real life (src/regions/live.ts). The campus keeps its own short day. */ live?: Place;
@@ -21,7 +24,7 @@ export interface Region {
 const UW: Region = { id: 'uw', name: 'campus', data: 'data/', uw: true, spawn: [-300, 222, Math.PI / 2], title: [-161, 464], photoA: [-256, 1280], peak: [42367.9, 89023], sea: (x, z) => z > 3600 && x < -1700, zone: [], center: [-4, 224], webp: true };
 /* Port Angeles: wide and high enough to look over downtown and the harbour, and to face the Olympic Mountains to the south as it starts. */
 const ORB_R = 260, ORB_UP = 110, ORB_LOOK = 40, ORB_A0 = 3;
-const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], orbit: [ORB_R, ORB_UP, ORB_LOOK, ORB_A0], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, seaNear: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false, live: { lat: 48.1181, lon: -123.4307, tz: 'America/Los_Angeles', station: 'KCLM' },
+const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false, spawn: [-55, -165, Math.PI], title: [-120, -60], orbit: [ORB_R, ORB_UP, ORB_LOOK, ORB_A0], photoA: [0, 0], peak: [-2481, 13691.8], sea: () => true, seaNear: () => true, zone: [[-3079, 1795], [-3050, -2873], [2453, -2842], [2429, 1826]], center: [-100, -60], webp: false, roadRoutes: true, oneWayLanes: true, /* the open lot west of the Gateway garage, a short walk from where a visitor starts */ parked: [[-90.0, -178.0, 1.02], [-88.4, -180.6, 1.02], [-86.9, -183.1, 1.02], [-85.3, -185.7, 1.02], [-83.7, -188.2, 1.02]], live: { lat: 48.1181, lon: -123.4307, tz: 'America/Los_Angeles', station: 'KCLM' },
   /* places from public/data-pa/world.json near a footpath; Ediz Hook has no footpaths in the map yet, so the car service could not set you down there */
   stops: [{ x: -55, z: -165, n: 'Gateway Transit Center' }, { x: 128, z: -217, n: 'City Pier' }, { x: -214, z: -63, n: 'Conrad Dyar Fountain Park' }, { x: -150, z: 198, n: 'Veterans Memorial Park' }, { x: 253, z: 51, n: 'Haynes Viewpoint' }, { x: -554, z: -441, n: 'Valley Creek Estuary Park' }, { x: 950, z: 202, n: '9/11 Memorial Waterfront Park' }], timetable: true };
 const all: Record<string, Region> = { uw: UW, pa: PA };
