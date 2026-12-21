@@ -1348,6 +1348,45 @@
   ]
  },
  {
+  "id": "2017 USGS Lidar: Olympic Peninsula, WA (area C3), USGS 1 m DEM WA_Olympic_Peninsula_C3_2017 and USGS National Map imagery",
+  "use": "Port Angeles heights, terrain, roofs, trees, ground colours",
+  "source": "https://www.usgs.gov/3d-elevation-program",
+  "license": "Public domain",
+  "authors": [
+   "U.S. Geological Survey"
+  ],
+  "changes": "lidar read from NOAA Digital Coast's COPC copy on AWS; resampled to 1 m rasters"
+ },
+ {
+  "id": "Clallam Transit System GTFS feed",
+  "use": "Port Angeles bus routes, stops and timetables (buses carry a parody name)",
+  "source": "https://storage.googleapis.com/mobilitydata-datasets-prod/mdb-279/latest.zip",
+  "license": "Public GTFS feed published by Clallam Transit System",
+  "authors": [
+   "Clallam Transit System"
+  ],
+  "changes": "only routes through the map kept, clipped to the map"
+ },
+ {
+  "id": "National Weather Service observations",
+  "use": "live Port Angeles weather",
+  "source": "https://www.weather.gov/documentation/services-web-api",
+  "license": "Public domain",
+  "authors": [
+   "National Weather Service"
+  ]
+ },
+ {
+  "id": "Open-Meteo weather API",
+  "use": "live Port Angeles weather when the weather station is silent",
+  "source": "https://open-meteo.com/",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Open-Meteo.com"
+  ]
+ },
+ {
   "id": "Terrain Tiles (terrarium)",
   "use": "mountains and hills beyond the map",
   "source": "https://registry.opendata.aws/terrain-tiles/",

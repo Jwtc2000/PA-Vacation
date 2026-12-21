@@ -5,6 +5,7 @@ import sys, os, json, math, time, numpy as np, cv2, requests
 from concurrent.futures import ThreadPoolExecutor
 from pyproj import Transformer
 from region import R as REGION, OX, OY
+from fetch_checks import holes
 
 C = sys.argv[1]; O = REGION['out']; os.makedirs(C, exist_ok=True); S = REGION['surround']
 s = requests.Session(); s.headers['User-Agent'] = 'uw-sim-data-fetch/0.1'
@@ -22,7 +23,7 @@ def get(kind, z, x, y):
             if r.ok and r.content: open(f + '.tmp', 'wb').write(r.content); os.replace(f + '.tmp', f); return f
         except Exception: pass
         time.sleep(3 * (k + 1))
-    print('failed', kind, z, x, y, flush=True); return None
+    print('failed', kind, z, x, y, flush=True); return False
 
 
 def mosaic(kind, z, X, Z):
@@ -33,9 +34,12 @@ def mosaic(kind, z, X, Z):
         a, b, c, d = int(px.min() // 256), int(px.max() // 256) + 1, int(py.min() // 256), int(py.max() // 256) + 1; m = np.zeros(((d - c + 1) * 256, (b - a + 1) * 256, 3), np.uint8)
         T = [(tx, ty) for ty in range(c, d + 1) for tx in range(a, b + 1)]
         with ThreadPoolExecutor(8) as p: F = list(p.map(lambda t: get(kind, z, *t), T))
+        bad = []   # None from get() is a tile that does not exist (404); False, or a file that will not open, failed
         for (tx, ty), f in zip(T, F):
             im = cv2.imread(f, cv2.IMREAD_COLOR) if f else None
+            if f is False or (f and im is None): bad.append(f'{z}/{tx}/{ty}')
             if im is not None: m[(ty - c) * 256:(ty - c + 1) * 256, (tx - a) * 256:(tx - a + 1) * 256] = im
+        holes(f'{kind} tiles', bad)
         if kind == 'dem': m = m[:, :, 2].astype(np.float32) * 256 + m[:, :, 1] + m[:, :, 0].astype(np.float32) / 256 - 32768
         r = cv2.remap(m, (px - a * 256).astype(np.float32), (py - c * 256).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         if out is None: out = np.zeros(X.shape + r.shape[2:], r.dtype)
