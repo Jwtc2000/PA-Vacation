@@ -9,3 +9,5 @@ export const UW = { label: 'Return to UW', url: 'https://uwsimulator.com' };
 /** In Port Angeles the title screen leaves out what only the campus has (UW Royale, the campus news) and calls the multiplayer rooms servers. */
 export const HIDE_UW = !REGION.uw;
 export const ROOMS = HIDE_UW ? 'Servers' : 'Campuses';
+/** The credits' "Maps and measurements" line for Port Angeles, in place of the campus's City of Seattle one. */
+export const PA_TERRAIN = 'Building heights and terrain: U.S. Geological Survey lidar and 1 m elevation (3DEP, 2017 Olympic Peninsula) and OpenStreetMap.';
