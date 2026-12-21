@@ -1,12 +1,13 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
 import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
-import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta, type ChunkData, type BData, type RData } from './types';
+import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta, type ChunkData, type BData, type RData, type AData } from './types';
 import { Geo, Col, rgb, type V3, type GeoOut } from './geo';
 import { STYLES, SID, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
 import { campusLooks, extrasOf, sideOf } from './campus';
+import { Patch } from '../regions/pa/ridge';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
 export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[] }
@@ -283,22 +284,23 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
 
 /** Open country: real main roads, and trees wherever the aerial photographs show forest. */
 interface Photo { d: Uint8ClampedArray; n: number; x: number; z: number; s: number }
-let land: Promise<{ ph: Photo[]; roads: Map<string, RData[]> }> | null = null;
+let land: Promise<{ ph: Photo[]; roads: Map<string, RData[]>; lots: AData[] }> | null = null;
 const openLand = () => land ??= (async () => {
   const one = async (f: string, x: number, z: number, s: number): Promise<Photo> => { const b = await createImageBitmap(await (await fetch(import.meta.env.DEV || !R.webp ? `${data}photo_${f}.jpg` : `${data}photo_${f}.webp`)).blob(), { resizeWidth: 1024, resizeHeight: 1024 }), c = new OffscreenCanvas(1024, 1024).getContext('2d')!; c.drawImage(b, 0, 0); b.close(); return { d: c.getImageData(0, 0, 1024, 1024).data, n: 1024, x, z, s }; };
-  const rn = T.far.j.rn, [ph, w] = await Promise.all([Promise.all([one('r', rn.x, rn.z, rn.s), one('c', 0, 0, 80000), one('d', 0, 0, 260000)]), fetch(`${data}roads_wide.json`).then(r => r.json()) as Promise<{ e: [number, number, number[], number, number, string, number, number][] }>]), roads = new Map<string, RData[]>();
+  const rn = T.far.j.rn, [ph, w] = await Promise.all([Promise.all([one('r', rn.x, rn.z, rn.s), one('c', 0, 0, 80000), one('d', 0, 0, 260000)]), fetch(`${data}roads_wide.json`).then(r => r.json()) as Promise<{ e: [number, number, number[], number, number, string, number, number][]; /** Parking lots out of town. */ a?: AData[] }>]), roads = new Map<string, RData[]>();
   for (const e of w.e) { const p = e[2]; for (let i = 0; i + 3 < p.length; i += 2) { const [ax, az, bx, bz] = [p[i], p[i + 1], p[i + 2], p[i + 3]], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 40)), seen = new Set<string>(); for (let k = 0; k <= n; k++) for (const [ox, oz] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) seen.add(Math.floor((ax + (bx - ax) * k / n + ox) / CH) + '_' + Math.floor((az + (bz - az) * k / n + oz) / CH)); for (const k of seen) (roads.get(k) ?? roads.set(k, []).get(k)!).push({ k: 'A', c: e[5], w: e[4], la: e[7], ...(e[6] ? { o: 1 } : {}), p: [ax, az, bx, bz] } as RData); } }
-  return { ph, roads };
+  return { ph, roads, lots: w.a ?? [] };
 })();
 async function open(cx: number, cz: number): Promise<ChunkData> {
-  const { ph, roads } = await openLand(), r = roads.get(cx + '_' + cz) ?? [], t: number[] = [];
+  const { ph, roads, lots } = await openLand(), r = roads.get(cx + '_' + cz) ?? [], t: number[] = [], a = lots.filter(l => { const q = pts(l.p); return q.some(([x, z]) => x > cx * CH - 60 && x < cx * CH + CH + 60 && z > cz * CH - 60 && z < cz * CH + CH + 60); });
   for (let i = 0; i < 170; i++) {
     const s = cx * 7919 + cz * 104729 + i * 31, x = (cx + hash(s, 1)) * CH, z = (cz + hash(s, 2)) * CH, y = T.at(x, z); if (y > 2250 || y < 1.6 || Math.abs(y - W.lake) < 1.7) continue;
     const p = ph.find(q => Math.abs(x - q.x) < q.s * .48 && Math.abs(z - q.z) < q.s * .48); if (!p) continue; const o = (Math.min(p.n - 1, ((z - p.z) / p.s + .5) * p.n | 0) * p.n + Math.min(p.n - 1, ((x - p.x) / p.s + .5) * p.n | 0)) * 4, [R, G, B] = [p.d[o], p.d[o + 1], p.d[o + 2]], l = R * .3 + G * .5 + B * .2, want = l < 62 ? 1 : l < 82 && G >= R - 4 ? .5 : l < 120 && G >= R ? .12 : .015; if (hash(s, 3) > want * (y > 1900 ? .35 : 1)) continue;
+    if (a.some(l => inPoly(x, z, l.p))) continue;
     if (r.some(q => { const [ax, az, bx, bz] = q.p, dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * u, z - az - dz * u) < q.w / 2 + 5; })) continue;
     const h = (12 + 20 * hash(s, 4)) * (y > 1500 ? .6 : 1); t.push(Math.round(x * 10) / 10, Math.round(z * 10) / 10, h, hash(s, 5) < .88 || y > 500 ? 1 : 0, h * .16 + 1);
   }
-  return { r, t };
+  return { r, t, a };
 }
 async function gen(q: GenReq): Promise<GenRes> {
   const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); dress(d, q.cx, q.cz); }
@@ -325,7 +327,7 @@ async function gen(q: GenReq): Promise<GenRes> {
 }
 const post = postMessage as (m: unknown, t?: Transferable[]) => void;
 onmessage = async (e: MessageEvent) => {
-  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; return; }
+  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd), e.data.p && new Patch(W.ridge!, e.data.p)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; return; }
   const q = e.data as GenReq;
   try { const r = await gen(q); post(r, [r.terrain.pos.buffer, r.terrain.nor.buffer, r.terrain.idx.buffer, r.t1.buffer, r.t2.buffer, r.t3.buffer, ...Object.values(r.arch).map(a => a.buffer), ...(r.col ? [r.col.v.buffer, r.col.i.buffer] : [])]); }
   catch (err) { post({ id: q.id, cx: q.cx, cz: q.cz, error: String(err) + (err as Error).stack }); }
