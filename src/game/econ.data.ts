@@ -2,6 +2,7 @@
  * Pairs are [first time, every time after]: the first time anything is done pays much more than repeats. */
 
 import { REGION } from '../core/region';
+import { POLICE } from '../regions/police';
 
 /** Money a new character starts with. */
 export const START_MONEY = 60;
@@ -33,7 +34,7 @@ export type PayKind = keyof typeof PAY;
 /** Campus security: fine for getting caught at 0 to 3 stars (never takes more than you have). */
 export const FINE = [0, 25, 75, 200];
 /** Your nemesis officer's rank after each time they catch you. */
-export const NEMESIS_RANKS = ['Officer', 'Senior Officer', 'Sergeant', 'Lieutenant', 'Captain', 'Deputy Chief', 'Chief', 'Supreme Chief of Campus Justice'];
+export const NEMESIS_RANKS = ['Officer', 'Senior Officer', 'Sergeant', 'Lieutenant', 'Captain', 'Deputy Chief', 'Chief', POLICE.top];
 
 /** Jobs, unlocked in order: each needs its level and one shift of the job before it. pay: dollars per point of score; tip: extra for a score of good or more; at: where the shift starts (on The Ave). */
 export interface Job { id: string; n: string; place: string; lvl: number; pay: number; base: number; good: number; tip: number; at: [number, number]; /** Its front on the Ave: x and z of the middle of the wall, width in metres, and 1 when the wall faces east, -1 west. */ shop: [number, number, number, 1 | -1] }
