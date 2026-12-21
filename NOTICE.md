@@ -11,6 +11,9 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 | Everything on the Credits page in the game | As listed for each item | [public/assets/credits.json](public/assets/credits.json) |
 | Map data | © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright) | [docs/assets.json](docs/assets.json) |
 | Buildings and terrain | City of Seattle open data, USGS lidar and imagery | [docs/assets.json](docs/assets.json) |
+| Port Angeles terrain, roofs and trees | USGS 3DEP: "2017 USGS Lidar: Olympic Peninsula, WA" (area C3, through NOAA Digital Coast) and the USGS 1 m DEM from the same flight, with USGS National Map imagery for roof and ground colours, all public domain | [docs/assets.json](docs/assets.json) |
+| Port Angeles bus routes and timetables | Public GTFS feed published by Clallam Transit System; the buses in the game carry a parody name | [docs/assets.json](docs/assets.json) |
+| Live weather in Port Angeles | National Weather Service observations (public domain); fallback [Weather data by Open-Meteo.com](https://open-meteo.com/), CC BY 4.0 | [src/regions/live.ts](src/regions/live.ts) |
 | Fonts | Bricolage Grotesque and Figtree, SIL Open Font License | npm packages `@fontsource-variable/*` |
 | Libraries | Their own licenses | [package.json](package.json) |
 
@@ -30,4 +33,4 @@ Businesses, products, teams and people in the game are invented or parodies.
 
 ## Something here is yours?
 
-If your work is used without the right credit or permission, [open an issue](https://github.com/TheAgencyMGE/uw-simulator/issues/new/choose) and it will be fixed or removed.
+If your work is used without the right credit or permission, [open an issue](https://github.com/Jwtc2000/PA-Vacation/issues/new) and it will be fixed or removed.

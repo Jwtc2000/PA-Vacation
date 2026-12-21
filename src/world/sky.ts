@@ -5,12 +5,14 @@ import { SHADOW_ONLY } from '../core/lod';
 import { REGION } from '../core/region';
 
 const D2R = Math.PI / 180, LAT = 47.655 * D2R, DECL = 5 * D2R;
+/** The campus sun: Seattle in spring, solar noon at 1:09 pm. A real place swaps in today's sun (src/regions/live.ts). */
+export const SPRING = { lat: LAT, decl: DECL, noon: 13.15 };
 export type Weather = 'clear' | 'partly' | 'cloudy' | 'drizzle' | 'rain' | 'fog';
 const WX: Record<Weather, { cloud: number; rain: number; fog: number; wet: number }> = { clear: { cloud: .25, rain: 0, fog: .00045, wet: 0 }, partly: { cloud: .5, rain: 0, fog: .0005, wet: 0 }, cloudy: { cloud: .8, rain: 0, fog: .0008, wet: .05 }, drizzle: { cloud: .95, rain: .35, fog: .0013, wet: .7 }, rain: { cloud: 1, rain: 1, fog: .0018, wet: 1 }, fog: { cloud: .9, rain: 0, fog: .0062, wet: .3 } };
 const tl = new THREE.TextureLoader(); let ready = 0;
 function pano(n: string) { const t = tl.load(`assets/sky/${n}.webp`, () => { ready++; }); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return { value: t }; }
 export class Sky {
-  sun = new THREE.DirectionalLight(0xffffff, 3); hemi = new THREE.HemisphereLight(0xbfd4e6, 0x6b6252, .25); dir = new THREE.Vector3(); night = 0; weather: Weather = 'clear'; /** UW Royale: a cloudless dry day whatever the forecast says. */ sunny = false; /** 0 to 1: the sky of the Tumbling. */ red = 0; /** 0 to 1: the stadium's floodlights, which only show after dark. */ flood = 0; cur = { cloud: .25, rain: 0, fog: .00045, wet: 0 };
+  sun = new THREE.DirectionalLight(0xffffff, 3); hemi = new THREE.HemisphereLight(0xbfd4e6, 0x6b6252, .25); dir = new THREE.Vector3(); night = 0; weather: Weather = 'clear'; /** UW Royale: a cloudless dry day whatever the forecast says. */ sunny = false; /** 0 to 1: the sky of the Tumbling. */ red = 0; /** 0 to 1: the stadium's floodlights, which only show after dark. */ flood = 0; cur = { cloud: .25, rain: 0, fog: .00045, wet: 0 }; sol = SPRING;
   private dome: THREE.Mesh; private mat: THREE.ShaderMaterial; private pm: THREE.PMREMGenerator; private envS = new THREE.Scene(); private envT = -99; private envR = -1; private rt?: THREE.WebGLRenderTarget; private rain: THREE.LineSegments; water: THREE.Mesh; /** Salt water lies lower than the lakes. */ sea: THREE.Mesh; private wm: THREE.ShaderMaterial; shadowR = 85;
   constructor(public scene: THREE.Scene, r: THREE.WebGLRenderer, lake: number, back: THREE.Scene) {
     this.mat = new THREE.ShaderMaterial({
@@ -50,7 +52,7 @@ void main(){if(distance(w.xz,cameraPosition.xz)>view||texture2D(mask,w.xz/15000.
   set(w: Weather) { this.weather = w; }
   update(hour: number, dt: number, p: THREE.Vector3, cam: THREE.Vector3) {
     const c = this.cur, W = this.sunny ? { ...WX.clear, cloud: 0 } : WX[this.weather], k = this.sunny ? 1 : 1 - Math.exp(-dt * .12); c.cloud += (W.cloud - c.cloud) * k; c.rain += (W.rain - c.rain) * Math.min(1, k * 2); c.fog += (W.fog - c.fog) * k; c.wet += (W.wet - c.wet) * k * (W.wet > c.wet ? 1 : .25);
-    const H = (hour - 13.15) * 15 * D2R, sy = Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H), e = -Math.cos(DECL) * Math.sin(H), no = Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(H);
+    const { lat: LAT, decl: DECL, noon } = this.sol, H = (hour - noon) * 15 * D2R, sy = Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H), e = -Math.cos(DECL) * Math.sin(H), no = Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(H);
     this.dir.set(e, sy, -no).normalize(); const day = THREE.MathUtils.smoothstep(sy, -.06, .2); this.night = 1 - THREE.MathUtils.smoothstep(sy, -.1, .09); U.uNight.value = Math.max(this.night, c.cloud > .9 ? .12 : 0); U.uWet.value = c.wet; this.mat.uniforms.cloud.value = c.cloud;
     { const gd = (1 - THREE.MathUtils.smoothstep(sy, .03, .2)) * (1 - c.cloud * .5), ov = THREE.MathUtils.smoothstep(c.cloud, .6, .92), pt = THREE.MathUtils.smoothstep(c.cloud, .26, .48) * (1 - ov); (this.mat.uniforms.W.value as THREE.Vector4).set((1 - ov - pt) * (1 - gd), pt * (1 - gd), ov * (1 - gd * .4), gd * (1 - ov * .6)); }
     const s = this.sun, gold = 1 - THREE.MathUtils.smoothstep(sy, .05, .4), moon = sy < -.02, L = moon ? new THREE.Vector3(-this.dir.x * .6, .7, .45).normalize() : this.dir.clone().setY(Math.max(sy, .07)).normalize();

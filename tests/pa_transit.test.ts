@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { busesAt, departures, localClock, running, type TransitData } from '../src/regions/pa/transit';
+import { busesAt, departures, localClock, running, serviceDay, type TransitData } from '../src/regions/pa/transit';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const D: TransitData = JSON.parse(fs.readFileSync('public/data-pa/transit.json', 'utf8'));
 const GTC = D.stops.findIndex(s => /Gateway Transit Center/.test(s[1]));
@@ -18,4 +18,32 @@ export function busesOnlyWhileServiceRuns() {
   ok(busesAt(D, wed(3, 0)).length === 0, 'buses at 3 am'); const noon = busesAt(D, wed(12, 0)); ok(noon.length >= 3 && noon.length < 40, `${noon.length} buses at noon`);
   for (const b of noon) ok(Number.isFinite(b.x + b.z + b.yaw) && Math.abs(b.x) < 4000 && Math.abs(b.z) < 4000, `${b.key} at ${b.x},${b.z}`);
   return `${noon.length} buses at noon: ${[...new Set(noon.map(b => b.route.n))].join(' ')}`;
+}
+
+export function gatewayBoardShowsTomorrowsFirstBusesAfterTheLast() { const L = departures(D, GTC, wed(23, 30)); ok(L.length === 4 && L.every(d => d.in > 5 * 3600 && d.in < 10 * 3600), JSON.stringify(L.map(d => [d.sign, d.in]))); }
+
+// ---------------- midnight and the nights the clocks change, on a made-up line: one 20 minute trip from A to B, 1 km east
+const EVERY_DAY = [1, 1, 1, 1, 1, 1, 1], SUN = [0, 0, 0, 0, 0, 0, 1], SAT = [0, 0, 0, 0, 0, 1, 0];
+const line = (days: number[], start: number): TransitData => ({ agency: 'Test', source: { agency: 'Test', feed: '', version: '', valid: [] }, tz: 'America/Los_Angeles', services: { S: { days, from: '20260101', to: '20271231', add: [], drop: [] } }, stops: [['a', 'A', 0, 0], ['b', 'B', 1000, 0]],
+  routes: [{ id: 'r', n: '9', name: 'Night', color: '#000', text: '#fff', pats: [{ dir: 0, sign: 'B', len: 1000, runs: [{ s: [0, 1000], p: [0, 0, 1000, 0] }], stops: [[0, 0], [1, 1000]], trips: [['S', start, [0, 1200], [0, 0], 'x']] }] }] });
+const PDT = (m: number, d: number, h: number, mi: number) => Date.UTC(2026, m - 1, d, h + 7, mi), PST = (m: number, d: number, h: number, mi: number) => Date.UTC(2026, m - 1, d, h + 8, mi);
+/** The one bus on the line: how far east it is, or -1 when there is none. */
+const east = (L: TransitData, ms: number) => { const b = busesAt(L, ms); ok(b.length <= 1, `${b.length} buses`); return b.length ? b[0].x : -1; };
+const halfway = (x: number, what: string) => ok(x > 350 && x < 650, `${what}: bus at ${x}`);
+
+export function yesterdaysTripsRunPastMidnight() { const L = line(EVERY_DAY, 24 * 3600 + 600); halfway(east(L, wed(0, 20)), 'Wednesday 0:20, on Tuesday\'s 24:10 trip'); ok(east(L, wed(0, 5)) < 0 && east(L, wed(0, 40)) < 0, 'only while it runs'); }
+export function theDayAfterTheClocksSpringForward() {
+  ok(serviceDay(line(SUN, 0), PDT(3, 9, 0, 30), 1).ymd === '20260308', 'yesterday of Monday 9 March, 12:30 am, is Sunday 8 March');
+  halfway(east(line(SUN, 24 * 3600 + 20 * 60), PDT(3, 9, 0, 30)), 'Sunday 8 March\'s 24:20 trip, at 12:30 am on Monday');
+  halfway(east(line(SUN, 3 * 3600), PDT(3, 8, 3, 10)), 'a 3:00 trip on the morning the clocks go forward, at 3:10 PDT'); ok(east(line(SUN, 3 * 3600), PST(3, 8, 1, 10)) < 0, 'not an hour early');
+}
+export function theNightTheClocksFallBack() {
+  ok(serviceDay(line(SUN, 0), PST(11, 1, 23, 30), 1).ymd === '20261031', 'yesterday of Sunday 1 November, 11:30 pm, is Saturday 31 October');
+  halfway(east(line(SAT, 24 * 3600 + 20 * 60), PDT(11, 1, 0, 30)), 'Saturday\'s 24:20 trip, at 12:30 am on Sunday'); halfway(east(line(SUN, 23 * 3600 + 20 * 60), PST(11, 1, 23, 30)), 'Sunday\'s 23:20 trip, at 11:30 pm PST');
+  halfway(east(line(SUN, 3600 + 30 * 60), PST(11, 1, 1, 40)), 'a 1:30 trip leaves at the second 1:30, as GTFS counts from noon less 12 hours'); ok(east(line(SUN, 3600 + 30 * 60), PDT(11, 1, 1, 40)) < 0, 'not at the first 1:30');
+}
+export function boardCountsYesterdaysLateTripsAndTomorrowsFirst() {
+  const late = departures(line(EVERY_DAY, 24 * 3600 + 600), 0, wed(0, 5)); ok(late.length >= 1 && Math.abs(late[0].in - 300) < 1, `Tuesday's 24:10 trip leaves in ${late[0]?.in} s`);
+  const first = departures(line(SUN, 8 * 3600), 0, PST(11, 7, 23, 0)); ok(first.length === 1 && Math.abs(first[0].in - 9 * 3600) < 1, `Saturday 11 pm: Sunday's 8:00 bus in ${first[0]?.in} s`);
+  ok(departures(line(SUN, 8 * 3600), 1, PST(11, 7, 23, 0)).length === 0, 'a bus that ends at a stop does not leave from it');
 }

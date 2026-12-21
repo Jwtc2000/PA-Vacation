@@ -7,6 +7,9 @@ import { CAST, DUCKS, PHOTO_SPOTS, WEATHER } from './data';
 import { Router, type Route } from './route';
 import type { Npc } from '../npc/crowd';
 import { Kit, KM } from '../world/kit';
+import { REGION } from '../core/region';
+import { SPRING } from '../world/sky';
+import { livePlace, liveWeather, pollWeather, realClock, sharedSky, sunOn } from '../regions/live';
 
 export interface Prompt { label: string; go: () => void; d: number; key?: 'use' | 'ride' }
 export interface Spot { x: number; z: number; n: string }
@@ -44,12 +47,12 @@ export class Game {
 
   // ---------------- time
   /** Skips time forward. Only does anything when nobody else shares the sky. */
-  advance(h: number) { if (G.net.on) return; const s = G.s; s.hour += h; while (s.hour >= 24) { s.hour -= 24; s.day++; } this.hourly(); }
-  private clock(dt: number) { const s = G.s; if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } else { s.hour += dt / 60 * G.set.timeScale; if (s.hour >= 24) { s.hour -= 24; s.day++; } } this.hourly(); }
+  advance(h: number) { if (G.net.on || livePlace(REGION, G.set.live)) return; const s = G.s; s.hour += h; while (s.hour >= 24) { s.hour -= 24; s.day++; } this.hourly(); }
+  private clock(dt: number) { const s = G.s, L = livePlace(REGION, G.set.live); G.world.sky.sol = SPRING; if (L) { /* a real place: its own wall clock, sun and sky */ const ms = G.net.on ? G.net.now() : Date.now(), c = realClock(ms, L.tz); s.day = c.day; s.hour = c.hour; G.world.sky.sol = sunOn(ms, L); if (!G.net.on) void pollWeather(L, () => this.weather(), ms); if (sharedSky(G.net.on)) this.weather(); } else if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } else { s.hour += dt / 60 * G.set.timeScale; if (s.hour >= 24) { s.hour -= 24; s.day++; } } this.hourly(); }
   private hourly() { const h = Math.floor(G.s.hour); if (h === this.lastHour) return; this.lastHour = h; emit('hour', { hour: h }); this.weather(); if (h >= 8 && h <= 21 && Math.hypot(G.player.p.x + 240, G.player.p.z - 40) < 420) G.snd.ui('bell'); }
   /** Siddarth can overrule the forecast until the next block of hours. */
   wishWeather(w: string) { this.wish = G.s.day * 6 + Math.floor(G.s.hour / 4); G.s.weather = w; G.world.sky.set(w as 'clear'); }
-  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 6 + Math.floor(s.hour / 4)) return; s.weather = forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
+  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 6 + Math.floor(s.hour / 4)) return; s.weather = (!G.net.on && livePlace(REGION, G.set.live) && liveWeather()) || forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
 
   // ---------------- route line
   /** Recomputes the route on the next frame. */
@@ -69,6 +72,7 @@ export class Game {
     const w = await G.ui.dialogue(['them|' + pick(L)], n.name, ['Chat', 'Compliment them', 'Ask for directions', 'Bye'], n.major);
     if (w === 0) await G.ui.dialogue(['them|' + pick(['My roommate labels air.', 'I love it here. Don’t tell anyone. I have a brand.', 'I once waited so long for a crosswalk that I graduated.', 'The Loop is “arriving”. It’s been arriving since spring.', 'A man in a cape landed on my lunch. He apologized. It was a whole thing.'])], n.name);
     else if (w === 1) await G.ui.dialogue([Math.random() < .8 ? 'them|That’s the nicest thing anyone’s said to me outside.' : 'them|…Are you selling something?'], n.name);
+    else if (w === 2 && !G.world.reg.some(e => e.named && e.area > 900 && !G.world.outside(e.x, e.z))) await G.ui.dialogue(['them|No idea. I’m not from here either.'], n.name); // PA-Vacation: a map with no named buildings yet
     else if (w === 2) { const r = G.world.reg.filter(e => e.named && e.area > 900 && !G.world.outside(e.x, e.z)), b = pick(r), P = G.player.p, d = Math.hypot(b.x - P.x, b.z - P.z), dir = ['south', 'southeast', 'east', 'northeast', 'north', 'northwest', 'west', 'southwest'][Math.round(((Math.atan2(b.x - P.x, b.z - P.z) / (Math.PI / 4)) + 8) % 8) % 8]; if (await G.ui.dialogue([`them|${b.name}? About ${Math.round(d * 3.281 / 50) * 50} feet ${dir}. There’s a hill. There’s always a hill.`], n.name, ['Mark it on my map', 'Thanks']) === 0) { const l = this.loc('b:' + b.name); this.mark(l.x, l.z, l.n); } }
   }
 
