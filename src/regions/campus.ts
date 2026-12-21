@@ -1,0 +1,64 @@
+/** What only the campus has. Its jobs, errands, side missions, races, trials, cast and their props all stand at campus positions, which in another
+ *  region (?region=pa) land somewhere random in that town. Outside the campus they are switched off here, once, before the game is set up
+ *  (main.ts calls offCampus): their lists are emptied, and their set-up, prompts and map marks do nothing, so they make no props and offer nothing.
+ *  The objects themselves are still made, since much of the game asks them things every frame (G.jobs.view, G.race.s, G.foot.g ...).
+ *  Left on, and why, is listed at the end of this file. */
+import { REGION } from '../core/region';
+import { CAST, DUCKS, PHOTO_SPOTS } from '../game/data';
+import { SHOP, UNLOCKS } from '../game/econ.data';
+import { carLot, carPrompts } from './pa/dealer';
+import { STOPS } from '../game/game';
+import { APPS } from '../ui/phone';
+import { Sound } from '../audio/sound';
+import { Jobs } from '../game/jobs';
+import { Errands } from '../mission/errands';
+import { Secret } from '../mission/secret';
+import { Trials } from '../game/trials';
+import { Neighbors } from '../game/neighbors';
+import { Extras } from '../game/extras';
+import { Mog } from '../mog/mog';
+import { Chess } from '../chess/chess';
+import { Geese } from '../npc/geese';
+import { Thieves } from '../game/thieves';
+import { PizzaRun } from '../game/pizza';
+import { Barber } from '../game/barber';
+import { Foot } from '../game/foot';
+import { Races } from '../game/race';
+import { Tumbling } from '../titan/tumbling';
+import { Gubby } from '../mission/gubby';
+import { Rainier } from '../mission/rainier';
+import { Undead } from '../undead/undead';
+import { Slip } from '../ragdoll/slip';
+import { Kart } from '../game/kart';
+import { Pets } from '../game/pets';
+import { Pals } from '../pals/pals';
+
+/** Makes these methods do nothing for every object of the class: set-up resolves at once, map marks are an empty list, anything else returns nothing. */
+function off<T extends object>(c: { prototype: T }, ...names: (keyof T & string)[]) { for (const n of names) Object.defineProperty(c.prototype, n, { value: n === 'init' ? async () => undefined : /marks/i.test(n) ? () => [] : () => undefined, writable: true, configurable: true }); }
+
+export function offCampus() {
+  if (REGION.uw) return;
+  // lists of campus places: rubber ducks, photo landmarks, the cast at their buildings, and the car service's stops, which become the region's own
+  DUCKS.length = 0; PHOTO_SPOTS.length = 0; for (const k of Object.keys(CAST)) delete CAST[k]; STOPS.splice(0, STOPS.length, ...REGION.stops ?? [{ x: REGION.spawn[0], z: REGION.spawn[1], n: REGION.name }]);
+  // the Gigs app lists only campus work: jobs on the Ave, errands, football, the barber, pizza runs, time trials, the garage on Jefferson Road
+  delete APPS.jobs;
+  // jobs and the two kitchens behind them, errands, the secret car's garage, time trials, the Ave neighbours and stalls, campus events and the statue
+  off(Jobs, 'init', 'prompts'); off(Errands, 'init', 'prompts'); off(Secret, 'init', 'prompts'); off(Trials, 'init', 'prompts'); off(Neighbors, 'init', 'prompts'); off(Extras, 'init', 'prompts', 'update');
+  // the mog rivals and chess players on the Quad, the geese and their Goosefather (the seagulls that steal from you still fly), pizza runs, the barbershop, football at the stadium, street races
+  off(Mog, 'place'); off(Chess, 'place'); off(Geese, 'init'); off(Thieves, 'prompts'); off(PizzaRun, 'init', 'prompts', 'marks'); off(Barber, 'init', 'prompts', 'marks'); off(Foot, 'init', 'prompts', 'mapMarks'); off(Races, 'prompts', 'toggle');
+  // Zoke Jogger and the Tumbling, the side missions (Gubby's cups by the fountain, the Rainier viewfinder), the Undead's dance and the wet-brick fall on Red Square
+  off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Undead, 'init', 'prompts'); off(Slip, 'update');
+  // the race items and ramps (races and trials are off above), the Pets ’R’ Ours stall (a pet bought in the shop app still follows you), Husk and Bob, who stroll the Quad and Red Square
+  off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init');
+  // cars are sold at Jerimiah's lot, once his errand is done (off above); Port Angeles has its own car lot on East First Street in their place
+  if (REGION.id === 'pa') Object.assign(Errands.prototype, { init: carLot, prompts: carPrompts });
+  // the shop's Husky mascot suit (the campus's own mascot), and the level-up notes for campus jobs, errands and time trials, which are all off here
+  const suit = SHOP.findIndex(i => i.id === 'suit-husky'); if (suit >= 0) SHOP.splice(suit, 1); UNLOCKS.length = 0;
+  // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
+  const ui = Sound.prototype.ui; Sound.prototype.ui = function (this: Sound, n: string) { if (n !== 'bell') ui.call(this, n); };
+}
+/* Left on outside the campus:
+ * - The player's own pet (Pets.init, Pets.out): a crow or corgi bought in the shop app still follows them. Only its stall is gone.
+ * - The chess tables on the Quad (chess/lawn.ts): online chess between two players seats them there. Nobody sits at them unless invited.
+ * - UW Royale: nothing to switch off here. Its only way in, the title button, is left off the title screen outside the campus (src/pa/brand.ts HIDE_UW).
+ * - Online play (mog battles, races, football, missions started by others) follows the server, which does not yet know regions. */

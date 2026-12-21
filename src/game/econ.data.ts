@@ -1,6 +1,9 @@
 /** Every price, pay, XP amount and unlock in the game, in one place. Money is in dollars, XP in points.
  * Pairs are [first time, every time after]: the first time anything is done pays much more than repeats. */
 
+import { REGION } from '../core/region';
+import { POLICE } from '../regions/police';
+
 /** Money a new character starts with. */
 export const START_MONEY = 60;
 
@@ -31,7 +34,7 @@ export type PayKind = keyof typeof PAY;
 /** Campus security: fine for getting caught at 0 to 3 stars (never takes more than you have). */
 export const FINE = [0, 25, 75, 200];
 /** Your nemesis officer's rank after each time they catch you. */
-export const NEMESIS_RANKS = ['Officer', 'Senior Officer', 'Sergeant', 'Lieutenant', 'Captain', 'Deputy Chief', 'Chief', 'Supreme Chief of Campus Justice'];
+export const NEMESIS_RANKS = ['Officer', 'Senior Officer', 'Sergeant', 'Lieutenant', 'Captain', 'Deputy Chief', 'Chief', POLICE.top];
 
 /** Jobs, unlocked in order: each needs its level and one shift of the job before it. pay: dollars per point of score; tip: extra for a score of good or more; at: where the shift starts (on The Ave). */
 export interface Job { id: string; n: string; place: string; lvl: number; pay: number; base: number; good: number; tip: number; at: [number, number]; /** Its front on the Ave: x and z of the middle of the wall, width in metres, and 1 when the wall faces east, -1 west. */ shop: [number, number, number, 1 | -1] }
@@ -82,7 +85,7 @@ export const SHOP: Item[] = [
   { id: 'car-sport', n: 'Teslo Modal 3', kind: 'car', price: 18000, lvl: 12, car: ['sedan2', 1] },
   { id: 'car-horn', n: 'Fanfare car horn', kind: 'tune', price: 90, lvl: 5, note: 'For every car you own' },
   { id: 'car-tires', n: 'Sticky tires', kind: 'tune', price: 500, lvl: 6, note: 'Your cars turn harder' },
-  { id: 'car-engine', n: 'Bigger motor', kind: 'tune', price: 900, lvl: 7, note: 'Your cars: 20% more pull to their top speed' },
+  { id: 'car-engine', n: 'Bigger motor', kind: 'tune', price: 900, lvl: 7, note: REGION.uw ? 'Your cars: +20% top speed' : 'Your cars: 20% more pull to their top speed' },
   { id: 'car-hydro', n: 'Hydraulics', kind: 'tune', price: 1200, lvl: 9, note: 'The backflip key makes your cars hop' },
   { id: 'car-couch', n: 'Motorized couch', kind: 'car', price: 5000, lvl: 10, car: ['couch', 0], note: 'Seats three. Steers like one.' },
   { id: 'car-hotdog', n: 'Hot dog car', kind: 'car', price: 12000, lvl: 13, car: ['hotdog', 0], note: 'Mustard included' },

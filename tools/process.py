@@ -30,6 +30,8 @@ def deck(g, w, pin):
         c, r = int(p.x - gx0), int(p.y - gz0); q = dsm[max(r - 1, 0):r + 2, max(c - 1, 0):c + 2]; y.append(float(np.median(q)) if q.size else 5.)
     gr = np.array([ground(p.x, p.y) for p in P]); y = np.maximum(np.array(y), gr)
     if n > 4: y = ndi.median_filter(y, 5, mode='nearest')
+    lim = REGION.get('bridge_pin_within', 1e9)   # where the ground model is cut away under the bridge's ends, pinning would dip the deck into the gap
+    pin = (pin[0] and y[0] - gr[0] < lim, pin[1] and y[-1] - gr[-1] < lim)
     if pin[0]: y[0] = gr[0]
     if pin[1]: y[-1] = gr[-1]
     if w < 5: y = np.linspace(y[0] if pin[0] else np.median(y), y[-1] if pin[1] else np.median(y), n)

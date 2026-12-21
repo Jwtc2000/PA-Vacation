@@ -10,6 +10,7 @@ import { Person } from '../npc/chars';
 import { CG, grp } from '../world/world';
 import { FINE, NEMESIS_RANKS } from './econ.data';
 import { usd } from './econ';
+import { POLICE } from '../regions/police';
 import { Walker } from '../pals/walker';
 import type { Route } from './route';
 
@@ -35,11 +36,11 @@ export class Security {
   crime(k: string, x: number, z: number) {
     if (G.rag.racing) return; // the street is closed for the race
     if (!this.ready) return; const seen = this.cops.find(c => c.p.root.visible && Math.hypot(c.x - x, c.z - z) < 38 && this.eye(c)); if (!seen) return;
-    const was = this.stars; this.stars = Math.min(3, this.stars + 1); this.hidden = 0; this.seenAt.set(x, 0, z); if (this.stars > was) { G.snd.ui('click'); G.ui.toast(k === 'ram' ? 'Security saw that.' : k === 'steal' ? 'Security saw you take that car.' : 'Security saw that.', 'warn', `${'★'.repeat(this.stars)}`); }
+    const was = this.stars; this.stars = Math.min(3, this.stars + 1); this.hidden = 0; this.seenAt.set(x, 0, z); if (this.stars > was) { G.snd.ui('click'); G.ui.toast(k === 'steal' ? `${POLICE.who} saw you take that car.` : `${POLICE.who} saw that.`, 'warn', `${'★'.repeat(this.stars)}`); }
   }
   private place(c: Cop, near: boolean) { const P = G.player.p, a = Math.random() * Math.PI * 2, r = near ? 24 + Math.random() * 14 : 45 + Math.random() * 40; c.x = P.x + Math.cos(a) * r; c.z = P.z + Math.sin(a) * r; c.y = G.world.T.at(c.x, c.z); c.tx = c.x; c.tz = c.z; c.p.root.visible = true; [c.x, c.z] = G.game.ped.snap(c.x, c.z); c.y = G.world.T.at(c.x, c.z); c.w.put(new V3(c.x, c.y, c.z), 0); c.way = []; }
   update(dt: number) {
-    if (!this.ready || !G.playing) return; if (G.rag.racing && this.stars) this.clear('Security waits until the race is over. Then forgets.'); const P = G.player, pp = P.p, T = G.world.T, n = this.stars === 0 ? 2 : this.stars === 1 ? 2 : 4;
+    if (!this.ready || !G.playing) return; if (G.rag.racing && this.stars) this.clear(`${POLICE.who} waits until the race is over. Then forgets.`); const P = G.player, pp = P.p, T = G.world.T, n = this.stars === 0 ? 2 : this.stars === 1 ? 2 : 4;
     // clothes changed while nobody watched: they are looking for someone else now
     const lk = clothes(); if (lk !== this.look) { this.look = lk; if (this.stars && !this.cops.some(c => c.sees)) { this.clear('New clothes. They walk right past you.'); } }
     // standing still inside a bush hides you from anyone who is not right on top of it
@@ -88,4 +89,4 @@ export class Security {
   private clear(msg: string) { if (msg && this.stars >= 2 && !G.rag.racing) G.secret?.escaped(); this.stars = 0; this.hidden = 0; for (const c of this.cops) { c.dive = 0; c.retarget = 0; } if (msg) G.ui.toast(msg, 'note'); }
 }
 const DIVE = ['Stop right there!', 'Not this time!', 'For the badge!', 'I HAVE TRAINED FOR THIS MOMENT!', 'TELL MY MOTHER I WAS BRAVE!'];
-const CATCH = ['Gotcha. Rules are rules.', 'We meet again.', 'Every time. EVERY TIME.', 'I knew you would come back. I always know.', 'They gave me a medal for you. A MEDAL.', 'This campus is mine. MINE.'];
+const CATCH = ['Gotcha. Rules are rules.', 'We meet again.', 'Every time. EVERY TIME.', 'I knew you would come back. I always know.', 'They gave me a medal for you. A MEDAL.', POLICE.mine];

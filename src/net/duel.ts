@@ -2,6 +2,7 @@
 import { G } from '../core/ctx';
 import type { Info } from './net';
 import type { Other } from './others';
+import { WORDS } from '../regions/words';
 
 export type Kind = 'chess' | 'mog';
 interface Wire { op: string; id: string; t?: string; n?: number; k?: string; v?: number; from?: string; game?: Kind; why?: string; slot?: 0 | 1; white?: boolean; with?: string; seed?: number }
@@ -47,7 +48,7 @@ export class Duels {
   private async pick(o: Other) {
     const i = await G.ui.choose(`Challenge ${o.name}`, ['Chess', 'Mog battle', 'Never mind']); if (i < 0 || i > 1 || !G.net.on || G.net.lost || this.match || this.asking) return;
     const r = await G.net.duel({ op: 'ask', to: o.info.pid, game: i ? 'mog' : 'chess' }); if (r.ok && r.id) { this.asking = r.id; this.askedName = o.name; G.ui.toast(`Asked ${o.name} to play ${NAME[i ? 'mog' : 'chess']}. They have 20 seconds.`, 'note'); return; }
-    G.ui.toast(r.err === 'busy' ? `${o.name} is busy right now.` : r.err === 'slow' ? 'Give it a moment between challenges.' : r.err === 'mode' ? 'Challenges are not open on this campus.' : 'Could not reach them.', 'warn');
+    G.ui.toast(r.err === 'busy' ? `${o.name} is busy right now.` : r.err === 'slow' ? 'Give it a moment between challenges.' : r.err === 'mode' ? `Challenges are not open ${WORDS.onThis}.` : 'Could not reach them.', 'warn');
   }
   /** What the server says. */
   recv(d: Wire) {
