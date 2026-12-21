@@ -1,5 +1,5 @@
 /** The player's profile lives in IndexedDB, settings in localStorage. */
-import { REGION } from './region';
+import { REGION, regionSlot, slotOf } from './region';
 import type { Look } from '../npc/chars';
 import type { Action } from './input';
 import { START_MONEY } from '../game/econ.data';
@@ -15,17 +15,18 @@ export function loadSettings(): Settings { try { const s = { ...DEFAULT_SETTINGS
 export function saveSettings(s: Settings) { try { localStorage.setItem('uwsim.settings', JSON.stringify(s)); } catch { /* storage blocked: settings last for this visit */ } }
 export const VERSION = 4;
 export function newState(name: string, look: Look): SaveState {
-  return { v: VERSION, slot: 'me', name, look, day: 0, hour: 9.5, weather: 'clear', region: REGION.id, x: REGION.spawn[0], y: 50, z: REGION.spawn[1], yaw: REGION.spawn[2], posts: [], followers: 12, photos: [], met: [], found: [], stats: {}, howl: { track: 0, on: false }, waypoint: null, money: START_MONEY, xp: 0, firsts: [], owned: [], worn: [], kennel: [], carPaint: {}, bag: [], trials: {}, wallet: [], onboard: 0, playtime: 0, savedAt: 0 };
+  return { v: VERSION, slot: SLOT, name, look, day: 0, hour: 9.5, weather: 'clear', region: REGION.id, x: REGION.spawn[0], y: 50, z: REGION.spawn[1], yaw: REGION.spawn[2], posts: [], followers: 12, photos: [], met: [], found: [], stats: {}, howl: { track: 0, on: false }, waypoint: null, money: START_MONEY, xp: 0, firsts: [], owned: [], worn: [], kennel: [], carPaint: {}, bag: [], trials: {}, wallet: [], onboard: 0, playtime: 0, savedAt: 0 };
 }
 /** Brings older or damaged saves up to the current shape, dropping fields that are gone. Returns null when the data is not a save at all. */
 export function migrate(o: unknown): SaveState | null {
   const s = o as Partial<SaveState>; if (!s || typeof s !== 'object' || typeof s.name !== 'string' || !s.look || typeof s.look.shape !== 'string') return null;
   const b = newState(s.name.slice(0, 16), s.look) as unknown as Record<string, unknown>, q = s as Record<string, unknown>; for (const k of [...Object.keys(b), 'chess', 'pet']) if (q[k] !== undefined && q[k] !== null && (b[k] === undefined || b[k] === null || typeof q[k] === typeof b[k])) b[k] = q[k];
-  const r = b as unknown as SaveState; for (const k of ['day', 'hour', 'x', 'y', 'z', 'yaw', 'followers', 'playtime', 'money', 'xp'] as const) if (!Number.isFinite(r[k])) r[k] = newState(r.name, r.look)[k]; r.name = s.name.slice(0, 16); r.hour = ((r.hour % 24) + 24) % 24; r.slot = 'me'; r.v = VERSION; /* a save from another place wakes at this one's start */ if ((q.region ?? 'uw') !== REGION.id) { const n = newState(r.name, r.look); r.x = n.x; r.y = n.y; r.z = n.z; r.yaw = n.yaw; r.waypoint = null; } r.region = REGION.id; return r;
+  const r = b as unknown as SaveState; for (const k of ['day', 'hour', 'x', 'y', 'z', 'yaw', 'followers', 'playtime', 'money', 'xp'] as const) if (!Number.isFinite(r[k])) r[k] = newState(r.name, r.look)[k]; r.name = s.name.slice(0, 16); r.hour = ((r.hour % 24) + 24) % 24; r.slot = SLOT; r.v = VERSION; /* a save from another place wakes at this one's start */ if ((q.region ?? 'uw') !== REGION.id) { const n = newState(r.name, r.look); r.x = n.x; r.y = n.y; r.z = n.z; r.yaw = n.yaw; r.waypoint = null; } r.region = REGION.id; return r;
 }
-const DB = 'uwsim', ST = 'saves';
+const DB = 'uwsim', ST = 'saves', SLOT = slotOf(REGION.id);
 function db(): Promise<IDBDatabase> { return new Promise((ok, no) => { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore(ST); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
 async function tx<T>(m: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction(ST, m), q = f(t.objectStore(ST)); t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); } finally { d.close(); } }
 export async function writeSave(s: SaveState) { s.savedAt = Date.now(); await tx('readwrite', o => o.put(JSON.parse(JSON.stringify(s)), s.slot)); }
 /** The player's profile. Someone coming from the older story version keeps their newest character. */
-export async function readSave(): Promise<SaveState | null> { try { const k = await tx('readonly', o => o.getAllKeys()), L: SaveState[] = []; for (const q of k) { const s = migrate(await tx('readonly', o => o.get(q))); if (s) { if (q === 'me') return s; L.push(s); } } return L.sort((a, b) => b.savedAt - a.savedAt)[0] ?? null; } catch { return null; } }
+/** Another region's slot holds that region's progress and is never read here. A region played for the first time takes the name and look of the newest campus character, and nothing else. */
+export async function readSave(): Promise<SaveState | null> { try { const k = await tx('readonly', o => o.getAllKeys()), L: SaveState[] = []; for (const q of k) { if (q !== SLOT && regionSlot(q)) continue; const s = migrate(await tx('readonly', o => o.get(q))); if (s) { if (q === SLOT) return s; L.push(s); } } const b = L.sort((a, b) => b.savedAt - a.savedAt)[0] ?? null; return b && !REGION.uw ? newState(b.name, b.look) : b; } catch { return null; } }

@@ -19,6 +19,55 @@ from region import NAME, R, W, S, E, N, OX, OY
 MARGIN = 300  # metres kept past the region's edge, so buses drive in from off the map instead of popping up at the edge
 
 
+def box(xz, w, s, e, n):
+    """x0, z0, x1, z1 around the region in the local frame. UTM's grid is turned against north, so the box takes all four corners."""
+    c = [xz(lon, lat) for lon in (w, e) for lat in (s, n)]
+    return min(p[0] for p in c), min(p[1] for p in c), max(p[0] for p in c), max(p[1] for p in c)
+
+
+def secs(h):
+    """Seconds after midnight of a GTFS time (hours may pass 24), or None when it is empty."""
+    h = (h or '').strip()
+    if not h: return None
+    a, b, c = (int(v) for v in h.split(':')); return a * 3600 + b * 60 + c
+
+
+def fill(v, dist=None):
+    """Fill the gaps (None) in a trip's times, as GTFS allows at stops that are not timepoints: linearly between the timed stops
+    either side, by distance along the path where it grows across the gap, else by stop order. Ends past the last timed stop
+    keep its time."""
+    k = [i for i, t in enumerate(v) if t is not None]
+    if not k: raise ValueError('a trip with no times')
+    o = list(v)
+    for a, b in zip(k, k[1:]):
+        for i in range(a + 1, b):
+            f = (dist[i] - dist[a]) / (dist[b] - dist[a]) if dist and dist[b] > dist[a] else (i - a) / (b - a)
+            o[i] = round(v[a] + (v[b] - v[a]) * min(max(f, 0), 1))
+    for i in range(k[0]): o[i] = v[k[0]]
+    for i in range(k[-1] + 1, len(v)): o[i] = v[k[-1]]
+    return o
+
+
+def trip_times(L, dist=None):
+    """Arrival and departure seconds at each stop of a trip's stop_times rows (in stop order), gaps filled."""
+    a = [secs(r.get('arrival_time')) for r in L]; d = [secs(r.get('departure_time')) for r in L]
+    arr = fill([x if x is not None else y for x, y in zip(a, d)], dist); dep = fill([y if y is not None else x for x, y in zip(a, d)], dist)
+    return arr, [max(x, y) for x, y in zip(arr, dep)]
+
+
+def first_time(L):
+    """The first time a trip's rows give, for ordering trips; trips without any go last."""
+    for r in sorted(L, key=lambda r: int(r['stop_sequence'])):
+        for k in ('departure_time', 'arrival_time'):
+            if secs(r.get(k)) is not None: return secs(r.get(k))
+    return 99 * 3600
+
+
+def num(v):
+    """A float from an optional GTFS field, NaN when it is missing or empty."""
+    return float(v) if (v or '').strip() else float('nan')
+
+
 def main():
     cfg = R.get('transit')
     if not cfg: sys.exit(f'tools/regions/{NAME}.json has no "transit" key')
@@ -29,12 +78,12 @@ def main():
 
     T = Transformer.from_crs(4326, 32610, always_xy=True)
     def xz(lon, lat): e, n = T.transform(float(lon), float(lat)); return e - OX, -(n - OY)
-    x0, z1 = xz(W, S); x1, z0 = xz(E, N)  # the region in the local frame
+    x0, z0, x1, z1 = box(xz, W, S, E, N)  # the region in the local frame
     inside = lambda x, z, m=0: x0 - m <= x <= x1 + m and z0 - m <= z <= z1 + m
 
     # paths: local points and metres along the whole path, plus the feed's own distance units for matching stops
     shp = {}
-    for r in rd('shapes.txt'): shp.setdefault(r['shape_id'], []).append((int(r['shape_pt_sequence']), float(r['shape_dist_traveled'] or 'nan'), *xz(r['shape_pt_lon'], r['shape_pt_lat'])))
+    for r in rd('shapes.txt'): shp.setdefault(r['shape_id'], []).append((int(r['shape_pt_sequence']), num(r.get('shape_dist_traveled')), *xz(r['shape_pt_lon'], r['shape_pt_lat'])))
     paths = {}
     for k, L in shp.items():
         L.sort(); m = [0.0]
@@ -42,13 +91,10 @@ def main():
         if any(inside(p[2], p[3], MARGIN) for p in L): paths[k] = {'pts': [(p[2], p[3]) for p in L], 'm': m, 'feed': [p[1] for p in L]}
 
     stops = {r['stop_id']: (r['stop_name'].strip(), *xz(r['stop_lon'], r['stop_lat'])) for r in rd('stops.txt')}
-    trips = {t['trip_id']: t for t in rd('trips.txt') if t['shape_id'] in paths}
+    trips = {t['trip_id']: t for t in rd('trips.txt') if t.get('shape_id') in paths}
     st = {}
     for r in rd('stop_times.txt'):
         if r['trip_id'] in trips: st.setdefault(r['trip_id'], []).append(r)
-
-    def secs(h):
-        a, b, c = (int(v) for v in h.split(':')); return a * 3600 + b * 60 + c
 
     def pos(p, m):
         """Local point at metres m along path p."""
@@ -83,7 +129,7 @@ def main():
 
     routes = {r['route_id']: r for r in rd('routes.txt')}
     out_routes, pats_by_route = {}, {}
-    for tid in sorted(trips, key=lambda t: (trips[t]['route_id'], trips[t]['service_id'], secs(min(st.get(t, [{'departure_time': '99:00:00'}]), key=lambda r: int(r['stop_sequence']))['departure_time']))):
+    for tid in sorted(trips, key=lambda t: (trips[t]['route_id'], trips[t]['service_id'], first_time(st.get(t, [])))):
         L = sorted(st.get(tid, []), key=lambda r: int(r['stop_sequence']))
         if len(L) < 2: continue
         t = trips[tid]; key = (t['shape_id'], tuple(r['stop_id'] for r in L))
@@ -91,18 +137,18 @@ def main():
         if key not in P:
             p = paths[t['shape_id']]; lo = 0.0; ss = []
             for r in L:
-                n, x, z = stops[r['stop_id']]; d = along(p, x, z, float(r['shape_dist_traveled'] or 'nan'), lo); lo = d; ss.append([stop_index(r['stop_id']), round(d, 1)])
+                n, x, z = stops[r['stop_id']]; d = along(p, x, z, num(r.get('shape_dist_traveled')), lo); lo = d; ss.append([stop_index(r['stop_id']), round(d, 1)])
             if all(s[0] < 0 for s in ss) and not any(inside(x, z) for x, z in p['pts']): P[key] = None; continue
-            P[key] = {'i': len([v for v in P.values() if v]), 'dir': int(t['direction_id'] or 0), 'sign': t['trip_headsign'].strip() or stops[L[-1]['stop_id']][0], 'shape': t['shape_id'], 'stops': ss, 'trips': []}
+            P[key] = {'i': len([v for v in P.values() if v]), 'dir': int(t.get('direction_id') or 0), 'sign': (t.get('trip_headsign') or '').strip() or stops[L[-1]['stop_id']][0], 'shape': t['shape_id'], 'stops': ss, 'trips': []}
         if P[key] is None: continue
-        times = [secs(r['departure_time'] or r['arrival_time']) for r in L]
-        arr = [secs(r['arrival_time'] or r['departure_time']) for r in L]
+        try: arr, times = trip_times(L, [v[1] for v in P[key]['stops']])
+        except ValueError: print('skipping trip', tid, 'with no times'); continue
         P[key]['trips'].append([t['service_id'], times[0], [a - times[0] for a in arr], [d - a for a, d in zip(arr, times)], t.get('block_id', '')])
 
     for rid, P in pats_by_route.items():
         pats = [v for v in P.values() if v]
         if not pats: continue
-        r = routes[rid]; R0 = {'id': rid, 'n': r['route_short_name'].strip(), 'name': r['route_long_name'].strip(), 'color': '#' + (r['route_color'] or '1f4e8c').lower(), 'text': '#' + (r['route_text_color'] or 'ffffff').lower(), 'pats': []}
+        r = routes[rid]; R0 = {'id': rid, 'n': (r.get('route_short_name') or '').strip(), 'name': (r.get('route_long_name') or '').strip(), 'color': '#' + (r.get('route_color') or '1f4e8c').strip().lower(), 'text': '#' + (r.get('route_text_color') or 'ffffff').strip().lower(), 'pats': []}
         for v in sorted(pats, key=lambda v: v['i']):
             p = paths[v['shape']]; runs, cur = [], None
             for (x, z), m in zip(p['pts'], p['m']):
