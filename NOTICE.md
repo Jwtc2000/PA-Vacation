@@ -12,6 +12,7 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 | Map data | © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright) | [docs/assets.json](docs/assets.json) |
 | Buildings and terrain | City of Seattle open data, USGS lidar and imagery | [docs/assets.json](docs/assets.json) |
 | Port Angeles terrain, roofs and trees | USGS 3DEP: "2017 USGS Lidar: Olympic Peninsula, WA" (area C3, through NOAA Digital Coast) and the USGS 1 m DEM from the same flight, with USGS National Map imagery for roof and ground colours, all public domain | [docs/assets.json](docs/assets.json) |
+| Port Angeles creeks | USGS National Hydrography Dataset, subbasin 17110020 (public domain); piped stretches © OpenStreetMap contributors, ODbL | [tools/regions/pa-creeks.json](tools/regions/pa-creeks.json) |
 | Port Angeles bus routes and timetables | Public GTFS feed published by Clallam Transit System; the buses in the game carry a parody name | [docs/assets.json](docs/assets.json) |
 | Live weather in Port Angeles | National Weather Service observations (public domain); fallback [Weather data by Open-Meteo.com](https://open-meteo.com/), CC BY 4.0 | [src/regions/live.ts](src/regions/live.ts) |
 | Fonts | Bricolage Grotesque and Figtree, SIL Open Font License | npm packages `@fontsource-variable/*` |
