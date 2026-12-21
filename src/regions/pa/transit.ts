@@ -127,22 +127,28 @@ export const rightOf = (x: number, z: number, yaw: number, d: number) => ({ x: x
  *  at a steady distance and never jumps. One that would have to drop back past the start of its path (leaving a terminus together) is held at the start, waiting,
  *  until the bus ahead has moved off. Waiting buses take the bay on one side or the other; with both bays taken a bus is left out (not drawn) until it can leave.
  *  x and z come back as drawn; `off` is the bay offset, metres to the right of the lane.
- *  Called every frame with `last` (each bus's s as drawn, kept by the caller) and dt, a bus held back stays behind the bus ahead instead of hopping past it, and catches up
- *  with its timetable at no more than CATCH_UP m/s once the way is clear. */
-export function queue(L: Bus[], gap = 15 /* a 12 m bus and a little room */, bay = 3.6 /* a bus is 2.55 m wide */, last?: Map<string, number>, dt = 0): Bus[] {
+ *  Called every frame with `last` (each bus as drawn, kept by the caller) and dt, a bus held back stays behind the bus ahead instead of hopping past it. Once the way
+ *  is clear it catches up with its timetable a quarter faster than the timetable's own pace there (KEEP_UP m/s at least, CATCH_UP at most), so it hurries but does not race. */
+export function queue(L: Bus[], gap = 15 /* a 12 m bus and a little room */, bay = 3.6 /* a bus is 2.55 m wide */, last?: Drawn, dt = 0): Bus[] {
   const done: Bus[] = [], hit = (b: Bus) => done.some(o => { const same = Math.abs(Math.atan2(Math.sin(o.yaw - b.yaw), Math.cos(o.yaw - b.yaw))) < .7; const dx = b.x - o.x, dz = b.z - o.z; return Math.abs(dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) < (same ? gap : 12.5) && Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)) < 2.8; });
   const put = (b: Bus, s: number) => { const q = pointAt(b.pat, s); if (!q) return false; b.s = s; Object.assign(b, rightOf(q.x, q.z, b.yaw, LANE)); return true; };
   for (const b of [...L].sort((p, q) => (p.key < q.key ? -1 : 1))) {
-    b.raw = b.s; const was = last?.get(b.key); if (was !== undefined && b.s > was && b.s - was < 2000) { put(b, Math.min(b.s, was + CATCH_UP * dt)) || Object.assign(b, rightOf(b.x, b.z, b.yaw, LANE)); } else Object.assign(b, rightOf(b.x, b.z, b.yaw, LANE)); let ok = !hit(b);
+    b.raw = b.s; const was = last?.get(b.key); if (was !== undefined && b.s > was.s && b.s - was.s < 2000) { const pace = dt > 0 ? Math.max(0, b.s - was.raw) / dt : 0; put(b, Math.min(b.s, was.s + Math.min(CATCH_UP, Math.max(KEEP_UP, pace * 1.25)) * dt)) || Object.assign(b, rightOf(b.x, b.z, b.yaw, LANE)); } else Object.assign(b, rightOf(b.x, b.z, b.yaw, LANE)); let ok = !hit(b);
     if (!ok) { const s0 = b.s; let good = -1, bad = s0; for (let s = s0 - 1; s >= 0 && s >= s0 - 4 * gap; s -= 1) { if (!put(b, s)) break; if (!hit(b)) { good = s; break; } bad = s; }
       if (good >= 0) { for (let k = 0; k < 8; k++) { const m = (good + bad) / 2; put(b, m); if (hit(b)) bad = m; else good = m; } put(b, good); ok = true; }
       else if (put(b, 0)) { /* held at the start of its path: it waits there until the way is clear */ b.at = b.pat.stops[0]?.[0] ?? b.at; b.leaves = Math.max(b.leaves ?? 0, 1); ok = !hit(b); } else put(b, s0); }
     if (!ok && b.at >= 0) { const x0 = b.x, z0 = b.z; for (const off of [bay, -bay]) { Object.assign(b, rightOf(x0, z0, b.yaw, off)); b.off = off; if (!hit(b)) { ok = true; break; } } if (!ok) { b.x = x0; b.z = z0; b.off = 0; } }
     if (ok) done.push(b);
-  } if (last) { last.clear(); for (const b of done) last.set(b.key, b.s); } return done;
+  } if (last) { last.clear(); for (const b of done) last.set(b.key, { s: b.s, raw: b.raw! }); } return done;
 }
-/** How fast (m/s) a bus that was held back may run along its path to get back on its timetable. */
+/** Each bus as queue() last drew it: s along its path, and where its timetable had it then (raw), which gives the timetable's pace. */
+export type Drawn = Map<string, { s: number; raw: number }>;
+/** The fastest (m/s) a drawn bus runs along its path, also while getting back on its timetable after being held. */
 export const CATCH_UP = 20;
+/** A held bus whose timetable has it standing at a stop still drives on to it at this pace (m/s, about 25 mph). */
+export const KEEP_UP = 11;
+/** True when a bus centred at x, z would be inside the bus drawn at o (12 m long, 2.55 m wide, with a little room), whichever way it faces. */
+export const touches = (x: number, z: number, o: { x: number; z: number; yaw: number }) => { const dx = x - o.x, dz = z - o.z; return Math.abs(dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) < 12.5 && Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)) < 2.8; };
 
 
 
