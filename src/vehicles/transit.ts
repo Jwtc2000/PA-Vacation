@@ -11,6 +11,7 @@ import type { Prompt } from '../game/game';
 import { U } from '../world/materials';
 import { Person, type Look } from '../npc/chars';
 import { busLights, busMaker, busStop, DOORS, FLOOR, LAP, LEN, SEATS, WID, type BusView } from './busmodel';
+import type { RealBuses } from '../regions/pa/buses';
 
 const V3 = THREE.Vector3, SPEED = 9, ACC = 1.5, DWELL = 12;
 /** The loop, centre of the street at each corner; each side's half width and how far from its centre the bus drives: the kerb lane, so it pulls up right at the pavement. Then the stops (name, nearest point). */
@@ -47,7 +48,9 @@ interface Bus { g: THREE.Group; v: BusView; open: number; roll: number; last: nu
 export class Transit {
   buses: Bus[] = []; /** On board: which bus, local x and z, seat or -1. */ on: { b: number; x: number; z: number; seat: number; yaw: number } | null = null; private walk = 0; private want = 0;
   get clock() { return (G.net.on ? G.net.now() : Date.now()) / 1000; }
+  /** A region's real buses, from its timetable (src/regions/pa/buses.ts), loaded only there. */ private real: RealBuses | null = null;
   init() {
+    if (REGION.timetable) import('../regions/pa/buses').then(m => m.realBuses()).then(r => { this.real = r; }, e => console.warn('No buses:', e));
     const make = busMaker(); for (let i = 0; i < BUSES; i++) { const v = make(), g = v.g; G.scene.add(g); const body = G.phys.createRigidBody(G.R.RigidBodyDesc.kinematicPositionBased()); G.phys.createCollider(G.R.ColliderDesc.cuboid(WID / 2, 1.4, LEN / 2).setTranslation(0, 1.6, 0).setCollisionGroups(grp(CG.CAR, CG.CHAR)), body); this.buses.push({ g, v, open: 0, roll: 0, last: 0, col: body, p: new V3(), yaw: 0, pitch: 0, stop: -1, s: 0, m: new THREE.Matrix4() }); }
     for (const [n, x, z] of STOPS) { const s = route.near(x, z), p = route.at(s), q = route.at(s + 1), d = q.clone().sub(p).normalize(), r = new V3(-d.z, 0, d.x), st = busStop(n), sh = st.g, [hw, lane] = SIDES[Math.abs(d.x) > .7 ? d.x > 0 ? 1 : 3 : d.z < 0 ? 0 : 2]; this.stops.push({ at: sh.position, s, board: st.board }); /* the pole stands by the front door of a waiting bus */ sh.position.copy(p).addScaledVector(d, 2.1).addScaledVector(r, hw - lane + 1.2); sh.position.y = G.world.T.at(sh.position.x, sh.position.z); sh.rotation.y = Math.atan2(d.x, d.z); G.scene.add(sh);
       const turn = new THREE.Quaternion().setFromEuler(sh.rotation), solid = G.phys.createRigidBody(G.R.RigidBodyDesc.fixed().setTranslation(sh.position.x, sh.position.y, sh.position.z).setRotation(turn)); for (const [w, h, l, X, Y, Z] of [[.06, 2.3, 3.9, -.75, 1.15, 0], [1.05, 1.8, .06, -.2, 1.2, -1.9], [.42, .5, 2.5, -.42, .25, -.45], [.1, 3.1, .1, .95, 1.55, 2.5], [.48, .85, .48, -.5, .42, 2.45]]) G.phys.createCollider(G.R.ColliderDesc.cuboid(w / 2, h / 2, l / 2).setTranslation(X, Y, Z).setCollisionGroups(grp(CG.PROP, 0xffff)), solid); }
@@ -61,7 +64,7 @@ export class Transit {
   /** Bus-local to world. */
   private world(b: Bus, x: number, y: number, z: number, o = new V3()) { return o.set(x, y, z).applyMatrix4(b.m); }
   update(dt: number) {
-    const t = this.clock; busLights(U.uNight.value); if ((this.tick -= dt) < 0) { this.tick = 2; this.boards(); }
+    const t = this.clock; busLights(U.uNight.value); this.real?.update(dt, t * 1000); if ((this.tick -= dt) < 0) { this.tick = 2; this.boards(); }
     for (const [i, b] of this.buses.entries()) { this.pose(i, t, b); b.g.position.copy(b.p); b.g.rotation.set(b.pitch, b.yaw, 0, 'YXZ'); b.g.updateMatrixWorld(); b.m.copy(b.g.matrixWorld); const far = b.p.distanceTo(G.player.p) > 400; b.g.visible = !far; b.col?.setNextKinematicTranslation(b.p); b.col?.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(b.g.rotation)); this.dress(b, i, far, dt); }
     const o = this.on; if (!o) return; const P = G.player, b = this.buses[o.b], I = G.input;
     if (o.seat < 0) {

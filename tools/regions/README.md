@@ -29,7 +29,9 @@ python ../../tools/fetch_imagery.py
 python ../../tools/process.py
 ```
 
-`fetch_gis.py` writes `extent.json`, which the others read, so run it first. `process.py` writes the region's `out` folder, `public/data-pa` for Port Angeles. The game does not load that folder yet, and the later steps (`apply_looks.py` and the rest) still work on `public/data` only.
+`fetch_gis.py` writes `extent.json`, which the others read, so run it first. The tools stop with an error when the folder you run them from is not the region's raw folder (`data/raw` for `uw`, `data/raw-<name>` otherwise), so a `REGION` left set in the shell cannot mix two regions; `make_surround.py` and `fetch_transit.py` run from the project folder instead. `REGION_ANY_DIR=1` turns the check off. `fetch_gis.py` also stops if the folder's `extent.json` was made for another box.
+
+Tiles that still fail after a few tries stop the tool with a list of them instead of becoming holes, sea or black: run it again to retry (cached tiles are kept). An Overpass answer with a `remark` (a query that timed out or ran out of memory) counts as a failure and is not saved. `ALLOW_HOLES=1` builds anyway, leaving the failed tiles as holes, as the tools used to. Elevation tiles the USGS does not publish at all (a 404, out at sea) are expected and filled with the lowest ground, as before. `process.py` writes the region's `out` folder, `public/data-pa` for Port Angeles. The game does not load that folder yet, and the later steps (`apply_looks.py` and the rest) still work on `public/data` only.
 
 Large downloads that several regions could share, such as elevation tiles, are kept in `data/cache`.
 

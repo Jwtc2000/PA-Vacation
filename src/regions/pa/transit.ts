@@ -3,7 +3,7 @@
  * plain functions of the data and a clock, with no scene or physics, so every player sees the same bus at the same place
  * (as the UW's route 45 does) and it can be tested on its own. Time is the real time of day in Port Angeles: a bus that
  * leaves Gateway Transit Center at 7:25 in life leaves it at 7:25 in the game, and after the last run the streets are empty.
- * Wiring into the traffic and the bus model waits for the region loader (src/vehicles is shared with the UW map). */
+ * The buses and stop boards on the map are drawn by buses.ts. */
 
 export interface Run { s: number[]; p: number[] }
 /** A trip: service, start in seconds after midnight (may pass 24 h), arrival at each stop after the start, wait at each stop, vehicle block. */
@@ -19,11 +19,22 @@ export const LIVERY = { name: 'Clam Transit', web: 'clamtransit.example', body: 
 /** Where a bus is now. */
 export interface Bus { key: string; route: Route; pat: Pattern; x: number; z: number; /** Heading: atan2(dx, dz), as the game's yaw. */ yaw: number; /** Stop it waits at (index into stops), or -1 while moving. */ at: number; /** Next stop on the map, or -1. */ next: number; /** Seconds until it leaves the stop it waits at. */ leaves: number; /** Metres along the path. */ s: number; /** What the front sign says. */ sign: string }
 
-/** Date and time of day where the agency is. */
+/** Date and time of day where the agency is. Making a formatter is slow, so there is one per time zone. */
+const fmt = new Map<string, Intl.DateTimeFormat>();
 export function localClock(ms: number, tz: string) {
-  const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hourCycle: 'h23' }), o: Record<string, string> = {};
+  let f = fmt.get(tz); if (!f) fmt.set(tz, f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hourCycle: 'h23' })); const o: Record<string, string> = {};
   for (const p of f.formatToParts(new Date(ms))) o[p.type] = p.value;
   return { ymd: o.year + o.month + o.day, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(o.weekday), sec: +o.hour * 3600 + +o.minute * 60 + +o.second + (ms % 1000) / 1000 };
+}
+
+/** The service day `back` days before the one ms falls on (-1 is tomorrow): its date, weekday, the services running and the moment its
+ *  timetable counts from. GTFS times count from noon less 12 hours, so 25:30 is half past one the next morning, and on the night the
+ *  clocks change the day is 23 or 25 hours long: counting from that moment keeps every trip at its timetabled wall-clock time. */
+const days = new WeakMap<TransitData, Map<string, { ymd: string; dow: number; on: Set<string>; t0: number }>>();
+export function serviceDay(d: TransitData, ms: number, back = 0) {
+  let m = days.get(d); if (!m) days.set(d, m = new Map()); const key = `${Math.floor(ms / 60000)} ${back}`, had = m.get(key); if (had) return had; if (m.size > 8) m.clear(); // worked out once a minute: Intl is slow for every frame
+  const c = localClock(ms, d.tz), u = Date.UTC(+c.ymd.slice(0, 4), +c.ymd.slice(4, 6) - 1, +c.ymd.slice(6, 8) - back, 12), n = localClock(u, d.tz), ymd = new Date(u).toISOString().slice(0, 10).replace(/-/g, ''), dow = ((c.dow - back) % 7 + 7) % 7;
+  const noon = u - (Date.UTC(+n.ymd.slice(0, 4), +n.ymd.slice(4, 6) - 1, +n.ymd.slice(6, 8)) + Math.round(n.sec) * 1000 - u); const v = { ymd, dow, on: running(d, ymd, dow), t0: noon - 43200e3 }; m.set(key, v); return v;
 }
 
 /** Services running on a date (YYYYMMDD, weekday 0 = Monday). */
@@ -59,10 +70,10 @@ export const MIN_DWELL = 15;
 
 /** Every bus on the map at a moment (ms since 1970). */
 export function busesAt(d: TransitData, ms: number): Bus[] {
-  const c = localClock(ms, d.tz), today = running(d, c.ymd, c.dow), y = localClock(ms - 86400e3, d.tz), yday = running(d, y.ymd, y.dow), out: Bus[] = [];
+  const days = [serviceDay(d, ms), serviceDay(d, ms, 1)], out: Bus[] = []; // today's trips, and yesterday's that run past midnight
   for (const route of d.routes) for (const [pi, pat] of route.pats.entries()) for (const [ti, tr] of pat.trips.entries()) {
-    for (const [on, t] of [[today, c.sec - tr[1]], [yday, c.sec + 86400 - tr[1]]] as const) {
-      if (!on.has(tr[0])) continue; const w = tripAt(pat, game(pat, tr), t); if (!w) continue; const q = pointAt(pat, w.s); if (!q) continue;
+    for (const { on, t0 } of days) {
+      if (!on.has(tr[0])) continue; const t = (ms - t0) / 1000 - tr[1], A = tr[2], W = tr[3]; if (t < A[0] - MIN_DWELL || t > A[A.length - 1] + W[W.length - 1]) continue; /* not running now */ const w = tripAt(pat, game(pat, tr), t); if (!w) continue; const q = pointAt(pat, w.s); if (!q) continue;
       const at = w.stop >= 0 ? pat.stops[w.stop][0] : -1; let next = -1; for (const [i, s] of pat.stops) if (i >= 0 && s > w.s + .5) { next = i; break; }
       out.push({ key: `${route.id}:${pi}:${ti}`, route, pat, x: q.x, z: q.z, yaw: q.yaw, at, next, leaves: w.leaves, s: w.s, sign: signOf(route, pat) });
     }
@@ -81,15 +92,16 @@ function game(p: Pattern, tr: Trip): Trip {
 /** What the destination sign shows: route number and where it goes, as on the real signs ("123 Bainbridge Ferry Terminal"). */
 export function signOf(r: Route, p: Pattern) { const s = p.sign.replace(new RegExp(`^${r.n}\\s+`), ''); return /^\d/.test(r.n) ? `${r.n} ${s}` : s; }
 
-/** The next departures from a stop on the map, soonest first: route, sign and seconds from now. */
+/** The next departures from a stop on the map, soonest first: route, sign and seconds from now. Yesterday's trips that run past
+ *  midnight count, and after the last bus of the day the board shows tomorrow's first ones. */
 export function departures(d: TransitData, stop: number, ms: number, n = 4) {
-  const c = localClock(ms, d.tz), today = running(d, c.ymd, c.dow), L: { route: Route; sign: string; in: number }[] = [];
+  const days = [1, 0, -1].map(b => serviceDay(d, ms, b)), L: { route: Route; sign: string; in: number }[] = [];
   for (const route of d.routes) for (const pat of route.pats) pat.stops.forEach(([i], k) => {
     if (i !== stop || k === pat.stops.length - 1) return; // a bus that ends here is not a departure
-    for (const tr of pat.trips) { if (!today.has(tr[0])) continue; const g = game(pat, tr), t = tr[1] + g[2][k] + g[3][k] - c.sec; if (t >= 0) L.push({ route, sign: signOf(route, pat), in: t }); }
+    for (const tr of pat.trips) for (const { on, t0 } of days) { if (!on.has(tr[0])) continue; const g = game(pat, tr), t = (t0 - ms) / 1000 + tr[1] + g[2][k] + g[3][k]; if (t >= 0) L.push({ route, sign: signOf(route, pat), in: t }); }
   });
   return L.sort((a, b) => a.in - b.in).slice(0, n);
 }
 
 /** Loads the region's timetable. */
-export async function loadTransit(base = 'data-pa/'): Promise<TransitData> { const r = await fetch(base + 'transit.json'); if (!r.ok) throw new Error('Missing game data: transit.json'); return r.json(); }
+export async function loadTransit(base: string): Promise<TransitData> { const r = await fetch(base + 'transit.json'); if (!r.ok) throw new Error('Missing game data: transit.json'); return r.json(); }
