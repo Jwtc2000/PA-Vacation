@@ -42,3 +42,10 @@ export async function ridgeRoadIsInsideTheReach() {
   for (const [, , p] of w.e.slice(w.ridge.e)) for (let k = 0; k < p.length; k += 2) { ok(inside(p[k], p[k + 1], R), `ridge road point ${p[k]}, ${p[k + 1]} is outside the reach`); n++; }
   ok(n > 100, `${n} ridge road points`); return `${n} points`;
 }
+
+/** The map's search finds Port Angeles's school and college campuses by name (src/ui/map.ts searches world.json places outside the campus), so each must be a place inside the play area. */
+export function schoolCampusesAreSearchablePlaces() {
+  const m = JSON.parse(fs.readFileSync('public/data-pa/world.json', 'utf8')) as { places: { n: string; x: number; z: number }[] };
+  for (const n of ['Peninsula College', 'Port Angeles High School', 'Stevens Middle School', 'Roosevelt Elementary School', 'Hamilton Elementary School']) { const p = m.places.find(q => q.n === n); ok(!!p, `${n} is not a place`); ok(inside(p!.x, p!.z, PA.zone), `${n} is outside the play area`); }
+  return `${m.places.length} places`;
+}
