@@ -1,5 +1,5 @@
 """The title screen's music: "Chill Wave" by Kevin MacLeod (incompetech.com), CC BY 4.0. Downloads it, makes a small stereo MP3 and keeps its record in docs/sounds.json.
-Like the other make_*_sounds tools, run it after tools/make_sounds.py (which rewrites docs/sounds.json), then run tools/build_credits.py so the credits screen lists it.
+Like the other make_*_sounds tools, run it after tools/make_sounds.py (which rewrites docs/sounds.json), then add its record to docs/assets.json and public/assets/credits.json by hand so the credits screen lists it (CONTRIBUTING-PA rule 7: don't run tools/build_credits.py, which rewrites whole files).
 usage: python -I tools/make_menu_music.py   (needs ffmpeg on the PATH)"""
 import json, pathlib, subprocess, tempfile, urllib.request
 SRC = 'https://incompetech.com/music/royalty-free/mp3-royaltyfree/Chill%20Wave.mp3'
