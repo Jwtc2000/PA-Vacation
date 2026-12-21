@@ -33,4 +33,4 @@ Businesses, products, teams and people in the game are invented or parodies.
 
 ## Something here is yours?
 
-If your work is used without the right credit or permission, [open an issue](https://github.com/TheAgencyMGE/uw-simulator/issues/new/choose) and it will be fixed or removed.
+If your work is used without the right credit or permission, [open an issue](https://github.com/Jwtc2000/PA-Vacation/issues/new) and it will be fixed or removed.
