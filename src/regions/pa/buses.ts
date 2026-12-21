@@ -7,12 +7,12 @@ import { G } from '../../core/ctx';
 import { REGION } from '../../core/region';
 import { CG, grp } from '../../world/world';
 import { busMaker, LEN, WID, type BusView } from '../../vehicles/busmodel';
-import { busesAt, departures, LIVERY, loadTransit, pointAt, queue, stopName, type Bus, type TransitData } from './transit';
+import { busesAt, departures, LANE, LIVERY, loadTransit, pointAt, queue, rightOf, stopName, type Bus, type TransitData } from './transit';
 
 /** Buses are drawn within SHOW metres of the player, at most POOL at once; boards are drawn and kept up to date within BOARD metres. */
 const SHOW = 450, POOL = 8, BOARD = 60, F = "'Figtree Variable',system-ui,sans-serif";
 
-interface Seat { v: BusView; body: RAPIER.RigidBody; key: string; s: number; roll: number; open: number }
+interface Seat { v: BusView; body: RAPIER.RigidBody; key: string; s: number; roll: number; open: number; /** Bay offset as drawn: eases to the bus's own, so leaving a bay is a pull-out, not a jump. */ off: number }
 interface Stop { i: number; x: number; z: number; yaw: number; g: THREE.Group | null; draw?: (L: ReturnType<typeof departures>) => void; shown: string }
 
 export class RealBuses {
@@ -29,12 +29,12 @@ export class RealBuses {
   }
   /** A bus model not in use, made the first time one is needed. */
   private free(b: Bus) {
-    let s = this.seats.find(q => !q.key); if (!s && this.seats.length < POOL) { const v = this.make(), body = G.phys.createRigidBody(G.R.RigidBodyDesc.kinematicPositionBased()); G.phys.createCollider(G.R.ColliderDesc.cuboid(WID / 2, 1.4, LEN / 2).setTranslation(0, 1.6, 0).setCollisionGroups(grp(CG.CAR, CG.CHAR)), body); G.scene.add(v.g); this.seats.push(s = { v, body, key: '', s: 0, roll: 0, open: 0 }); }
-    if (!s) return null; s.key = b.key; s.s = b.s; s.open = b.at >= 0 ? 1 : 0; s.v.sign(b.sign); s.v.g.visible = true; s.body.setEnabled(true); return s;
+    let s = this.seats.find(q => !q.key); if (!s && this.seats.length < POOL) { const v = this.make(), body = G.phys.createRigidBody(G.R.RigidBodyDesc.kinematicPositionBased()); G.phys.createCollider(G.R.ColliderDesc.cuboid(WID / 2, 1.4, LEN / 2).setTranslation(0, 1.6, 0).setCollisionGroups(grp(CG.CAR, CG.CHAR)), body); G.scene.add(v.g); this.seats.push(s = { v, body, key: '', s: 0, roll: 0, open: 0, off: 0 }); }
+    if (!s) return null; s.key = b.key; s.s = b.s; s.off = b.off ?? 0; s.open = b.at >= 0 ? 1 : 0; s.v.sign(b.sign); s.v.g.visible = true; s.body.setEnabled(true); return s;
   }
   private place(s: Seat, b: Bus, far: number, dt: number) {
-    const v = s.v, T = G.world.T, f = pointAt(b.pat, b.s + LEN * .4) ?? b, k = pointAt(b.pat, b.s - LEN * .4) ?? b, yf = T.at(f.x, f.z), yk = T.at(k.x, k.z), yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw;
-    v.g.position.set((f.x + k.x) / 2 + Math.cos(b.yaw) * (b.off ?? 0), (yf + yk) / 2, (f.z + k.z) / 2 - Math.sin(b.yaw) * (b.off ?? 0)); v.g.rotation.set(-Math.atan2(yf - yk, LEN * .8), yaw, 0, 'YXZ'); s.body.setNextKinematicTranslation(v.g.position); s.body.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(v.g.rotation));
+    const v = s.v, T = G.world.T, c = pointAt(b.pat, b.s) ?? b /* the path itself: b.x, b.z are already moved into the lane */, f = pointAt(b.pat, b.s + LEN * .4) ?? c, k = pointAt(b.pat, b.s - LEN * .4) ?? c, yf = T.at(f.x, f.z), yk = T.at(k.x, k.z), yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw;
+    const want = b.off ?? 0; s.off += THREE.MathUtils.clamp(want - s.off, -1.2 * dt, 1.2 * dt); const at = rightOf((f.x + k.x) / 2, (f.z + k.z) / 2, yaw, LANE + s.off); v.g.position.set(at.x, (yf + yk) / 2, at.z); v.g.rotation.set(-Math.atan2(yf - yk, LEN * .8), yaw, 0, 'YXZ'); s.body.setNextKinematicTranslation(v.g.position); s.body.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(v.g.rotation));
     const moved = b.s - s.s; s.s = b.s; if (Math.abs(moved) < 20) s.roll += moved / .48; if (far > 150) return; v.inside.visible = far < 110;
     s.open = THREE.MathUtils.clamp(s.open + (b.at >= 0 && b.leaves > 2 ? dt : -dt) / 1.1, 0, 1); v.doors(s.open); for (const w of v.wheels) w.rotation.x = s.roll * (w.parent!.userData.flip as number);
     const name = (i: number) => stopName(this.d.stops[i]?.[1] ?? '').replace(/^Port Angeles /, ''); v.next.text(b.at >= 0 ? name(b.at) : b.next >= 0 ? `Next: ${name(b.next)}` : b.sign);

@@ -48,11 +48,11 @@ export function boardCountsYesterdaysLateTripsAndTomorrowsFirst() {
   ok(departures(line(SUN, 8 * 3600), 1, PST(11, 7, 23, 0)).length === 0, 'a bus that ends at a stop does not leave from it');
 }
 
-/** Over a whole weekday, buses going the same way, or waiting at one stop, never sit inside each other (routes 26 and 30 leave Gateway together), and the queue only ever moves a bus back along its own path. */
+/** Over a whole weekday, no two drawn buses sit inside each other: same way, opposite ways (each keeps right) or waiting at one stop (routes 26 and 30 leave Gateway together), and the queue only ever moves a bus back along its own path. */
 export function busesQueueInsteadOfOverlapping() {
   let moved = 0, wide = 0; for (let t = 6 * 60 * 4; t < 21 * 60 * 4; t += 1) { /* every 15 s */ const raw = busesAt(D, wed(Math.floor(t / 240), Math.floor(t / 4) % 60, (t % 4) * 15)), before = new Map(raw.map(b => [b.key, b.s])), L = queue(raw);
     for (const b of L) { const s0 = before.get(b.key)!; ok(b.s <= s0 + 1e-9, `${b.key} moved forward`); if (b.s < s0 || b.off) moved++; wide = Math.max(wide, Math.abs(b.off ?? 0)); }
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], same = a.at >= 0 && b.at >= 0 || Math.abs(Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw))) < .7, dx = b.x - a.x, dz = b.z - a.z, along = Math.abs(dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)), across = Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)); /* two 12 m by 2.55 m buses side by side or nose to tail */ if (same && along < 12 && across < 2.6) ok(false, `${a.key} and ${b.key} ${along.toFixed(1)} m along, ${across.toFixed(1)} m across at ${t / 4} min`); } }
-  ok(moved > 0, 'nothing ever queued'); ok(wide <= 3.6 * 5 + 1e-9 /* a pulse at Gateway: up to ten buses side by side */, `a bus ${wide} m to the side`); return `${moved} bus-moments queued, at most ${wide} m to the side`;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], same = true /* any two buses: same way, opposite ways or waiting */, dx = b.x - a.x, dz = b.z - a.z, along = Math.abs(dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)), across = Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)); /* two 12 m by 2.55 m buses side by side or nose to tail */ if (same && along < 12 && across < 2.6) ok(false, `${a.key} and ${b.key} ${along.toFixed(1)} m along, ${across.toFixed(1)} m across at ${t / 4} min`); } }
+  ok(moved > 0, 'nothing ever queued'); ok(wide <= 3.6 + 1e-9 /* one bay each side */, `a bus ${wide} m to the side`); return `${moved} bus-moments queued, at most ${wide} m to the side`;
 }
 export function gwtcIsSpelledOut() { ok(stopName('GWTC') === 'Gateway Transit Center' && stopName('Lincoln & 8th') === 'Lincoln & 8th', stopName('GWTC')); }

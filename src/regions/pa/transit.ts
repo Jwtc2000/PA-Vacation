@@ -108,15 +108,22 @@ export async function loadTransit(base: string): Promise<TransitData> { const r 
 /** Short codes in the feed, spelled out for signs. */
 const ALIAS: Record<string, string> = { GWTC: 'Gateway Transit Center' };
 export const stopName = (n: string) => ALIAS[n] ?? n;
-/** Buses on the same street going the same way (two routes leaving Gateway together), or waiting at the same stop, queue nose to tail instead of driving through each other. Later keys move back along their own path. */
+/** Buses keep right of the route's centre line by LANE metres, so two going opposite ways pass side by side. */
+export const LANE = 1.7;
+/** The point `d` metres to the right of a bus heading `yaw` (x east, z south). */
+export const rightOf = (x: number, z: number, yaw: number, d: number) => ({ x: x - Math.cos(yaw) * d, z: z + Math.sin(yaw) * d });
+/** Where buses would sit inside each other: going the same way (two routes leaving Gateway together), or waiting at one stop whichever way they face.
+ *  Each bus is put in its lane; a later one (by key) then moves back along its own path, or, at the start of its path (a terminus), into the bay on one side or the other.
+ *  When both bays are taken it is left out (not drawn) until it leaves. x and z come back as drawn; `off` is the bay offset, metres to the right of the lane. */
 export function queue(L: Bus[], gap = 15 /* a 12 m bus and a little room */, bay = 3.6 /* a bus is 2.55 m wide */): Bus[] {
-  const done: Bus[] = [], hit = (b: Bus) => done.some(o => Math.hypot(o.x - b.x, o.z - b.z) < gap && (o.at >= 0 && b.at >= 0 /* two waiting at one stop, whichever way they face */ || Math.abs(Math.atan2(Math.sin(o.yaw - b.yaw), Math.cos(o.yaw - b.yaw))) < .7));
+  const done: Bus[] = [], hit = (b: Bus) => done.some(o => { const same = Math.abs(Math.atan2(Math.sin(o.yaw - b.yaw), Math.cos(o.yaw - b.yaw))) < .7; if (!same && !(o.at >= 0 && b.at >= 0)) return false; const dx = b.x - o.x, dz = b.z - o.z; return Math.abs(dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) < (same ? gap : 12.5) && Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)) < 2.8; });
   for (const b of [...L].sort((p, q) => (p.key < q.key ? -1 : 1))) {
-    let n = 0, x0 = 0, z0 = 0;
-    for (let k = 0; k < 12 && hit(b); k++) { const q = n ? null : pointAt(b.pat, b.s - gap); if (q) { b.s -= gap; b.x = q.x; b.z = q.z; continue; }
-      /* at the start of its path (a terminus): the next free bay, one side then the other */ if (!n) { x0 = b.x; z0 = b.z; } n++; b.off = bay * Math.ceil(n / 2) * (n % 2 ? 1 : -1); b.x = x0 + Math.cos(b.yaw) * b.off; b.z = z0 - Math.sin(b.yaw) * b.off; }
-    done.push(b);
+    Object.assign(b, rightOf(b.x, b.z, b.yaw, LANE)); let ok = !hit(b);
+    for (let k = 0; !ok && k < 6; k++) { const q = pointAt(b.pat, b.s - gap); if (!q) break; b.s -= gap; Object.assign(b, rightOf(q.x, q.z, b.yaw, LANE)); ok = !hit(b); }
+    if (!ok && b.at >= 0) { const x0 = b.x, z0 = b.z; for (const off of [bay, -bay]) { Object.assign(b, rightOf(x0, z0, b.yaw, off)); b.off = off; if (!hit(b)) { ok = true; break; } } if (!ok) { b.x = x0; b.z = z0; b.off = 0; } }
+    if (ok || b.at < 0) done.push(b);
   } return done;
 }
+
 
 
