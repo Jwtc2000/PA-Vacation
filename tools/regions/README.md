@@ -54,6 +54,12 @@ Lidar from 2017 does not show buildings finished since then. Those fall back to 
 `road_as` renames road classes before the build reads them, for classes the UW area never had: US 101 through Port Angeles is a
 `trunk` road, which is built as a `primary` one.
 
+`bridge_pin_within` (metres) keeps a bridge's end at the height the lidar saw when the ground model is cut away beneath it by more
+than this, so the deck does not dip into the gap. Without it every bridge end is pinned to the ground, as the UW build does.
+
+After `process.py`, `REGION=pa python tools/clear_streets.py` (from the repository root) moves trees and street furniture off the
+roads and out of junctions.
+
 ## Surroundings and the running game
 
 `REGION=pa python tools/make_surround.py data/cache/tiles` (from the repository root, after `process.py`) writes what the game needs
