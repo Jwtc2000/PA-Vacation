@@ -16,13 +16,13 @@ interface Seat { v: BusView; body: RAPIER.RigidBody; key: string; s: number; rol
 interface Stop { i: number; x: number; z: number; yaw: number; g: THREE.Group | null; draw?: (L: ReturnType<typeof departures>) => void; shown: string }
 
 export class RealBuses {
-  private make = busMaker(); private seats: Seat[] = []; private stops: Stop[] = []; private tick = 0;
+  private make = busMaker(); /** Where each bus was drawn last frame (queue() keeps buses that were held back behind the bus ahead). */ private last = new Map<string, number>(); private seats: Seat[] = []; private stops: Stop[] = []; private tick = 0;
   constructor(private d: TransitData) {
     // each stop faces the street its buses take: the nearest point of any path through it
     this.stops = d.stops.map(([, , x, z], i) => { let yaw = 0, best = 1e9; for (const r of d.routes) for (const p of r.pats) for (const [k, s] of p.stops) if (k === i) for (const ds of [-8, 0, 8]) { const q = pointAt(p, s + ds); if (q) { const dd = Math.hypot(q.x - x, q.z - z); if (dd < best && dd > .5) { best = dd; yaw = Math.atan2(q.x - x, q.z - z); } } } return { i, x, z, yaw, g: null, shown: '-' /* not drawn yet: an empty list draws too */ }; });
   }
   update(dt: number, ms: number) {
-    const P = G.player.p, all = queue(busesAt(this.d, ms)).map(b => ({ b, far: Math.hypot(b.x - P.x, b.z - P.z) })).filter(o => o.far < SHOW).sort((a, b) => a.far - b.far).slice(0, POOL), keep = new Set(all.map(o => o.b.key));
+    const P = G.player.p, all = queue(busesAt(this.d, ms), undefined, undefined, this.last, dt).map(b => ({ b, far: Math.hypot(b.x - P.x, b.z - P.z) })).filter(o => o.far < SHOW).sort((a, b) => a.far - b.far).slice(0, POOL), keep = new Set(all.map(o => o.b.key));
     for (const s of this.seats) if (s.key && !keep.has(s.key)) { s.key = ''; s.v.g.visible = false; s.body.setEnabled(false); }
     for (const { b, far } of all) { const s = this.seats.find(q => q.key === b.key) ?? this.free(b); if (s) this.place(s, b, far, dt); }
     if ((this.tick -= dt) < 0) { this.tick = 2; this.boards(ms); }
@@ -30,12 +30,12 @@ export class RealBuses {
   /** A bus model not in use, made the first time one is needed. */
   private free(b: Bus) {
     let s = this.seats.find(q => !q.key); if (!s && this.seats.length < POOL) { const v = this.make(), body = G.phys.createRigidBody(G.R.RigidBodyDesc.kinematicPositionBased()); G.phys.createCollider(G.R.ColliderDesc.cuboid(WID / 2, 1.4, LEN / 2).setTranslation(0, 1.6, 0).setCollisionGroups(grp(CG.CAR, CG.CHAR)), body); G.scene.add(v.g); this.seats.push(s = { v, body, key: '', s: 0, roll: 0, open: 0, off: 0 }); }
-    if (!s) return null; s.key = b.key; s.s = b.s; s.off = b.off ?? 0; s.open = b.at >= 0 ? 1 : 0; s.v.sign(b.sign); s.v.g.visible = true; s.body.setEnabled(true); return s;
+    if (!s) return null; s.key = b.key; s.off = b.off ?? 0; s.s = b.s; s.open = b.at >= 0 ? 1 : 0; s.v.sign(b.sign); s.v.g.visible = true; s.body.setEnabled(true); return s;
   }
   private place(s: Seat, b: Bus, far: number, dt: number) {
-    const v = s.v, T = G.world.T, c = pointAt(b.pat, b.s) ?? b /* the path itself: b.x, b.z are already moved into the lane */, f = pointAt(b.pat, b.s + LEN * .4) ?? c, k = pointAt(b.pat, b.s - LEN * .4) ?? c, yf = T.at(f.x, f.z), yk = T.at(k.x, k.z), yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw;
+    const at0 = b.s, v = s.v, T = G.world.T, c = pointAt(b.pat, at0) ?? b /* the path itself: b.x, b.z are already moved into the lane */, f = pointAt(b.pat, at0 + LEN * .4) ?? c, k = pointAt(b.pat, at0 - LEN * .4) ?? c, yf = T.at(f.x, f.z), yk = T.at(k.x, k.z), yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw;
     const want = b.off ?? 0; s.off += THREE.MathUtils.clamp(want - s.off, -1.2 * dt, 1.2 * dt); const at = rightOf((f.x + k.x) / 2, (f.z + k.z) / 2, yaw, LANE + s.off); v.g.position.set(at.x, (yf + yk) / 2, at.z); v.g.rotation.set(-Math.atan2(yf - yk, LEN * .8), yaw, 0, 'YXZ'); s.body.setNextKinematicTranslation(v.g.position); s.body.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(v.g.rotation));
-    const moved = b.s - s.s; s.s = b.s; if (Math.abs(moved) < 20) s.roll += moved / .48; if (far > 150) return; v.inside.visible = far < 110;
+    const moved = at0 - s.s; s.s = at0; if (Math.abs(moved) < 20) s.roll += moved / .48; if (far > 150) return; v.inside.visible = far < 110;
     s.open = THREE.MathUtils.clamp(s.open + (b.at >= 0 && b.leaves > 2 ? dt : -dt) / 1.1, 0, 1); v.doors(s.open); for (const w of v.wheels) w.rotation.x = s.roll * (w.parent!.userData.flip as number);
     const name = (i: number) => stopName(this.d.stops[i]?.[1] ?? '').replace(/^Port Angeles /, ''); v.next.text(b.at >= 0 ? name(b.at) : b.next >= 0 ? `Next: ${name(b.next)}` : b.sign);
   }
