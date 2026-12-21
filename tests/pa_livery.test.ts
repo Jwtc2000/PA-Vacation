@@ -9,6 +9,6 @@ export function clamTransitRepaint() {
 }
 /** The campus keeps every word of Dawg Metro; Port Angeles says nothing about dogs or the Ave. */
 export function busWordsByRegion() {
-  const c = busTextOf(true), p = busTextOf(false); ok(c.name === 'Dawg Metro' && c.paw && !c.paint && !c.cards, JSON.stringify(c));
-  ok(p.name === 'Clam Transit' && !p.paw && !!p.paint && !/dawg|dog|leash|ave\b|husk|geese/i.test([p.left, p.right, ...p.ad, ...(p.cards ?? []).map(q => q[2])].join(' ')), JSON.stringify(p));
+  const c = busTextOf(true), p = busTextOf(false); ok(c.name === 'Dawg Metro' && c.rear === 'How is my barking?' && c.paw && !c.paint && !c.cards, JSON.stringify(c));
+  ok(p.name === 'Clam Transit' && !p.paw && !!p.paint && !/dawg|dog|leash|ave\b|husk|geese/i.test([p.left, p.right, p.rear, ...p.ad, ...(p.cards ?? []).map(q => q[2])].join(' ')), JSON.stringify(p));
 }

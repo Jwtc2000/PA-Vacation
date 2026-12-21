@@ -80,11 +80,11 @@ function atlas() {
     if (front) {
       const gr = g.createLinearGradient(0, py(o, 1.2), 0, py(o, .3)); gr.addColorStop(0, '#5a3a99'); gr.addColorStop(1, '#3c2470'); g.fillStyle = gr; g.fillRect(o[0], o[1], fw, H);
       g.fillStyle = INK; rr(o[0] + 14, py(o, 2.98), fw - 28, (2.98 - .98) * S, 34); g.fill(); g.fillStyle = GOLD; g.beginPath(); g.moveTo(X(-1.1), py(o, .93)); g.quadraticCurveTo(X(0), py(o, .74), X(1.1), py(o, .93)); g.lineTo(X(1.1), py(o, .88)); g.quadraticCurveTo(X(0), py(o, .69), X(-1.1), py(o, .88)); g.fill();
-      g.fillStyle = '#fff'; paw(X(0), py(o, .57), 30); cut(X(-1.17), py(o, 2.5), (1.17 - .012) * fs, (2.5 - 1.08) * S, 16); cut(X(.012), py(o, 2.5), (1.17 - .012) * fs, (2.5 - 1.08) * S, 16);
+      g.fillStyle = '#fff'; if (BUS_TEXT.paw) paw(X(0), py(o, .57), 30); cut(X(-1.17), py(o, 2.5), (1.17 - .012) * fs, (2.5 - 1.08) * S, 16); cut(X(.012), py(o, 2.5), (1.17 - .012) * fs, (2.5 - 1.08) * S, 16);
     } else {
       g.fillStyle = PURPLE; g.fillRect(o[0], py(o, 1.1), fw, H); g.fillStyle = GOLD; g.fillRect(o[0], py(o, 2.2), fw, .12 * S); g.fillStyle = '#fff'; g.fillRect(o[0], py(o, 2.42), fw, .05 * S); g.fillStyle = '#f3f1ea'; g.fillRect(o[0], o[1], fw, (Y1 - 2.92) * S);
       g.fillStyle = INK; rr(X(-.86), py(o, 2.62), 1.72 * fs, .92 * S, 16); g.fill(); g.fillStyle = '#1b1d22'; rr(X(-.82), py(o, 1.28), 1.64 * fs, .74 * S, 8); g.fill(); g.fillStyle = '#090a0c'; for (let k = 0; k < 11; k++) g.fillRect(X(-.76), py(o, 1.24) + k * 10.5, 1.52 * fs, 6);
-      g.fillStyle = '#fff'; g.font = `800 25px ${F}`; g.textAlign = 'center'; g.fillText('How is my barking?', X(0), py(o, 1.48)); g.font = `700 22px ${F}`; g.fillText('4507', X(.88), py(o, 2.8));
+      g.fillStyle = '#fff'; g.font = `800 25px ${F}`; g.textAlign = 'center'; g.fillText(BUS_TEXT.rear, X(0), py(o, 1.48)); g.font = `700 22px ${F}`; g.fillText('4507', X(.88), py(o, 2.8));
     }
     g.fillStyle = INK; g.fillRect(o[0], py(o, .4), fw, H);
     const i = front ? A.inF : A.inB, iy = i[1] - o[1], ix = i[0] - o[0]; g.fillStyle = '#2d2f36'; g.fillRect(i[0], i[1], fw, H - 2); if (!front) { g.fillStyle = '#d9d8d3'; g.fillRect(i[0], i[1], fw, H - 2); } else { cut(X(-1.17) + ix, py(o, 2.5) + iy, 2.34 * fs, (2.5 - 1.08) * S, 16); }
