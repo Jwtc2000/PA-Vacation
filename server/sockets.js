@@ -2,6 +2,7 @@
 import { ACTS } from './pals.js';
 import { cleanBeam, cleanMission } from './mission.js';
 import { toss } from './toss.js';
+import { cleanRegion } from './regions.js';
 import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanPose, cleanState, cleanToken, isObj } from './validate.js';
 
 export function registerSockets(io, lobby, cfg) {
@@ -17,14 +18,15 @@ export function registerSockets(io, lobby, cfg) {
     const on = (ev, bucket, fn) => s.on(ev, (...a) => { const ack = typeof a.at(-1) === 'function' ? a.pop() : null; if (!B[bucket].take()) return ack?.({ ok: false, err: 'slow' }); try { const r = fn(a[0]); ack?.(r ?? { ok: true }); } catch (e) { console.error(ev, e); ack?.({ ok: false, err: 'server' }); } });
     const me = () => s.data.member, here = () => s.data.campus;
 
-    on('servers', 'ask', () => ({ ok: true, list: lobby.list(), ...lobby.stats() }));
+    on('servers', 'ask', d => ({ ok: true, list: lobby.list(cleanRegion(d?.region)), ...lobby.stats() }));
     on('ping2', 'ask', () => ({ ok: true, now: Date.now() }));
     on('join', 'join', d => {
-      const o = isObj(d) ? d : {}, t = cleanToken(o.token), back = t && lobby.find(t); if (back && !o.make && (!o.code || cleanCode(o.code) === back.campus.code) && (o.code || (o.mode === 'royale') === (back.campus.mode === 'royale'))) { if (s.data.member && s.data.member !== back.member) lobby.leave(s); lobby.dequeue(s); const m = back.member; back.campus.seat(m, s); if (o.name) m.name = cleanName(o.name); if (o.look) m.look = cleanLook(o.look); back.campus.emit('look', { pid: m.pid, name: m.name, look: m.look }, s); return lobby.welcome(back.campus, back.member); }
+      // Each map has its own campuses (server/regions.js): a seat, a quick join or a code only ever leads to a campus on the player's map.
+      const o = isObj(d) ? d : {}, region = cleanRegion(o.region), t = cleanToken(o.token), back = t && lobby.find(t); if (back && back.campus.region === region && !o.make && (!o.code || cleanCode(o.code) === back.campus.code) && (o.code || (o.mode === 'royale') === (back.campus.mode === 'royale'))) { if (s.data.member && s.data.member !== back.member) lobby.leave(s); lobby.dequeue(s); const m = back.member; back.campus.seat(m, s); if (o.name) m.name = cleanName(o.name); if (o.look) m.look = cleanLook(o.look); back.campus.emit('look', { pid: m.pid, name: m.name, look: m.look }, s); return lobby.welcome(back.campus, back.member); }
       // A newcomer cannot get past the player limit by making a campus, using a code or starting a Royale.
       if (lobby.full && !me() && !back && (o.make || o.code || o.mode === 'royale')) return { ok: false, err: 'packed' };
-      const name = cleanName(o.name), look = cleanLook(o.look); let c; if (o.make) { c = lobby.create(o.make === 'open'); if (!c) return { ok: false, err: 'max' }; } else if (o.code) { const g = per(guesses, s.data.ip, () => new Bucket(1 / 20, 8)); if (!g.can() || !allGuesses.can()) return { ok: false, err: 'slow' }; c = lobby.all.get(cleanCode(o.code)); if (!c) { g.take(); allGuesses.take(); return { ok: false, err: 'none' }; } if (c === here()) return lobby.welcome(c, me()); if (c.size >= c.cap) return { ok: false, err: 'full' }; } else if (o.mode === 'royale') { c = lobby.royale(); if (!c) return { ok: false, err: 'max' }; }
-      if (me()) lobby.leave(s); lobby.dequeue(s); if (back) back.campus.remove(back.member); if (!c) { c = lobby.queue.length ? null : lobby.auto(); if (!c) return { ok: false, err: 'queue', pos: lobby.enqueue(s, name, look) }; } return lobby.welcome(c, c.add(s, name, look));
+      const name = cleanName(o.name), look = cleanLook(o.look); let c; if (o.make) { c = lobby.create(o.make === 'open', 'hang', region); if (!c) return { ok: false, err: 'max' }; } else if (o.code) { const g = per(guesses, s.data.ip, () => new Bucket(1 / 20, 8)); if (!g.can() || !allGuesses.can()) return { ok: false, err: 'slow' }; c = lobby.all.get(cleanCode(o.code)); if (!c) { g.take(); allGuesses.take(); return { ok: false, err: 'none' }; } if (c.region !== region) return { ok: false, err: 'region' }; if (c === here()) return lobby.welcome(c, me()); if (c.size >= c.cap) return { ok: false, err: 'full' }; } else if (o.mode === 'royale') { c = lobby.royale(region); if (!c) return { ok: false, err: 'max' }; }
+      if (me()) lobby.leave(s); lobby.dequeue(s); if (back) back.campus.remove(back.member); if (!c) { c = lobby.queue.length ? null : lobby.auto(region); if (!c) return { ok: false, err: 'queue', pos: lobby.enqueue(s, name, look, region) }; } return lobby.welcome(c, c.add(s, name, look));
     });
     on('leave', 'join', () => { lobby.dequeue(s); lobby.leave(s); });
     // Movement goes past the referee first (server/move.js). A bad update is dropped and the browser is told where to go back to.

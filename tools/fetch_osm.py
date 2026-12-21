@@ -3,6 +3,7 @@ osm_buildings.json (buildings with their nodes), osm_ways.json (every other way 
 Run from the region's raw folder, like fetch_gis.py. Files that already exist are kept."""
 import requests, json, os, time
 from region import W, S, E, N
+from fetch_checks import overpass_error
 
 s = requests.Session(); s.headers['User-Agent'] = 'uw-sim-data-fetch/0.1'
 U = 'https://overpass-api.de/api/interpreter'; BB = f'{S},{W},{N},{E}'
@@ -16,10 +17,13 @@ for f, q in Q.items():
     for k in range(5):
         try:
             r = s.post(U, data={'data': '[out:json][timeout:300];' + q}, timeout=400)
-            if r.ok: j = r.json(); break
-            print('overpass', r.status_code, 'retrying', flush=True)
+            if r.ok:
+                j = r.json(); bad = overpass_error(j)
+                if not bad: break
+                print('overpass', bad, 'retrying', flush=True)
+            else: print('overpass', r.status_code, 'retrying', flush=True)
         except Exception as e: print('retry', e, flush=True)
         time.sleep(30 * (k + 1))
-    else: raise SystemExit('failed ' + f)
+    else: raise SystemExit('failed ' + f + ', nothing saved')
     json.dump(j, open(f + '.tmp', 'w', encoding='utf8'), ensure_ascii=False); os.replace(f + '.tmp', f)
     print(f, len(j['elements']), flush=True)
