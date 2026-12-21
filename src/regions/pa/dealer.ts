@@ -34,9 +34,9 @@ export async function carLot() {
   // the sign's face toward the street, and a plain back board behind it, so it never reads mirrored from the lot
   const b = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.75), face(512, 128, WORDS.dealer.toUpperCase(), 'Every deal a Strait deal.', 56)); b.position.set(s.x, y + 4, s.z); b.rotation.y = OUT; g.add(b);
   const back = new THREE.Mesh(new THREE.BoxGeometry(7.1, 1.85, .08), dark); back.position.set(s.x + IN.x * .05, y + 4, s.z + IN.z * .05); back.rotation.y = OUT; back.castShadow = true; g.add(back);
-  // the office door in a dark frame wide enough to cover the window the wall has there, with the board over it, just proud of the wall
+  // the office door in a dark frame wide enough to cover the window the wall has there, with the board over it, a hand's width proud of the wall (whose mesh is a few cm off its outline)
   const d = LOT.door, dy = T.at(d.x, d.z), out = (m: THREE.Mesh, up: number, o: number) => { m.position.set(d.x + Math.sin(d.yaw) * o, dy + up, d.z + Math.cos(d.yaw) * o); m.rotation.y = d.yaw; g.add(m); };
-  out(new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.3), dark), 1.15, .03); out(new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.05), new THREE.MeshStandardMaterial({ color: '#1d4f63', roughness: .5 })), 1.03, .04); out(new THREE.Mesh(new THREE.PlaneGeometry(1.6, .4), face(256, 64, 'SALES', 'Cars · walk right in', 30)), 2.33, .05);
+  out(new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.3), dark), 1.15, .12); out(new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.05), new THREE.MeshStandardMaterial({ color: '#1d4f63', roughness: .5 })), 1.03, .13); out(new THREE.Mesh(new THREE.PlaneGeometry(1.6, .4), face(256, 64, 'SALES', 'Cars · walk right in', 30)), 2.33, .14);
   for (const k of [-3.6, 3.6]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.15, 4.6, .15), new THREE.MeshStandardMaterial({ color: '#333' })); p.position.set(s.x + AL.x * k, T.at(s.x + AL.x * k, s.z + AL.z * k) + 2.3, s.z + AL.z * k); p.castShadow = true; g.add(p); }
   G.scene.add(g); STOCK.forEach(([m, paint], i) => { const q = LOT.stock[i]; G.veh.park(m, paint, q.x, T.at(q.x, q.z), q.z, OUT); });
 }
