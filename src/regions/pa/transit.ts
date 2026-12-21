@@ -17,7 +17,7 @@ export interface TransitData { agency: string; source: { agency: string; feed: s
 export const LIVERY = { name: 'Clam Transit', web: 'clamtransit.example', body: '#f4f6f8', navy: '#1f3c88', stripe: '#59b4e3', skirt: '#1a2f66', sign: '#ffb21a' } as const;
 
 /** Where a bus is now. */
-export interface Bus { key: string; route: Route; pat: Pattern; x: number; z: number; /** Heading: atan2(dx, dz), as the game's yaw. */ yaw: number; /** Stop it waits at (index into stops), or -1 while moving. */ at: number; /** Next stop on the map, or -1. */ next: number; /** Seconds until it leaves the stop it waits at. */ leaves: number; /** Metres along the path. */ s: number; /** What the front sign says. */ sign: string }
+export interface Bus { key: string; route: Route; pat: Pattern; x: number; z: number; /** Heading: atan2(dx, dz), as the game's yaw. */ yaw: number; /** Stop it waits at (index into stops), or -1 while moving. */ at: number; /** Next stop on the map, or -1. */ next: number; /** Seconds until it leaves the stop it waits at. */ leaves: number; /** Metres along the path. */ s: number; /** What the front sign says. */ sign: string; /** Metres to its right, when queue() put it in the next bay. */ off?: number }
 
 /** Date and time of day where the agency is. Making a formatter is slow, so there is one per time zone. */
 const fmt = new Map<string, Intl.DateTimeFormat>();
@@ -109,6 +109,14 @@ export async function loadTransit(base: string): Promise<TransitData> { const r 
 const ALIAS: Record<string, string> = { GWTC: 'Gateway Transit Center' };
 export const stopName = (n: string) => ALIAS[n] ?? n;
 /** Buses on the same street going the same way (two routes leaving Gateway together), or waiting at the same stop, queue nose to tail instead of driving through each other. Later keys move back along their own path. */
-export function queue(L: Bus[], gap = 15 /* a 12 m bus and a little room */): Bus[] {
-  const done: Bus[] = []; for (const b of [...L].sort((p, q) => (p.key < q.key ? -1 : 1))) { for (let k = 0; k < 4 && done.some(o => Math.hypot(o.x - b.x, o.z - b.z) < gap && (o.at >= 0 && b.at >= 0 /* two waiting at one stop, whichever way they face */ || Math.abs(Math.atan2(Math.sin(o.yaw - b.yaw), Math.cos(o.yaw - b.yaw))) < .7)); k++) { const q = pointAt(b.pat, b.s - gap); if (!q) break; b.s -= gap; b.x = q.x; b.z = q.z; } done.push(b); } return done;
+export function queue(L: Bus[], gap = 15 /* a 12 m bus and a little room */, bay = 3.6 /* a bus is 2.55 m wide */): Bus[] {
+  const done: Bus[] = [], hit = (b: Bus) => done.some(o => Math.hypot(o.x - b.x, o.z - b.z) < gap && (o.at >= 0 && b.at >= 0 /* two waiting at one stop, whichever way they face */ || Math.abs(Math.atan2(Math.sin(o.yaw - b.yaw), Math.cos(o.yaw - b.yaw))) < .7));
+  for (const b of [...L].sort((p, q) => (p.key < q.key ? -1 : 1))) {
+    let n = 0, x0 = 0, z0 = 0;
+    for (let k = 0; k < 12 && hit(b); k++) { const q = n ? null : pointAt(b.pat, b.s - gap); if (q) { b.s -= gap; b.x = q.x; b.z = q.z; continue; }
+      /* at the start of its path (a terminus): the next free bay, one side then the other */ if (!n) { x0 = b.x; z0 = b.z; } n++; b.off = bay * Math.ceil(n / 2) * (n % 2 ? 1 : -1); b.x = x0 + Math.cos(b.yaw) * b.off; b.z = z0 - Math.sin(b.yaw) * b.off; }
+    done.push(b);
+  } return done;
 }
+
+
