@@ -34,7 +34,7 @@ export class RealBuses {
   }
   private place(s: Seat, b: Bus, far: number, dt: number) {
     const v = s.v, T = G.world.T, f = pointAt(b.pat, b.s + LEN * .4) ?? b, k = pointAt(b.pat, b.s - LEN * .4) ?? b, yf = T.at(f.x, f.z), yk = T.at(k.x, k.z), yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw;
-    v.g.position.set((f.x + k.x) / 2, (yf + yk) / 2, (f.z + k.z) / 2); v.g.rotation.set(-Math.atan2(yf - yk, LEN * .8), yaw, 0, 'YXZ'); s.body.setNextKinematicTranslation(v.g.position); s.body.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(v.g.rotation));
+    v.g.position.set((f.x + k.x) / 2 + Math.cos(b.yaw) * (b.off ?? 0), (yf + yk) / 2, (f.z + k.z) / 2 - Math.sin(b.yaw) * (b.off ?? 0)); v.g.rotation.set(-Math.atan2(yf - yk, LEN * .8), yaw, 0, 'YXZ'); s.body.setNextKinematicTranslation(v.g.position); s.body.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(v.g.rotation));
     const moved = b.s - s.s; s.s = b.s; if (Math.abs(moved) < 20) s.roll += moved / .48; if (far > 150) return; v.inside.visible = far < 110;
     s.open = THREE.MathUtils.clamp(s.open + (b.at >= 0 && b.leaves > 2 ? dt : -dt) / 1.1, 0, 1); v.doors(s.open); for (const w of v.wheels) w.rotation.x = s.roll * (w.parent!.userData.flip as number);
     const name = (i: number) => stopName(this.d.stops[i]?.[1] ?? '').replace(/^Port Angeles /, ''); v.next.text(b.at >= 0 ? name(b.at) : b.next >= 0 ? `Next: ${name(b.next)}` : b.sign);
