@@ -20,5 +20,8 @@ export function dealerLotIsOpenGround() {
   ok(wall(LOT.sign) > 5 && road(LOT.sign, ['foo']) > 1 && road(LOT.sign, CARS) > 2, `sign: ${wall(LOT.sign).toFixed(1)} m from a building, ${road(LOT.sign, ['foo']).toFixed(1)} m from the sidewalk`);
   for (let i = 0; i < LOT.stock.length; i++) for (const q of [...LOT.stock.slice(i + 1), LOT.sold]) ok(Math.hypot(LOT.stock[i].x - q.x, LOT.stock[i].z - q.z) > 4.5, 'two cars on the lot overlap');
 }
-/** The prompt is at the sales office's door: just outside the small building on the lot. */
-export function dealerDeskIsAtTheOffice() { const w = wall(LOT.desk); ok(w > .5 && w < 2.5, `the desk is ${w.toFixed(1)} m from the nearest wall`); }
+/** The door is drawn on the office wall that faces the cars, and the prompt is just in front of it. */
+export function dealerDeskIsAtTheOfficeDoor() {
+  const d = LOT.door, w = wall(LOT.desk), behind = { x: d.x - Math.sin(d.yaw) * .5, z: d.z - Math.cos(d.yaw) * .5 };
+  ok(Math.abs(wall(d)) < .05 && wall(behind) < -.3, `the door is ${wall(d).toFixed(2)} m off the wall, or faces into the office`); ok(w > 1 && w < 2.5, `the desk is ${w.toFixed(1)} m from the nearest wall`);
+}
