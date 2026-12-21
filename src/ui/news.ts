@@ -1,7 +1,5 @@
 /** What the home screen says is new. Pictures are in public/news. */
 import { btn, h } from './dom';
-import { REGION } from '../core/region';
-import { PA_NEWS, PA_NEWS_FIX } from '../pa/news';
 
 const NEWS: [string, string, string][] = [
   ['jobs', 'Campus jobs', 'Real shop fronts on the Ave. Get paid, level up, unlock better shifts.'],
@@ -21,8 +19,8 @@ const NEWS: [string, string, string][] = [
 
 export function news(): HTMLElement {
   const a = h('aside', 'news'), list = h('ul'); a.setAttribute('aria-label', 'What is new'); list.tabIndex = 0;
-  for (const [id, name, text] of REGION.uw ? NEWS : PA_NEWS) { const li = h('li'), i = h('img'); i.src = `${import.meta.env.BASE_URL}news/${id}.webp`; i.alt = ''; i.width = 480; i.height = 270; i.loading = 'lazy'; li.append(...(id ? [i] : []), h('b', '', name), h('span', '', text)); list.append(li); }
-  list.append(h('li', 'fix', REGION.uw ? 'Also: car steering fixed, cars no longer drive through each other, gamepads work in job shifts, smoother crowds.' : PA_NEWS_FIX));
+  for (const [id, name, text] of NEWS) { const li = h('li'), i = h('img'); i.src = `${import.meta.env.BASE_URL}news/${id}.webp`; i.alt = ''; i.width = 480; i.height = 270; i.loading = 'lazy'; li.append(i, h('b', '', name), h('span', '', text)); list.append(li); }
+  list.append(h('li', 'fix', 'Also: car steering fixed, cars no longer drive through each other, gamepads work in job shifts, smoother crowds.'));
   const head = h('div'), fold = btn('Hide', () => { const off = a.classList.toggle('off'); fold.textContent = off ? 'Show' : 'Hide'; fold.setAttribute('aria-expanded', String(!off)); }, ''); fold.setAttribute('aria-expanded', 'true');
   head.append(h('h2', '', 'What’s new'), fold); a.append(head, list); return a;
 }

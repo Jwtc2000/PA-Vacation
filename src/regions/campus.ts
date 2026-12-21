@@ -27,6 +27,9 @@ import { Gubby } from '../mission/gubby';
 import { Rainier } from '../mission/rainier';
 import { Undead } from '../undead/undead';
 import { Slip } from '../ragdoll/slip';
+import { Kart } from '../game/kart';
+import { Pets } from '../game/pets';
+import { Pals } from '../pals/pals';
 
 /** Makes these methods do nothing for every object of the class: set-up resolves at once, map marks are an empty list, anything else returns nothing. */
 function off<T extends object>(c: { prototype: T }, ...names: (keyof T & string)[]) { for (const n of names) Object.defineProperty(c.prototype, n, { value: n === 'init' ? async () => undefined : /marks/i.test(n) ? () => [] : () => undefined, writable: true, configurable: true }); }
@@ -43,12 +46,13 @@ export function offCampus() {
   off(Mog, 'place'); off(Chess, 'place'); off(Geese, 'init'); off(Thieves, 'prompts'); off(PizzaRun, 'init', 'prompts', 'marks'); off(Barber, 'init', 'prompts', 'marks'); off(Foot, 'init', 'prompts', 'mapMarks'); off(Races, 'prompts', 'toggle');
   // Zoke Jogger and the Tumbling, the side missions (Gubby's cups by the fountain, the Rainier viewfinder), the Undead's dance and the wet-brick fall on Red Square
   off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Undead, 'init', 'prompts'); off(Slip, 'update');
+  // the race items and ramps (races and trials are off above), the Pets ’R’ Ours stall (a pet bought in the shop app still follows you), Husk and Bob, who stroll the Quad and Red Square
+  off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init');
   // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
   const ui = Sound.prototype.ui; Sound.prototype.ui = function (this: Sound, n: string) { if (n !== 'bell') ui.call(this, n); };
 }
 /* Left on outside the campus:
- * - The pet stall (Pets.init): it also brings out the player's own pet, so it cannot be switched off without it. It stands at its campus position
- *   (src/game/pets.ts SHOP), where it still sells pets.
+ * - The player's own pet (Pets.init, Pets.out): a crow or corgi bought in the shop app still follows them. Only its stall is gone.
  * - The chess tables on the Quad (chess/lawn.ts): online chess between two players seats them there. Nobody sits at them unless invited.
- * - UW Royale: its title button is "Coming soon"; online rounds come from the server (src/net, not changed here).
+ * - UW Royale: nothing to switch off here. Its only way in, the title button, is left off the title screen outside the campus (src/pa/brand.ts HIDE_UW).
  * - Online play (mog battles, races, football, missions started by others) follows the server, which does not yet know regions. */

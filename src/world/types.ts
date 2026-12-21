@@ -1,6 +1,7 @@
 import { STYLES } from './spec';
+import type { Patch, PatchInfo } from '../regions/pa/ridge';
 
-export interface WorldMeta { origin: [number, number]; x0: number; z0: number; w: number; h: number; cell: number; hmin: number; hs: number; lake: number; chunk: number; chunks: [number, number][]; play: number[]; /** Coarser ground of the city around the campus. */ outer: Grid; campus: number[][]; places: { n: string; x: number; z: number }[] }
+export interface WorldMeta { /** Sharp ground along a road out of the map (Port Angeles: Hurricane Ridge). */ ridge?: PatchInfo; origin: [number, number]; x0: number; z0: number; w: number; h: number; cell: number; hmin: number; hs: number; lake: number; chunk: number; chunks: [number, number][]; play: number[]; /** Coarser ground of the city around the campus. */ outer: Grid; campus: number[][]; places: { n: string; x: number; z: number }[] }
 export type Roof = { t: 'g'; r: number[][] } | { t: 'f'; u: { p: number[]; h?: number[][]; y0: number; y1: number }[] } | { t: 'k'; b: [number, number, number[], number[][], [number[], number[][]][]][]; f: [number, number[], number[][]][] };
 export interface BData { i: number; p: number[]; h?: number[][]; g: number; gm: number; e: number; tp: number; r: Roof; s: string; c: string; rc: string; f: number; en?: [number, number, number, number, number][]; bg?: number; uw?: number; n?: string; /** Where people can pass underneath: o = open areas, n = storeys clear, p = outline split at the openings, hi = outline edges with no wall at the ground, w = walls along the passage [ax, az, bx, bz, nx, nz]. */ ov?: { n: number; o: { p: number[]; h?: number[][] }[]; p: number[]; hi: number[]; w: number[][] } }
 export interface RData { k: string; c: string; w: number; p: number[]; x?: number; o?: number; la?: number; sv?: string; /** Worn concrete roadway. */ m?: number }
@@ -26,11 +27,11 @@ export class Relief {
 }
 /** Bilinear terrain sampler used by both threads. Three surveys meet here: the campus at 2 m, the city around it at 8 m, and the relief beyond. */
 export class Terrain {
-  constructor(public m: WorldMeta, public d: Uint16Array, public o: Uint16Array, public far: Relief) { }
+  constructor(public m: WorldMeta, public d: Uint16Array, public o: Uint16Array, public far: Relief, public p?: Patch) { }
   at(x: number, z: number): number {
     const m = this.m, e = Math.min(x - m.x0, m.x0 + m.w * m.cell - x, z - m.z0, m.z0 + m.h * m.cell - z); if (e > 18) return this.grid(m, this.d, x, z);
     const o = m.outer, q = Math.min(x - o.x0, o.x0 + o.w * o.cell - x, z - o.z0, o.z0 + o.h * o.cell - z); if (q <= 0) return this.wild(x, z);
-    let y = this.grid(o, this.o, x, z); if (e > 2) { const k = (e - 2) / 16; y = y * (1 - k) + this.grid(m, this.d, x, z) * k; } if (q < 260) { const k = q / 260; y = y * k + this.wild(x, z) * (1 - k); } return y;
+    let y = this.p?.at(x, z) ?? this.grid(o, this.o, x, z); if (e > 2) { const k = (e - 2) / 16; y = y * (1 - k) + this.grid(m, this.d, x, z) * k; } if (q < 260) { const k = q / 260; y = y * k + this.wild(x, z) * (1 - k); } return y;
   }
   /** Survey points are far apart out here, so slopes get small bumps between them. Flat land and water stay as measured. */
   private wild(x: number, z: number) { const y = this.far.at(x, z); if (y < 60) return y; const s = Math.min(1, (y - 60) / 500); return y + s * (Math.sin(x * .021 + Math.sin(z * .017) * 2.1) * Math.sin(z * .024 + Math.sin(x * .013) * 1.7) * 3.4 + Math.sin(x * .083 + z * .031) * Math.sin(z * .071 - x * .027) * .9); }

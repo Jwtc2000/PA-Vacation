@@ -22,7 +22,7 @@ export function campus(ms: number) { const h = ms / 60000 + 9; return { day: Mat
 export function forecast(day: number, hour: number) { const r = hash((day % 5000) * 11 + 3, Math.floor(hour / 4) + 7); return WEATHER[[.3, .5, .68, .82, .94, 1].findIndex(t => r < t)] ?? 'clear'; }
 
 export class Game {
-  ped!: Router; car!: Router; target: Spot | null = null; route: Route | null = null; prompts: Prompt[] = []; scene = false; private routeT = 0; private marker = new THREE.Group(); private ducks: THREE.InstancedMesh[] = []; private lastHour = -1; private saveT = 60; /** Weather Siddarth was asked for holds until the next change. */ private wish = -1;
+  ped!: Router; car!: Router; /** What the route line follows: the footpaths, or the streets where few footpaths are mapped. */ get gps() { return REGION.roadRoutes ? this.car : this.ped; } target: Spot | null = null; route: Route | null = null; prompts: Prompt[] = []; scene = false; private routeT = 0; private marker = new THREE.Group(); private ducks: THREE.InstancedMesh[] = []; private lastHour = -1; private saveT = 60; /** Weather Siddarth was asked for holds until the next change. */ private wish = -1;
   async init() {
     const g = G.crowd.graph; this.ped = new Router(g); this.car = new Router(G.veh.car); const ring = new THREE.Mesh(new THREE.RingGeometry(.85, 1.05, 40), new THREE.MeshBasicMaterial({ color: '#e8c547', transparent: true, opacity: .85, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = .08; const k = new Kit(); k.add(new THREE.OctahedronGeometry(.26), { p: [0, 2.5, 0], s: [1, 1.5, 1], c: '#e8c547', e: -.9, g: .3 }); this.marker.add(ring, new THREE.Mesh(k.geo(), KM)); this.marker.visible = false; G.scene.add(this.marker);
     const m = await (await import('../core/assets')).loadModel('rubber_duck_toy'), s = .34 / Math.max(m.size.x, m.size.y); for (const q of m.parts) { const i = new THREE.InstancedMesh(q.g, q.m, DUCKS.length); i.frustumCulled = false; i.userData.s = s; G.scene.add(i); this.ducks.push(i); }
@@ -56,7 +56,7 @@ export class Game {
 
   // ---------------- route line
   /** Recomputes the route on the next frame. */
-  reroute() { this.routeT = 0; const t = G.s.waypoint, q = G.player.p; this.target = t; this.route = t ? this.ped.find(q.x, q.z, t.x, t.z) : null; }
+  reroute() { this.routeT = 0; const t = G.s.waypoint, q = G.player.p; this.target = t; this.route = t ? this.gps.find(q.x, q.z, t.x, t.z) : null; }
   mark(x: number, z: number, n: string) { G.s.waypoint = { x, z, n }; this.reroute(); }
   /** Fades out, moves the player and waits for the streets to load. */
   async travel(x: number, z: number) { if (this.scene || G.mission?.air || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); G.player.teleport(x, y(), z); await G.ui.fade(false); } finally { this.scene = false; } }
@@ -84,7 +84,7 @@ export class Game {
   }
   update(dt: number) {
     const s = G.s, P = G.player, p = P.p; s.playtime += dt; this.clock(dt); if (this.scene) this.prompts.length = 0;
-    this.routeT -= dt; if (s.waypoint && Math.hypot(s.waypoint.x - p.x, s.waypoint.z - p.z) < 9) { G.ui.toast(`Arrived: ${s.waypoint.n}.`); s.waypoint = null; this.routeT = 0; } this.target = s.waypoint; if (this.routeT <= 0) { this.routeT = 2.5; this.route = this.target ? this.ped.find(p.x, p.z, this.target.x, this.target.z) : null; }
+    this.routeT -= dt; if (s.waypoint && Math.hypot(s.waypoint.x - p.x, s.waypoint.z - p.z) < 9) { G.ui.toast(`Arrived: ${s.waypoint.n}.`); s.waypoint = null; this.routeT = 0; } this.target = s.waypoint; if (this.routeT <= 0) { this.routeT = 2.5; this.route = this.target ? this.gps.find(p.x, p.z, this.target.x, this.target.z) : null; }
     const t = this.target; this.marker.visible = !!t; if (t) { this.marker.position.set(t.x, Math.max(G.world.T.at(t.x, t.z), G.world.meta.lake), t.z); this.marker.children[0].scale.setScalar(1 + Math.sin(G.t * 4) * .06); this.marker.children[1].rotation.y = G.t * 1.6; this.marker.children[1].position.y = Math.sin(G.t * 2.4) * .12; }
     DUCKS.forEach(([x, z, n], i) => { if (Math.abs(x - p.x) < 2 && Math.hypot(x - p.x, z - p.z) < 1.7 && !s.found.includes('d' + i)) { s.found.push('d' + i); G.econ.reward('duck', 'd' + i); this.syncDucks(); const c = DUCKS.filter((_, j) => s.found.includes('d' + j)).length; G.snd.ui('found'); G.ui.banner(`Duck ${c} of ${DUCKS.length}`, `Found by ${n}`); if (c === DUCKS.length) G.ui.toast('All ducks found'); } });
     this.saveT -= dt; if (this.saveT < 0) { this.saveT = 60; if (!this.scene && P.mode !== 'vehicle' && !G.ss.flying && !G.royale.air && !G.titan?.air && !G.mission?.air) void this.save(); }
