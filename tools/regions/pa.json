@@ -10,6 +10,7 @@
  "play": {"lonlat": [[-123.472, 48.102], [-123.472, 48.144], [-123.398, 48.144], [-123.398, 48.102]]},
  "campus": null,
  "water_below": 1.2,
+ "bridge_pin_within": 0.6,
  "road_as": {"trunk": "primary", "trunk_link": "primary_link", "tertiary_link": "unclassified"},
  "surround": {"peak": [-123.463, 47.995], "box": [-7936, -4864, 5376, 17536], "hs": 0.04},
  "ridge": {"bbox": [-123.53, 47.955, -123.37, 48.105], "roads": "^Hurricane Ridge Road$", "lot": [-123.4985, 47.9695], "width": 8.4, "lidar": "x46y533", "dem13": ["n49w124", "n48w124"]}
