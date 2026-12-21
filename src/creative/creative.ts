@@ -27,10 +27,10 @@ class Creative {
   }
   /** Parks a vehicle in front of the player, side on, in the nearest free spot. */
   vehicle(id: string, color: number) {
-    if (!alone()) return false; const P = G.player, W = G.world, small = id === 'scooter' || id === 'bike', l = small ? .9 : CARS[id].len / 2, w = small ? .35 : CARS[id].w / 2, rot = P.cy + Math.PI + Math.PI / 2, { p, air } = this.aim(small ? 1.3 : w + 1.3, small ? 1.5 : 3.3) /* close enough to get in without a walk */, me = G.veh.solidOf(), top = (air ? P.p.y : p.y) + 1.2; // looked for from just above, so not on the roof of a bus shelter
+    if (!alone()) return false; const P = G.player, W = G.world, small = id === 'scooter' || id === 'bike', l = small ? .9 : CARS[id].len / 2, w = small ? .35 : CARS[id].w / 2, rot = P.cy + Math.PI + Math.PI / 2, { p, air } = this.aim(small ? 1.05 : w + 1.3, small ? 1.15 : 3.3) /* close enough to get in without a walk */, me = G.veh.solidOf(), top = (air ? P.p.y : p.y) + 1.2; // looked for from just above, so not on the roof of a bus shelter
     const ok = (x: number, z: number): number | null => {
       const y = P.floor(x, top, z, 1000), b = { x, y, z, yaw: rot, l: l + .15, w: w + .15 }; if (y < W.meta.lake + .1 || W.outside(x, z) || Math.hypot(W.T.at(x + 1, z) - W.T.at(x - 1, z), W.T.at(x, z + 1) - W.T.at(x, z - 1)) > 1.6) return null;
-      if (push(b, { x: P.p.x, y: P.p.y, z: P.p.z, yaw: 0, l: .5, w: .5 }) || me && push(b, me) || G.veh.solids(x, z, 16).some(o => push(b, o))) return null;
+      if (push(b, { x: P.p.x, y: P.p.y, z: P.p.z, yaw: rot, l: .4, w: .4 }) || me && push(b, me) || G.veh.solids(x, z, 16).some(o => push(b, o))) return null;
       return G.phys.intersectionWithShape({ x, y: y + 1.05, z }, new THREE.Quaternion().setFromAxisAngle(new V(0, 1, 0), rot), new G.R.Cuboid(w, .55, l), undefined, grp(CG.CHAR, CG.BUILD | CG.PROP), P.col) ? null : y;
     };
     let at: [number, number, number] | null = null; for (let r = 0; r <= 24 && !at; r += 1.5) { const n = r ? Math.ceil(r * 3) : 1; for (let i = 0; i < n && !at; i++) { const a = rot + i / n * Math.PI * 2, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, y = ok(x, z); if (y !== null) at = [x, y, z]; } }
