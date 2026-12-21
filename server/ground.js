@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readGrid } from './grid.js';
+import { DATA } from './regions.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -32,9 +33,9 @@ export class Ground {
   }
 }
 
-let shared;
-/** One Ground for the whole server: the built copy first, then the source copy. */
-export function ground() {
-  if (!shared) { const built = path.join(root, 'dist', 'data'); shared = new Ground(fs.existsSync(path.join(built, 'terrain.bin')) ? built : path.join(root, 'public', 'data')); }
-  return shared;
+const shared = new Map();
+/** One Ground per region for the whole server: the built copy first, then the source copy. A region whose grids are missing gets a Ground that knows nothing, so its height checks are skipped. */
+export function ground(region = 'uw') {
+  let g = shared.get(region); if (!g) { const d = DATA[region] ?? DATA.uw, built = path.join(root, 'dist', d); shared.set(region, g = new Ground(fs.existsSync(path.join(built, 'terrain.bin')) ? built : path.join(root, 'public', d))); }
+  return g;
 }

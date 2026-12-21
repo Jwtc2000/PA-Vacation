@@ -11,7 +11,9 @@ import { push, sweep, type Box } from './hit';
 import { Flip } from './ride';
 import { helm } from './racer';
 import { Wild } from './wild';
-import { Gearbox, TOP_88 } from '../audio/engine';
+import { Gearbox } from '../audio/engine';
+import { REGION } from '../core/region';
+import { carTop } from '../regions/speed';
 
 const V3 = THREE.Vector3;
 export class Drive {
@@ -22,7 +24,7 @@ export class Drive {
   wire(r: Ride) { if (r.type === SECRET && this.wild.live) return this.wild.wire(); return { lean: this.roll + this.hr, pitch: this.pitch + this.hp, push: 0, trick: 0, flip: this.flip.on ? this.flip.a : 0 }; }
   step(r: Ride, dt: number, mesh: THREE.InstancedMesh | undefined, hold: boolean) {
     if (r.type === SECRET && !G.rag.racing) { const sp = this.wild.step(r, dt, mesh, hold); sitOn(G.player.person, r.group, SEAT[SECRET], G.t, sp, true); this.box.step(sp * .45, G.player.frozen || hold ? 0 : Math.max(0, G.input.axis().y), dt); G.snd.engine(this.box.rpm, this.box.load, 1.2); return; } if (this.wild.live) { this.wild.stop(); this.start(r); r.speed = Math.min(r.speed, 24); r.fov = 0; }
-    const I = G.input, P = G.player, c = CARS[r.type], a = P.frozen || hold ? { x: 0, y: 0 } : I.axis(), th = clamp(a.y + I.pad.rt - I.pad.lt, -1, 1), up = G.gear.car(), max = c.len > 6 ? 17 * up.top : r.type === 'couch' ? 19 * up.top : TOP_88 /* PA-Vacation: standard cars top out at 88 mph; the bigger motor and sprint pull harder instead */, pull = up.top * (I.held('sprint') ? 1.35 : 1), f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), T = G.world.T, slope = T.at(r.pos.x + f.x * 2, r.pos.z + f.z * 2) - T.at(r.pos.x - f.x * 2, r.pos.z - f.z * 2);
+    const I = G.input, P = G.player, c = CARS[r.type], a = P.frozen || hold ? { x: 0, y: 0 } : I.axis(), th = clamp(a.y + I.pad.rt - I.pad.lt, -1, 1), up = G.gear.car(), [max, pull] = carTop(REGION.uw, c.len > 6 ? 17 : r.type === 'couch' ? 19 : 24, c.len <= 6 && r.type !== 'couch', up.top, I.held('sprint')) /* PA-Vacation: 88 mph outside the campus (src/regions/speed.ts) */, f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), T = G.world.T, slope = T.at(r.pos.x + f.x * 2, r.pos.z + f.z * 2) - T.at(r.pos.x - f.x * 2, r.pos.z - f.z * 2);
     if (hold) r.speed = 0;
     // throttle forward, brake then reverse backward, rolls to a stop with neither
     if (th > .05) r.speed = r.speed < -.3 ? r.speed + 14 * dt : Math.min(max * th, r.speed + 7 * pull * th * (1 - Math.max(0, r.speed) / (max * 1.1)) * dt);

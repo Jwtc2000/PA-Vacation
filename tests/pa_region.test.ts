@@ -1,0 +1,37 @@
+import fs from 'fs'; import { spawnSync } from 'child_process';
+import { regionOf, regionSlot, slotOf } from '../src/core/region';
+import { migrate } from '../src/core/state';
+import { readGrid } from '../server/grid.js';
+const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
+const PA = regionOf('pa'), UW = regionOf('uw');
+function inside(x: number, z: number, p: [number, number][]) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
+
+/** The car service in Port Angeles goes to real places on the map, on dry land, beside a footpath (the drop-off snaps to one), starting at the start point. */
+export function portAngelesStopsAreRealPlaces() {
+  const S = PA.stops ?? [], m = JSON.parse(fs.readFileSync('public/data-pa/world.json', 'utf8')), h = readGrid(fs.readFileSync('public/data-pa/terrain.bin')), ped: number[] = JSON.parse(fs.readFileSync('public/data-pa/nav.json', 'utf8')).ped.n;
+  const at = (x: number, z: number) => m.hmin + h[Math.round((z - m.z0) / m.cell) * m.w + Math.round((x - m.x0) / m.cell)] * m.hs;
+  ok(S.length >= 5, `${S.length} stops`); ok(Math.hypot(S[0].x - PA.spawn[0], S[0].z - PA.spawn[1]) < 5 && /Gateway/.test(S[0].n), `first stop ${S[0].n} is not the start`);
+  for (const s of S) {
+    ok(inside(s.x, s.z, PA.zone), `${s.n} is outside the play area`); ok(at(s.x, s.z) > m.lake + .5, `${s.n} is in the water (${at(s.x, s.z).toFixed(1)} m)`);
+    let d = 1e9; for (let i = 0; i < ped.length; i += 2) d = Math.min(d, Math.hypot(ped[i] - s.x, ped[i + 1] - s.z)); ok(d < 40, `${s.n} is ${d.toFixed(0)} m from a footpath`);
+    if (s !== S[0]) { const q = m.places.find((p: { n: string; x: number; z: number }) => Math.hypot(p.x - s.x, p.z - s.z) < 5); ok(!!q, `${s.n} is not a place in world.json`); }
+  }
+  return S.map(s => s.n).join(', ');
+}
+/** The campus keeps its own list (STOPS in game.ts). */
+export function campusHasNoRegionStops() { ok(!UW.stops, 'the campus should use STOPS'); }
+/** Each region keeps its own save; the campus slot is the one saves have always used. */
+export function saveSlotPerRegion() {
+  ok(slotOf('uw') === 'me', `campus slot ${slotOf('uw')}`); ok(slotOf('pa') !== 'me' && slotOf('pa') !== slotOf('uw'), `pa slot ${slotOf('pa')}`);
+  ok(regionSlot(slotOf('pa')) && !regionSlot('me') && !regionSlot('story1'), 'region slots are not told apart from campus ones');
+  const s = migrate({ name: 'Ana', look: { shape: 'f0' }, slot: 'whatever' }); ok(s?.slot === 'me', `campus save went to ${s?.slot}`);
+}
+/** On the campus, switching off campus-only systems leaves everything as it was. */
+export async function campusKeepsItsSystems() {
+  const [{ offCampus }, { STOPS }, { CAST, DUCKS, PHOTO_SPOTS }, { APPS }, { Jobs }, { Races }] = await Promise.all([import('../src/regions/campus'), import('../src/game/game'), import('../src/game/data'), import('../src/ui/phone'), import('../src/game/jobs'), import('../src/game/race')]);
+  const was = [STOPS.length, DUCKS.length, PHOTO_SPOTS.length, Object.keys(CAST).length], p = Jobs.prototype.prompts, t = Races.prototype.toggle; offCampus();
+  ok(STOPS[0].n === 'Red Square' && was.join() === [STOPS.length, DUCKS.length, PHOTO_SPOTS.length, Object.keys(CAST).length].join() && was.every(n => n > 0), `lists changed: ${was} now ${[STOPS.length, DUCKS.length, PHOTO_SPOTS.length, Object.keys(CAST).length]}`);
+  ok(!!APPS.jobs && Jobs.prototype.prompts === p && Races.prototype.toggle === t, 'campus systems were switched off');
+}
+/** Port Angeles, in a process of its own: no campus lists, prompts, marks or bell, its own stops and save slot (tests/pa_offcampus.mjs). */
+export function portAngelesSwitchesOffCampusSystems() { const r = spawnSync(process.execPath, ['tests/pa_offcampus.mjs'], { encoding: 'utf8' }); ok(r.status === 0, (r.stdout + r.stderr).trim()); }
