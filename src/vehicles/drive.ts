@@ -32,7 +32,7 @@ export class Drive {
     else r.speed *= 1 - damp(.25, dt);
     if (P.ground) r.speed -= slope * .25 * 9.8 * dt; if (P.surface() === 'grass') r.speed *= 1 - damp(.5, dt); if (I.held('jump') && P.ground) r.speed *= 1 - damp(3, dt); // handbrake
     // steering: front wheels turn less at speed; the car turns by its wheelbase
-    const sp = Math.abs(r.speed), lim = lerp(.6, .16 * up.grip, clamp(sp / 22, 0, 1)) * (up.grip > 1 ? 1.08 : 1); this.steer = lerp(this.steer, -a.x * lim, damp(8, dt)); r.yaw += r.speed / Math.max(2, c.len * .6) * Math.tan(this.steer) * dt;
+    let sp = Math.abs(r.speed); const lim = lerp(.6, .16 * up.grip, clamp(sp / 22, 0, 1)) * (up.grip > 1 ? 1.08 : 1); this.steer = lerp(this.steer, -a.x * lim, damp(8, dt)); const turn = r.speed / Math.max(2, c.len * .6) * Math.tan(this.steer); r.yaw += turn * dt;
     if (P.ground) this.vy = -2; else this.vy -= 13.5 * dt;
     // ramps throw the car up; the flip key turns it over while it is in the air
     const lip = P.ground ? G.kart.lip(r.pos.x, r.pos.z, r.yaw, r.speed) : 0; if (lip) { this.vy = lip; if (this.air <= 0) this.off.copy(r.pos); G.snd.foot('jump', 1); }
@@ -41,9 +41,10 @@ export class Drive {
     this.flip.step(dt, P.ground && !lip);
     // the whole body counts, not only the capsule in the middle: walls by probes at nose, tail and flanks, other cars as turned boxes
     const me: Box = { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, l: c.len / 2, w: c.w / 2 }, near = G.veh.solids(me.x, me.z, 16), out = new V3(); let go = this.wall(me, f, r.speed * dt);
+    /* PA-Vacation: cars that are hit give way (src/regions/pa/shove.ts) */ const hit = G.veh.shove?.ram(r, me, f, go, turn, near, dt); if (hit) { go = hit.go; sp = Math.abs(r.speed); out.set(hit.out.x, 0, hit.out.z); }
     const k = sweep(me, f.x * go, f.z * go, near); go *= k; this.flanks(me, f, out); const struck = { hit: k < 1, v: Math.abs(r.speed) };
     for (const o of near) { const p = push({ ...me, x: me.x + f.x * go + out.x, z: me.z + f.z * go + out.z }, o); if (p) { out.x += p.x; out.z += p.z; struck.hit = true; } }
-    const ol = Math.hypot(out.x, out.z), lim1 = 4 * dt; if (ol > lim1) out.multiplyScalar(lim1 / ol);
+    const ol = Math.hypot(out.x, out.z), lim1 = 4 * dt + (hit?.slip ?? 0); if (ol > lim1) out.multiplyScalar(lim1 / ol);
     if (struck.hit) for (const o of near) if (o.car && Math.hypot(o.x - me.x, o.z - me.z) < me.l + o.l + 1) { o.car.v = 0; o.car.honk = Math.max(o.car.honk, 2.6); }
     const m = P.move(new V3(f.x * go + out.x, this.vy * dt, f.z * go + out.z)), real = (m.x * f.x + m.z * f.z) / Math.max(dt, 1e-4);
     this.hit = Math.max(0, this.hit - dt); if (Math.abs(real) < sp * .45 && sp > 4) { if (this.hit <= 0) { G.snd.crash(Math.min(1, sp / 15)); P.shake = Math.min(.6, sp / 25); this.hit = .4; } r.speed *= -.2; } else if (Math.abs(real) < sp * .7) r.speed = lerp(r.speed, real, damp(6, dt));
