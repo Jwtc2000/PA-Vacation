@@ -13,6 +13,8 @@ Each file here describes one place the map tools can build. `uw.json` is the cam
 | `campus` | OpenStreetMap relation and way ids of a campus outline, or `null`. Buildings inside get campus styles and a registry entry |
 | `water_below` | Ground lower than this many metres is looked at for the water level (lake or sea) |
 | `out` | Folder `process.py` writes the game data to. It is emptied first |
+| `surround` | Optional, for `make_surround.py`: the mountain the relief is sharpest over (`peak`), the box of 8 m coarse ground in game metres (`box`) and its height step (`hs`, default .02, which tops out at 1,305 m) |
+| `ridge` | Optional, for `make_ridge.py`: a road out of the map to drive (`roads`, a name pattern), its width, the 1 m lidar DEM tile under its lower part (`lidar`) and the USGS 1/3 arc-second tiles for the rest (`dem13`) |
 | `transit` | Optional. The bus agency's GTFS feed (`gtfs`), the parody name the game shows (`name`) and the real agency (`real`), for `fetch_transit.py` |
 
 ## Downloading a region
@@ -78,3 +80,14 @@ REGION=pa python tools/fetch_transit.py            # or --zip feed.zip
 ```
 
 `process.py` empties the region's `out` folder, so run this after it. Run it again when the agency changes its schedule (the feed says what dates it covers).
+
+## The road to Hurricane Ridge
+
+Port Angeles has a drive out of the map: Hurricane Ridge Road, from the south end of Race Street up to the visitor centre lot at about 1,600 m. Past the town there is no map data, so the game makes open country itself (roads from `roads_wide.json` on aerial photographs, trees where the photographs show forest). `make_ridge.py` adds a band of 2 m ground along the road with the road graded into the hillside (`ridge.bin`), the road and its parking lots, and the area players may go (`src/regions/pa/reach.ts`). Run it after `make_surround.py`, from the project folder:
+
+```sh
+REGION=pa python tools/make_surround.py data/cache outer   # only when the surround box changes
+REGION=pa python tools/make_ridge.py data/cache
+```
+
+The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts for now.
