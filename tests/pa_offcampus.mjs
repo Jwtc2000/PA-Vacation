@@ -18,10 +18,16 @@ try {
   ok(await Kart.prototype.init() === undefined && await Pets.prototype.stall() === undefined && await Pals.prototype.init() === undefined, 'race items, pet stall or Husk and Bob set up');
   G.player = { p: { x: -577.4, z: -394.5 } }; const L1 = []; Pets.prototype.prompts.call({ show: {} }, L1); ok(!L1.length, `pet stall offered: ${L1.map(q => q.label)}`); ok(typeof Pets.prototype.out === 'function' && Pets.prototype.init.toString().includes('stall'), 'the pet itself was switched off');
   // cars are sold at Port Angeles's own lot, at its office door; no Husky mascot suit in the shop, no level-up notes for campus jobs, errands or trials
-  const [{ SHOP, UNLOCKS, unlocksAt }, { LOT }] = await Promise.all(['/src/game/econ.data.ts', '/src/regions/pa/dealer.ts'].map(L));
+  const [{ SHOP, UNLOCKS, unlocksAt }, LOTMOD] = await Promise.all(['/src/game/econ.data.ts', '/src/regions/pa/dealer.ts'].map(L)), { LOT } = LOTMOD;
   const L2 = []; G.player = { p: LOT.desk }; Errands.prototype.prompts(L2); G.player = { p: LOT.sign }; Errands.prototype.prompts(L2);
   ok(L2.map(q => q.label).join() === 'Strait Deal Auto: buy a car', `dealer prompts: ${L2.map(q => q.label)}`);
   ok(!SHOP.some(i => i.id === 'suit-husky') && SHOP.some(i => i.id === 'pet-corgi') && !UNLOCKS.length && !unlocksAt(9).some(n => /husky/i.test(n)), `shop or unlocks: ${unlocksAt(9)}`);
+  // every other campus system campus.ts switches off: set-up resolves to nothing, prompts offer nothing, map marks are empty, per-frame work does nothing
+  const mods = { '/src/mission/secret.ts': ['Secret', 'init', 'prompts'], '/src/game/trials.ts': ['Trials', 'init', 'prompts'], '/src/game/neighbors.ts': ['Neighbors', 'init', 'prompts'], '/src/game/extras.ts': ['Extras', 'init', 'prompts', 'update'],
+    '/src/mog/mog.ts': ['Mog', 'place'], '/src/chess/chess.ts': ['Chess', 'place'], '/src/npc/geese.ts': ['Geese', 'init'], '/src/game/thieves.ts': ['Thieves', 'prompts'], '/src/game/pizza.ts': ['PizzaRun', 'init', 'prompts', 'marks'],
+    '/src/game/barber.ts': ['Barber', 'init', 'prompts', 'marks'], '/src/titan/tumbling.ts': ['Tumbling', 'init', 'prompts'], '/src/mission/rainier.ts': ['Rainier', 'init', 'prompts', 'marks'], '/src/undead/undead.ts': ['Undead', 'init', 'prompts'], '/src/ragdoll/slip.ts': ['Slip', 'update'] };
+  for (const [p, [name, ...fns]] of Object.entries(mods)) { const C = (await L(p))[name]; for (const f of fns) { const L3 = [], r = await C.prototype[f].call({}, L3, 0); ok(L3.length === 0 && (/marks/i.test(f) ? Array.isArray(r) && !r.length : r === undefined), `${name}.${f} still works in Port Angeles`); } }
+  ok(Errands.prototype.init === LOTMOD.carLot && Errands.prototype.prompts === LOTMOD.carPrompts, 'the errands are not the car lot');
   ok(st.newState('Ana', { shape: 'f0' }).slot === 'region:pa' && st.migrate({ name: 'Ana', look: { shape: 'f0' } }).slot === 'region:pa', 'Port Angeles saves into the campus slot');
 } catch (e) { bad++; console.log('FAIL  pa_offcampus', e.message); }
 await s.close(); if (!bad) console.log('ok    pa_offcampus'); process.exit(bad ? 1 : 0);

@@ -25,3 +25,26 @@ export function dealerDeskIsAtTheOfficeDoor() {
   const d = LOT.door, w = wall(LOT.desk), behind = { x: d.x - Math.sin(d.yaw) * .5, z: d.z - Math.cos(d.yaw) * .5 };
   ok(Math.abs(wall(d)) < .05 && wall(behind) < -.3, `the door is ${wall(d).toFixed(2)} m off the wall, or faces into the office`); ok(w > 1 && w < 2.5, `the desk is ${w.toFixed(1)} m from the nearest wall`);
 }
+/** Buying at the office door: the list is the dealer's cars (never the secret one), money and level are checked, and a bought car is parked on the lot. */
+export async function buyingACarAtTheLot() {
+  const [{ G }, { carPrompts }, { SHOP }] = await Promise.all([import('../src/core/ctx'), import('../src/regions/pa/dealer'), import('../src/game/econ.data')]);
+  const g = G as unknown as Record<string, unknown>, keys = ['player', 's', 'econ', 'ui', 'veh', 'world', 'game'], was = keys.map(k => g[k]), said: string[] = [], parked: unknown[][] = [];
+  let lists: string[][] = [], pick = 0, money = 3000, saved = 0, level = 6;
+  const s = { money, owned: [] as string[], carPaint: {} }, me = { p: { ...LOT.desk } };
+  Object.assign(g, { player: me, s, econ: { get level() { return level; }, spend: (n: number) => n <= money && ((money -= n), true) },
+    ui: { choose: async (_t: string, L: string[]) => { lists.push(L); return pick; }, toast: (t: string) => said.push(t), banner: (t: string) => said.push(t) },
+    veh: { park: (...a: unknown[]) => parked.push(a) }, world: { T: { at: () => 0 } }, game: { save: async () => { saved++; } } });
+  try {
+    const L: { label: string; go: () => void }[] = []; carPrompts(L as never); ok(L.length === 1, `${L.length} prompts at the door`);
+    me.p = { x: LOT.desk.x + 5, z: LOT.desk.z }; const far: unknown[] = []; carPrompts(far as never); ok(!far.length, 'offered 5 m from the door'); me.p = { ...LOT.desk };
+    const cars = SHOP.filter(i => i.kind === 'car' && !i.secret), at = (id: string) => cars.findIndex(c => c.id === id);
+    const buy = async (i: number) => { pick = i; lists = []; L[0].go(); for (let k = 0; k < 5; k++) await new Promise(r => setTimeout(r, 0)); return lists[0]; };
+    let shown = await buy(at('car-hatch')); ok(shown.length === cars.length + 1 && shown.at(-1) === 'Just looking' && !shown.some(t => /UWFM/.test(t)), `list: ${shown}`);
+    ok(s.owned.includes('car-hatch') && money === 600 && saved === 1, `hatchback not bought: owned ${s.owned}, $${money}`);
+    const p = parked[0] as [string, number, number, number, number]; ok(p[0] === 'hatch' && Math.hypot(p[2] - LOT.sold.x, p[4] - LOT.sold.z) < .01, `parked ${p}`);
+    shown = await buy(at('car-hatch')); ok(/yours/.test(shown.find(t => t.startsWith('Hondo'))!) && /already own/.test(said.at(-1)!) && money === 600, 'sold the same car twice');
+    await buy(at('car-wagon')); ok(/needs level 8/.test(said.at(-1)!) && !s.owned.includes('car-wagon'), 'sold a car above the player\'s level');
+    level = 8; await buy(at('car-wagon')); ok(!s.owned.includes('car-wagon') && money === 600, 'sold a car the player cannot afford');
+    await buy(cars.length); ok(parked.length === 1 && s.owned.length === 1, 'just looking bought something');
+  } finally { keys.forEach((k, i) => { g[k] = was[i]; }); }
+}
