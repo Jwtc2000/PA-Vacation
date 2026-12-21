@@ -61,7 +61,7 @@ export class Vehicles {
   private lanes = new Map<string, [number, number, number][]>();
   private mapLanes() {
     const o = { x: 0, z: 0, dx: 0, dz: 0 }, put = (x: number, z: number, w: number) => { const k = (x >> 4) + '_' + (z >> 4); (this.lanes.get(k) ?? this.lanes.set(k, []).get(k)!).push([x, z, w]); };
-    for (const e of this.car.e) { if (e.c === 'ser') continue; const of = this.off(e); for (let s = 0; s <= e.l; s += 2) { along(e, s, o); put(o.x, o.z, e.w / 2); for (const d of e.o ? [0] : [1, -1]) put(o.x - o.dz * d * of, o.z + o.dx * d * of, 0); } }
+    for (const e of this.car.e) { if (e.c === 'ser') continue; const of = this.off(e); for (let s = 0; s <= e.l; s += 2) { along(e, s, o); put(o.x, o.z, e.w / 2); for (const d of e.o ? [1] : [1, -1]) put(o.x - o.dz * d * of, o.z + o.dx * d * of, 0); } }
   }
   /** A parked car may stay if no lane runs through it; only some street spaces are taken. */
   private mayPark(x: number, z: number, rot: number, len: number, w: number) {
@@ -224,7 +224,8 @@ export class Vehicles {
     const T = G.transit; if (!T) return false; const key = e * 2 + (d > 0 ? 1 : 0), had = this.busLane.get(key); if (had !== undefined) return had; const E = this.car.e[e], o = { x: 0, z: 0, dx: 0, dz: 0 }, of = this.off(E); let n = 0, hit = 0;
     for (let s = 2; s < E.l; s += 6) { along(E, s, o); n++; if (T.inLane(o.x - o.dz * d * of, o.z + o.dx * d * of, o.dx * d, o.dz * d)) hit++; } const r = n > 0 && hit / n > .4; this.busLane.set(key, r); return r;
   }
-  private off(E: NavEdge) { return E.o ? 0 : Math.min(E.w / 4, 3); }
+  /** How far right of the road's centre traffic drives. On a one-way street with room for lanes that is the middle of the right-hand lane, where the region asks for it: down the centre it would straddle the lane line. */
+  private off(E: NavEdge) { if (!E.o) return Math.min(E.w / 4, 3); const n = REGION.oneWayLanes ? Math.max(1, Math.round(E.w / 3.9)) : 1; return n > 1 ? E.w / 2 - E.w / (2 * n) : 0; }
   /** Streets around the player; the ones running right past count several times so they are never empty. */
   private near: number[] = []; private nearAt = { x: 1e9, z: 1e9 };
   private streets(P: { x: number; z: number }) {
