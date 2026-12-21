@@ -1,15 +1,16 @@
 {
  "name": "Port Angeles",
- "bbox": [-123.475, 48.1, -123.395, 48.146],
+ "bbox": [-123.482, 48.095, -123.382, 48.146],
  "origin": [467940, 5329540],
  "outlines": null,
  "transit": {"gtfs": "https://storage.googleapis.com/mobilitydata-datasets-prod/mdb-279/latest.zip", "name": "Clam Transit", "real": "Clallam Transit System"},
  "lidar": {"kind": "copc", "dataset": "2017 USGS Lidar: Olympic Peninsula, WA (area C3)", "base": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/", "index": "minmax_2017_USGS_lidar_Olympic_WA_m9072.csv", "flown": 2017},
  "dem": {"kind": "usgs1m", "base": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WA_Olympic_Peninsula_C3_2017/TIFF/", "name": "USGS_1m_x{x}y{y}_WA_Olympic_Peninsula_C3_2017.tif"},
  "out": "public/data-pa",
- "play": {"lonlat": [[-123.472, 48.102], [-123.472, 48.144], [-123.398, 48.144], [-123.398, 48.102]]},
+ "play": {"lonlat": [[-123.479, 48.097], [-123.479, 48.144], [-123.385, 48.144], [-123.385, 48.097]]},
  "campus": null,
  "water_below": 1.2,
+ "place_tags": {"amenity": ["school", "college", "university", "kindergarten"]},
  "road_as": {"trunk": "primary", "trunk_link": "primary_link", "tertiary_link": "unclassified"},
  "surround": {"peak": [-123.463, 47.995], "box": [-5120, -4864, 4608, 3840]}
 }
