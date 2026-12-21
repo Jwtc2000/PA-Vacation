@@ -9,6 +9,7 @@ import type { Prompt } from './game';
 import { CG, grp } from '../world/world';
 import { blossom, platter, plinth } from '../world/stand';
 import { SaeDj } from './saeDj';
+import { WORDS } from '../regions/words';
 
 /** Where the statue goes, and what it costs. */
 const STATUE = { x: -128, z: 96, price: 20000 };
@@ -27,7 +28,7 @@ export class Extras {
   brag(kind: string, v: number, text: string, unit: string) {
     const k = 'best:' + kind, best = G.s.stats[k] ?? 0; if (v <= best || v < (kind === 'ram' ? 8 : 6)) return; G.s.stats[k] = v; const gain = Math.round(10 + v * 2 + G.s.followers * .02);
     G.s.posts.unshift({ who: G.s.name, text: `New personal best: ${v} ${unit}. ${text}`, likes: Math.round(gain * 3 + Math.random() * gain), t: G.s.day * 24 + G.s.hour, mine: true }); G.s.followers += gain;
-    G.ui.toast(`Instadawg: new best ${kind === 'ram' ? 'bump' : kind === 'flip' ? 'car flip' : kind} (${v} ${unit}). +${gain} followers`, 'note'); void G.game.save();
+    G.ui.toast(`${WORDS.insta}: new best ${kind === 'ram' ? 'bump' : kind === 'flip' ? 'car flip' : kind} (${v} ${unit}). +${gain} followers`, 'note'); void G.game.save();
   }
   /** Bronze you, on the plinth, holding your best pose. */
   private async raise() {
