@@ -24,9 +24,11 @@ The long-term idea is a "vacation": you start on campus in Seattle and travel in
 
 ## Status
 
-Early days. Right now the game in this repository plays the same as UW Simulator. Port Angeles work is in progress:
+Early days. The game starts on the UW campus as before; Port Angeles is a second map you open with `?region=pa` (see [Playing Port Angeles](#playing-port-angeles)).
 
-- [ ] Downtown Port Angeles map (terrain, streets, buildings from open data)
+- [x] Downtown Port Angeles map (terrain, streets, buildings from open data and 2017 USGS lidar)
+- [x] Live Port Angeles weather (National Weather Service, with Open-Meteo as a fallback)
+- [x] Clallam Transit bus routes and timetables, from the agency's public GTFS feed
 - [ ] Downtown landmarks
 - [ ] Travel from UW to Port Angeles
 - [ ] Wider Clallam County
@@ -44,6 +46,10 @@ npm start
 ```
 
 Open http://localhost:3000. Open it in a second tab to see two players.
+
+### Playing Port Angeles
+
+Add `?region=pa` to the address: http://localhost:3000/?region=pa with `npm start`, or http://localhost:5199/?region=pa with the dev server below. Without it you get the UW campus.
 
 **First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone, `N` opens the map.
 
@@ -83,10 +89,10 @@ If something PA-Vacation adds turns out to be useful to the original game, it ma
 - UW Simulator was made by [Ryan Panda](https://github.com/TheAgencyMGE) with help from [Arya Gummadi](https://github.com/bulkypanda), [m00grin](https://github.com/m00grin) and [other contributors](https://github.com/TheAgencyMGE/uw-simulator/graphs/contributors).
 - PA-Vacation is maintained by [Jwtc2000](https://github.com/Jwtc2000).
 - Models, sounds, textures and map data belong to their authors and keep their own licenses. They are listed in [NOTICE.md](NOTICE.md) and on the Credits page in the game.
-- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Seattle buildings and terrain come from City of Seattle open data and USGS lidar. Port Angeles data sources will be credited here and in [NOTICE.md](NOTICE.md) as they are added.
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Seattle buildings and terrain come from City of Seattle open data and USGS lidar. Port Angeles terrain and roofs come from the USGS 2017 Olympic Peninsula lidar and 1 m DEM (public domain), bus routes from Clallam Transit System's public GTFS feed, and live weather from the National Weather Service and [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). All are listed in [NOTICE.md](NOTICE.md).
 
 ## License
 
 The code is [MIT](LICENSE), the same as UW Simulator, and keeps the original copyright notice. Third-party material keeps its own license, as listed in [NOTICE.md](NOTICE.md).
 
-The UW Simulator name and logo belong to the original project, which asks changed versions to use a name of their own; that's why this one is called PA-Vacation. The secret car model (`public/assets/models/x/uwfm.glb`) is all rights reserved by the original author and is not covered by the MIT License.
+The UW Simulator name and logo belong to the original project, which asks changed versions to use a name of their own; that's why this one is called PA-Vacation. Upstream's secret car model is all rights reserved by its author and is not included here; this fork's `public/assets/models/x/uwfm.glb` is a repainted coupe by Comrade1280 (CC BY 4.0), as explained in [NOTICE.md](NOTICE.md).

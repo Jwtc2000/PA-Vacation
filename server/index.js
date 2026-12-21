@@ -9,12 +9,13 @@ import { config } from './config.js';
 import { Lobby } from './lobby.js';
 import { registerSockets } from './sockets.js';
 import { Bucket } from './validate.js';
+import { WEATHER_HOSTS } from './regions.js';
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist'), started = Date.now();
 export function createServer(over = {}) {
   const cfg = { ...config, ...over }, app = express(); app.disable('x-powered-by'); app.set('trust proxy', cfg.trustProxy);
   // Security headers on every answer. The game needs WebAssembly (physics), inline style attributes, and data: and blob: pictures and sounds (clips, voice).
-  const csp = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self' data: blob: ${cfg.corsOrigins.join(' ')}`.trim(), "worker-src 'self' blob:", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
+  const csp = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "media-src 'self' data: blob:", "font-src 'self' data:", `connect-src 'self' data: blob: ${[...WEATHER_HOSTS, ...cfg.corsOrigins].join(' ')}`.trim(), "worker-src 'self' blob:", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; ');
   app.use((q, r, next) => { r.setHeader('Content-Security-Policy', csp); r.setHeader('X-Content-Type-Options', 'nosniff'); r.setHeader('X-Frame-Options', 'DENY'); r.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin'); r.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=(), usb=()'); r.setHeader('Cross-Origin-Opener-Policy', 'same-origin'); r.setHeader('Cross-Origin-Resource-Policy', 'same-origin'); if (q.secure) r.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains'); next(); });
   // Requests per address. A first visit loads a few thousand small map files, so the limit is high; it only stops floods.
   const hits = new Map(), sweep = setInterval(() => { for (const [k, b] of hits) if (b.idle) hits.delete(k); }, 5 * 60000); sweep.unref();
