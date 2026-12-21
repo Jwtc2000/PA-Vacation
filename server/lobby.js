@@ -8,23 +8,24 @@ export class Lobby {
   /** At the player limit. Held seats of dropped players count too. */
   get full() { return this.players >= this.cfg.maxPlayers; }
   stats() { return { players: this.players, peak: this.peak, servers: this.all.size, maxServers: this.cfg.maxServers, maxPlayers: this.cfg.maxPlayers, perServer: this.cfg.hardCap, waiting: this.queue.length }; }
-  list() { return [...this.all.values()].filter(c => c.open).sort((a, b) => b.size - a.size).map(c => ({ code: c.code, n: c.size, max: c.cap, mode: c.mode })); }
-  create(open = true, mode = 'hang') { if (this.all.size >= this.cfg.maxServers && !this.reclaim()) return null; let code; do code = Array.from({ length: open ? 4 : PRIVATE_LEN }, () => CODE[Math.floor(Math.random() * CODE.length)]).join(''); while (this.all.has(code)); const c = new Campus(this.io, code, this.cfg, open, mode); this.all.set(code, c); return c; }
+  /** Open campuses on one map (server/regions.js): a list never mixes regions. */
+  list(region = 'uw') { return [...this.all.values()].filter(c => c.open && c.region === region).sort((a, b) => b.size - a.size).map(c => ({ code: c.code, n: c.size, max: c.cap, mode: c.mode })); }
+  create(open = true, mode = 'hang', region = 'uw') { if (this.all.size >= this.cfg.maxServers && !this.reclaim()) return null; let code; do code = Array.from({ length: open ? 4 : PRIVATE_LEN }, () => CODE[Math.floor(Math.random() * CODE.length)]).join(''); while (this.all.has(code)); const c = new Campus(this.io, code, this.cfg, open, mode, region); this.all.set(code, c); return c; }
   /** Closes an empty campus early to make room for a new one. */
   reclaim() { for (const c of this.all.values()) if (!c.size) { this.all.delete(c.code); return true; } return false; }
   /** The busiest open campus that still has automatic seats. Filling one before opening the next keeps people together. */
-  best(limit) { let r = null; for (const c of this.all.values()) if (c.open && c.mode === 'hang' && c.size < limit && (!r || c.size > r.size)) r = c; return r; }
+  best(limit, region = 'uw') { let r = null; for (const c of this.all.values()) if (c.open && c.mode === 'hang' && c.region === region && c.size < limit && (!r || c.size > r.size)) r = c; return r; }
   /** A UW Royale match that has not started yet and has room, the fullest first; otherwise a new one. */
-  royale() { let r = null; for (const c of this.all.values()) if (c.open && c.mode === 'royale' && c.size < c.cap && (c.roy.phase === 'wait' || c.roy.phase === 'lobby') && (!r || c.size > r.size)) r = c; return r ?? this.create(true, 'royale'); }
+  royale(region = 'uw') { let r = null; for (const c of this.all.values()) if (c.open && c.mode === 'royale' && c.region === region && c.size < c.cap && (c.roy.phase === 'wait' || c.roy.phase === 'lobby') && (!r || c.size > r.size)) r = c; return r ?? this.create(true, 'royale', region); }
   /** A seat for someone who does not care where: an open campus, then a new one, then the spare seats. */
-  auto() { return this.full ? null : this.best(this.cfg.softCap) ?? this.create() ?? this.best(this.cfg.hardCap); }
+  auto(region = 'uw') { return this.full ? null : this.best(this.cfg.softCap, region) ?? this.create(true, 'hang', region) ?? this.best(this.cfg.hardCap, region); }
   find(token) { for (const c of this.all.values()) for (const m of c.members.values()) if (m.token === token) return { campus: c, member: m }; return null; }
 
-  enqueue(socket, name, look) { this.dequeue(socket); this.queue.push({ socket, name, look }); return this.queue.length; }
+  enqueue(socket, name, look, region = 'uw') { this.dequeue(socket); this.queue.push({ socket, name, look, region }); return this.queue.length; }
   dequeue(socket) { const i = this.queue.findIndex(q => q.socket === socket); if (i >= 0) { this.queue.splice(i, 1); this.tellQueue(); } }
   tellQueue() { this.queue.forEach((q, i) => q.socket.emit('queue', { pos: i + 1, of: this.queue.length })); }
   /** Seats the front of the line whenever a place opens. */
-  drain() { let n = 0; while (this.queue.length) { const c = this.auto(); if (!c) break; const q = this.queue.shift(); if (!q.socket.connected) continue; const m = c.add(q.socket, q.name, q.look); q.socket.emit('seat', this.welcome(c, m)); n++; } if (n) this.tellQueue(); }
+  drain() { let n = 0; while (this.queue.length) { const c = this.auto(this.queue[0].region); if (!c) break; const q = this.queue.shift(); if (!q.socket.connected) continue; const m = c.add(q.socket, q.name, q.look); q.socket.emit('seat', this.welcome(c, m)); n++; } if (n) this.tellQueue(); }
   welcome(c, m) { this.peak = Math.max(this.peak, this.players); return { ok: true, code: c.code, open: c.open, pid: m.pid, token: m.token, name: m.name, max: c.cap, mode: c.mode, tick: this.cfg.tickRate, now: Date.now(), voice: !!this.cfg.voiceEnabled, ice: this.cfg.voiceEnabled ? this.cfg.iceServers : [], members: [...c.members.values()].map(q => q.info()), snap: c.snapshot(Date.now()), race: c.race.state(), pizza: c.pizza.state(), barber: c.barber.state(), kits: c.kit.list(), foot: c.foot.state(), pals: c.pals.state(), mis: c.mis.state(), roy: c.roy?.state() ?? null }; }
   leave(socket) { const { campus, member } = socket.data; if (campus && member) campus.remove(member); this.drain(); }
 

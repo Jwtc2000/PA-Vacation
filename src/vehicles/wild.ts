@@ -55,7 +55,7 @@ export class Wild {
     r.group.position.set(p.x, p.y - clamp(this.sm, -.8, .8), p.z); r.group.rotation.set(this.tilt(g), r.yaw, -this.roll, 'YXZ'); if (this.flip.on) this.flip.apply(r.group, .6);
     if (this.boost || I.held('sprint') && th > .1 && sp > 20) this.smash.flame(p.x - Math.sin(r.yaw) * 1.9, p.y + .42 + this.climb * 0, p.z - Math.cos(r.yaw) * 1.9, f, this.boost ? 1.3 : .8);
     r.camH = lerp(r.camH, 1.35, damp(3, dt)); r.camD = lerp(r.camD, 5.6 + sp * .035 + (this.boost ? 1 : 0), damp(3, dt)); r.fov = clamp((sp - 33) * .5, 0, 16) + (this.boost ? 5 : 0);
-    this.was.copy(p); this.loud = lerp(this.loud, sp, damp(6, dt)); G.snd.roll('scooter', 1.5 + this.loud * .2, true); G.s.stats.driven = (G.s.stats.driven ?? 0) + sp * dt;
+    this.was.copy(p); this.loud = lerp(this.loud, sp, damp(6, dt)); G.s.stats.driven = (G.s.stats.driven ?? 0) + sp * dt;
     if (mesh) { const A = mesh.geometry.attributes, w = A.aRoll as THREE.InstancedBufferAttribute | undefined, s = A.aSteer as THREE.InstancedBufferAttribute | undefined; this.spin += r.speed * dt / (c.b.ax?.[2] ?? .32); if (w) { w.array[0] = this.spin % (Math.PI * 10); w.needsUpdate = true; } if (s) { s.array[0] = this.steer * lerp(.5, .16, clamp(sp / 40, 0, 1)) - (slide ? angDiff(this.dir, r.yaw) * .7 : 0); s.needsUpdate = true; } }
     return sp;
   }

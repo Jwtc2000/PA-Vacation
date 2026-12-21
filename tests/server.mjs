@@ -164,4 +164,20 @@ await test('hashed scripts stay cached forever, whichever compression is sent', 
   const dir = new URL('../dist/assets/', import.meta.url), js = fs.existsSync(dir) && fs.readdirSync(dir).find(f => /^index-[\w-]{8}\.js$/.test(f) && fs.existsSync(new URL(f + '.br', dir)) && fs.existsSync(new URL(f + '.gz', dir))); if (!js) return console.log('     (no build in dist: run npm run build first. Skipped)');
   for (const enc of ['br', 'gzip', 'identity']) { const r = await fetch(`${url}/assets/${js}`, { headers: { 'accept-encoding': enc } }); assert.equal(r.status, 200); assert.equal(r.headers.get('content-encoding') ?? 'identity', enc); assert.match(r.headers.get('cache-control'), /immutable/, enc); }
 });
+// ---------------- regions (PA-Vacation): each map has its own campuses, lists, codes and ground
+await test('each map keeps its own campuses, lists and codes', { maxServers: 4 }, async ({ join, dial, S }) => {
+  const u = (await join()).r, p = (await join({ region: 'pa' })).r, p2 = (await join({ region: 'pa' })).r, odd = (await join({ region: '../etc' })).r; assert.notEqual(u.code, p.code); assert.equal(p2.code, p.code, 'Port Angeles players meet'); assert.equal(odd.code, u.code, 'an unknown region is the campus');
+  assert.equal(S.lobby.all.get(p.code).region, 'pa'); assert.equal(S.lobby.all.get(u.code).region, 'uw');
+  assert.deepEqual((await ask(await dial(), 'servers')).list.map(e => e.code), [u.code]); assert.deepEqual((await ask(await dial(), 'servers', { region: 'pa' })).list.map(e => e.code), [p.code]);
+  assert.equal((await join({ code: p.code })).r.err, 'region', 'a Port Angeles code from the campus'); assert.equal((await join({ code: u.code, region: 'pa' })).r.err, 'region', 'a campus code from Port Angeles'); assert.equal((await join({ code: p.code.toLowerCase(), region: 'pa' })).r.code, p.code);
+  const q = (await join({ make: 'private', region: 'pa' })).r; assert.equal(S.lobby.all.get(q.code).region, 'pa'); assert.equal((await join({ code: q.code })).r.err, 'region'); assert.equal((await join({ code: q.code, region: 'pa' })).r.code, q.code);
+});
+await test('a seat on one map is not taken back from another', {}, async ({ join }) => { const a = (await join({ name: 'Ann' })).r, b = (await join({ name: 'Ann', region: 'pa', token: a.token })).r; assert.ok(b.ok); assert.notEqual(b.pid, a.pid); assert.notEqual(b.code, a.code); });
+await test('the movement checks use the ground of the map the campus plays', {}, async ({ join, S }) => {
+  const P = ground('pa'); assert.notEqual(P, ground('uw')); assert.equal(ground('uw'), G0); if (!P.m) return console.log('     (no Port Angeles height grids: its height checks are skipped. Skipped)');
+  let hill = null; for (let x = -3000; x < 2400 && !hill; x += 50) for (let z = -3000; z < 1800 && !hill; z += 50) { const a = P.at(x, z), b = G0.at(x, z); if (a != null && b != null && a - b > RULES.roof + 4) hill = [x, z, a]; } if (!hill) return console.log('     (no Port Angeles hill above the campus roof line. Skipped)');
+  const [x, z, y] = hill, on = () => { const b = state(x, y + 1, z); b[17] = 1; return b; }, a = await join({ region: 'pa' }), u = await join(); a.s.emit('m', on()); u.s.emit('m', on()); await wait(150);
+  assert.ok(Math.abs(seat(S, a.r).state?.readFloatLE(0) - x) < .01, 'standing on a Port Angeles hill in Port Angeles'); assert.equal(seat(S, u.r).state, null, 'but far above the ground on the campus');
+});
+await test('the page may ask the weather services that live regions use', {}, async ({ url }) => { const c = (await fetch(url + '/health')).headers.get('content-security-policy'); assert.match(c, /connect-src [^;]*https:\/\/api\.weather\.gov/); assert.match(c, /connect-src [^;]*https:\/\/api\.open-meteo\.com/); });
 console.log(`${pass} server tests passed`); process.exit(process.exitCode ?? 0);
