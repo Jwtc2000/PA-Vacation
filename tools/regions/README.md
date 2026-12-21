@@ -11,6 +11,7 @@ Each file here describes one place the map tools can build. `uw.json` is the cam
 | `dem` | Ground elevation. Left out, `fetch_gis.py` asks the USGS elevation service. `usgs1m` reads the USGS 1 m tiles from a named lidar project instead, which is sharper and matches that project's lidar |
 | `play` | The playable boundary: `lonlat` points, or `raster` points in 2 m pixels of the downloaded box |
 | `campus` | OpenStreetMap relation and way ids of a campus outline, or `null`. Buildings inside get campus styles and a registry entry |
+| `place_tags` | Optional. Tags whose named areas become place names in the game (the area shown on screen, the GPS and the helper's places), such as `{"amenity": ["school", "college"]}` for school and college grounds |
 | `water_below` | Ground lower than this many metres is looked at for the water level (lake or sea) |
 | `out` | Folder `process.py` writes the game data to. It is emptied first |
 | `transit` | Optional. The bus agency's GTFS feed (`gtfs`), the parody name the game shows (`name`) and the real agency (`real`), for `fetch_transit.py` |
