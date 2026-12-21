@@ -75,7 +75,7 @@ export class Phone {
   }
   /** Owned cars (call one, respray it) and the parts fitted to all of them. */
   a_garage(b: HTMLElement) {
-    const mine = SHOP.filter(i => i.kind === 'car' && G.s.owned.includes(i.id)); this.p(b, mine.length ? `Call a car and it parks next to you. New paint costs ${usd(RESPRAY)}.` : 'No cars yet. Jerimiah Motors on Brooklyn sells them, once Jerimiah is back in his lot.');
+    const mine = SHOP.filter(i => i.kind === 'car' && G.s.owned.includes(i.id)); this.p(b, mine.length ? `Call a car and it parks next to you. New paint costs ${usd(RESPRAY)}.` : WORDS.noCars);
     const R = mine.map(c => { const r = this.li(null, c.n, '', ['Call it', () => { if (G.errands.callCar(c.id)) this.ui.close(); else G.ui.toast('Get out of the car you are in first.', 'warn'); }]), now = G.s.carPaint[c.id] ?? c.car![1]; if (CARS[c.car![0]].paint) { const w = h('div', 'sw'); PAINT.forEach((p, i) => { const k = btn('', () => { if (G.gear.spray(c.id, i)) this.go('garage'); }, i === now ? 'on' : ''); k.style.background = p; k.title = k.ariaLabel = i === now ? 'Current paint' : `Paint ${i + 1} (${usd(RESPRAY)})`; w.append(k); }); r.querySelector('.lt')!.append(w); } else r.querySelector('.lt')!.append(h('small', '', c.note ?? '')); return r; });
     if (mine.length) this.list(b, R.concat(SHOP.filter(i => i.kind === 'tune').map(i => this.goods(i, 'garage'))));
   }
@@ -86,7 +86,7 @@ export class Phone {
     if (!G.gear.slotted(i.id)) return this.li(null, i.n, i.note ?? '', ['Fitted', () => { /* always on */ }, true]); const on = G.gear.on(i.id), w = i.kind === 'outfit' || i.kind === 'silly'; return this.li(null, i.n, on ? 'In use' : i.note ?? '', [on ? 'Take off' : w ? 'Wear' : 'Fit', () => { G.gear.toggle(i.id); this.go(back, true); }]);
   }
   a_shop(b: HTMLElement) {
-    b.append(h('h2', 'bal', usd(G.s.money)), h('p', 'dt', 'Delivered to you right away. Cars are sold at Jerimiah Motors.'));
+    b.append(h('h2', 'bal', usd(G.s.money)), h('p', 'dt', `Delivered to you right away. ${WORDS.carsAt}`));
     const home = (G.s.kennel ?? []).filter(k => !SHOP.some(i => i.id === 'pet-' + k.id)).map(k => { const out = G.s.pet?.id === k.id; return this.li(null, k.name, out ? 'With you now' : 'At home', [out ? 'Send home' : 'Call', () => void G.pets.out(out ? undefined : k.id).then(() => this.app === 'shop' && this.go('shop', true))]); });
     this.list(b, SHOP.filter(i => i.kind !== 'car').sort((a, c) => a.lvl - c.lvl).map(i => this.goods(i, 'shop')).concat(home));
   }

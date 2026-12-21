@@ -5,6 +5,8 @@
  *  Left on, and why, is listed at the end of this file. */
 import { REGION } from '../core/region';
 import { CAST, DUCKS, PHOTO_SPOTS } from '../game/data';
+import { SHOP, UNLOCKS } from '../game/econ.data';
+import { carLot, carPrompts } from './pa/dealer';
 import { STOPS } from '../game/game';
 import { APPS } from '../ui/phone';
 import { Sound } from '../audio/sound';
@@ -48,6 +50,10 @@ export function offCampus() {
   off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Undead, 'init', 'prompts'); off(Slip, 'update');
   // the race items and ramps (races and trials are off above), the Pets ’R’ Ours stall (a pet bought in the shop app still follows you), Husk and Bob, who stroll the Quad and Red Square
   off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init');
+  // cars are sold at Jerimiah's lot, once his errand is done (off above); Port Angeles has its own car lot on East First Street in their place
+  if (REGION.id === 'pa') Object.assign(Errands.prototype, { init: carLot, prompts: carPrompts });
+  // the shop's Husky mascot suit (the campus's own mascot), and the level-up notes for campus jobs, errands and time trials, which are all off here
+  const suit = SHOP.findIndex(i => i.id === 'suit-husky'); if (suit >= 0) SHOP.splice(suit, 1); UNLOCKS.length = 0;
   // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
   const ui = Sound.prototype.ui; Sound.prototype.ui = function (this: Sound, n: string) { if (n !== 'bell') ui.call(this, n); };
 }
