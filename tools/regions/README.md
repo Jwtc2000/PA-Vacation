@@ -14,6 +14,7 @@ Each file here describes one place the map tools can build. `uw.json` is the cam
 | `place_tags` | Optional. Tags whose named areas become place names in the game (the area shown on screen, the GPS and the helper's places), such as `{"amenity": ["school", "college"]}` for school and college grounds |
 | `water_below` | Ground lower than this many metres is looked at for the water level (lake or sea) |
 | `out` | Folder `process.py` writes the game data to. It is emptied first |
+| `creeks` | Optional, for `fetch_creeks.py`: the National Hydrography Dataset subbasin (`huc8`) and the creeks to take from it, each with a rough width in metres |
 | `surround` | Optional, for `make_surround.py`: the mountain the relief is sharpest over (`peak`), the box of 8 m coarse ground in game metres (`box`) and its height step (`hs`, default .02, which tops out at 1,305 m) |
 | `ridge` | Optional, for `make_ridge.py`: a road out of the map to drive (`roads`, a name pattern), its width, the 1 m lidar DEM tile under its lower part (`lidar`) and the USGS 1/3 arc-second tiles for the rest (`dem13`) |
 | `transit` | Optional. The bus agency's GTFS feed (`gtfs`), the parody name the game shows (`name`) and the real agency (`real`), for `fetch_transit.py` |
@@ -63,6 +64,28 @@ roads and out of junctions.
 
 Then `REGION=pa python tools/clear_paths.py` (same place) keeps walkers out of buildings: footpaths that OpenStreetMap draws
 through a building leave the walking graph, and paths along a wall are narrowed in it. Both steps are safe to repeat.
+
+## Sea and creeks
+
+`REGION=pa python ../../tools/fetch_creeks.py` (from the raw folder) writes `tools/regions/pa-creeks.json`, which is kept in the
+repository, so it only needs running again to change the creeks.
+
+`REGION_ANY_DIR=1 REGION=pa python tools/carve_water.py` (from the repository root) runs after `make_surround.py`,
+`make_far_buildings.py` and `make_ridge.py`. Lidar flown at another tide leaves flat shelves just above the water level that the game
+would show as dry land, such as the shore east of Ennis Creek; it turns them into sea bed, in `terrain.bin`, `outer.bin` and `far.bin`.
+It also cuts creek beds and writes `streams.json`, which `src/world/streams.ts` draws. Creeks go through a pipe under roads, buildings
+and embankments. It is safe to repeat. Run it
+before `grade_roads.py` below; on ground that is already graded it can be run again, and leaves road surfaces alone.
+
+## Roads
+
+`REGION=pa REGION_ANY_DIR=1 python tools/grade_roads.py` then grades every road and car park into the ground (`terrain.bin`): smooth
+along its length, level across, with banks cut or filled beside it and the land next to a street a kerb's height above it. It also sets
+the ends of road bridges to the height of the road that meets them. Run it once for each `process.py`, after any other tool that changes
+the ground: it marks `world.json` as `graded` and stops when run again.
+
+After `fetch_transit.py`, `REGION=pa REGION_ANY_DIR=1 python tools/clear_stops.py` moves bus stop signs that stand on the tarmac to the
+kerb. Safe to repeat.
 
 ## Surroundings and the running game
 
