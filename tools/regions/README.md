@@ -70,11 +70,22 @@ through a building leave the walking graph, and paths along a wall are narrowed 
 `REGION=pa python ../../tools/fetch_creeks.py` (from the raw folder) writes `tools/regions/pa-creeks.json`, which is kept in the
 repository, so it only needs running again to change the creeks.
 
-`REGION_ANY_DIR=1 REGION=pa python tools/carve_water.py` (from the repository root) runs **last**, after `make_surround.py`,
+`REGION_ANY_DIR=1 REGION=pa python tools/carve_water.py` (from the repository root) runs after `make_surround.py`,
 `make_far_buildings.py` and `make_ridge.py`. Lidar flown at another tide leaves flat shelves just above the water level that the game
 would show as dry land, such as the shore east of Ennis Creek; it turns them into sea bed, in `terrain.bin`, `outer.bin` and `far.bin`.
 It also cuts creek beds and writes `streams.json`, which `src/world/streams.ts` draws. Creeks go through a pipe under roads, buildings
-and embankments. It is safe to repeat, and has to be repeated after anything else writes `terrain.bin`.
+and embankments. It is safe to repeat. Run it
+before `grade_roads.py` below; on ground that is already graded it can be run again, and leaves road surfaces alone.
+
+## Roads
+
+`REGION=pa REGION_ANY_DIR=1 python tools/grade_roads.py` then grades every road and car park into the ground (`terrain.bin`): smooth
+along its length, level across, with banks cut or filled beside it and the land next to a street a kerb's height above it. It also sets
+the ends of road bridges to the height of the road that meets them. Run it once for each `process.py`, after any other tool that changes
+the ground: it marks `world.json` as `graded` and stops when run again.
+
+After `fetch_transit.py`, `REGION=pa REGION_ANY_DIR=1 python tools/clear_stops.py` moves bus stop signs that stand on the tarmac to the
+kerb. Safe to repeat.
 
 ## Surroundings and the running game
 
