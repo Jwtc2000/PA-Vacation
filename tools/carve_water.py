@@ -4,7 +4,7 @@ shelves become sea bed, in the detailed map (terrain.bin), the coarse ground aro
 Creeks: tools/regions/<region>-creeks.json (made by fetch_creeks.py) gives rough lines. Each is moved to the bottom of its ravine,
 given a water surface that only ever falls, and a shallow bed is cut for it, except under roads, buildings and embankments, where it
 runs in a pipe. The open stretches go to streams.json, which src/world/streams.ts draws.
-Run from the repository root, last of the map scripts, with REGION set; safe to repeat: a second run reads its own streams.json and
+Run from the repository root, after make_ridge.py and before grade_roads.py, with REGION set; safe to repeat: a second run reads its own streams.json and
 only cuts what is not cut yet.   REGION_ANY_DIR=1 REGION=pa python tools/carve_water.py"""
 import json, glob, math, os, collections, numpy as np, cv2
 from scipy import ndimage as ndi
@@ -45,7 +45,7 @@ print('relief points put under water', int(m.sum()))
 CK = f'tools/regions/{NAME}-creeks.json'; SF = O + '/streams.json'; again = os.path.exists(SF); runs = json.load(open(SF))['s'] if again else []
 files = {f: json.load(open(f, encoding='utf8')) for f in glob.glob(O + '/c/*.json')}
 FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc')
-road = [LineString(list(zip(r['p'][::2], r['p'][1::2]))).buffer(r['w'] / 2 + (.4 if r['c'] in FOOT else 1.2), cap_style='flat') for c in files.values() for r in c.get('r', []) if len(r['p']) > 3]
+road = [LineString(list(zip(r['p'][::2], r['p'][1::2]))).buffer(r['w'] / 2 + (.4 if r['c'] in FOOT else 1.8)) for c in files.values() for r in c.get('r', []) if len(r['p']) > 3]
 solid = road + [Polygon(list(zip(b['p'][::2], b['p'][1::2]))).buffer(.8) for c in files.values() for b in c.get('b', [])]; ST = STRtree(solid)
 blocked = lambda x, z: any(solid[k].contains(Point(x, z)) for k in ST.query(Point(x, z)))
 G = ndi.gaussian_filter(T, .6)
