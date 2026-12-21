@@ -68,6 +68,64 @@ def num(v):
     return float(v) if (v or '').strip() else float('nan')
 
 
+CAR = ('pri', 'sec', 'ter', 'res', 'ser', 'tru')  # road classes in the map's chunks that buses and cars drive
+
+
+def roads(out, cache={}):
+    """The map's drivable street segments, from the region's built chunks beside transit.json (process.py's c/*.json), or [] before the map is built."""
+    d = os.path.dirname(out) or '.'
+    if d not in cache:
+        L = []; c = os.path.join(d, 'c')
+        for f in (os.listdir(c) if os.path.isdir(c) else []):
+            for r in json.load(open(os.path.join(c, f), encoding='utf8')).get('r', []):
+                if r.get('c') in CAR: p = r['p']; L += [((p[i - 2], p[i - 1]), (p[i], p[i + 1])) for i in range(2, len(p), 2)]
+        cache[d] = L
+    return cache[d]
+
+
+def lead_in(segs, a, b, reach=30):
+    """The way along the streets from beside point a (a stop) to point b (where the path starts): a list of points, or None when either is
+    more than reach metres from a street or the streets do not join up."""
+    near = [sg for sg in segs if min(sg[0][0], sg[1][0]) < max(a[0], b[0]) + 400 and max(sg[0][0], sg[1][0]) > min(a[0], b[0]) - 400 and min(sg[0][1], sg[1][1]) < max(a[1], b[1]) + 400 and max(sg[0][1], sg[1][1]) > min(a[1], b[1]) - 400]
+    def foot(p):
+        best = None
+        for i, ((ax, az), (bx, bz)) in enumerate(near):
+            dx, dz = bx - ax, bz - az; k = min(max(((p[0] - ax) * dx + (p[1] - az) * dz) / (dx * dx + dz * dz or 1), 0), 1); q = (ax + dx * k, az + dz * k); d = math.hypot(q[0] - p[0], q[1] - p[1])
+            if best is None or d < best[0]: best = (d, i, q)
+        return best if best and best[0] <= reach else None
+    fa, fb = foot(a), foot(b)
+    if not fa or not fb: return None
+    key = lambda p: (round(p[0], 1), round(p[1], 1)); G = {}
+    def edge(p, q): w = math.hypot(p[0] - q[0], p[1] - q[1]); G.setdefault(key(p), []).append((key(q), w)); G.setdefault(key(q), []).append((key(p), w))
+    for i, (p, q) in enumerate(near):
+        if i == fa[1] or i == fb[1]:
+            cut = sorted([f[2] for f in (fa, fb) if f[1] == i], key=lambda r: math.hypot(r[0] - p[0], r[1] - p[1])); P = [p, *cut, q]
+            for j in range(1, len(P)): edge(P[j - 1], P[j])
+        else: edge(p, q)
+    import heapq
+    s, t = key(fa[2]), key(fb[2]); dist, prev, h = {s: 0.0}, {}, [(0.0, s)]
+    while h:
+        d, u = heapq.heappop(h)
+        if u == t: break
+        if d > dist.get(u, 1e18): continue
+        for w, c in G.get(u, []):
+            if d + c < dist.get(w, 1e18): dist[w] = d + c; prev[w] = u; heapq.heappush(h, (d + c, w))
+    if t not in dist: return None
+    L = [t]
+    while L[-1] != s: L.append(prev[L[-1]])
+    L.reverse()
+    if math.hypot(b[0] - L[-1][0], b[1] - L[-1][1]) > .5: L.append(b)
+    else: L[-1] = b
+    L = [p for i, p in enumerate(L) if i == 0 or math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) > .05]
+    # a street mapped as two close ways (a split carriageway) can send the way down one and back up the other: drop any point it turns back at
+    i = 1
+    while i < len(L) - 1:
+        (ax, az), (px, pz), (qx, qz) = L[i - 1], L[i], L[i + 1]; u, w = (px - ax, pz - az), (qx - px, qz - pz)
+        if u[0] * w[0] + u[1] * w[1] < -.5 * math.hypot(*u) * math.hypot(*w): L.pop(i); i = max(1, i - 1)
+        else: i += 1
+    return L
+
+
 def main():
     cfg = R.get('transit')
     if not cfg: sys.exit(f'tools/regions/{NAME}.json has no "transit" key')
@@ -162,6 +220,19 @@ def main():
             if sid >= 0 and runs and v['stops'][-1][1] >= L0 - 1:
                 ex, ez = p['pts'][-1]; sx, sz = on_map[sid][2], on_map[sid][3]; g = math.hypot(sx - ex, sz - ez)
                 if g > 5: L0 += g; runs[-1]['s'].append(round(L0, 1)); runs[-1]['p'] += [sx, sz]; v['stops'][-1][1] = round(L0, 1)
+            # and a path that starts short of its first stop (route 26's short West Side trips: the shape starts at West 16th, the first stop is
+            # Lauridsen & C, 137 m north) is drawn back along the map's streets to beside the stop, so the bus waits at its flag; every distance on it
+            # moves along by the lead-in. Within 25 m (along()'s own "at the stop") the bus already waits at the stop, as at Gateway's bays.
+            fid = v['stops'][0][0]
+            if fid >= 0 and runs and v['stops'][0][1] <= 1 and runs[0]['s'][0] <= 1:
+                b = (runs[0]['p'][0], runs[0]['p'][1]); sx, sz = on_map[fid][2], on_map[fid][3]
+                if math.hypot(sx - b[0], sz - b[1]) > 25:
+                    lead = lead_in(roads(o.out), (sx, sz), b) or [(sx, sz), b]; g = 0.0; SS = [0.0]
+                    for i in range(1, len(lead)): g += math.hypot(lead[i][0] - lead[i - 1][0], lead[i][1] - lead[i - 1][1]); SS.append(round(g, 1))
+                    g = round(g, 1)
+                    for r in runs: r['s'] = [round(q + g, 1) for q in r['s']]
+                    runs[0]['s'][:1] = SS; runs[0]['p'][:2] = [round(c, 1) for p in lead for c in p]; L0 += g
+                    for q in v['stops'][1:]: q[1] = round(q[1] + g, 1)
             if runs and sid >= 0: runs[-1]['s'][-1] = max(runs[-1]['s'][-1], v['stops'][-1][1])  # rounding never leaves the last stop past the end
             R0['pats'].append({'dir': v['dir'], 'sign': v['sign'], 'len': round(L0, 1), 'runs': runs, 'stops': v['stops'], 'trips': [[s, t0, off, wait, blk] for s, t0, off, wait, blk in v['trips']]})
         out_routes[rid] = R0
