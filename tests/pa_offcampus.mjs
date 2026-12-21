@@ -13,6 +13,10 @@ try {
   const L0 = []; for (const C of [Jobs, Errands, Races, Gubby, Foot]) C.prototype.prompts(L0); ok(!L0.length && Races.prototype.toggle() === undefined, 'campus prompts offered');
   ok(Gubby.prototype.marks().length === 0 && Foot.prototype.mapMarks().length === 0 && await Jobs.prototype.init() === undefined, 'campus map marks or set-up left');
   const heard = [], snd = Object.create(Sound.prototype); snd.smp = k => heard.push(k); snd.bus = {}; snd.ui('bell'); snd.ui('click'); ok(heard.join() === 'ui_click', `heard ${heard}`);
+  // race items, the pet stall and Husk and Bob make nothing (each would reach for the page or the world here); a pet of the player's own still follows them
+  const [{ Kart }, { Pets }, { Pals }, { G }] = await Promise.all(['/src/game/kart.ts', '/src/game/pets.ts', '/src/pals/pals.ts', '/src/core/ctx.ts'].map(L));
+  ok(await Kart.prototype.init() === undefined && await Pets.prototype.stall() === undefined && await Pals.prototype.init() === undefined, 'race items, pet stall or Husk and Bob set up');
+  G.player = { p: { x: -577.4, z: -394.5 } }; const L1 = []; Pets.prototype.prompts.call({ show: {} }, L1); ok(!L1.length, `pet stall offered: ${L1.map(q => q.label)}`); ok(typeof Pets.prototype.out === 'function' && Pets.prototype.init.toString().includes('stall'), 'the pet itself was switched off');
   ok(st.newState('Ana', { shape: 'f0' }).slot === 'region:pa' && st.migrate({ name: 'Ana', look: { shape: 'f0' } }).slot === 'region:pa', 'Port Angeles saves into the campus slot');
 } catch (e) { bad++; console.log('FAIL  pa_offcampus', e.message); }
 await s.close(); if (!bad) console.log('ok    pa_offcampus'); process.exit(bad ? 1 : 0);

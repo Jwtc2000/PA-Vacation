@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { BUS_TEXT } from '../regions/pa/livery';
 
 export const LEN = 12, WID = 2.55, FLOOR = .36;
 const HW = WID / 2, HL = LEN / 2, RC = .34, Y0 = .3, Y1 = 3.12, RR = .3, WHEEL = .48, AXLES = [3.3, -3.3];
@@ -55,10 +56,10 @@ function atlas() {
     g.strokeStyle = '#0005'; g.lineWidth = 1.5; for (const z of [-4.6, -2, -.7, .7, 2, 4.2]) { const [x] = box(z, z, 0, 0); g.beginPath(); g.moveTo(x, py(o, 1.16)); g.lineTo(x, py(o, .42)); g.stroke(); } g.beginPath(); g.moveTo(0, py(o, .95)); g.lineTo(AW, py(o, .95)); g.stroke();
     g.fillStyle = '#ff9d1e'; for (const z of [-2.2, 2.3, 5.55]) { const [x, y] = box(z, z + .12, .56, .62); g.fillRect(x, y, 18, 8); } g.fillStyle = '#c3201a'; { const [x, y] = box(-5.8, -5.68, .56, .62); g.fillRect(x, y, 18, 8); }
     // name, number and a paw
-    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `800 47px ${F}`; const nx = L ? zx(2.6) : zx(.74); g.save(); g.shadowColor = '#0004'; g.shadowBlur = 5; paw(nx + 18, py(o, .8), 40); g.fillText('Dawg Metro', nx + 46, py(o, .79), 286); g.restore();
-    g.font = `700 30px ${F}`; { const [x, y] = box(5.28, 5.28, 2.74, 2.74); g.fillText('4507', L ? x : x - 4, y); } g.fillStyle = GOLD; g.font = `700 27px ${F}`; { const [x, y] = box(L ? -3 : -5.2, 0, 2.74, 2.74); g.fillText(L ? 'Off the leash since 1861' : 'Good dogs ride free', L ? zx(-1.2) : x, y); }
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = `800 47px ${F}`; const nx = L ? zx(2.6) : zx(.74); g.save(); g.shadowColor = '#0004'; g.shadowBlur = 5; if (BUS_TEXT.paw) paw(nx + 18, py(o, .8), 40); g.fillText(BUS_TEXT.name, BUS_TEXT.paw ? nx + 46 : nx + 6, py(o, .79), 286); g.restore();
+    g.font = `700 30px ${F}`; { const [x, y] = box(5.28, 5.28, 2.74, 2.74); g.fillText('4507', L ? x : x - 4, y); } g.fillStyle = GOLD; g.font = `700 27px ${F}`; { const [x, y] = box(L ? -3 : -5.2, 0, 2.74, 2.74); g.fillText(L ? BUS_TEXT.left : BUS_TEXT.right, L ? zx(-1.2) : x, y); }
     if (L) { // a frame with an ad, like real buses carry
-      const [x, y, w, h] = box(-2.5, .6, .5, 1.1); void h; g.fillStyle = '#d7d9dd'; rr(x - 4, y - 2, w + 8, 106, 5); g.fill(); g.fillStyle = '#b8321f'; g.fillRect(x, y + 2, w, 98); g.fillStyle = '#ffd66b'; g.font = `800 50px ${F}`; g.fillText('Pagliacheese', x + 20, y + 40, w * .62); g.fillStyle = '#fff'; g.font = `600 23px ${F}`; g.fillText('Hot pizza. Cold regrets. On The Ave.', x + 22, y + 78, w * .64); pizza(x + w - 74, y + 51, 43);
+      const [x, y, w, h] = box(-2.5, .6, .5, 1.1); void h; g.fillStyle = '#d7d9dd'; rr(x - 4, y - 2, w + 8, 106, 5); g.fill(); g.fillStyle = '#b8321f'; g.fillRect(x, y + 2, w, 98); g.fillStyle = '#ffd66b'; g.font = `800 50px ${F}`; g.fillText(BUS_TEXT.ad[0], x + 20, y + 40, w * .62); g.fillStyle = '#fff'; g.font = `600 23px ${F}`; g.fillText(BUS_TEXT.ad[1], x + 22, y + 78, w * .64); pizza(x + w - 74, y + 51, 43);
     } else for (const [z0, z1] of GAPS) { const [x, y, w, h] = box(z0, z1, .36, 2.62); g.fillStyle = '#0c0d10'; rr(x - 8, y - 8, w + 16, h + 40, 12); g.fill(); g.clearRect(x, y, w, h + 40); g.fillStyle = GOLD; g.fillRect(x - 8, py(o, .36), w + 16, 5); }
     for (const [z0, z1, y0, y1] of WINS[side]) { const b = box(z0, z1, y0, y1); cut(...b, 13); }
     if (!L) for (const [z0, z1] of GAPS) { const [x, y, w] = box(z0, z1, .36, 2.62); g.clearRect(x, y, w, H); }
@@ -66,7 +67,7 @@ function atlas() {
     for (const z of AXLES) { const x = zx(z), y = py(o, WHEEL), r = .62; g.fillStyle = '#0b0c0f'; g.beginPath(); g.ellipse(x, y, (r + .04) * PX, (r + .04) * S, 0, Math.PI, 0); g.lineTo(x + (r + .04) * PX, o[1] + H); g.lineTo(x - (r + .04) * PX, o[1] + H); g.fill(); g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(x, y, r * PX, r * S, 0, Math.PI, 0); g.lineTo(x + r * PX, o[1] + H); g.lineTo(x - r * PX, o[1] + H); g.fill(); g.restore(); }
     // inside of the same wall: pale panels, a darker kick panel, a light rail of cards over the windows
     const i = A[L ? 'inL' : 'inR'], iy = i[1] - o[1]; g.fillStyle = '#d9d8d3'; g.fillRect(0, i[1], AW, H); g.fillStyle = '#8d8f97'; g.fillRect(0, py(i, .92), AW, H - (Y1 - .92) * S); g.fillStyle = '#b9b9b8'; g.fillRect(0, py(i, .95), AW, 5); g.fillStyle = '#f2f1ec'; g.fillRect(0, i[1], AW, (Y1 - 2.56) * S);
-    const cards: [string, string, string][] = [['#1f6f8b', '#fff', 'Mind the geese'], ['#f2c230', '#2b1b4d', 'Lost ball? Ask Husk'], ['#7c2d3b', '#fff', 'Jerimiah Motors: sit, stay, finance'], ['#2f7a56', '#fff', 'Titan Smiles: we go big'], ['#e8e2d2', '#3a2b6b', 'Join The Mongooses'], ['#3b3f4a', '#ffd66b', 'Bungle Games is hiring testers']];
+    const cards: [string, string, string][] = BUS_TEXT.cards ?? [['#1f6f8b', '#fff', 'Mind the geese'], ['#f2c230', '#2b1b4d', 'Lost ball? Ask Husk'], ['#7c2d3b', '#fff', 'Jerimiah Motors: sit, stay, finance'], ['#2f7a56', '#fff', 'Titan Smiles: we go big'], ['#e8e2d2', '#3a2b6b', 'Join The Mongooses'], ['#3b3f4a', '#ffd66b', 'Bungle Games is hiring testers']];
     for (let k = 0; k < 8; k++) { const x = 40 + k * 250, q = cards[(k + (L ? 0 : 3)) % cards.length]; g.fillStyle = '#9b9c9f'; rr(x - 3, py(i, 2.87) - 3, 222, 46, 4); g.fill(); g.fillStyle = q[0]; g.fillRect(x, py(i, 2.87), 216, 40); g.save(); g.translate(x + 108, py(i, 2.87) + 21); g.scale(-1, 1); g.fillStyle = q[1]; g.textAlign = 'center'; g.font = `700 20px ${F}`; g.fillText(q[2], 0, 0, 204); g.restore(); }
     for (const [z0, z1, y0, y1] of WINS[side]) { const b = box(z0, z1, y0, y1); b[1] += iy; g.fillStyle = '#2a2c33'; rr(b[0] - 9, b[1] - 9, b[2] + 18, b[3] + 18, 18); g.fill(); cut(...b, 13); }
     if (!L) for (const [z0, z1] of GAPS) { const [x, y, w] = box(z0, z1, .36, 2.62); g.fillStyle = '#f0c419'; g.fillRect(x - 9, y + iy - 9, w + 18, H); g.clearRect(x, y + iy, w, i[1] + H - y - iy); }
@@ -79,11 +80,11 @@ function atlas() {
     if (front) {
       const gr = g.createLinearGradient(0, py(o, 1.2), 0, py(o, .3)); gr.addColorStop(0, '#5a3a99'); gr.addColorStop(1, '#3c2470'); g.fillStyle = gr; g.fillRect(o[0], o[1], fw, H);
       g.fillStyle = INK; rr(o[0] + 14, py(o, 2.98), fw - 28, (2.98 - .98) * S, 34); g.fill(); g.fillStyle = GOLD; g.beginPath(); g.moveTo(X(-1.1), py(o, .93)); g.quadraticCurveTo(X(0), py(o, .74), X(1.1), py(o, .93)); g.lineTo(X(1.1), py(o, .88)); g.quadraticCurveTo(X(0), py(o, .69), X(-1.1), py(o, .88)); g.fill();
-      g.fillStyle = '#fff'; paw(X(0), py(o, .57), 30); cut(X(-1.17), py(o, 2.5), (1.17 - .012) * fs, (2.5 - 1.08) * S, 16); cut(X(.012), py(o, 2.5), (1.17 - .012) * fs, (2.5 - 1.08) * S, 16);
+      g.fillStyle = '#fff'; if (BUS_TEXT.paw) paw(X(0), py(o, .57), 30); cut(X(-1.17), py(o, 2.5), (1.17 - .012) * fs, (2.5 - 1.08) * S, 16); cut(X(.012), py(o, 2.5), (1.17 - .012) * fs, (2.5 - 1.08) * S, 16);
     } else {
       g.fillStyle = PURPLE; g.fillRect(o[0], py(o, 1.1), fw, H); g.fillStyle = GOLD; g.fillRect(o[0], py(o, 2.2), fw, .12 * S); g.fillStyle = '#fff'; g.fillRect(o[0], py(o, 2.42), fw, .05 * S); g.fillStyle = '#f3f1ea'; g.fillRect(o[0], o[1], fw, (Y1 - 2.92) * S);
       g.fillStyle = INK; rr(X(-.86), py(o, 2.62), 1.72 * fs, .92 * S, 16); g.fill(); g.fillStyle = '#1b1d22'; rr(X(-.82), py(o, 1.28), 1.64 * fs, .74 * S, 8); g.fill(); g.fillStyle = '#090a0c'; for (let k = 0; k < 11; k++) g.fillRect(X(-.76), py(o, 1.24) + k * 10.5, 1.52 * fs, 6);
-      g.fillStyle = '#fff'; g.font = `800 25px ${F}`; g.textAlign = 'center'; g.fillText('How is my barking?', X(0), py(o, 1.48)); g.font = `700 22px ${F}`; g.fillText('4507', X(.88), py(o, 2.8));
+      g.fillStyle = '#fff'; g.font = `800 25px ${F}`; g.textAlign = 'center'; g.fillText(BUS_TEXT.rear, X(0), py(o, 1.48)); g.font = `700 22px ${F}`; g.fillText('4507', X(.88), py(o, 2.8));
     }
     g.fillStyle = INK; g.fillRect(o[0], py(o, .4), fw, H);
     const i = front ? A.inF : A.inB, iy = i[1] - o[1], ix = i[0] - o[0]; g.fillStyle = '#2d2f36'; g.fillRect(i[0], i[1], fw, H - 2); if (!front) { g.fillStyle = '#d9d8d3'; g.fillRect(i[0], i[1], fw, H - 2); } else { cut(X(-1.17) + ix, py(o, 2.5) + iy, 2.34 * fs, (2.5 - 1.08) * S, 16); }
@@ -94,6 +95,7 @@ function atlas() {
   { const [x, y, w, h] = A.floor; g.fillStyle = '#55575f'; g.fillRect(x, y, w, h); for (let k = 0; k < 900; k++) { g.fillStyle = k % 3 ? '#6b6d76' : '#3f4148'; g.fillRect(x + (k * 71) % w, y + (k * 43) % h, 2, 2); } }
   { const [x, y, w, h] = A.white; g.fillStyle = '#f3f1ea'; g.fillRect(x, y, w, h); }
   { const [x, y, w, h] = A.grille; g.fillStyle = '#c9c8c2'; g.fillRect(x, y, w, h); g.fillStyle = '#3a3c42'; for (let k = 6; k < h; k += 10) g.fillRect(x + 8, y + k, w - 16, 5); }
+  BUS_TEXT.paint?.(g, [A.left, A.right, A.front, A.rear, A.inF, A.inB, A.cloth]);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 

@@ -13,6 +13,7 @@ import { character, pauseMenu, settings } from './menu';
 import { minimap, openMap, type Pick } from './map';
 import { Social } from './social';
 import { h } from './dom';
+import { WORDS } from '../regions/words';
 export { h, esc } from './dom';
 
 interface Modal { kind: string; el: HTMLElement; onClose?: () => void; esc?: () => void; step?: () => void }
@@ -114,7 +115,7 @@ export class UI {
       const m = this.stack.at(-1); if (m) { if (I.pad.on) { if (I.consume('phone')) this.move(-1); if (I.consume('emote')) this.move(1); if (I.consume('jump')) { if (m.step) m.step(); else (document.activeElement as HTMLElement | null)?.click(); } if (I.consume('cancel')) this.escape(); } }
       else if (this.photoMode) { this.zoom = clamp(this.zoom + I.wheel * 5, 14, 75); if (I.click || I.consume('use')) this.shoot(); if (I.consume('photo') || I.consume('cancel')) this.photo(false); }
       else if (!G.game.scene) { if (I.consume('phone')) this.phone(); else if (I.consume('map')) this.map(); else if (I.consume('photo')) this.photo(true); else if (I.consume('cancel')) this.pause(); else if (I.consume('people')) this.soc.people(); else if (I.consume('chat')) this.soc.write(); else if (I.consume('emote')) this.soc.wheel(); }
-      if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast('Voice chat works once you share a campus with someone.'); } this.soc.tick(dt);
+      if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast(`Voice chat works once you share a ${WORDS.one} with someone.`); } this.soc.tick(dt);
     }
     // banners one at a time
     this.banT -= dt; if (this.banT < 0) { this.ban?.remove(); this.ban = undefined; if (this.banQ.length && !this.stack.length) { const [t, u, low] = this.banQ.shift()!; this.ban = h('div', low ? 'ban sh low' : 'ban sh'); this.ban.append(h('h2', '', t), h('p', '', u)); this.root.insertBefore(this.ban, this.fadeEl); this.banT = Math.max(2.9, 1.6 + u.length * .045); } }

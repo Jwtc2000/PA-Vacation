@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { busesAt, departures, localClock, running, serviceDay, type TransitData } from '../src/regions/pa/transit';
+import { busesAt, departures, localClock, queue, running, serviceDay, stopName, type TransitData } from '../src/regions/pa/transit';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const D: TransitData = JSON.parse(fs.readFileSync('public/data-pa/transit.json', 'utf8'));
 const GTC = D.stops.findIndex(s => /Gateway Transit Center/.test(s[1]));
@@ -46,4 +46,22 @@ export function boardCountsYesterdaysLateTripsAndTomorrowsFirst() {
   const late = departures(line(EVERY_DAY, 24 * 3600 + 600), 0, wed(0, 5)); ok(late.length >= 1 && Math.abs(late[0].in - 300) < 1, `Tuesday's 24:10 trip leaves in ${late[0]?.in} s`);
   const first = departures(line(SUN, 8 * 3600), 0, PST(11, 7, 23, 0)); ok(first.length === 1 && Math.abs(first[0].in - 9 * 3600) < 1, `Saturday 11 pm: Sunday's 8:00 bus in ${first[0]?.in} s`);
   ok(departures(line(SUN, 8 * 3600), 1, PST(11, 7, 23, 0)).length === 0, 'a bus that ends at a stop does not leave from it');
+}
+
+/** Over a whole weekday, no two drawn buses sit inside each other: same way, opposite ways (each keeps right) or waiting at one stop (routes 26 and 30 leave Gateway together), and the queue only ever moves a bus back along its own path. */
+export function busesQueueInsteadOfOverlapping() {
+  let moved = 0, wide = 0; for (let t = 6 * 60 * 4; t < 21 * 60 * 4; t += 1) { /* every 15 s */ const raw = busesAt(D, wed(Math.floor(t / 240), Math.floor(t / 4) % 60, (t % 4) * 15)), before = new Map(raw.map(b => [b.key, b.s])), L = queue(raw);
+    for (const b of L) { const s0 = before.get(b.key)!; ok(b.s <= s0 + 1e-9, `${b.key} moved forward`); if (b.s < s0 || b.off) moved++; wide = Math.max(wide, Math.abs(b.off ?? 0)); }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], same = true /* any two buses: same way, opposite ways or waiting */, dx = b.x - a.x, dz = b.z - a.z, along = Math.abs(dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)), across = Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)); /* two 12 m by 2.55 m buses side by side or nose to tail */ if (same && along < 12 && across < 2.6) ok(false, `${a.key} and ${b.key} ${along.toFixed(1)} m along, ${across.toFixed(1)} m across at ${t / 4} min`); } }
+  ok(moved > 0, 'nothing ever queued'); ok(wide <= 3.6 + 1e-9 /* one bay each side */, `a bus ${wide} m to the side`); return `${moved} bus-moments queued, at most ${wide} m to the side`;
+}
+export function gwtcIsSpelledOut() { ok(stopName('GWTC') === 'Gateway Transit Center' && stopName('Lincoln & 8th') === 'Lincoln & 8th', stopName('GWTC')); }
+/** Leaving Gateway together (9:00 Monday, the 13:15 pulse), every drawn bus moves at most CATCH_UP × 0.2 s along its path per 0.2 s (no hops, even past a bus ahead), and no bus is ever inside another. */
+export function busesLeaveGatewayInTurn() {
+  const worst: string[] = []; let big = 0;
+  for (const [h, m0] of [[9, -1], [13, 14]] as const) { let last = new Map<string, number>(); const drawn = new Map<string, number>(); for (let t = 0; t < 90 * 5; t++) { const ms = wed(h, 0, 0) + (m0 * 60 + 45) * 1000 * (m0 < 0 ? 0 : 1) - (m0 < 0 ? 15000 : 0) + t * 200, L = queue(busesAt(D, ms), 15, 3.6, drawn, .2), now = new Map(L.map(b => [b.key, b.s]));
+    for (const [k, s] of now) { const p = last.get(k); if (p !== undefined && Math.abs(s - p) > big) { big = Math.abs(s - p); if (big > 4.01) worst.push(`${k} s ${p.toFixed(1)}→${s.toFixed(1)} at ${h}:${m0} +${(t / 5).toFixed(1)} s`); } }
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z; ok(!(Math.abs(dx * Math.sin(a.yaw) + dz * Math.cos(a.yaw)) < 12 && Math.abs(dx * Math.cos(a.yaw) - dz * Math.sin(a.yaw)) < 2.6), `${a.key} and ${b.key} overlap at ${h}:${m0} +${(t / 5).toFixed(1)} s`); }
+    last = now; } }
+  ok(!worst.length, worst.slice(0, 4).join('; ')); return `largest step ${big.toFixed(2)} m in 0.2 s`;
 }

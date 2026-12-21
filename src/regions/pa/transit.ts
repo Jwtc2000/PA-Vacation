@@ -17,7 +17,7 @@ export interface TransitData { agency: string; source: { agency: string; feed: s
 export const LIVERY = { name: 'Clam Transit', web: 'clamtransit.example', body: '#f4f6f8', navy: '#1f3c88', stripe: '#59b4e3', skirt: '#1a2f66', sign: '#ffb21a' } as const;
 
 /** Where a bus is now. */
-export interface Bus { key: string; route: Route; pat: Pattern; x: number; z: number; /** Heading: atan2(dx, dz), as the game's yaw. */ yaw: number; /** Stop it waits at (index into stops), or -1 while moving. */ at: number; /** Next stop on the map, or -1. */ next: number; /** Seconds until it leaves the stop it waits at. */ leaves: number; /** Metres along the path. */ s: number; /** What the front sign says. */ sign: string }
+export interface Bus { key: string; route: Route; pat: Pattern; x: number; z: number; /** Heading: atan2(dx, dz), as the game's yaw. */ yaw: number; /** Stop it waits at (index into stops), or -1 while moving. */ at: number; /** Next stop on the map, or -1. */ next: number; /** Seconds until it leaves the stop it waits at. */ leaves: number; /** Metres along the path. */ s: number; /** What the front sign says. */ sign: string; /** Metres to its right, when queue() put it in the next bay. */ off?: number; /** Metres along before queue() held it back. */ raw?: number }
 
 /** Date and time of day where the agency is. Making a formatter is slow, so there is one per time zone. */
 const fmt = new Map<string, Intl.DateTimeFormat>();
@@ -73,12 +73,22 @@ export function busesAt(d: TransitData, ms: number): Bus[] {
   const days = [serviceDay(d, ms), serviceDay(d, ms, 1)], out: Bus[] = []; // today's trips, and yesterday's that run past midnight
   for (const route of d.routes) for (const [pi, pat] of route.pats.entries()) for (const [ti, tr] of pat.trips.entries()) {
     for (const { on, t0 } of days) {
-      if (!on.has(tr[0])) continue; const t = (ms - t0) / 1000 - tr[1], A = tr[2], W = tr[3]; if (t < A[0] - MIN_DWELL || t > A[A.length - 1] + W[W.length - 1]) continue; /* not running now */ const w = tripAt(pat, game(pat, tr), t); if (!w) continue; const q = pointAt(pat, w.s); if (!q) continue;
+      if (!on.has(tr[0])) continue; const late = stagger(d).get(tr) ?? 0, g = game(pat, tr), go = g[2][0] + g[3][0], t0s = (ms - t0) / 1000 - tr[1], t = t0s <= go ? t0s : Math.max(go, t0s - late), A = tr[2], W = tr[3]; if (t < A[0] - MIN_DWELL || t > A[A.length - 1] + W[W.length - 1]) continue; /* not running now */ const w = tripAt(pat, g, t); if (!w) continue; const q = pointAt(pat, w.s); if (!q) continue; if (t0s > go && t0s < go + late) { w.stop = 0; w.leaves = go + late - t0s; }
       const at = w.stop >= 0 ? pat.stops[w.stop][0] : -1; let next = -1; for (const [i, s] of pat.stops) if (i >= 0 && s > w.s + .5) { next = i; break; }
       out.push({ key: `${route.id}:${pi}:${ti}`, route, pat, x: q.x, z: q.z, yaw: q.yaw, at, next, leaves: w.leaves, s: w.s, sign: signOf(route, pat) });
     }
   }
   return out;
+}
+
+/** Seconds a trip waits at its first stop past its timetable, so buses that leave one stop in the same minute (routes 22, 26 and 30 at Gateway at 9:00) go one after another, STAGGER apart, in a fixed order. */
+export const STAGGER = 15;
+const staggers = new WeakMap<TransitData, Map<Trip, number>>();
+export function stagger(d: TransitData): Map<Trip, number> {
+  let m = staggers.get(d); if (m) return m; m = new Map(); const groups = new Map<string, [string, Trip][]>();
+  for (const route of d.routes) for (const [pi, pat] of route.pats.entries()) { const first = pat.stops[0]?.[0] ?? -1; if (first < 0) continue; for (const [ti, tr] of pat.trips.entries()) { const g = game(pat, tr), k = `${tr[0]}|${first}|${Math.floor((tr[1] + g[2][0] + g[3][0]) / 60)}`; let L = groups.get(k); if (!L) groups.set(k, L = []); L.push([`${route.id}:${pi}:${ti}`, tr]); } }
+  for (const L of groups.values()) L.sort((a, b) => (a[0] < b[0] ? -1 : 1)).forEach(([, tr], i) => { if (i) m!.set(tr, Math.min(i, 4) * STAGGER); });
+  staggers.set(d, m); return m;
 }
 
 const played = new WeakMap<Trip, Trip>();
@@ -105,3 +115,35 @@ export function departures(d: TransitData, stop: number, ms: number, n = 4) {
 
 /** Loads the region's timetable. */
 export async function loadTransit(base: string): Promise<TransitData> { const r = await fetch(base + 'transit.json'); if (!r.ok) throw new Error('Missing game data: transit.json'); return r.json(); }
+/** Short codes in the feed, spelled out for signs. */
+const ALIAS: Record<string, string> = { GWTC: 'Gateway Transit Center' };
+export const stopName = (n: string) => ALIAS[n] ?? n;
+/** Buses keep right of the route's centre line by LANE metres, so two going opposite ways pass side by side. */
+export const LANE = 1.7;
+/** The point `d` metres to the right of a bus heading `yaw` (x east, z south). */
+export const rightOf = (x: number, z: number, yaw: number, d: number) => ({ x: x - Math.cos(yaw) * d, z: z + Math.sin(yaw) * d });
+/** Where buses would sit inside each other: going the same way (two routes leaving Gateway together), turning across each other, or waiting at one stop whichever way they face.
+ *  Each bus is put in its lane. A later one (by key, so the order holds from frame to frame) drops back along its own path by just as much as it must, so it follows
+ *  at a steady distance and never jumps. One that would have to drop back past the start of its path (leaving a terminus together) is held at the start, waiting,
+ *  until the bus ahead has moved off. Waiting buses take the bay on one side or the other; with both bays taken a bus is left out (not drawn) until it can leave.
+ *  x and z come back as drawn; `off` is the bay offset, metres to the right of the lane.
+ *  Called every frame with `last` (each bus's s as drawn, kept by the caller) and dt, a bus held back stays behind the bus ahead instead of hopping past it, and catches up
+ *  with its timetable at no more than CATCH_UP m/s once the way is clear. */
+export function queue(L: Bus[], gap = 15 /* a 12 m bus and a little room */, bay = 3.6 /* a bus is 2.55 m wide */, last?: Map<string, number>, dt = 0): Bus[] {
+  const done: Bus[] = [], hit = (b: Bus) => done.some(o => { const same = Math.abs(Math.atan2(Math.sin(o.yaw - b.yaw), Math.cos(o.yaw - b.yaw))) < .7; const dx = b.x - o.x, dz = b.z - o.z; return Math.abs(dx * Math.sin(o.yaw) + dz * Math.cos(o.yaw)) < (same ? gap : 12.5) && Math.abs(dx * Math.cos(o.yaw) - dz * Math.sin(o.yaw)) < 2.8; });
+  const put = (b: Bus, s: number) => { const q = pointAt(b.pat, s); if (!q) return false; b.s = s; Object.assign(b, rightOf(q.x, q.z, b.yaw, LANE)); return true; };
+  for (const b of [...L].sort((p, q) => (p.key < q.key ? -1 : 1))) {
+    b.raw = b.s; const was = last?.get(b.key); if (was !== undefined && b.s > was && b.s - was < 2000) { put(b, Math.min(b.s, was + CATCH_UP * dt)) || Object.assign(b, rightOf(b.x, b.z, b.yaw, LANE)); } else Object.assign(b, rightOf(b.x, b.z, b.yaw, LANE)); let ok = !hit(b);
+    if (!ok) { const s0 = b.s; let good = -1, bad = s0; for (let s = s0 - 1; s >= 0 && s >= s0 - 4 * gap; s -= 1) { if (!put(b, s)) break; if (!hit(b)) { good = s; break; } bad = s; }
+      if (good >= 0) { for (let k = 0; k < 8; k++) { const m = (good + bad) / 2; put(b, m); if (hit(b)) bad = m; else good = m; } put(b, good); ok = true; }
+      else if (put(b, 0)) { /* held at the start of its path: it waits there until the way is clear */ b.at = b.pat.stops[0]?.[0] ?? b.at; b.leaves = Math.max(b.leaves ?? 0, 1); ok = !hit(b); } else put(b, s0); }
+    if (!ok && b.at >= 0) { const x0 = b.x, z0 = b.z; for (const off of [bay, -bay]) { Object.assign(b, rightOf(x0, z0, b.yaw, off)); b.off = off; if (!hit(b)) { ok = true; break; } } if (!ok) { b.x = x0; b.z = z0; b.off = 0; } }
+    if (ok) done.push(b);
+  } if (last) { last.clear(); for (const b of done) last.set(b.key, b.s); } return done;
+}
+/** How fast (m/s) a bus that was held back may run along its path to get back on its timetable. */
+export const CATCH_UP = 20;
+
+
+
+
