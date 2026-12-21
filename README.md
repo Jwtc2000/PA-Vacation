@@ -51,6 +51,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 - **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too.
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
 - **Get around** by skateboard, scooter, bike, car, wall run or backflip.
+- **Get creative when you play alone.** `Z` flies, `C` opens a menu of every vehicle and 19 props to spawn, stack, throw and crash into, and `U` takes the last one back.
 - **Bring friends.** Port Angeles has its own online servers.
 
 <table>
