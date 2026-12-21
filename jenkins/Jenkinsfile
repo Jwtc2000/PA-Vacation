@@ -41,6 +41,8 @@ pipeline {
                         npm ci --ignore-scripts --no-audit > reports/npm-ci.txt 2>&1
                         rc=$?
                         tail -n 20 reports/npm-ci.txt
+                        # The stages that need node_modules or a good lockfile look for this file and report NOT CHECKED without it.
+                        [ "$rc" -eq 0 ] && touch reports/install.ok
                         [ "$rc" -eq 0 ] && echo "install: ok" >> reports/summary.txt || echo "install: FAILED" >> reports/summary.txt
                         exit "$rc"
                     '''
@@ -53,6 +55,7 @@ pipeline {
                 catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'a package is unsigned or its provenance did not verify') {
                     sh '''
                         set +e
+                        [ -f reports/install.ok ] || { echo "npm ci failed, nothing to check"; echo "signatures: NOT CHECKED" >> reports/summary.txt; exit 2; }
                         npm audit signatures > reports/npm-signatures.txt 2>&1
                         rc=$?
                         cat reports/npm-signatures.txt
@@ -68,6 +71,7 @@ pipeline {
                 catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'npm audit reports high or critical vulnerabilities') {
                     sh '''
                         set +e
+                        [ -f reports/install.ok ] || { echo "npm ci failed, nothing to check"; echo "npm audit: NOT CHECKED" >> reports/summary.txt; exit 2; }
                         npm audit --audit-level=high --json > reports/npm-audit.json 2> reports/npm-audit.err
                         rc=$?
                         node -e 'const m = (require("./reports/npm-audit.json").metadata || {}).vulnerabilities; console.log("npm audit:", JSON.stringify(m));'
@@ -95,8 +99,17 @@ pipeline {
                     sh '''
                         set +e
                         git fetch --quiet --no-tags "$ORIGIN_URL" "+refs/heads/main:refs/remotes/origin/main" || { echo "secrets: NOT CHECKED" >> reports/summary.txt; exit 2; }
-                        echo "commits scanned: $(git rev-list --count origin/main..HEAD)"
-                        gitleaks git --no-banner --no-color --redact --log-opts="origin/main..HEAD" --report-format json --report-path reports/gitleaks.json . > reports/gitleaks.txt 2>&1
+                        # On a branch, scan what it adds to main. On main itself that range is empty, so scan what the last
+                        # commit brought in (for a merge commit, every commit it merged).
+                        range="origin/main..HEAD"
+                        if [ "$(git rev-list --count "$range")" -eq 0 ]; then
+                            git rev-parse --verify --quiet HEAD~1 > /dev/null || { echo "no commits to scan and no parent commit (shallow clone?)"; echo "secrets: NOT CHECKED" >> reports/summary.txt; exit 2; }
+                            range="HEAD~1..HEAD"
+                        fi
+                        n=$(git rev-list --count "$range")
+                        echo "commits scanned ($range): $n"
+                        [ "$n" -gt 0 ] || { echo "secrets: NOT CHECKED" >> reports/summary.txt; exit 2; }
+                        gitleaks git --no-banner --no-color --redact --log-opts="$range" --report-format json --report-path reports/gitleaks.json . > reports/gitleaks.txt 2>&1
                         rc=$?
                         cat reports/gitleaks.txt
                         [ "$rc" -eq 0 ] && echo "secrets: ok" >> reports/summary.txt || echo "secrets: FINDINGS" >> reports/summary.txt
@@ -111,6 +124,7 @@ pipeline {
                 catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'a dependency has a license outside the allowed list') {
                     sh '''
                         set +e
+                        [ -f reports/install.ok ] || { echo "npm ci failed, nothing to check"; echo "licenses: NOT CHECKED" >> reports/summary.txt; exit 2; }
                         license-checker-rseidelsohn --excludePrivatePackages --summary > reports/licenses-summary.txt 2>&1
                         license-checker-rseidelsohn --excludePrivatePackages --json --out reports/licenses.json > /dev/null 2>&1 || { echo "licenses: NOT CHECKED" >> reports/summary.txt; exit 2; }
                         cat reports/licenses-summary.txt
@@ -137,8 +151,11 @@ pipeline {
         stage('Reserved-asset guard') {
             steps {
                 script {
-                    // 0: our file differs from upstream's (or one side has no such file). 1: identical. 2: could not be checked.
+                    // 0: not a reserved file. 1: one of the reserved blobs listed in tools/pa/check_reserved.mjs, or identical to
+                    // upstream's current file. 2: the fixed list passed but upstream could not be read.
                     def rc = sh(returnStatus: true, script: '''
+                        [ -f "$RESERVED_ASSET" ] || { echo "this tree has no $RESERVED_ASSET"; exit 0; }
+                        node tools/pa/check_reserved.mjs "$RESERVED_ASSET" || exit 1
                         git fetch --quiet --depth=1 --no-tags "$UPSTREAM_URL" main || exit 2
                         theirs=$(git rev-parse --verify --quiet "FETCH_HEAD:$RESERVED_ASSET") || { echo "upstream has no $RESERVED_ASSET"; exit 0; }
                         ours=$(git rev-parse --verify --quiet "HEAD:$RESERVED_ASSET") || { echo "this tree has no $RESERVED_ASSET"; exit 0; }
@@ -150,10 +167,10 @@ pipeline {
                         sh 'echo "asset guard: ok" >> reports/summary.txt'
                     } else if (rc == 1) {
                         sh 'echo "asset guard: FAILED, upstream\'s reserved model is back" >> reports/summary.txt'
-                        error("${env.RESERVED_ASSET} is identical to upstream's all-rights-reserved file. Replace it before merging.")
+                        error("${env.RESERVED_ASSET} is upstream's all-rights-reserved file (see the log). Replace it before merging.")
                     } else {
                         sh 'echo "asset guard: NOT CHECKED" >> reports/summary.txt'
-                        unstable('The reserved-asset guard could not read upstream.')
+                        unstable('The reserved-asset guard checked the fixed list but could not read upstream.')
                     }
                 }
             }

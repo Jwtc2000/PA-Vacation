@@ -58,26 +58,37 @@ export function fromWmo(c: number): Weather | null {
 }
 
 const FRESH = 2 * 3600000, EVERY = 10 * 60000;
-let now: Weather | null = null, at = -Infinity, busy = false;
+/** How long to wait for a weather service before giving up on it (ms). */
+export const ASK = { ms: 10000 };
+let now: Weather | null = null, at = -Infinity, busy = false, shared = false;
 /** What the sky is really doing, once it has been heard; null before then or when nobody answers. */
 export const liveWeather = () => now;
+/** A signal that gives up after ASK.ms, so a stalled answer cannot leave `busy` set for the rest of the session. */
+function deadline() { if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ASK.ms); const c = new AbortController(); setTimeout(() => c.abort(), ASK.ms); return c.signal; }
 
-/** Asks for the weather now and then; calls back when the answer changes. */
-export function pollWeather(p: Place, changed: (w: Weather) => void, ms = Date.now()) {
+/** Asks for the weather now and then; calls back when the answer changes. ms is the time now; reports older than FRESH are not believed. */
+export function pollWeather(p: Place, changed: (w: Weather) => void, ms = Date.now()): Promise<void> | undefined {
   if (busy || ms - at < EVERY) return; busy = true; at = ms;
-  void (async () => {
+  return (async () => {
     let w: Weather | null = null;
     try {
-      const r = await fetch(`https://api.weather.gov/stations/${p.station}/observations/latest`, { headers: { Accept: 'application/geo+json' } });
-      if (r.ok) { const o = (await r.json()).properties; if (o && Date.now() - Date.parse(o.timestamp) < FRESH) w = fromNws(o); }
-    } catch { /* the station or the network is down: try the other source */ }
-    if (!w) try {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=weather_code`);
-      if (r.ok) w = fromWmo((await r.json()).current?.weather_code);
-    } catch { /* offline: the made-up forecast stays */ }
-    busy = false; if (w && w !== now) { now = w; changed(w); }
+      try {
+        const r = await fetch(`https://api.weather.gov/stations/${p.station}/observations/latest`, { headers: { Accept: 'application/geo+json' }, signal: deadline() });
+        if (r.ok) { const o = (await r.json()).properties; if (o && ms - Date.parse(o.timestamp) < FRESH) w = fromNws(o); }
+      } catch { /* the station or the network is down or slow: try the other source */ }
+      if (!w) try {
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=weather_code`, { signal: deadline() });
+        if (r.ok) w = fromWmo((await r.json()).current?.weather_code);
+      } catch { /* offline: the made-up forecast stays */ }
+    } finally { busy = false; }
+    if (w && w !== now) { now = w; changed(w); }
   })();
 }
+
+/** Players sharing a campus online must see the same sky, and each browser hears the weather on its own and at its own moment,
+ *  so online the sky is the made-up forecast for the real day and hour, which every player works out alike from the server's clock.
+ *  Playing alone it is the real weather. Returns true when that has just changed, so the sky is set again. */
+export function sharedSky(online: boolean) { const c = online !== shared; shared = online; return c; }
 
 /** The real-world place to follow, if this region has one and the player has not turned it off. */
 export const livePlace = (r: Region, on: boolean): Place | null => (on && r.live) || null;
