@@ -35,8 +35,8 @@ export class Security {
   /** A crime at x, z: a star if an officer can see it. */
   crime(k: string, x: number, z: number) {
     if (G.rag.racing) return; // the street is closed for the race
-    if (!this.ready) return; const seen = this.cops.find(c => c.p.root.visible && Math.hypot(c.x - x, c.z - z) < 38 && this.eye(c)); if (!seen) return;
-    const was = this.stars; this.stars = Math.min(3, this.stars + 1); this.hidden = 0; this.seenAt.set(x, 0, z); if (this.stars > was) { G.snd.ui('click'); G.ui.toast(k === 'steal' ? `${POLICE.who} saw you take that car.` : `${POLICE.who} saw that.`, 'warn', `${'★'.repeat(this.stars)}`); }
+    if (!this.ready) return; const seen = this.cops.find(c => c.p.root.visible && Math.hypot(c.x - x, c.z - z) < 38 && this.eye(c)); if (!seen && k !== 'patrol' /* an officer was in it */) return;
+    const was = this.stars; this.stars = Math.min(3, this.stars + 1); this.hidden = 0; this.seenAt.set(x, 0, z); if (this.stars > was) { G.snd.ui('click'); G.ui.toast(k === 'steal' || k === 'patrol' ? `${POLICE.who} saw you take that car.` : `${POLICE.who} saw that.`, 'warn', `${'★'.repeat(this.stars)}`); }
   }
   private place(c: Cop, near: boolean) { const P = G.player.p, a = Math.random() * Math.PI * 2, r = near ? 24 + Math.random() * 14 : 45 + Math.random() * 40; c.x = P.x + Math.cos(a) * r; c.z = P.z + Math.sin(a) * r; c.y = G.world.T.at(c.x, c.z); c.tx = c.x; c.tz = c.z; c.p.root.visible = true; [c.x, c.z] = G.game.ped.snap(c.x, c.z); c.y = G.world.T.at(c.x, c.z); c.w.put(new V3(c.x, c.y, c.z), 0); c.way = []; }
   update(dt: number) {
