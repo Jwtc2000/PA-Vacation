@@ -1,5 +1,6 @@
-import { Commandeer, PATIENCE, REACH, ROLLING, door, gap, pavement, round, spots } from '../src/regions/pa/commandeer';
+import { Commandeer, MOST, PATIENCE, REACH, ROLLING, door, gap, pavement, round, spots } from '../src/regions/pa/commandeer';
 import { CARS, SECRET, WIRE } from '../src/vehicles/models';
+import { migrate, newState } from '../src/core/state';
 import { G } from '../src/core/ctx';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); }, near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 /** Distance to the bodywork, not to the middle of the car, whichever way it is turned. */
@@ -32,4 +33,15 @@ export function stoppedDriversWait() {
     c.waits(a, .1); p.x = 2; p.z = 0; ok(!c.waits(b, .1), 'waits for a passer-by'); let t = 0; while (c.waits(a, .1) && t < 60) t += .1; ok(t > PATIENCE - .5 && t < PATIENCE + .5, `waited ${t} s`);
     p.x = 0; p.z = 4; c.waits(a, .1); p.x = 9; ok(!c.waits(a, .1), 'waits though the player left');
   } finally { G.player = had; if (spec) CARS.sedan = spec; else delete CARS.sedan; }
+}
+/** A car left off the road survives its part of town being unloaded and the game being closed; one left in a lane does not. */
+export function parkedCarsStay() {
+  const hp = G.player, hs = G.s, spec = CARS.sedan; CARS.sedan = { name: 'old sedan', len: 4.4, w: 1.9, roof: 1.5, paint: true } as never; try {
+    const town = () => { const parked = new Map<string, any[]>(), h = { traffic: [], parked, pool: () => {}, sync: () => {}, inLane: (x: number) => x > 100, unpark: (c: any) => { for (const l of parked.values()) if (l.includes(c)) l.splice(l.indexOf(c), 1); } }; return { parked, c: new Commandeer(h as never) }; };
+    const car = (x: number, own?: string) => ({ x, y: 1, z: 5, rot: 0, type: 'sedan', color: 3, own }) as any, load = (t: ReturnType<typeof town>, ...l: any[]) => { t.parked.set('0_0', l); t.c.arrive('0_0', l); return l; };
+    G.player = { p: { x: 0, y: 0, z: 0 } } as never; G.s = newState('Ana', { shape: 'f0' } as never); const a = town(), l = load(a), lot = car(20), lane = car(110), mine = car(40, 'car-x'); for (const c of [lot, lane, mine]) { l.push(c); a.c.parked(c); } a.c.update(1);
+    ok(G.s.kept!.map(k => k.x).join() === '20,40', `saved ${JSON.stringify(G.s.kept)}`); a.parked.delete('0_0'); a.c.update(1); const l2 = load(a, car(20.5), car(23)); ok(l2.includes(lot) && l2.includes(mine) && !l2.includes(lane), 'after unloading'); ok(l2.length === 3 && l2.some(c => c.x === 23), 'only the car in the same spot makes way'); a.c.arrive('0_0', l2); ok(l2.length === 3, 'added twice');
+    G.s = migrate(JSON.parse(JSON.stringify(G.s)))!; const b = town(), l3 = load(b); ok(l3.map(c => c.x + (c.own ?? '')).join() === '20,40car-x', `after closing the game: ${l3.map(c => c.x)}`);
+    ok(b.c.forget('car-x') && !b.c.forget('car-x'), 'fetching the own car'); l3[0].gone = true; b.c.update(1); ok(!G.s.kept!.length, 'a car driven off is still saved'); for (let i = 0; i < MOST + 5; i++) { const c = car(i * 2.5); l3.push(c); b.c.parked(c); } b.c.update(1); ok(G.s.kept!.length === MOST, `${G.s.kept!.length} kept`);
+  } finally { G.player = hp; G.s = hs; if (spec) CARS.sedan = spec; else delete CARS.sedan; }
 }
