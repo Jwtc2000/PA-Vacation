@@ -11,7 +11,7 @@ import { push, type Box } from '../../vehicles/hit';
 import type { Ride } from '../../vehicles/vehicles';
 import { collide, slide, strike, weight, type Body } from './crash';
 
-export interface Parked { x: number; y: number; z: number; rot: number; type: string; color: number; gone?: boolean; own?: string; col?: RAPIER.Collider }
+export interface Parked { x: number; y: number; z: number; rot: number; type: string; color: number; gone?: boolean; own?: string; col?: RAPIER.Collider; /** Drawn by the bus models (commandeer.ts), not with the parked cars. */ seen?: boolean }
 export interface Moving { type: string; color: number; p: THREE.Vector3; yaw: number; pitch: number; tilt?: number; v: number; s: number; roll: number; col?: RAPIER.Collider; loose?: Loose }
 export type Solid = Box & { car?: Moving; park?: Parked };
 /** What the vehicles hand over: their parked cars by chunk, and how to redraw them; where a car's lane is. */

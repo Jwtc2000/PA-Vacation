@@ -32,6 +32,8 @@ export class Crowd {
   density() { const h = G.s.hour, wk = G.s.day % 7 < 5, cls = wk && h > 8 && h < 17 ? ((h * 60) % 60 > 48 || (h * 60) % 60 < 8 ? 1 : .82) : h > 17 && h < 22 ? .62 : h > 7 && h < 23 ? .45 : .12; return cls * (G.world.sky.cur.rain > .5 ? .6 : 1) * G.set.crowd; }
   /** Populates the whole neighbourhood at once, after loading or a long jump. */
   fill() { this.mass.clear(); for (const n of this.list) if (!n.actor) this.off(n); const w = this.mass.max * this.density(); for (let i = 0; i < w * 1.6 && this.mass.list.length < w; i++) this.mass.spawn(this.graph, this.cells, this.seats, true); }
+  /** Somebody steps out at x, y, z, facing yaw. The caller moves them (act 'spot') until it gives them back to the crowd. */
+  appear(x: number, y: number, z: number, yaw: number): Npc | null { const n = this.list.find(q => !q.on && !q.actor) ?? this.list.filter(q => !q.actor && q.act !== 'spot' && !G.rag.has(q)).sort((a, b) => b.dist - a.dist)[0]; if (!n || n.on && n.dist < 25) return null; this.off(n); n.on = true; n.act = 'spot'; n.until = Infinity; n.x = x; n.y = y; n.z = z; n.yaw = yaw; n.dist = 0; n.p.root.position.set(x, y, z); n.p.root.rotation.y = yaw; n.p.root.visible = true; return n; }
   /** Sends off whoever the crowd had put on a seat another player just took. */
   vacate(x: number, z: number) { for (const n of this.list) if (n.on && !n.actor && n.spot?.kind === 'sit' && Math.hypot(n.x - x, n.z - z) < .6) this.off(n); }
   private off(n: Npc) { n.on = false; n.spot = undefined; n.mate = undefined; n.p.root.visible = false; n.role = undefined; if (n.ag) { if (n.ag.hid) this.mass.free(n.ag); n.ag = undefined; } }
