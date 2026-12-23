@@ -171,7 +171,7 @@ If something PA-Vacation adds turns out to be useful to the original game, it ma
 - UW Simulator was made by [Ryan Panda](https://github.com/TheAgencyMGE) with help from [Arya Gummadi](https://github.com/bulkypanda), [m00grin](https://github.com/m00grin) and [other contributors](https://github.com/TheAgencyMGE/uw-simulator/graphs/contributors).
 - PA-Vacation is maintained by [Jwtc2000](https://github.com/Jwtc2000).
 - Models, sounds, textures and map data belong to their authors and keep their own licenses. They are listed in [NOTICE.md](NOTICE.md) and on the Credits page in the game.
-- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Seattle buildings and terrain come from City of Seattle open data and USGS lidar. Port Angeles terrain and roofs come from the USGS 2017 Olympic Peninsula lidar and 1 m DEM (public domain), bus routes from Clallam Transit System's public GTFS feed, and live weather from the National Weather Service and [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). All are listed in [NOTICE.md](NOTICE.md).
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Seattle buildings and terrain come from City of Seattle open data and USGS lidar. Port Angeles terrain and roofs come from the USGS 2017 Olympic Peninsula lidar and 1 m DEM (public domain), bus routes from Clallam Transit System's public GTFS feed, and live weather from the National Weather Service and [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). All are listed in [NOTICE.md](NOTICE.md). Port Angeles street widths, sidewalks, street lights, utility poles and some building outlines come from the City of Port Angeles's public map server.
 
 ## License
 

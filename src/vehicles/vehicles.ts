@@ -22,7 +22,7 @@ import { trails } from './trail';
 import { Shove, type Loose, type Parked } from '../regions/pa/shove';
 import { Mix, kindOf } from '../regions/pa/traffic';
 
-export interface NavEdge { a: number; b: number; p: number[]; l: number; w: number; c: string; o?: number; la?: number; n?: string; y?: number[]; s?: number }
+export interface NavEdge { a: number; b: number; p: number[]; l: number; w: number; c: string; o?: number; la?: number; n?: string; y?: number[]; s?: number; /** Metres of each side that are a parking lane. */ pk?: number }
 export interface NavGraph { n: number[]; e: NavEdge[]; adj: number[][] }
 export interface Ride { kind: 'bike' | 'scooter' | 'board' | 'car'; type: string; pos: THREE.Vector3; yaw: number; speed: number; camH: number; camD: number; /** Extra field of view, in degrees. */ fov?: number; seat?: THREE.Vector3; group: THREE.Group; color: string; /** How far the nose is turned from the way it is going. */ slip: number; /** +1 or -1 while drifting. */ drift: number; charge: number; marking: boolean }
 import { CityBuses } from './citybus';
@@ -235,7 +235,7 @@ export class Vehicles {
     for (let s = 2; s < E.l; s += 6) { along(E, s, o); n++; if (T.inLane(o.x - o.dz * d * of, o.z + o.dx * d * of, o.dx * d, o.dz * d)) hit++; } const r = n > 0 && hit / n > .4; this.busLane.set(key, r); return r;
   }
   /** How far right of the road's centre traffic drives. On a one-way street with room for lanes that is the middle of the right-hand lane, where the region asks for it: down the centre it would straddle the lane line. */
-  private off(E: NavEdge) { if (!E.o) return Math.min(E.w / 4, 3); const n = REGION.oneWayLanes ? Math.max(1, Math.round(E.w / 3.9)) : 1; return n > 1 ? E.w / 2 - E.w / (2 * n) : 0; }
+  private off(E: NavEdge) { if (!E.o) return Math.min(E.w / 4, 3); const w = E.w - 2 * (E.pk ?? 0), n = REGION.oneWayLanes ? Math.max(1, Math.round(w / 3.9)) : 1; return n > 1 ? w / 2 - w / (2 * n) : 0; }
   /** Streets around the player; the ones running right past count several times so they are never empty. */
   private near: number[] = []; private nearAt = { x: 1e9, z: 1e9 };
   private streets(P: { x: number; z: number }) {

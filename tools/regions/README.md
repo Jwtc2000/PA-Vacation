@@ -78,6 +78,20 @@ REGION=pa python ../../tools/refine_buildings.py    # --measure only prints how 
 the closest, tells shops, homes, sheds, schools, churches and workshops apart by what stands in them, adds outlines the map lacked, and
 hangs a sign with a made-up name where a business was missing. Then run `clear_paths.py` and `make_far_buildings.py` again.
 
+## The city's own maps
+
+```sh
+REGION=pa python ../../tools/fetch_city.py         # from the raw folder: city.json
+REGION=pa python ../../tools/place_city.py         # after process.py and before refine_buildings.py
+```
+
+`fetch_city.py` reads the layers named in the region's `city` entry from the City of Port Angeles map server: shapes and type fields only, never
+names, addresses or customer records. `place_city.py` gives each street its width between the kerbs (with parking lanes on wide main streets),
+paves the real sidewalks, marks gravel streets, puts street lights and utility poles where they stand instead of a guessed lamp every 34 m, takes
+out demolished buildings, adds missing ones the lidar also shows, and redraws an outline where the city's fits the lidar clearly better.
+Hydrants and fences are not placed: the city's server lists them without their shapes. Then run `refine_buildings.py` and, from the
+repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `make_far_buildings.py`. It can be run again.
+
 `lidar_shift` in `pa.json` is how far east and south (metres) the lidar lies from OpenStreetMap: they use different datums, about 1 m apart here.
 
 ## Sea and creeks
