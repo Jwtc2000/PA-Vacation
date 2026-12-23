@@ -5,7 +5,7 @@ which outlines are missing. Run from the region's raw folder after process.py an
 Roofs: every outline is tried as flat, stepped, gabled and hipped (ridge either way), each fitted to the lidar's roof points, and the
 one that misses them least is kept; the simpler shape wins a near tie. Types: businesses standing in a building, address points and
 mapped tags replace the guess from size alone. Shop names from Overture only pick a made-up one (brands.py) and are never written out."""
-import collections, glob, itertools, json, math, multiprocessing as mp, sys, zlib
+import collections, glob, itertools, json, math, multiprocessing as mp, os, sys, zlib
 import numpy as np
 from scipy import ndimage as ndi
 from shapely import affinity
@@ -148,6 +148,7 @@ KIND = dict(FOOD, bank_or_credit_union='bank', convenience_store='grocery', food
             fashion_and_apparel_store='clothes', second_hand_store='clothes', sporting_goods_store='clothes', personal_or_beauty_service='beauty', personal_care_and_beauty_store='beauty', books_music_and_video_store='books', flowers_and_gifts_store='books',
             arts_crafts_and_hobby_store='books', art_gallery='books', toys_and_games_store='books', office_supply_store='books', auto_dealer='wheels', vehicle_parts_store='wheels', automotive_service='wheels', vehicle_service='wheels', electronics_store='tech',
             gym='gym', fitness_studio='gym', sport_or_fitness_facility='gym', hardware_home_and_garden_store='service', specialty_store='service', animal_and_pet_store='service', dental_clinic='service', vision_or_eye_care_clinic='service', laundry_service='service', printing_service='service')
+TOWN = {'Garage': 'shed', 'Storage': 'shed', 'Residence': 'house', 'Mobile': 'house', '2plex': 'house', '3plex': 'panel', '4plex': 'panel', 'Mplex': 'panel', 'Condo': 'panel', 'Commercial': 'store', 'Church': 'stone'}
 BUSINESS = {'food_and_drink', 'shopping', 'services_and_business', 'lifestyle_services', 'health_care', 'travel_and_transportation', 'arts_and_entertainment', 'lodging'}
 AT_HOME = {'home_service', 'building_or_construction_service', 'design_service', 'private_lodging', 'bed_and_breakfast', 'family_service', 'event_or_party_service', 'rental_service', 'farm', 'technical_service', 'media_service', 'b2b_service'}
 
@@ -155,14 +156,14 @@ AT_HOME = {'home_service', 'building_or_construction_service', 'design_service',
 def main():
     files = sorted(glob.glob(OUT + '/c/*.json')); C = {f: json.load(open(f, encoding='utf8')) for f in files}
     for c in C.values():
-        if 'b' in c: c['b'] = [b for b in c['b'] if b['i'] < NEW]
+        if 'b' in c: c['b'] = [b for b in c['b'] if not NEW <= b['i'] < 2 * NEW]
     B = [b for c in C.values() for b in c.get('b', [])]; V = json.load(open('overture.json', encoding='utf8')); n = collections.Counter()
     with mp.Pool() as p: R = p.map(fit, B, chunksize=60)
     q = [r for r in R if r and r[0] != 'bare']; o, w = np.array([r[0] for r in q]), np.array([r[1] for r in q])
     print('roofs measured %d of %d | mean miss %.2f m -> %.2f m | over 1 m off %d -> %d | flat/pitched before %s' % (len(q), len(B), o.mean(), w.mean(), (o > 1).sum(), (w > 1).sum(), dict(collections.Counter(b['r']['t'] for b in B))))
     if '--measure' in sys.argv: return
     for b, r in zip(B, R):
-        if r and r[0] != 'bare' and r[2]:
+        if r and r[0] != 'bare' and r[2] and not (b['i'] >= 3 * NEW and b['s'] == 'shed' and r[2]['e'] > 4.5):   # a branch over a shed is not its roof
             if abs(r[2]['e'] - b['e']) > 1.2: b['f'] = max(1, round((r[2]['e'] - .4) / STOREY.get(b['s'], 3.9)))
             n['roof ' + b['r']['t'] + '>' + r[2]['r']['t']] += 1; b.update(r[2]); finish(b)
     PP = [poly(b) for b in B]; T = STRtree(PP); bare = [bool(r and r[0] == 'bare') for r in R]
@@ -210,7 +211,12 @@ def main():
             for key, at in (('p', 1), ('v', 0)):
                 if key in c: k = [q for q in c[key] if not inside(q[at], q[at + 1])]; n['prop or car cleared'] += len(c[key]) - len(k); c[key] = k
 
-    # ---- what each building is
+    # ---- what each building is; the city's own record (fetch_city.py) settles homes and sheds
+    town = {}
+    for q in json.load(open('city.json', encoding='utf8'))['building'] if os.path.exists('city.json') else []:
+        if q['t']['Status'] != 'Active' or q['t']['BldgSubtype'] not in TOWN: continue
+        g = Polygon(max(q['r'], key=len)).buffer(0); k = max(T.query(g), key=lambda k: PP[k].intersection(g).area, default=None)
+        if k is not None and PP[k].intersection(g).area > .5 * PP[k].area: town[int(k)] = TOWN[q['t']['BldgSubtype']]
     who = collections.defaultdict(list); addr = collections.Counter()
     for q in V['places']:
         p = Point(q['p']); k = int(T.nearest(p))
@@ -231,6 +237,7 @@ def main():
         elif cl in ('school', 'college', 'university', 'hospital') or cs & {'elementary_school', 'middle_school', 'high_school', 'college_university', 'hospital'}: s = 'brickmod' if A > 250 else s
         elif cl in ('industrial', 'warehouse') or (cs & {'automotive_service', 'vehicle_service', 'storage_facility', 'manufacturer', 'supplier_or_distributor', 'wholesaler'} and A > 200): s = 'industrial'
         elif any(q['c'] in KIND for q in biz) and (A > 170 or not pit): s = 'store' if b['f'] <= 2 or s == 'house' else s
+        elif k in town and not (town[k] == 'shed' and A > 220): s = 'house' if town[k] == 'panel' and (A <= 260 or pit) else town[k]
         elif biz and A > 170: s = s if s in ('brick', 'panel', 'store') else ('store' if h % 2 else 'brick')
         elif cl in ('retail', 'commercial'): s = 'store'
         elif cl in ('apartments', 'residential', 'dormitory', 'hotel', 'motel') or addr[k] >= 4: s = 'panel' if s == 'house' and A > 260 else s
