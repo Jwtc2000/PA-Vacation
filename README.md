@@ -52,7 +52,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
 - **Commandeer a vehicle.** Step in front of traffic, walk to the car, truck or bus that stops, and press F. The driver will have something to say.
 - **Get around** by skateboard, scooter, bike, car, wall run or backflip.
-- **Get creative when you play alone.** `Z` flies, `C` opens a menu of every vehicle and 19 props to spawn, stack, throw and crash into, and `U` takes the last one back.
+- **Get creative when you play alone.** `Z` flies, `K` opens a menu of every vehicle and 19 props to spawn, stack, throw and crash into, and `U` takes the last one back.
 - **Bring friends.** Port Angeles has its own online servers.
 
 <table>
@@ -78,7 +78,7 @@ npm start
 
 Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=pa` you get the UW campus.
 
-**First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone, `N` opens the map.
+**First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone, `N` opens the map. An Xbox controller works too (USB or Bluetooth), and phones and tablets get on-screen controls. All the buttons are in the [guidebook](docs/GUIDEBOOK.md#controls).
 
 ### Working on the code
 

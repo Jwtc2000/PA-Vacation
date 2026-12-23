@@ -1,4 +1,5 @@
 /** The minimap and the full map: campus, the whole city around it, and the land out to Rainier. */
+import { pinch } from '../controls/pinch';
 import { REGION } from '../core/region';
 import { photoUrl } from '../world/materials';
 import { G, clamp } from '../core/ctx';
@@ -62,7 +63,9 @@ export function openMap(ui: UI, pick?: Pick) {
     // named grounds that are not one building, such as school and college campuses and parks (world.json places), outside the campus
     if (!REGION.uw) for (const p of m.places) if (p.n.toLowerCase().includes(t) && !L.some(l => l.n === p.n) && !G.world.outside(p.x, p.z)) L.push({ ...p, s: 'Place' }); const n = Math.max(2, Math.floor((innerHeight - 330) / 56)), few = L.slice(0, Math.min(n, 8)).map(l => row(l.n, l.s, () => go(l.x, l.z, l.n))); if (L.length > few.length) few.push(Object.assign(h('button', '', `${L.length - few.length} more`), { disabled: true })); res.replaceChildren(...few.length ? few : [h('p', '', 'No results')]);
   }; q.oninput = list;
+  const pinAt = (x: number, z: number) => go(x, z, reg.find(r => Math.hypot(r.x - x, r.z - z) < Math.sqrt(r.area) * .5)?.name ?? 'your pin');
+  ui.onPad(dt => { const I = G.input, p = I.pad, n = clamp(k * Math.exp((p.rt - p.lt) * dt * 1.8), least(), 7); if (p.x || p.y || n !== k) { k = n; cx += p.x * dt * 700 / k; cz += p.y * dt * 700 / k; draw(); } if (I.taps.has(2)) pinAt(cx, cz); }); pinch(c, () => { dr = null; });
   let dr: number[] | null = null, mv = 0; c.onpointerdown = e => { dr = [e.clientX, e.clientY, cx, cz]; mv = 0; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (!dr) return; mv = Math.max(mv, Math.hypot(e.clientX - dr[0], e.clientY - dr[1])); cx = dr[2] - (e.clientX - dr[0]) / k; cz = dr[3] - (e.clientY - dr[1]) / k; draw(); };
-  c.onpointerup = e => { if (dr && mv < 5) { const x = cx + (e.clientX - innerWidth / 2) / k, z = cz + (e.clientY - innerHeight / 2) / k, b = reg.find(r => Math.hypot(r.x - x, r.z - z) < Math.sqrt(r.area) * .5); go(x, z, b?.name ?? 'your pin'); } dr = null; };
+  c.onpointerup = e => { if (dr && mv < 5) { const x = cx + (e.clientX - innerWidth / 2) / k, z = cz + (e.clientY - innerHeight / 2) / k; pinAt(x, z); } dr = null; };
   c.onwheel = e => { e.preventDefault(); const a = (e.clientX - innerWidth / 2) / k, b = (e.clientY - innerHeight / 2) / k, n = clamp(k * Math.exp(-e.deltaY * .0013), least(), 7); cx += a - a * k / n; cz += b - b * k / n; k = n; draw(); }; addEventListener('resize', draw); live = window.setInterval(() => { if (G.others.map.size) draw(); }, 250); for (const i of [img, city, ...land.map(l => l.i)]) if (!i.complete) i.addEventListener('load', draw, { once: true }); tell(); list(); draw(); void document.fonts.ready.then(draw); G.snd.ui('open');
 }

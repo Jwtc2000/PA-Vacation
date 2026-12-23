@@ -46,12 +46,12 @@ Every key can be changed in Settings.
 | `W` `A` `S` `D` | Move | Left stick |
 | Mouse | Look | Right stick |
 | `Shift` | Sprint, drift, push harder on a board | Left stick press |
-| `Alt` | Walk slowly | |
+| `Alt` | Walk slowly | LT, or tilt the stick a little |
 | `Space` | Jump, ollie | A |
 | `Space` + `X` | Backflip | A + RB |
 | `E` | Interact | X |
 | `F` | Get on or off wheels | Y |
-| `Q` | Pick up, throw, use an item | |
+| `Q` | Pick up, throw, use an item | LB |
 | `↑` | Phone | D-pad up |
 | `N` | Map | View |
 | `T` | Text chat | |
@@ -64,11 +64,15 @@ Every key can be changed in Settings.
 | `V` | Change camera | Right stick press |
 | `H` | Bell, horn or wave | D-pad left |
 | `L` | Flashlight | D-pad right |
-| `P` | Take a photo | LB |
+| `P` | Take a photo | Menu, More actions |
 | `B` | Voice chat, where the server allows it | |
-| `Esc` | Back, pause | B |
+| `Esc` | Back, pause | B goes back, Menu pauses |
 
-Controller names are for an Xbox layout. RB also drifts on a scooter.
+Controller names are for an Xbox layout. RB also drifts on a scooter. RT and LT are gas and brake on wheels. Anything without a button is under Menu, More actions.
+
+In windows, the D-pad or left stick moves, A picks, B goes back, and LB and RB change tabs. On the map, the left stick moves, RT and LT zoom, and X sets a pin.
+
+On a touch screen, the left thumb steers (push past the ring to run), dragging anywhere else looks around, and the buttons on the right change with what you are doing. Tap the small map to open the big one; ••• has the rest.
 
 ## Playing with other people
 
