@@ -1574,5 +1574,71 @@
    "Comrade1280"
   ],
   "changes": "simplified, textures combined and resized, lettering removed"
+ },
+ {
+  "id": "Little Buck 2.0",
+  "use": "the deer of the Hurricane Ridge road",
+  "title": "Little Buck 2.0",
+  "source": "https://sketchfab.com/3d-models/little-buck-20-339b8902625e4f458882aeb764ecfb0c",
+  "license": "CC BY 4.0",
+  "authors": [
+   "TheCaitasaurus"
+  ],
+  "changes": "simplified, scaled, brightened, given a skeleton, antlers made a separate piece"
+ },
+ {
+  "id": "American Bald Eagle",
+  "use": "the eagle over Port Angeles",
+  "title": "American Bald Eagle",
+  "source": "https://sketchfab.com/3d-models/american-bald-eagle-ae252eac5e2e4299be268aa0b320cd8a",
+  "license": "CC BY 4.0",
+  "authors": [
+   "OscarWW"
+  ],
+  "changes": "simplified, textures resized, legs folded back for flight"
+ },
+ {
+  "id": "elvs_hooded_sweat_jacket1",
+  "use": "the hoodie of the people of Port Angeles",
+  "title": "Hooded sweat jacket (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
+ },
+ {
+  "id": "elvs_male_shirt_untucked_bd1",
+  "use": "the flannel shirt of the people of Port Angeles",
+  "title": "Untucked button-down shirt (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral with a checked weave"
+ },
+ {
+  "id": "mindfront_knitted_sweater_02",
+  "use": "the cable sweater of the people of Port Angeles",
+  "title": "Knitted Sweater 02 (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Mindfront"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
+ },
+ {
+  "id": "Beard and Moustache Viking",
+  "use": "beards of the people of Port Angeles",
+  "title": "Beard Viking, Moustache Viking (MakeHuman bodyparts05 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html",
+  "license": "CC0 1.0",
+  "authors": [
+   "Rehman Polanski"
+  ],
+  "changes": "beard shortened, texture made neutral for dyeing"
  }
 ]
