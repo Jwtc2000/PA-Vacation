@@ -1,6 +1,7 @@
 /** Street furniture modelled in metres, base at y = 0, front facing +z. */
+import { REGION } from '../core/region';
 import { Kit } from './kit';
-const DK = '#24292b', PU = '#4b2e83', STEEL = { c: '#9ba0a3', m: .85, g: .35 }, BLK = { c: DK, m: .5, g: .45 };
+const DK = '#24292b', PU = REGION.uw ? '#4b2e83' : '#1f4e5f' /* PA-Vacation: no campus purple on bins, bus shelters and vending machines */, STEEL = { c: '#9ba0a3', m: .85, g: .35 }, BLK = { c: DK, m: .5, g: .45 };
 export function propKits(): Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> {
   const o: Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> = {}, add = (n: string, dist: number, max: number, f: (k: Kit) => void) => { const k = new Kit(); f(k); o[n] = { k, dist, max }; };
   add('streetlamp', 420, 260, k => { k.cyl(.11, .17, .5, { p: [0, .25, 0], c: '#767c7f', m: .6, g: .5 }); k.cyl(.07, .11, 8.2, { p: [0, 4.4, 0], c: '#8b9194', m: .6, g: .45 }); k.cyl(.045, .06, 2.2, { p: [0, 8.6, 1], r: [1.25, 0, 0], c: '#8b9194', m: .6, g: .45 }); k.rbox(.32, .12, .75, .05, { p: [0, 8.95, 2.25], c: '#5c6265', m: .5 }); k.box(.24, .02, .55, { p: [0, 8.88, 2.25], c: '#ffd9a3', e: 7 }); });
