@@ -3,7 +3,7 @@ import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
 import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta, type ChunkData, type BData, type RData, type AData } from './types';
 import { Geo, Col, rgb, type V3, type GeoOut } from './geo';
-import { STYLES, SID, PLAIN, GLASS, SIGN, layer, bays } from './spec';
+import { STYLES, SID, LAYERS, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
 import { campusLooks, extrasOf, sideOf } from './campus';
@@ -133,7 +133,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       g.quad(p(-hw - e, s * hl, ey), p(hw + e, s * hl, ey), p(rw, 0, ry), p(-rw, 0, ry), [vx * s * nh, ny, vz * s * nh], [-hw - e, 0, hw + e, 0, rw, slen, -rw, slen]);
       if (hip) { const run = hw + e - rw, sn = Math.hypot(run, ry - ey); g.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry), [ux * s * (ry - ey) / sn, run / sn, uz * s * (ry - ey) / sn], [-hl, 0, hl, 0, 0, sn]); }
       else {
-        g.set(P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
+        g.set(P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
         if (near) { g.set(P('concrete'), b.s === 'house' ? [226, 222, 212] : trim); for (const t of [1, -1]) { const A = p(s * (hw + e + .02), t * hl, ey - .12), B = p(s * (hw + e + .02), 0, ry - .12); g.quad(A, B, [B[0], B[1] + .2, B[2]], [A[0], A[1] + .2, A[2]], [ux * s, 0, uz * s], [0, 0, slen, 0, slen, .2, 0, .2]); } }
         g.set(P('shingle'), shade(rc, b.s === 'gothic' ? .8 : .95));
       }

@@ -65,6 +65,21 @@ roads and out of junctions.
 Then `REGION=pa python tools/clear_paths.py` (same place) keeps walkers out of buildings: footpaths that OpenStreetMap draws
 through a building leave the walking graph, and paths along a wall are narrowed in it. Both steps are safe to repeat.
 
+## Second pass over the buildings
+
+```sh
+cd data/raw-pa
+REGION=pa python ../../tools/fetch_overture.py      # needs pyarrow
+REGION=pa python ../../tools/refine_buildings.py    # --measure only prints how well the roofs fit
+```
+
+`fetch_overture.py` downloads public [Overture Maps](https://overturemaps.org/) data for the box: businesses, address points and buildings.
+`refine_buildings.py` runs after `process.py` and is safe to repeat. It fits each roof to the lidar as flat, stepped, gabled or hipped and keeps
+the closest, tells shops, homes, sheds, schools, churches and workshops apart by what stands in them, adds outlines the map lacked, and
+hangs a sign with a made-up name where a business was missing. Then run `clear_paths.py` and `make_far_buildings.py` again.
+
+`lidar_shift` in `pa.json` is how far east and south (metres) the lidar lies from OpenStreetMap: they use different datums, about 1 m apart here.
+
 ## Sea and creeks
 
 `REGION=pa python ../../tools/fetch_creeks.py` (from the raw folder) writes `tools/regions/pa-creeks.json`, which is kept in the
