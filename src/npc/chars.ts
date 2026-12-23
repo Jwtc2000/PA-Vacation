@@ -92,7 +92,7 @@ const WIDE = new THREE.Matrix4().makeTranslation(0, .1, .01).multiply(new THREE.
 const widened = (g: THREE.BufferGeometry) => { let w = wideG.get(g); if (!w) { w = new THREE.BufferGeometry(); for (const k in g.attributes) w.setAttribute(k, g.attributes[k]); w.setIndex(g.index); w.name = g.name; wideG.set(g, w); } return w; };
 /** Soft dark spot under the feet. The sun's shadow map is too coarse for ankles, which made people look like they hover. */
 let spotM: THREE.Mesh | undefined; function spot() { if (!spotM) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, '#000a'); g.addColorStop(.5, '#0005'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); spotM = new THREE.Mesh(new THREE.PlaneGeometry(.62, .56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); spotM.renderOrder = 2; } const m = spotM.clone(); m.position.set(0, .025, .04); return m; }
-const STAND = /^(Idle|Walk|Jog|Sprint|Dance|Emote)/;
+const STAND = /^(Idle|Walk|Jog|Sprint|Dance|Emote|Crouch)/;
 export class Person {
   private spot = spot();
   /** Shows the contact shadow. Callers that know better than the animation, such as jumps and rides, set it every frame. */

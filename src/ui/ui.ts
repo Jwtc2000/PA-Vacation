@@ -16,13 +16,14 @@ import { h } from './dom';
 import { WORDS } from '../regions/words';
 export { h, esc } from './dom';
 
-interface Modal { kind: string; el: HTMLElement; onClose?: () => void; esc?: () => void; step?: () => void }
+interface Modal { kind: string; el: HTMLElement; onClose?: () => void; esc?: () => void; step?: () => void; /** Lets the window use the controller's sticks and buttons itself, before the menus do. */ pad?: (dt: number) => void }
 /** Windows that hide the HUD. Alone they also stop the world; on a shared campus nothing stops. */
 const PAUSES = new Set(['pause', 'map', 'settings', 'wardrobe', 'title', 'people', 'wait']);
 
 /** Bottom middle texts, lowest first: the action prompt, then captions, tips, banners and big words. */
 const DOCK: Record<string, number> = { prm: 1, ttncap: 2, ttntip: 3, low: 4, roybig: 5, roywin: 6 };
 export class UI {
+  get window() { return this.stack.at(-1); } onPad(f: (dt: number) => void) { const m = this.stack.at(-1); if (m) m.pad = f; }
   root = document.querySelector<HTMLElement>('#ui')!; private bot = h('div', 'bstack');
   /** Moves an element into the bottom stack. */
   dock(el: HTMLElement) { const k = [...el.classList].find(c => c in DOCK); el.style.order = String(DOCK[k ?? 'low'] ?? 4); el.classList.add('bs'); this.bot.append(el); } private hud = h('div', 'hud'); private stack: Modal[] = []; private ph = new Phone(this); soc = new Social(this); photoMode = false; zoom = 50; private fadeEl = h('div', 'fade'); private feed = h('div', 'feed'); private barks: { o: THREE.Object3D; el: HTMLElement; t: number }[] = []; private ht = 0; private mt = 0; private mc = h('canvas'); private e: Record<string, HTMLElement> = {}; private banT = 0; private ban?: HTMLElement; private banQ: [string, string, boolean][] = []; private snap: (() => void) | null = null; private shotEl?: HTMLElement; hidden = false;
@@ -35,7 +36,7 @@ export class UI {
     addEventListener('keydown', e => {
       const m = this.stack.at(-1); if (!m) return; const tag = (e.target as HTMLElement).tagName, K = G.input.keys; if (e.code === 'Escape') { e.preventDefault(); this.escape(); return; } if (tag === 'INPUT') return; if (!e.repeat && ((m.kind === 'people' && e.code === K.people && e.code !== 'Tab') || (m.kind === 'emotes' && e.code === K.emote) || (m.kind === 'phone' && e.code === 'ArrowUp' && e.code === K.phone && !this.ph.app))) { e.preventDefault(); this.close(); return; }
       if (m.step && ['Space', 'Enter', K.use].includes(e.code) && !e.repeat) { e.preventDefault(); m.step(); return; } if (e.code.startsWith('Digit')) m.el.querySelectorAll<HTMLButtonElement>('.opt button,.wheel button')[+e.code.slice(5) - 1]?.click(); const d = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[e.code]; if (d) { e.preventDefault(); this.move(d); } if (e.code === K.use && m.el.querySelector('.opt') && document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
-    }); addEventListener('resize', () => { for (const p of this.root.querySelectorAll<HTMLElement>('.paper')) p.style.zoom = ''; });
+    }); addEventListener('resize', () => { for (const p of this.root.querySelectorAll<HTMLElement>('.paper')) p.style.zoom = p.style.maxHeight = ''; });
   }
   /** A mode with its own screen is running, so the normal HUD stays away. */
   private get film() { return !!(G.mog?.on || G.chess?.on || G.barber?.filming || G.foot?.on); }
@@ -54,7 +55,7 @@ export class UI {
   show(on: boolean) { this.hud.classList.toggle('off', !on); if (on) { this.soc.head(); this.ht = 0; } }
   paper(kind: string, title: string, small = false, onClose?: () => void) { const m = this.modal(kind, onClose), p = h('div', 'paper' + (small ? ' s' : '')), hd = h('header'), b = h('div', 'bd'), x = h('button', 'x', 'Close'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', title); x.onclick = () => this.escape(); hd.append(h('h2', '', title), x); p.append(hd, b); m.append(p); G.snd.ui('open'); return { m, p, hd, b }; }
   /** Shrinks the open window when a small screen cannot hold it, because nothing here scrolls. */
-  private fit() { const p = this.stack.at(-1)?.el.querySelector<HTMLElement>('.paper'), b = p?.querySelector<HTMLElement>('.bd'); if (!p || !b) return; const z = +(p.style.zoom || 1), over = b.scrollHeight - b.clientHeight; if (over > 2 && z > .45) p.style.zoom = String(Math.max(.45, z * Math.min(.97, p.clientHeight / (p.clientHeight + over)))); }
+  private fit() { const p = this.stack.at(-1)?.el.querySelector<HTMLElement>('.paper'), b = p?.querySelector<HTMLElement>('.bd'); if (!p || !b) return; const z = +(p.style.zoom || 1), over = b.scrollHeight - b.clientHeight; const least = G.input.mode === 'touch' ? .8 : .45; /* a finger can scroll the rest (src/controls/controls.css), and needs buttons big enough to hit */ if (over > 2 && z > least) { const n = Math.max(least, z * Math.min(.97, p.clientHeight / (p.clientHeight + over))); p.style.zoom = String(n); p.style.maxHeight = `${90 / n}vh`; /* zoom shrinks this too, and then the window would never fit */ } }
 
   // ---------------- feedback
   toast(t: string, k: '' | 'warn' | 'note' = '', head?: string) { if (!t) return; const e = h('div', 'toast ' + k); if (head) e.append(h('b', '', head)); e.append(t); this.feed.prepend(e); while (this.feed.children.length > 4) this.feed.lastChild!.remove(); setTimeout(() => e.remove(), 3200 + t.length * 42); }
@@ -112,8 +113,8 @@ export class UI {
   update(dt: number) {
     if (this.stack.length && (this.fitT -= dt) < 0) { this.fitT = .1; this.fit(); for (const c of this.root.querySelectorAll('.ph .now')) { const t = this.clock(); if (c.textContent !== t) c.textContent = t; } }
     const I = G.input, s = G.s, P = G.player; if (G.playing) {
-      const m = this.stack.at(-1); if (m) { if (I.pad.on) { if (I.consume('phone')) this.move(-1); if (I.consume('emote')) this.move(1); if (I.consume('jump')) { if (m.step) m.step(); else (document.activeElement as HTMLElement | null)?.click(); } if (I.consume('cancel')) this.escape(); } }
-      else if (this.photoMode) { this.zoom = clamp(this.zoom + I.wheel * 5, 14, 75); if (I.click || I.consume('use')) this.shoot(); if (I.consume('photo') || I.consume('cancel')) this.photo(false); }
+      const m = this.stack.at(-1); if (m) { /* the controller moves through windows in src/controls/pad.ts */ }
+      else if (this.photoMode) { this.zoom = clamp(this.zoom + I.wheel * 5 + (I.pad.lt - I.pad.rt) * dt * 40, 14, 75); if (I.click || I.consume('use') || I.consume('jump')) this.shoot(); if (I.consume('photo') || I.consume('cancel')) this.photo(false); }
       else if (!G.game.scene) { if (I.consume('phone')) this.phone(); else if (I.consume('map')) this.map(); else if (I.consume('photo')) this.photo(true); else if (I.consume('cancel')) this.pause(); else if (I.consume('people')) this.soc.people(); else if (I.consume('chat')) this.soc.write(); else if (I.consume('emote')) this.soc.wheel(); }
       if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast(`Voice chat works once you share a ${WORDS.one} with someone.`); } this.soc.tick(dt);
     }
@@ -123,7 +124,7 @@ export class UI {
     if (!G.playing || this.photoMode || this.paused || this.film) return; const E = this.e, t = G.game.target, wy = t ? this.proj(t.x, Math.max(G.world.T.at(t.x, t.z), P.p.y - 8) + 3.4, t.z) : null; E.way.style.display = wy ? '' : 'none'; if (wy && t) { const d = Math.hypot(t.x - P.p.x, t.z - P.p.z); E.way.style.transform = `translate(${wy[0].toFixed(0)}px,${wy[1].toFixed(0)}px) translate(-50%,-50%)`; const q = d > 300 ? `${(d / 1609).toFixed(1)} mi` : `${Math.round(d * 3.281 / 10) * 10} ft`; if (E.way.textContent !== q) E.way.textContent = q; }
     this.mt -= dt; if (this.mt < 0) { this.mt = .05; minimap(this.mc); } this.ht -= dt; if (this.ht > 0) return; this.ht = .12; const put = (e: HTMLElement, x: string) => { if (e.textContent !== x) e.textContent = x; };
     put(E.clk, this.clock()); put(E.day, DAYS[s.day % 7]); put(E.cash.children[0] as HTMLElement, usd(s.money)); { const q = G.econ.progress(), t = `Level ${q.lvl}`; if (E.lvl.dataset.k !== t + q.into) { E.lvl.dataset.k = t + q.into; (E.lvl.children[0] as HTMLElement).textContent = t; (E.lvl.children[1] as HTMLElement).style.width = `${q.need ? Math.min(100, q.into / q.need * 100) : 100}%`; E.lvl.title = q.next.length ? `${q.need - q.into} XP to level ${q.lvl + 1}: ${q.next.join(', ')}` : ''; } } put(E.place, this.area()); const v = G.veh.cur, sp = v ? `<b>${Math.round(Math.abs(v.speed) * (G.set.units === 'mph' ? 2.237 : 3.6))}</b> ${G.set.units === 'mph' ? 'mph' : 'km/h'}` : ''; if (E.spd.dataset.k !== sp) { E.spd.dataset.k = sp; E.spd.innerHTML = sp; } E.dot.style.display = P.first ? '' : 'none';
-    const pr = G.game.prompts, a = pr.find(e => e.key !== 'ride'), r = pr.find(e => e.key === 'ride'), c = G.carry.prompt(), sig = (a?.label ?? '') + '|' + (r?.label ?? '') + '|' + c; if (E.prm.dataset.k !== sig) { E.prm.dataset.k = sig; E.prm.replaceChildren(...[G.carry.held ? null : a ? ['use', a.label] : null, r ? ['ride', r.label] : null, c ? ['sab', c] : null, G.carry.held ? ['flip', 'Set down'] : null].filter(Boolean).map(e => { const d = h('div'); d.append(h('kbd', '', I.label(e![0] as 'use')), e![1]); return d; })); }
+    const pr = G.game.prompts, a = pr.find(e => e.key !== 'ride'), r = pr.find(e => e.key === 'ride'), c = G.carry.prompt(), sig = I.mode + (a?.label ?? '') + '|' + (r?.label ?? '') + '|' + c; if (E.prm.dataset.k !== sig) { E.prm.dataset.k = sig; E.prm.replaceChildren(...[G.carry.held ? null : a ? ['use', a.label] : null, r ? ['ride', r.label] : null, c ? ['sab', c] : null, G.carry.held ? ['flip', 'Set down'] : null].filter(Boolean).map(e => { const d = h('div'); d.dataset.a = e![0] as string; d.append(h('kbd', '', I.label(e![0] as 'use')), e![1]); return d; })); }
   }
   private areaT = 0; private areaN = '';
   private area() { if (G.t - this.areaT < 1 && this.areaN) return this.areaN; this.areaT = G.t; const { x, z } = G.player.p; let n = '', bd = 46; for (const p of G.world.meta.places) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; n = p.n; } }
