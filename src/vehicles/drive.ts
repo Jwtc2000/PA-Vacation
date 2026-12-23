@@ -15,6 +15,7 @@ import { Gearbox } from '../audio/engine';
 import { REGION } from '../core/region';
 import { carTop } from '../regions/speed';
 import { posts } from '../regions/pa/posts';
+import { props } from '../creative/props';
 
 const V3 = THREE.Vector3;
 export class Drive {
@@ -41,7 +42,7 @@ export class Drive {
     else if (this.air > 0) { const far = Math.hypot(r.pos.x - this.off.x, r.pos.z - this.off.z); if (this.air > .3) { G.snd.crash(.35); P.shake = Math.max(P.shake, .22); } if (this.flip.n) { G.game.flip(this.flip.n); G.extras?.brag('flip', Math.round(far), `Flipped a ${c.name} over ${Math.round(far)} m of road. It still starts.`, 'm'); } this.air = 0; this.flip.n = 0; }
     this.flip.step(dt, P.ground && !lip);
     // the whole body counts, not only the capsule in the middle: walls by probes at nose, tail and flanks, other cars as turned boxes
-    const me: Box = { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, l: c.len / 2, w: c.w / 2 }, near = G.veh.solids(me.x, me.z, 16), out = new V3(); posts.size.l = me.l; posts.size.w = me.w; r.speed *= posts.ram(me, f, r.speed * dt, r.speed); /* PA-Vacation: lamp posts break off (src/regions/pa/posts.ts) */ let go = this.wall(me, f, r.speed * dt);
+    const me: Box = { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, l: c.len / 2, w: c.w / 2 }, near = G.veh.solids(me.x, me.z, 16), out = new V3(); posts.size.l = me.l; posts.size.w = me.w; r.speed *= posts.ram(me, f, r.speed * dt, r.speed); /* PA-Vacation: lamp posts break off (src/regions/pa/posts.ts) */ r.speed *= props.ram(me, f, r.speed * dt, r.speed); /* PA-Vacation: creative mode's props (src/creative/props.ts) */ let go = this.wall(me, f, r.speed * dt);
     /* PA-Vacation: cars that are hit give way (src/regions/pa/shove.ts) */ const hit = G.veh.shove?.ram(r, me, f, go, turn, near, dt); if (hit) { go = hit.go; sp = Math.abs(r.speed); out.set(hit.out.x, 0, hit.out.z); }
     const k = sweep(me, f.x * go, f.z * go, near); go *= k; this.flanks(me, f, out); const struck = { hit: k < 1, v: Math.abs(r.speed) };
     for (const o of near) { const p = push({ ...me, x: me.x + f.x * go + out.x, z: me.z + f.z * go + out.z }, o); if (p) { out.x += p.x; out.z += p.z; struck.hit = true; } }
