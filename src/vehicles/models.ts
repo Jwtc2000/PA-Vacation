@@ -17,7 +17,7 @@ const CAMPUS_DRIVES = [...CAMPUS, 'hatch2', 'car2', 'car8', 'car3', 'boxtruck', 
 /* PA-Vacation: Port Angeles has its own mix (src/regions/pa/fleet/mix.ts); WIRE below keeps the campus order everywhere. */
 export const PARKED = REGION.uw ? CAMPUS : PA_PARKED, DRIVING = REGION.uw ? CAMPUS_DRIVES : PA_DRIVING;
 /** Every car a player can drive, in the order the network packet counts them. Add new ones at the end. */
-export const WIRE = [...CAMPUS_DRIVES, ...JOKES, SECRET, ...PA_WIRE];
+export const WIRE = [...CAMPUS_DRIVES, ...JOKES, SECRET, /* PA-Vacation: commandeered out of traffic */ 'police', 'ambulance', 'foodtruck', 'pizzatruck', 'bus', ...PA_WIRE];
 export const PAINT = ['#c9cccd', '#f3f3ef', '#17191c', '#4d545b', '#1d3a5f', '#7d161b', '#23402f', '#857f6d', '#3b2a6b', '#8d4a1d', '#93a4ad', '#b89526'];
 export async function loadVehicles() { const N: Record<string, string> = REGION.uw ? NAMES : { ...NAMES, ...PA_MODELS }; await Promise.all(Object.keys(N).map(async id => { const b = await loadBaked(id); CARS[id] = { name: N[id], len: b.size.z, w: Math.min(b.size.x, id === 'bus' ? 2.6 : id.endsWith('truck') || b.size.z > 6.5 ? 2.4 : 1.95), roof: Math.min(b.size.y, 3), paint: ['sedan', 'sedan2', 'wagon', 'pickup', 'hatch', 'hatch2', 'van', 'compact', 'boxtruck', ...PA_PAINT].includes(id), b }; })); for (const id of JOKES) { const b = makeJoke(id); CARS[id] = { name: { couch: 'motorized couch', hotdog: 'hot dog car', swan: 'swan boat' }[id], len: b.size.z, w: b.size.x, roof: b.size.y, paint: false, b }; } if (!REGION.uw) { const b = logTruck(); CARS.logtruck = { name: 'log truck', len: b.size.z, w: 2.4, roof: 3, paint: false, b }; } }
 /** Fans out a tinted copy for a single vehicle the player rides. */
