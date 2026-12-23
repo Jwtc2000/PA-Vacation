@@ -16,6 +16,7 @@ import { EMOTES } from '../npc/emotes';
 import type { Info } from './net';
 import type { State } from './proto';
 import { skids } from '../vehicles/skid';
+import { DIP, crouched } from '../player/crouch';
 import { Puppet, puppet } from './puppet';
 
 const N = new THREE.Vector3(), DELAY = 170, TURN = Math.PI * 2;
@@ -52,7 +53,7 @@ export class Other {
   update(dt: number, now: number) {
     const s = this.s = this.sample(now), p = this.person; if (!s) { if (p) p.root.visible = false; return; } const px = this.x, py = this.y, pz = this.z, far = Math.hypot(s.x - px, s.z - pz) > 14, c = G.cam.position; this.x = s.x; this.y = s.y; this.z = s.z; this.yaw = s.yaw; this.dist = Math.hypot(s.x - c.x, s.y - c.y, s.z - c.z);
     this.sp = far ? 0 : lerp(this.sp, Math.hypot(s.x - px, s.z - pz) / dt, damp(10, dt)); this.vy = far ? 0 : lerp(this.vy, (s.y - py) / dt, damp(14, dt)); this.talk = s.talk ? .35 : this.talk - dt;
-    if (this.taken) return; this.rayT -= dt; if (this.rayT < 0) { this.rayT = .3; const d = this.dist, ty = s.y + 1.5 - c.y, l = Math.hypot(s.x - c.x, ty, s.z - c.z); this.hid = d > 1.5 && d < 90 && !!G.phys.castRay(new G.R.Ray(c, { x: (s.x - c.x) / l, y: ty / l, z: (s.z - c.z) / l }), l - .6, true, undefined, grp(CG.CHAR, CG.TERRAIN | CG.BUILD)); }
+    if (this.taken) return; this.rayT -= dt; if (this.rayT < 0) { this.rayT = .3; const d = this.dist, ty = s.y + 1.5 - (crouched(s.clip) ? DIP : 0) - c.y, l = Math.hypot(s.x - c.x, ty, s.z - c.z); this.hid = d > 1.5 && d < 90 && !!G.phys.castRay(new G.R.Ray(c, { x: (s.x - c.x) / l, y: ty / l, z: (s.z - c.z) / l }), l - .6, true, undefined, grp(CG.CHAR, CG.TERRAIN | CG.BUILD)); }
     if (!p) return; p.stands(s.mode === 'foot' && s.ground && !s.wall && !s.flip); const R = p.root, ride = s.mode === 'board' || s.mode === 'scooter' || s.mode === 'bike', f = G.cam.getWorldDirection(N), back = (s.x - c.x) * f.x + (s.z - c.z) * f.z < -3; this.seen = R.visible = s.mode !== 'bus' && this.dist < 260 && !(back && this.dist > 12); p.setLod(this.dist < 14 ? 0 : this.dist < 45 ? 1 : 2);
     if (ride && s.drift && this.dist < 90) skids.wheels(this.info.pid, s.x, s.y, s.z, s.yaw); else skids.lift(this.info.pid);
     this.extras(dt, s);
@@ -78,7 +79,7 @@ export class Other {
   label(v: THREE.Vector3, w: number, h: number, dt: number) {
     this.sayT -= dt; const say = this.sayT > 0; let c = 'tag';
     if (this.s && this.seen && !this.hid && (G.set.tags || say) && this.dist < (say ? 45 : 32) && !G.ui.photoMode && !G.mog.on && !G.chess.on) {
-      v.set(this.x, this.y + (this.s.mode === 'sit' ? 1.5 : this.veh ? 2.12 : 2.02) * (this.info.look.h ?? 1), this.z).project(G.cam);
+      v.set(this.x, this.y + (this.s.mode === 'sit' ? 1.5 : this.veh ? 2.12 : crouched(this.s.clip) ? 2.02 - DIP : 2.02) * (this.info.look.h ?? 1), this.z).project(G.cam);
       if (v.z < 1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2) { this.tag.style.transform = `translate(${((v.x * .5 + .5) * w).toFixed(1)}px,${((-v.y * .5 + .5) * h).toFixed(1)}px) scale(${clamp(1.12 - this.dist / 60, .68, 1.05).toFixed(2)})`; c = `tag on${say ? ' sp' : ''}${this.talk > 0 ? ' tk' : ''}${this.s.away ? ' aw' : ''}${G.others.muted.has(this.info.pid) ? ' mu' : ''}`; }
     }
     if (this.tag.className !== c) this.tag.className = c;
