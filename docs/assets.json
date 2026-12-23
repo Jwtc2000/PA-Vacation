@@ -1358,6 +1358,16 @@
   "changes": "lidar read from NOAA Digital Coast's COPC copy on AWS; resampled to 1 m rasters"
  },
  {
+  "id": "Copernicus Sentinel-2 level 2A true colour, summers 2024 and 2025",
+  "use": "Port Angeles: Vancouver Island and other far land that USGS imagery leaves blank",
+  "source": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
+  "license": "Free, full and open access (Copernicus Sentinel data legal notice)",
+  "authors": [
+   "European Union, Copernicus programme / ESA"
+  ],
+  "changes": "contains modified Copernicus Sentinel data 2024 and 2025: clearest scenes combined and toned to match the USGS photographs"
+ },
+ {
   "id": "Clallam Transit System GTFS feed",
   "use": "Port Angeles bus routes, stops and timetables (buses carry a parody name)",
   "source": "https://storage.googleapis.com/mobilitydata-datasets-prod/mdb-279/latest.zip",

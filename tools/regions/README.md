@@ -132,6 +132,9 @@ beyond the chunks: the relief out to the horizon (`far.bin`, `far.json`), the gr
 every building of the map as a plain box, which the far view draws past the view distance. It reads the region's `surround` entry: `peak` is the mountain
 that gets a finer square of relief, `box` the outer ground in local metres.
 
+USGS photographs stop at the border, so `REGION=pa REGION_ANY_DIR=1 python tools/fill_canada.py data/cache/s2` then fills the blank parts of
+`photo_c.jpg` and `photo_d.jpg` with Copernicus Sentinel-2 pictures (needs `rasterio`). Safe to repeat.
+
 The game plays one region per page: `?region=pa` in the address picks it, and its row in `src/core/region.ts` gives the data folder,
 where a visitor starts, the title view, the playable outline and its bus line (`transit`, none by default). Campus-only building
 looks, landmarks and the campus bus loop are off in other regions.
