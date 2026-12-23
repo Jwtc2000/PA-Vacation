@@ -62,5 +62,5 @@ export class Input {
   look() { const o = { x: this.mx * .0023 * this.sens, y: this.my * .0023 * this.sens * (this.invert ? -1 : 1) }; this.mx = this.my = 0; if (this.enabled || !this.free) { const f = this.dt * 60; /* the same turn at any frame rate */ o.x += this.pad.rx * .045 * f * this.sens; o.y += this.pad.ry * .03 * f * this.sens * (this.invert ? -1 : 1); } return o; }
   end() { this.hit.clear(); this.wheel = 0; this.click = false; }
   /** The name of the button for an action, on the device in use or on the one asked for. */
-  label(a: Action, m = this.mode) { if (m === 'pad') return PAD[a] === undefined ? `Menu › ${ACTIONS[a]}` : padName(PAD[a]!); if (m === 'touch') return TOUCH_NAMES[a] ?? `••• › ${ACTIONS[a]}`; return this.keys[a].replace(/^Key|^Digit/, '').replace('ArrowUp', '↑').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc').replace('AltLeft', 'Alt'); }
+  label(a: Action, m = this.mode) { if (m === 'pad') return PAD[a] === undefined ? `Menu › ${ACTIONS[a].replace(' (alone)', '')}` : padName(PAD[a]!); if (m === 'touch') return TOUCH_NAMES[a] ?? `••• › ${ACTIONS[a].replace(' (alone)', '')}`; return this.keys[a].replace(/^Key|^Digit/, '').replace('ArrowUp', '↑').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc').replace('AltLeft', 'Alt'); }
 }
