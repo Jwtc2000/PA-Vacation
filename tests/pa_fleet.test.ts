@@ -6,7 +6,7 @@ import { GANGWAYS, layout, SHEDS } from '../src/regions/pa/fleet/berths';
 import { KINDS, logShip, tanker, tug, type Kind } from '../src/regions/pa/fleet/boats';
 import { FERRY, ferryGeo } from '../src/regions/pa/fleet/ferry';
 import { LOG, logTruckGeo } from '../src/regions/pa/fleet/logtruck';
-import { hauls, LOGS, PA_DRIVING, PA_PARKED } from '../src/regions/pa/fleet/mix';
+import { hauls, LOGS, PA_DRIVING, PA_MODELS, PA_PARKED, PA_WIRE } from '../src/regions/pa/fleet/mix';
 import { isRamp } from '../src/regions/pa/fleet/ramps';
 import { kindOf } from '../src/regions/pa/traffic';
 import { WIRE } from '../src/vehicles/models';
@@ -34,7 +34,7 @@ export function boatsFitTheirSlips() {
 /** Port Angeles parks every kind of car the campus list pools, and the numbers players send each other for cars have not moved. */
 export function carListsAreSafe() {
   const campus = ['sedan', 'wagon', 'hatch', 'hatch', 'hatch2', 'hatch2', 'hatch2', 'compact', 'compact', 'pickup', 'van', 'car0', 'car0', 'car1', 'car2', 'car2', 'car3', 'car4', 'car5', 'car6', 'car8', 'car8', 'car9', 'car9', 'sedan2', 'hatch2', 'car2', 'car8', 'car3', 'boxtruck', 'van', 'car7'];
-  ok(campus.every((c, i) => WIRE[i] === c), 'the order of WIRE changed'); for (const c of new Set(campus.slice(0, 25))) ok(PA_PARKED.includes(c), `no ${c} parked`); for (const c of PA_DRIVING) ok(WIRE.includes(c), `${c} cannot be sent to other players`);
+  ok(campus.every((c, i) => WIRE[i] === c), 'the order of WIRE changed'); for (const c of new Set(campus.slice(0, 25))) ok(PA_PARKED.includes(c), `no ${c} parked`); for (const c of PA_DRIVING) ok(WIRE.includes(c), `${c} cannot be sent to other players`); ok(WIRE.slice(-PA_WIRE.length).join() === PA_WIRE.join(), 'the Port Angeles cars are not at the end of WIRE'); ok(WIRE.length < 256, 'more cars than fit in a byte');
 }
 export function logTrucksKeepToMainRoads() {
   const W = JSON.parse(fs.readFileSync('public/data-pa/nav.json', 'utf8')), E: Parameters<typeof kindOf>[0][] = W.car?.e ?? W.e; ok(E.length > 1000, 'no streets'); let main = 0; for (const e of E) { ok(hauls(e, 0) === (kindOf(e) === 0), 'a log truck on a side street'); if (kindOf(e) === 0) main++; ok(!hauls(e, LOGS), 'more than its share'); } ok(main > 50, 'no main roads');
@@ -50,4 +50,9 @@ export function gangwaysReachTheShore() {
   const D = 'public/data-pa/', m = JSON.parse(fs.readFileSync(D + 'world.json', 'utf8')), h = readGrid(fs.readFileSync(D + 'terrain.bin')), at = (x: number, z: number) => m.hmin + h[Math.floor((z - m.z0) / m.cell) * m.w + Math.floor((x - m.x0) / m.cell)] * m.hs, { floats } = layout();
   for (const [a, b] of GANGWAYS) { ok(at(...a) > m.lake + .8, `no shore at ${a}: ${at(...a).toFixed(1)} m`); ok(floats.some(f => { const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1], l = Math.hypot(dx, dz), u = ((b[0] - f.a[0]) * dx + (b[1] - f.a[1]) * dz) / l; return u > -.5 && u < l + .5 && Math.abs((b[0] - f.a[0]) * dz - (b[1] - f.a[1]) * dx) / l < f.w / 2 + .1; }), `the gangway to ${b} ends in the water`); }
   let n = 0; for (const f of fs.readdirSync(D + 'c')) for (const d of JSON.parse(fs.readFileSync(D + 'c/' + f, 'utf8')).d ?? []) if (isRamp(d)) n++; ok(n === 6, `${n} of the map's footbridges match, not 6`);
+}
+/** Every downloaded vehicle is there, rolls on two axles, has a plain shape for the distance and a credit in the game. */
+export function downloadedVehiclesAreComplete() {
+  const X = 'public/assets/models/x/', info = JSON.parse(fs.readFileSync(X + 'info.json', 'utf8')), credits = fs.readFileSync('public/assets/credits.json', 'utf8'), bake = JSON.parse(fs.readFileSync('tools/bake.json', 'utf8')), src = JSON.parse(fs.readFileSync('tools/models.json', 'utf8')) as { id: string; uid: string }[];
+  for (const id of Object.keys(PA_MODELS)) { ok(fs.statSync(`${X}${id}.glb`).size < 300e3, `${id} is too big`); ok(info[id]?.ax?.length === 3 && info[id].ax[0] > info[id].ax[1], `${id} has no axles`); ok(bake[id].lod > 0, `${id} has no plain shape`); const m = src.find(q => q.id === (bake[id].src ?? id)); ok(!!m && credits.includes(m.uid), `${id} is not credited`); }
 }
