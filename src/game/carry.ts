@@ -37,7 +37,7 @@ export class Carry {
   held?: Npc; thing?: Thing; private cop = false; private charge = -1; private bodies: Body[] = []; private dummies: Dummy[] = []; private posed = false; private aim = new Aim(); private flying: { n: Npc; t: number; x: number; z: number; far: number; mine: boolean }[] = [];
   /** What others on campus are holding. */ private hands = new Map<string, Hands>();
   /** Told when a pizza thrown by the player comes to rest. */ onPizza?: (p: THREE.Vector3) => void;
-  private get kind(): Kind | null { return this.held ? this.cop ? 'cop' : 'npc' : this.thing?.k ?? null; }
+  get kind(): Kind | null { return this.held ? this.cop ? 'cop' : 'npc' : this.thing?.k ?? null; }
   get busy() { return !!this.kind; }
   get holds() { return this.kind; } get throwing() { return this.charge >= 0; }
   /** The nearest thing to lift, if any: people first. */

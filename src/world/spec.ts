@@ -17,6 +17,11 @@ export const STYLES:Record<string,Style>={
  stone:S(3.6,1.6,.9,2.5,2,3,.3,2,'stone',0,'#43484a','#cabf9f'),
  brickold:S(3.2,1.35,.85,2.3,2,2,.26,2,'brickold',0,'#e9e3d2','#b9a98a'),
  shed:S(50,0,0,0,1,1,0,0,'siding'),
+ /** A roof on posts: fuel canopies, picnic shelters. */
+ canopy:S(50,0,0,0,1,1,0,0,'panel'),
+ /** Repair shops and fire stations; gen.worker.ts hangs roll-up doors on the street side. */
+ workshop:S(9,1.6,2.6,.9,3,1,.08,0,'metal',0,'#555b5e','#84898a'),
+ firehall:S(6.5,1.5,1,1.6,2,1,.16,0,'brick',0,'#3b4042','#c2b9a6'),
  reading:S(5.36,3.1,8.2,12.2,4,5,.55,1,'stone',0,'#3b4245','#ddd2b4'),
  gothicstone:S(3.6,2,.85,2.7,3,3,.36,1,'stone',0,'#3b4245','#ddd0b4'),
  precast:S(3.1,1.9,.75,2,2,1,.34,0,'concrete',0,'#3a4044','#c9c6bd'),

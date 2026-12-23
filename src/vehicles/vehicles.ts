@@ -24,7 +24,7 @@ import { Mix, kindOf } from '../regions/pa/traffic';
 import { hauls } from '../regions/pa/fleet/mix';
 import { Commandeer } from '../regions/pa/commandeer';
 
-export interface NavEdge { a: number; b: number; p: number[]; l: number; w: number; c: string; o?: number; la?: number; n?: string; y?: number[]; s?: number }
+export interface NavEdge { a: number; b: number; p: number[]; l: number; w: number; c: string; o?: number; la?: number; n?: string; y?: number[]; s?: number; /** Metres of each side that are a parking lane. */ pk?: number }
 export interface NavGraph { n: number[]; e: NavEdge[]; adj: number[][] }
 export interface Ride { kind: 'bike' | 'scooter' | 'board' | 'car'; type: string; pos: THREE.Vector3; yaw: number; speed: number; camH: number; camD: number; /** Extra field of view, in degrees. */ fov?: number; seat?: THREE.Vector3; group: THREE.Group; color: string; /** How far the nose is turned from the way it is going. */ slip: number; /** +1 or -1 while drifting. */ drift: number; charge: number; marking: boolean }
 import { CityBuses } from './citybus';
@@ -76,7 +76,7 @@ export class Vehicles {
   /** Called when a near or far chunk is installed. */
   addChunk(key: string, data: import('../world/types').ChunkData, near: boolean) { if (data.p) this.sig?.place(data.p as never); this.shelters.set(key, (data.p ?? []).filter(p => p[0] === 'busstop').map(p => [p[1], p[2], p[3]] as [number, number, number])); this.stopAt.clear();
     if (!this.bFar) return; // models still loading: start() adds every chunk afterwards
-    const T = G.world.T; let l = this.parked.get(key); if (!l) { const sure = (REGION.parked ?? []).filter(([x, z]) => `${Math.floor(x / 128)}_${Math.floor(z / 128)}` === key); l = [...sure, ...(data.v ?? [])].map(([x, z, rot], i) => { const h = hash(x * 10 | 0, z * 10 | 0); return { x, z, y: T.at(x, z), rot: rot + (hash(i, z | 0) > .8 ? Math.PI : 0), type: PARKED[(h * PARKED.length) | 0], color: (hash(z * 10 | 0, i) ** 2 * PAINT.length) | 0 /* mostly silver, white, black and grey */ }; }).filter((c, i) => i < sure.length || this.mayPark(c.x, c.z, c.rot, CARS[c.type].len, CARS[c.type].w)); this.parked.set(key, l); }
+    const T = G.world.T; let l = this.parked.get(key); if (!l) { const sure = (REGION.parked ?? []).filter(([x, z]) => `${Math.floor(x / 128)}_${Math.floor(z / 128)}` === key); l = [...sure, ...(data.v ?? [])].map(([x, z, rot, stall], i) => { const h = hash(x * 10 | 0, z * 10 | 0); return { x, z, y: T.at(x, z), rot: rot + (!stall && hash(i, z | 0) > .8 ? Math.PI : 0), stall, type: PARKED[(h * PARKED.length) | 0], color: (hash(z * 10 | 0, i) ** 2 * PAINT.length) | 0 /* mostly silver, white, black and grey */ }; }).filter((c, i) => i < sure.length || c.stall || this.mayPark(c.x, c.z, c.rot, CARS[c.type].len, CARS[c.type].w)); this.parked.set(key, l); }
     this.taking?.arrive(key, l as Parked[]); for (const c of l) { if (c.col) { G.phys.removeCollider(c.col, false); c.col = undefined; } if (near && !c.gone) c.col = this.box(c.type, c.x, c.y, c.z, c.rot); } this.syncParked(key);
     if (!this.scooters.has(key)) { const s: { x: number; y: number; z: number; rot: number }[] = [], b: { x: number; y: number; z: number; rot: number; c: number }[] = []; for (const p of data.p ?? []) if (p[0] === 'bikerack') { const h = hash(p[1] | 0, p[2] | 0), at = (o: number, f: number): [number, number] => [p[1] + Math.cos(p[3]) * o + Math.sin(p[3]) * f, p[2] - Math.sin(p[3]) * o + Math.cos(p[3]) * f]; for (let i = 0; i < 4; i++) if (hash(i + (p[1] | 0), 3) > .42) { const [x, z] = at((i - 1.5) * .8 + .16, 0); b.push({ x, z, y: T.at(x, z), rot: p[3] + (i % 2 ? Math.PI : 0), c: (hash(i, p[2] | 0) * 6) | 0 }); } const n = 1 + (h * 13 | 0) % 3, side = [1, -1].find(k => !blockedAt(...at(k * 2.5, .1)) && !blockedAt(...at(k * (2.5 + (n - 1) * .55), .1))); /* whichever end of the rack is clear of walls */ if (h > .45 && side) for (let i = 0; i < n; i++) { const [x, z] = at(side * (2.5 + i * .55), .1); s.push({ x, z, y: T.at(x, z), rot: p[3] + .25 }); } } const ok = (q: { x: number; z: number }) => !G.world.outside(q.x, q.z); this.scooters.set(key, s.filter(ok)); this.bikes.set(key, b.filter(ok)); }
     this.syncSmall(key);
@@ -244,7 +244,7 @@ export class Vehicles {
     for (let s = 2; s < E.l; s += 6) { along(E, s, o); n++; if (T.inLane(o.x - o.dz * d * of, o.z + o.dx * d * of, o.dx * d, o.dz * d)) hit++; } const r = n > 0 && hit / n > .4; this.busLane.set(key, r); return r;
   }
   /** How far right of the road's centre traffic drives. On a one-way street with room for lanes that is the middle of the right-hand lane, where the region asks for it: down the centre it would straddle the lane line. */
-  private off(E: NavEdge) { if (!E.o) return Math.min(E.w / 4, 3); const n = REGION.oneWayLanes ? Math.max(1, Math.round(E.w / 3.9)) : 1; return n > 1 ? E.w / 2 - E.w / (2 * n) : 0; }
+  private off(E: NavEdge) { if (!E.o) return Math.min(E.w / 4, 3); const w = E.w - 2 * (E.pk ?? 0), n = REGION.oneWayLanes ? Math.max(1, Math.round(w / 3.9)) : 1; return n > 1 ? w / 2 - w / (2 * n) : 0; }
   /** Streets around the player; the ones running right past count several times so they are never empty. */
   private near: number[] = []; private nearAt = { x: 1e9, z: 1e9 };
   private streets(P: { x: number; z: number }) {

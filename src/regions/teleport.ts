@@ -28,5 +28,5 @@ export async function teleport() {
 /** The button on the full map. Call sync whenever the pin changes; it returns a hint for when there is no pin yet. */
 export function teleportButton(ui: UI) {
   const el = btn('', () => { ui.close(); void teleport(); });
-  return { el, sync() { const w = G.s.waypoint, can = canTeleport(), sea = !!w && wet(w.x, w.z); el.style.display = can && w ? '' : 'none'; el.disabled = sea; el.textContent = sea ? 'Can’t teleport into water' : `Teleport to ${w?.n}`; return can && !w ? 'Click the map or search to set a pin, then teleport to it.' : ''; } };
+  return { el, sync() { const w = G.s.waypoint, can = canTeleport(), sea = !!w && wet(w.x, w.z); el.style.display = can && w ? '' : 'none'; el.disabled = sea; el.textContent = sea ? 'Can’t teleport into water' : `Teleport to ${w?.n}`; return can && !w ? `${G.input.mode === 'pad' ? 'Press X' : G.input.mode === 'touch' ? 'Tap the map' : 'Click the map'} or search to set a pin, then teleport to it.` : ''; } };
 }
