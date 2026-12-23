@@ -4,7 +4,7 @@ which outlines are missing. Run from the region's raw folder after process.py an
 
 Roofs: every outline is tried as flat, stepped, gabled and hipped (ridge either way), each fitted to the lidar's roof points, and the
 one that misses them least is kept; the simpler shape wins a near tie. Types: businesses standing in a building, address points and
-mapped tags replace the guess from size alone. Shop names from Overture only pick a made-up one (brands.py) and are never written out."""
+mapped tags replace the guess from size alone. place_business.py then hangs the signs."""
 import collections, glob, itertools, json, math, multiprocessing as mp, os, sys, zlib
 import numpy as np
 from scipy import ndimage as ndi
@@ -13,7 +13,6 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
 import geo
 from geo import CH, H, PLAY, REGION, W, domang, ground, gx0, gz0, hsh, mask, rects, rp, tiers
-from brands import brand
 
 OUT = '../../' + REGION['out']; dsm = geo.dsm
 
@@ -230,7 +229,8 @@ def main():
     for k, b in enumerate(B):
         P, t = PP[k], tag.get(k, {}); A = P.area; cl = t.get('class'); biz = [q for q in who[k] if q['g'] in BUSINESS and q['c'] not in AT_HOME]; pit = b['r']['t'] == 'g'; h = hsh(b['i']); s = b['s']
         cs = {q['c'] for q in who[k]}
-        if cl in ('garage', 'shed', 'carport', 'roof'): s = 'shed'
+        if s in ('canopy', 'workshop', 'firehall'): pass     # place_business.py knows better
+        elif cl in ('garage', 'shed', 'carport', 'roof'): s = 'shed'
         elif cl in ('house', 'detached'): s = 'house'
         elif s in ('stone', 'garage', 'industrial'): pass
         elif 'christian_place_of_worship' in cs and A > 180: s = 'stone'
@@ -259,22 +259,8 @@ def main():
         if rc: b['rc'] = rc
     print('styles', dict(before), '->', dict(collections.Counter(b['s'] for b in B)))
 
-    # ---- shopfronts: the ones Overture knows of and the map lacks, a made-up name each. The sign sheet holds 590
-    pois = json.load(open(OUT + '/pois.json', encoding='utf8')); seen = {p['n'] for p in pois}; at = {b['i']: k for k, b in enumerate(B)}; pois = [p for p in pois if p['b'] in at]; have = collections.Counter((p['b'], p['k']) for p in pois); want = collections.defaultdict(list)
-    for k, v in who.items():
-        for q in v:
-            if q['c'] in KIND and PLAY.contains(Point(q['p'])): want[B[k]['i'], KIND[q['c']]].append(q)
-    spot = lambda i: [(p['x'], p['z']) for p in pois if p['b'] == i]
-    for (i, kd), v in sorted(want.items(), key=lambda a: (a[0][1] == 'service', a[0])):
-        b, P = B[at[i]], PP[at[i]]
-        for q in sorted(v, key=lambda q: q['n'])[have[i, kd]:]:
-            if len(pois) >= 585: n['no room for sign'] += 1; continue
-            clear = lambda x, z: all(math.hypot(x - a, z - c) > 5.5 for a, c in spot(i)); w = nearest_wall(b, P, L, lines, clear, q['p'], T, PP)
-            if w: pois.append(dict(n=brand(q['n'], kd, seen), k=kd, b=i, x=w[0], z=w[1], nx=w[2], nz=w[3], uw=0)); n['shopfront'] += 1
-            else: n['no wall for sign'] += 1
     for k, v in sorted(n.items()): print('  ', k, v)
     for f, c in C.items(): json.dump(c, open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    json.dump(pois, open(OUT + '/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False); print('shops', len(pois))
 
 
 def nearest_wall(b, P, L, lines, clear, near=None, T=None, PP=None):
