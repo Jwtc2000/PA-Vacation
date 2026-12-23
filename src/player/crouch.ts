@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { Player } from './player';
 import { G, clamp, damp } from '../core/ctx';
 import { CG, grp } from '../world/world';
+import { fly } from '../creative/fly';
 import { addClip, type Person } from '../npc/chars';
 import { SPECS, solve, type Spec, type V3 } from '../hero/poses';
 
@@ -27,7 +28,7 @@ export class Crouch {
   step(P: Player, dt: number, free: boolean, up: boolean) {
     const I = G.input; if (P.mode !== 'foot' || P.noclip) { this.want = this.on = false; this.t = -1; }
     else {
-      if (free && I.enabled) this.button(P.ground && I.consume('crouch'), I.held('crouch'), dt); if (up || P.fall > 2.5 || P.flip.on || P.wr.on || G.carry?.busy) { this.want = false; this.t = -1; }
+      if (free && I.enabled) this.button(P.v.y < 1 && I.consume('crouch') /* not on the way up from a jump; a step or bump that lifts the feet for a frame does not lose the press */, I.held('crouch'), dt); if (up || P.fall > 4 /* really falling: one frame off the ground already counts as 2.5 */ || P.flip.on || P.wr.on || fly.on || G.carry?.busy) { this.want = false; this.t = -1; }
       if (this.want) this.on = true; else if (this.on && this.room(P)) this.on = false;
     }
     this.k += ((this.on ? 1 : 0) - this.k) * damp(12, dt); if (this.k < .002) this.k = 0;
