@@ -1,13 +1,17 @@
 /** Named actions over keyboard, mouse and gamepad, with rebinding. */
+import { TOUCH_NAMES, padName } from '../controls/names';
 export const ACTIONS = { fwd: 'Move forward', back: 'Move back', left: 'Move left', right: 'Move right', sprint: 'Sprint', walk: 'Walk slowly', jump: 'Jump / ollie', flip: 'Backflip (with jump)', use: 'Interact', ride: 'Get on or off wheels', phone: 'Phone', map: 'Map', hero: 'Call Siddarth', pals: 'Husk and Bob', chat: 'Text chat', mic: 'Talk / mute', emote: 'Emotes', people: 'Who is here', race: 'Join a race', mission: 'Join a mission', sab: 'Pick up, throw, use an item', sense: 'Husky Sense (UW Royale)', cam: 'Change camera', horn: 'Bell / wave', light: 'Flashlight', photo: 'Take photo', cancel: 'Back / pause' } as const;
 export type Action = keyof typeof ACTIONS;
 export const DEFAULT_KEYS: Record<Action, string> = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', walk: 'AltLeft', jump: 'Space', flip: 'KeyX', use: 'KeyE', ride: 'KeyF', phone: 'ArrowUp', map: 'KeyN', hero: 'KeyM', pals: 'KeyO', chat: 'KeyT', mic: 'KeyB', emote: 'KeyG', people: 'Tab', race: 'KeyJ', mission: 'KeyY', sab: 'KeyQ', sense: 'KeyR', cam: 'KeyV', horn: 'KeyH', light: 'KeyL', photo: 'KeyP', cancel: 'Escape' };
-const PAD: Partial<Record<Action, number>> = { jump: 0, flip: 5, cancel: 1, use: 2, ride: 3, phone: 12, map: 8, emote: 13, sprint: 10, cam: 11, horn: 14, light: 15, photo: 4 };
+/** Which device the player used last. Prompts name its buttons. */
+export type Mode = 'keys' | 'pad' | 'touch';
+/** Xbox layout. B (1) is read by the menus (src/controls/pad.ts); actions without a button are under Menu, More actions. */
+export const PAD: Partial<Record<Action, number>> = { jump: 0, flip: 5, cancel: 9, use: 2, ride: 3, phone: 12, map: 8, emote: 13, sprint: 10, cam: 11, horn: 14, light: 15, sab: 4, walk: 6, sense: 7 };
 export class Input {
-  down = new Set<string>(); private hit = new Set<Action>(); private padPrev: boolean[] = []; mx = 0; my = 0; wheel = 0; locked = false; keys: Record<Action, string>; pad = { x: 0, y: 0, rx: 0, ry: 0, lt: 0, rt: 0, on: false }; enabled = true; capture?: (code: string) => void; click = false; rmb = false; /** Left button held down while the mouse is captured. */ lmb = false; sens = 1; invert = false; touch = false;
+  down = new Set<string>(); private hit = new Set<Action>(); private padPrev: boolean[] = []; mx = 0; my = 0; wheel = 0; locked = false; keys: Record<Action, string>; pad = { x: 0, y: 0, rx: 0, ry: 0, lt: 0, rt: 0, on: false }; enabled = true; capture?: (code: string) => void; click = false; rmb = false; /** Left button held down while the mouse is captured. */ lmb = false; sens = 1; invert = false; mode: Mode = 'keys'; /** What the on-screen stick and pedals say (src/controls/touch.ts). */ stick = { x: 0, y: 0, lt: 0, rt: 0 }; /** Gamepad buttons that went down this frame. */ taps = new Set<number>(); /** Pressing the left stick keeps the sprint on until the stick is let go. */ private run = false; private dt = 1 / 60;
   constructor(public el: HTMLElement, keys: Partial<Record<Action, string>>) {
     this.keys = { ...DEFAULT_KEYS, ...keys };
-    addEventListener('keydown', e => { if (this.capture) { e.preventDefault(); const c = this.capture; this.capture = undefined; c(e.code); return; } const t = e.target as HTMLElement; if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') { if (e.code !== 'Escape') return; t.blur(); } if (!e.repeat) { this.down.add(e.code); for (const a in this.keys) if (this.keys[a as Action] === e.code) this.hit.add(a as Action); } if (['Space', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code) || (e.code === 'Tab' && this.enabled)) e.preventDefault(); });
+    addEventListener('keydown', e => { if (e.isTrusted) this.use('keys'); if (this.capture) { e.preventDefault(); const c = this.capture; this.capture = undefined; c(e.code); return; } const t = e.target as HTMLElement; if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') { if (e.code !== 'Escape') return; t.blur(); } if (!e.repeat) { this.down.add(e.code); for (const a in this.keys) if (this.keys[a as Action] === e.code) this.hit.add(a as Action); } if (['Space', 'ArrowUp', 'ArrowDown', 'AltLeft'].includes(e.code) || (e.code === 'Tab' && this.enabled)) e.preventDefault(); });
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => { this.down.clear(); this.lmb = false; });
     addEventListener('mousemove', e => { if (this.locked || this.rmb) { this.mx += e.movementX; this.my += e.movementY; } });
     el.addEventListener('mousedown', e => { if (e.button === 2) this.rmb = true; if (e.button === 0) { if (this.locked) this.click = this.lmb = true; else if (this.enabled) this.lock(); } }); addEventListener('mouseup', e => { if (e.button === 2) this.rmb = false; if (e.button === 0) this.lmb = false; }); el.addEventListener('contextmenu', e => e.preventDefault());
@@ -23,7 +27,8 @@ export class Input {
   /** A window with its own buttons is open, so the mouse stays free until lock() is called. */
   free = false; /** Whether the game is in a state where it may hold the mouse. Set by the game. */ gate: () => boolean = () => true; /** The player took the mouse back with Escape. Not called when the game let go of it, nor when a request failed. */ lost?: () => void;
   /** When the request still waiting for an answer was made. */ private asked = 0; /** The game itself is letting go. */ private own = false; private tryT = 0;
-  get wanted() { return !this.free && this.gate(); }
+  get wanted() { return this.mode !== 'touch' && !this.free && this.gate(); }
+  use(m: Mode) { if (m === this.mode) return; this.mode = m; dispatchEvent(new Event('uw-input')); }
   private release() { this.own = true; document.exitPointerLock(); }
   /** Asks for the mouse, one request at a time. */
   private grab() {
@@ -35,19 +40,27 @@ export class Input {
   /** The request waits until the current click is dealt with, so closing one window to open the next never takes the mouse in between. */
   lock() { this.free = false; queueMicrotask(() => this.grab()); }
   unlock() { this.free = true; if (this.locked && !this.own) this.release(); }
-  poll() {
-    const g = navigator.getGamepads?.().find(q => q && q.connected && q.mapping === 'standard'), dz = (v: number) => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; this.pad.on = !!g; if (!g) { Object.assign(this.pad, { x: 0, y: 0, rx: 0, ry: 0, lt: 0, rt: 0 }); return; }
-    Object.assign(this.pad, { x: dz(g.axes[0]), y: dz(g.axes[1]), rx: dz(g.axes[2]), ry: dz(g.axes[3]), lt: g.buttons[6].value, rt: g.buttons[7].value });
-    for (const a in PAD) { const i = PAD[a as Action]!; if (g.buttons[i]?.pressed && !this.padPrev[i]) this.hit.add(a as Action); } this.padPrev = g.buttons.map(b => b.pressed);
+  poll(dt = 1 / 60) {
+    this.dt = Math.min(dt, .1); this.taps.clear(); const s = this.stick;
+    const g = navigator.getGamepads?.().find(q => q && q.connected && q.mapping === 'standard'), dz = (v: number) => Math.abs(v) < .16 ? 0 : (v - Math.sign(v) * .16) / .84; this.pad.on = !!g; if (!g) { Object.assign(this.pad, { x: s.x, y: s.y, rx: 0, ry: 0, lt: s.lt, rt: s.rt }); this.padPrev = []; this.run = false; return; }
+    Object.assign(this.pad, { x: dz(g.axes[0]) + s.x, y: dz(g.axes[1]) + s.y, rx: dz(g.axes[2]), ry: dz(g.axes[3]), lt: Math.max(s.lt, g.buttons[6].value), rt: Math.max(s.rt, g.buttons[7].value) });
+    g.buttons.forEach((b, i) => { if (b.pressed && !this.padPrev[i]) this.taps.add(i); }); if (this.taps.size || g.axes.slice(0, 4).some(v => Math.abs(v) > .35)) this.use('pad'); if (this.taps.has(10)) this.run = !this.run; if (Math.hypot(this.pad.x, this.pad.y) < .3 && this.pad.rt < .1) this.run = false;
+    for (const a in PAD) { if (this.taps.has(PAD[a as Action]!)) this.hit.add(a as Action); } this.padPrev = g.buttons.map(b => b.pressed);
   }
-  held(a: Action) { return this.enabled && (this.down.has(this.keys[a]) || (this.pad.on && PAD[a] !== undefined && !!this.padPrev[PAD[a]!])); }
+  held(a: Action) { return this.enabled && this.raw(a); }
   /** Like held, but also while the game has taken control away, for scripted scenes. */
-  raw(a: Action) { return this.down.has(this.keys[a]) || (this.pad.on && PAD[a] !== undefined && !!this.padPrev[PAD[a]!]); }
+  raw(a: Action) { return this.down.has(this.keys[a]) || (a === 'sprint' && this.run) || (PAD[a] !== undefined && this.padHeld(PAD[a]!)); }
+  padHeld(i: number) { return this.pad.on && !!this.padPrev[i]; }
+  /** An on-screen button goes down or up. It stands in for the action's key, so everything that asks for the key hears it. */
+  hold(a: Action, on: boolean) { if (on) { this.down.add(this.keys[a]); this.hit.add(a); } else this.down.delete(this.keys[a]); }
+  /** Forgets this frame's presses, once a window has used them. */
+  hush() { this.hit.clear(); }
   pressed(a: Action) { return this.hit.has(a); }
   consume(a: Action) { const r = this.hit.has(a); this.hit.delete(a); return r; }
   press(a: Action) { this.hit.add(a); }
   axis() { if (!this.enabled) return { x: 0, y: 0 }; const x = (this.down.has(this.keys.right) ? 1 : 0) - (this.down.has(this.keys.left) ? 1 : 0) + this.pad.x, y = (this.down.has(this.keys.fwd) ? 1 : 0) - (this.down.has(this.keys.back) ? 1 : 0) - this.pad.y, l = Math.hypot(x, y); return l > 1 ? { x: x / l, y: y / l } : { x, y }; }
-  look() { const o = { x: this.mx * .0023 * this.sens, y: this.my * .0023 * this.sens * (this.invert ? -1 : 1) }; this.mx = this.my = 0; if (this.enabled) { o.x += this.pad.rx * .045 * this.sens; o.y += this.pad.ry * .03 * this.sens * (this.invert ? -1 : 1); } return o; }
+  look() { const o = { x: this.mx * .0023 * this.sens, y: this.my * .0023 * this.sens * (this.invert ? -1 : 1) }; this.mx = this.my = 0; if (this.enabled || !this.free) { const f = this.dt * 60; /* the same turn at any frame rate */ o.x += this.pad.rx * .045 * f * this.sens; o.y += this.pad.ry * .03 * f * this.sens * (this.invert ? -1 : 1); } return o; }
   end() { this.hit.clear(); this.wheel = 0; this.click = false; }
-  label(a: Action) { const c = this.keys[a]; return this.pad.on ? ({ 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 8: 'View', 10: 'LS', 11: 'RS', 12: '↑', 13: '↓', 14: '←', 15: '→' } as Record<number, string>)[PAD[a] ?? -1] ?? '?' : c.replace(/^Key|^Digit/, '').replace('ArrowUp', '↑').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc').replace('AltLeft', 'Alt'); }
+  /** The name of the button for an action, on the device in use or on the one asked for. */
+  label(a: Action, m = this.mode) { if (m === 'pad') return PAD[a] === undefined ? `Menu › ${ACTIONS[a]}` : padName(PAD[a]!); if (m === 'touch') return TOUCH_NAMES[a] ?? `••• › ${ACTIONS[a]}`; return this.keys[a].replace(/^Key|^Digit/, '').replace('ArrowUp', '↑').replace('ShiftLeft', 'Shift').replace('Escape', 'Esc').replace('AltLeft', 'Alt'); }
 }

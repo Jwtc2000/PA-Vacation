@@ -2,6 +2,7 @@
 import { REGION, regionSlot, slotOf } from './region';
 import type { Look } from '../npc/chars';
 import type { Action } from './input';
+import { phoneSettings } from '../controls/phone';
 import { START_MONEY } from '../game/econ.data';
 export interface Post { who: string; text: string; img?: string; likes: number; t: number; mine?: boolean; /** A short video: 8 by 4 square frames on one sheet. */ clip?: string }
 export interface Pet { id: 'dog' | 'cat' | 'goose' | 'crow' | 'corgi'; name: string; tricks: number }
@@ -11,7 +12,7 @@ export interface SaveState {
 }
 export interface Settings { quality: 'low' | 'medium' | 'high'; view: number; scale: number; auto: boolean; shadows: boolean; fov: number; sens: number; invert: boolean; master: number; music: number; sfx: number; amb: number; keys: Partial<Record<Action, string>>; crowd: number; traffic: number; timeScale: number; subtitles: boolean; shake: boolean; textScale: number; units: 'mph' | 'kmh'; /** Skateboard stance: regular rides left foot forward. */ stance: 'regular' | 'goofy'; /** open: always sending, push: only while the key is held. */ mic: 'open' | 'push'; voice: number; tags: boolean; chat: boolean; /** A real place's clock, daylight and weather follow real life. */ live: boolean }
 export const DEFAULT_SETTINGS: Settings = { quality: 'medium', view: 900, scale: 1, auto: true, shadows: true, fov: 62, sens: 1, invert: false, master: .8, music: .5, sfx: .8, amb: .7, keys: {}, crowd: 1, traffic: 1, timeScale: 1, subtitles: true, shake: true, textScale: 1, units: 'mph', stance: 'regular', mic: 'push', voice: 1, tags: true, chat: true, live: true };
-export function loadSettings(): Settings { try { const s = { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem('uwsim.settings') ?? '{}') }; delete s.keys.inv; return s; } catch { return { ...DEFAULT_SETTINGS }; } }
+export function loadSettings(): Settings { try { const s = { ...DEFAULT_SETTINGS, ...phoneSettings(), ...JSON.parse(localStorage.getItem('uwsim.settings') ?? '{}') }; delete s.keys.inv; return s; } catch { return { ...DEFAULT_SETTINGS }; } }
 export function saveSettings(s: Settings) { try { localStorage.setItem('uwsim.settings', JSON.stringify(s)); } catch { /* storage blocked: settings last for this visit */ } }
 export const VERSION = 4;
 export function newState(name: string, look: Look): SaveState {
