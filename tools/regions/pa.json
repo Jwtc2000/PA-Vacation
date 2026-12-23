@@ -11,6 +11,7 @@
   "walk": ["ADAStudy/MissingSidewalks_CurbRamp/MapServer/3", ["Width"]],
   "walkarea": ["Street/Street/MapServer/3", ["Surface", "Status"]],
   "edge": ["Street/Street/MapServer/6", ["Type", "Surface", "Status"]],
+  "lot": ["Street/Street/MapServer/7", ["Type", "Surface", "Status"]],
   "surface": ["Street/Street/MapServer/13", ["Surface", "Class", "Status"]],
   "light": ["Electric/Electric/MapServer/5", ["LifeCycleStatus", "SubType", "LightType", "Wattage", "Class"]],
   "pole": ["Electric/Electric/MapServer/2", ["Class", "SubType", "Status"]]}},
