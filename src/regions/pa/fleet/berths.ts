@@ -1,0 +1,56 @@
+/** Where everything floats in Port Angeles harbour. The docks are OpenStreetMap's where it has them and traced from the USGS aerial photograph where it does not
+ *  (the marina's west half). Plain data and functions, with no scene, so it can be tested. Metres: x east, z south, yaw as in the game (atan2(dx, dz)). */
+import type { Kind } from './boats';
+import { KINDS } from './boats';
+import { hash } from '../../../world/types';
+
+export type XZ = [number, number];
+/** A floating walkway between two points, and how wide it is. */
+export interface Float { a: XZ; b: XZ; w: number }
+/** Long docks with boats on both sides (+1 is the left of a to b), one side, or none. */
+const ROWS: { a: XZ; b: XZ; sides: (1 | -1)[]; big?: boolean; skip?: number }[] = [
+  // Boat Haven, east half: docks B/A, D/C, F/E and H/G
+  { a: [-1478, -630.7], b: [-1639.4, -728.3], sides: [-1], skip: .25 }, { a: [-1454, -671], b: [-1615.9, -769.5], sides: [1, -1], big: true }, { a: [-1439.1, -707.1], b: [-1594.4, -804.2], sides: [1, -1], big: true }, { a: [-1414, -736.4], b: [-1536.9, -813.6], sides: [1, -1], big: true },
+  // west half, traced
+  { a: [-1886, -1012], b: [-1680, -895.2], sides: [1, -1] }, { a: [-1906, -970], b: [-1744, -872], sides: [1, -1] }, { a: [-1934, -926], b: [-1772, -829], sides: [1, -1] },
+];
+/** Gangways from the shore down to a dock: the shore end first. */
+export const GANGWAYS: [XZ, XZ][] = [[[-1462.2, -625.1], [-1475.9, -633.5]], [[-1413, -693.1], [-1433.2, -704.3]], [[-1397.2, -723.6], [-1414, -734.3]], [[-1937, -986.7], [-1906, -970]], [[-1970, -940], [-1934, -926]], [[-1680.9, -722.9], [-1661.8, -753.5]]];
+/** The covered moorage in the middle: two walkways with boathouses on both sides, all lying the way the docks run. */
+const COVERED: { a: XZ; b: XZ; n: number; sides: (1 | -1)[] }[] = [{ a: [-1704, -783], b: [-1672, -874], n: 11, sides: [1, -1] }, { a: [-1661.8, -753.5], b: [-1628, -848], n: 7, sides: [1, -1] }];
+export const DOCK_YAW = Math.atan2(-161.9, -98.5), SHED = { l: 14, w: 7.2, h: 4.4 };
+export const SHEDS: XZ[] = COVERED.flatMap(({ a, b, n, sides }) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, u0 = 6; return Array.from({ length: n }, (_, i) => sides.map((s): XZ => [a[0] + ux * (u0 + i * 7.5) - Math.sin(DOCK_YAW) * s * 8.6, a[1] + uz * (u0 + i * 7.5) - Math.cos(DOCK_YAW) * s * 8.6])).flat(); });
+/** Walkways that join the docks to each other and to the shore. */
+const LINKS: Float[] = [
+  { a: [-1475.1, -634.1], b: [-1479.4, -631.1], w: 2.4 },
+  { a: [-1454, -671], b: [-1433.2, -704.3], w: 2.4 }, { a: [-1433.2, -704.3], b: [-1414, -736.4], w: 2.4 }, { a: [-1439.1, -707.1], b: [-1433.2, -704.3], w: 2.4 },
+  { a: [-1934, -926], b: [-1906, -970], w: 2.4 }, { a: [-1906, -970], b: [-1886, -1012], w: 2.4 },
+  ...COVERED.map(c => ({ a: c.a, b: c.b, w: 2.2 })), { a: [-1704, -783], b: [-1661.8, -753.5], w: 2.2 },
+  // City Pier's visitor floats
+  { a: [189.4, -283.2], b: [244.9, -296.7], w: 2.4 }, { a: [195.7, -284.7], b: [198.4, -273.4], w: 1.6 }, { a: [205.7, -287.1], b: [208.6, -275.3], w: 1.6 }, { a: [215.1, -289.4], b: [221.3, -264.3], w: 1.6 }, { a: [224.9, -291.8], b: [231.2, -266.3], w: 1.6 }, { a: [235.2, -294.3], b: [241.5, -268.5], w: 1.6 },
+];
+export interface Slip { kind: Kind; x: number; z: number; yaw: number; tint: number }
+
+const SMALL: Kind[] = ['sailWhite', 'sailBlue', 'sailGreen', 'cruiser', 'cruiser', 'dayboat', 'dayboat', 'flybridge', 'skiff', 'skiff', 'troller', 'trollerGreen'], WORK: Kind[] = ['troller', 'trollerGreen', 'trollerRed', 'trollerRed', 'seiner', 'cruiser', 'flybridge', 'sailBlue', 'troller', 'skiff'];
+/** Everything tied up at the docks, and all the floats with their finger piers. The same for every player: what lies where comes from the place, not from chance. */
+export function layout() {
+  const boats: Slip[] = [], floats: Float[] = [...LINKS];
+  for (const [n, r] of ROWS.entries()) {
+    const dx = r.b[0] - r.a[0], dz = r.b[1] - r.a[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L; floats.push({ a: r.a, b: r.b, w: 2.4 });
+    for (const s of r.sides) {
+      const px = uz * s, pz = -ux * s; let u = 4.5, i = 0; // u runs along the dock; p points away from it
+      while (u < L - 4) {
+        const pick = (j: number) => { const h = hash(n * 97 + j * 13 + (s > 0 ? 5 : 0), j * 7 + n) ; return (r.big ? WORK : SMALL)[(h * (r.big ? WORK.length : SMALL.length)) | 0]; }, pair = [pick(i), pick(i + 1)], long = Math.max(...pair.map(k => KINDS[k].L)); let at = u + .5;
+        for (const [j, kd] of pair.entries()) { const K = KINDS[kd], c = at + K.B / 2 + .25; at = c + K.B / 2 + .45; if (c + K.B / 2 > L - 1 || hash(i + j, n * 31 + s) < (r.skip ?? .14)) continue; const off = 1.2 + 1 + K.L / 2, x = r.a[0] + ux * c + px * off, z = r.a[1] + uz * c + pz * off, inn = hash(n + i, j + 3) < .7; boats.push({ kind: kd, x, z, yaw: Math.atan2(px, pz) + (inn ? Math.PI : 0), tint: hash(i, j + n) }); }
+        const f = at + .1; if (f < L) floats.push({ a: [r.a[0] + ux * f, r.a[1] + uz * f], b: [r.a[0] + ux * f + px * (long * .8 + 1.2), r.a[1] + uz * f + pz * (long * .8 + 1.2)], w: .95 }); u = f + .5; i += 2;
+      }
+    }
+  }
+  // visitors at City Pier, on the side of each float with room
+  boats.push({ kind: 'cruiser', x: 215.2, z: -276, yaw: Math.atan2(6.2, 25.1), tint: .2 }, { kind: 'sailWhite', x: 233.4, z: -276, yaw: Math.atan2(6.2, 25.1) + Math.PI, tint: .6 });
+  return { boats, floats };
+}
+/** The big ones: the log ship at Terminal 3, the tug on the far side of Terminal 1, and a tanker at anchor inside the Hook. */
+export const SHIPS = { log: { x: -949, z: -801.5, yaw: Math.atan2(134.5, 58) }, tug: { x: -697, z: -711, yaw: Math.atan2(-121, 29.6) }, tanker: { x: 330, z: -1590, yaw: 1.9 } } as const;
+/** The log ship's pier, OpenStreetMap's outlines: the map's ground stops at the shore there, so its deck and piles are built with the docks. */
+export const PIERS: XZ[][] = [[[-1045.9, -680.2], [-1005.9, -766.9], [-1010.4, -774.5], [-1013.0, -775.6], [-1018.4, -777.9], [-1017.1, -781.2], [-1010.3, -798.1], [-1016.2, -800.6], [-1011.8, -810.1], [-877.3, -752.1], [-880.6, -741.1], [-905.4, -752.1], [-896.4, -724.3], [-893.2, -719.8], [-905.1, -716.9], [-903.8, -721.6], [-908.0, -737.5], [-919.4, -752.9], [-925.3, -756.0], [-928.6, -748.8], [-931.8, -749.8], [-933.3, -742.4], [-941.3, -745.7], [-957.7, -704.8], [-970.6, -702.6], [-956.7, -734.2], [-964.4, -754.7], [-991.7, -766.2], [-998.2, -763.4], [-1009.8, -733.0], [-1024.6, -694.4], [-1032.9, -690.5]], [[-1018.4, -777.9], [-1028.4, -750.8], [-1020.7, -747.3], [-1018.3, -746.3], [-1013.5, -756.4], [-1017.8, -759.1], [-1013.0, -775.6]]];

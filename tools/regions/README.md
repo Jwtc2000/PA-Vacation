@@ -65,6 +65,43 @@ roads and out of junctions.
 Then `REGION=pa python tools/clear_paths.py` (same place) keeps walkers out of buildings: footpaths that OpenStreetMap draws
 through a building leave the walking graph, and paths along a wall are narrowed in it. Both steps are safe to repeat.
 
+## Second pass over the buildings
+
+```sh
+cd data/raw-pa
+REGION=pa python ../../tools/fetch_overture.py      # needs pyarrow
+REGION=pa python ../../tools/refine_buildings.py    # --measure only prints how well the roofs fit
+```
+
+`fetch_overture.py` downloads public [Overture Maps](https://overturemaps.org/) data for the box: businesses, address points and buildings.
+`refine_buildings.py` runs after `process.py` and is safe to repeat. It fits each roof to the lidar as flat, stepped, gabled or hipped and keeps
+the closest, tells shops, homes, sheds, schools, churches and workshops apart by what stands in them, and adds outlines the map lacked. Then run `clear_paths.py` and `make_far_buildings.py` again.
+
+## The city's own maps
+
+```sh
+REGION=pa python ../../tools/fetch_city.py         # from the raw folder: city.json
+REGION=pa python ../../tools/place_city.py         # after process.py and before refine_buildings.py
+```
+
+`fetch_city.py` reads the layers named in the region's `city` entry from the City of Port Angeles map server: shapes and type fields only, never
+names, addresses or customer records. `place_city.py` gives each street its width between the kerbs (with parking lanes on wide main streets),
+paves the real sidewalks, marks gravel streets, puts street lights and utility poles where they stand instead of a guessed lamp every 34 m, takes
+out demolished buildings, adds missing ones the lidar also shows, and redraws an outline where the city's fits the lidar clearly better.
+`place_business.py` then makes businesses look like what they are, and hangs all the shop signs.
+Hydrants and fences are not placed: the city's server lists them without their shapes. Then run `refine_buildings.py`, `place_business.py` and, from the
+repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `make_far_buildings.py`. It can be run again.
+
+`lidar_shift` in `pa.json` is how far east and south (metres) the lidar lies from OpenStreetMap: they use different datums, about 1 m apart here.
+
+## Businesses
+
+`place_business.py` (from the raw folder, after `refine_buildings.py`; safe to repeat) turns fuel stations into a canopy with pumps, a price
+sign and one shop with one name, gives repair shops and fire stations roll-up doors, lays the parking lots the city has drawn, and paints
+stalls in every lot with the parked cars standing in them; a car dealer's lot is full. Signs name the right trade: `trades.py` reads it from
+the kind and the words of the real name, and makes up a name that says the same (something Pizza, something Tires). Real names never reach
+the game. The sign sheet holds 590 names, so offices give way to shops.
+
 ## Sea and creeks
 
 `REGION=pa python ../../tools/fetch_creeks.py` (from the raw folder) writes `tools/regions/pa-creeks.json`, which is kept in the
