@@ -37,7 +37,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 </tr>
 <tr>
 <td><img src="docs/images/pa/peninsula-college.webp" alt="College buildings on a lawn crossed by paths, in front of a line of trees and mountains"><br><b>Peninsula College</b>, and the town's school campuses</td>
-<td><img src="docs/images/pa/deer.webp" alt="A buck walking down a steep green slope above a road"><br><b>Black-tailed deer</b>, who have the right of way</td>
+<td><img src="docs/images/pa/deer.webp" alt="A buck and two does, one of them grazing, among tall trees"><br><b>Black-tailed deer</b>, who have the right of way</td>
 </tr>
 </table>
 
