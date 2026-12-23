@@ -167,5 +167,32 @@
 
 "uwfm": {
 "s": 1.35,"wheels": 0.548,"tris": 26000,"tex": 2048,"lod": 2500
-}
+},
+
+"lifted": {
+"ry": 90,"len": 4.9,"paint": "body$","wheels": 0.8,"drop": "INTERIOR|Numberplates|BADGES","tris": 6500,"tex": 1024,"lod": 900},
+
+"bokaroo": {
+"ry": 90,"len": 4.6,"paint": "^Bodycolor","wheels": 0.78,"drop": "INTERIOR|Numberplates|BADGES","tris": 6500,"tex": 1024,"lod": 900},
+
+"doutrive": {
+"ry": 90,"len": 4.7,"paint": "^Bodycolour","wheels": 0.66,"drop": "INTERIOR|Numberplates|BADGES","tris": 6500,"tex": 1024,"lod": 900},
+
+"delivery": {
+"src": "lct07","ry": 90,"len": 6.9,"paint": "^BODY","wheels": 0.8,"tris": 6500,"tex": 1024,"lod": 900},
+
+"schoolbus": {
+"pick": "school_bus","drop": "decal","ry": 70,"len": 8.6,"wheels": 1.0,"src": "civilpack","tris": 6500,"tex": 1024,"lod": 900},
+
+"garbagetruck": {
+"pick": "garbage_truck","drop": "decal","ry": -35,"len": 7.6,"wheels": 1.0,"src": "civilpack","tris": 6500,"tex": 1024,"lod": 900},
+
+"flatbed": {
+"pick": "towtruck","drop": "decal","ry": 110,"len": 7.2,"wheels": 0.85,"src": "civilpack","tris": 6500,"tex": 1024,"lod": 900},
+
+"servicetruck": {
+"pick": "rdservtruck","drop": "decal","ry": 180,"len": 5.6,"wheels": 0.85,"src": "civilpack","tris": 6500,"tex": 1024,"lod": 900},
+
+"fireengine": {
+"pick": "fire_truck","drop": "decal","ry": 35,"len": 8.8,"wheels": 1.05,"src": "civilpack","tris": 6500,"tex": 1024,"lod": 900}
 }
