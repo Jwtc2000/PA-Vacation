@@ -16,9 +16,14 @@ def ambientcg(i):
     z = zipfile.ZipFile(io.BytesIO(get(f'https://ambientcg.com/get?file={i}_1K-JPG.zip').content)); g = lambda k: im(z.read(next(n for n in z.namelist() if n.endswith(f'_{k}.jpg'))))
     return g('Color'), g('NormalGL'), g('Roughness'), 'https://ambientcg.com/a/' + i, ['ambientCG']
 SOFT = dict(g_concrete=.35)  # share of the relief kept: the scan is a pitted old floor, a sidewalk is smoother
+EVEN = {'shingle'}  # the scan has a pale band at its top edge, which would stripe every roof
+def even(d):
+    m = d.astype(float).mean((1, 2)); w = len(m) // 16; k = np.convolve(np.r_[m[-w:], m, m[:w]], np.ones(w) / w, 'same')[w:-w]
+    return np.clip(d * (m.mean() / k)[:, None, None], 0, 255).astype(np.uint8)
 docs = json.load(open('docs/assets.json', encoding='utf8')); cred = json.load(open('public/assets/credits.json', encoding='utf8'))
 for k, (lib, i) in T.items():
     d, n, r, src, who = (polyhaven if lib == 'ph' else ambientcg)(i); n = (128 + (n.astype(float) - 128) * [1, SOFT.get(k, 1), SOFT.get(k, 1)]).round().astype(np.uint8); n[:, :, 0] = r[:, :, 0]
+    if k in EVEN: d = even(d)
     cv2.imwrite(f'public/assets/tex/pa_{k}.webp', cv2.resize(d, (1024, 1024), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80])
     cv2.imwrite(f'public/assets/tex/pa_{k}_n.webp', cv2.resize(n, (512, 512), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 84])
     use = 'texture pa_' + k; docs[:] = [a for a in docs if a.get('use') != use]; docs.append(dict(id=i, use=use, source=src, license='CC0 1.0', authors=who))
