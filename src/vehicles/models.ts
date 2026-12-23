@@ -12,7 +12,7 @@ export const SECRET = 'uwfm';
 export const PARKED = ['sedan', 'wagon', 'hatch', 'hatch', 'hatch2', 'hatch2', 'hatch2', 'compact', 'compact', 'pickup', 'van', 'car0', 'car0', 'car1', 'car2', 'car2', 'car3', 'car4', 'car5', 'car6', 'car8', 'car8', 'car9', 'car9', 'sedan2'];
 export const DRIVING = [...PARKED, 'hatch2', 'car2', 'car8', 'car3', 'boxtruck', 'van', 'car7'];
 /** Every car a player can drive, in the order the network packet counts them. Add new ones at the end. */
-export const WIRE = [...DRIVING, ...JOKES, SECRET];
+export const WIRE = [...DRIVING, ...JOKES, SECRET, /* PA-Vacation: commandeered out of traffic */ 'police', 'ambulance', 'foodtruck', 'pizzatruck', 'bus'];
 export const PAINT = ['#c9cccd', '#f3f3ef', '#17191c', '#4d545b', '#1d3a5f', '#7d161b', '#23402f', '#857f6d', '#3b2a6b', '#8d4a1d', '#93a4ad', '#b89526'];
 export async function loadVehicles() { await Promise.all(Object.keys(NAMES).map(async id => { const b = await loadBaked(id); CARS[id] = { name: NAMES[id], len: b.size.z, w: Math.min(b.size.x, id === 'bus' ? 2.6 : id.endsWith('truck') ? 2.4 : 1.95), roof: Math.min(b.size.y, 3), paint: ['sedan', 'sedan2', 'wagon', 'pickup', 'hatch', 'hatch2', 'van', 'compact', 'boxtruck'].includes(id), b }; })); for (const id of JOKES) { const b = makeJoke(id); CARS[id] = { name: { couch: 'motorized couch', hotdog: 'hot dog car', swan: 'swan boat' }[id], len: b.size.z, w: b.size.x, roof: b.size.y, paint: false, b }; } }
 /** Fans out a tinted copy for a single vehicle the player rides. */
