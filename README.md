@@ -50,7 +50,9 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 - **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. You can't ride them yet.
 - **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too.
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
+- **Commandeer a vehicle.** Step in front of traffic, walk to the car, truck or bus that stops, and press F. The driver will have something to say.
 - **Get around** by skateboard, scooter, bike, car, wall run or backflip.
+- **Get creative when you play alone.** `Z` flies, `K` opens a menu of every vehicle and 19 props to spawn, stack, throw and crash into, and `U` takes the last one back.
 - **Bring friends.** Port Angeles has its own online servers.
 
 <table>

@@ -12,13 +12,14 @@ import type { Npc } from '../npc/crowd';
 import { endPose, handsAt } from '../vehicles/ride';
 import { KM, Kit } from '../world/kit';
 import { CARS } from '../vehicles/models';
+import { props } from '../creative/props';
 import { MASS, heft, slow, type Kind, type TossMsg } from '../../server/toss.js';
 
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0), FREE = grp(CG.PROP, CG.TERRAIN | CG.BUILD | CG.PROP | CG.CAR), NAME: Record<Kind, string> = { npc: '', cop: '', scooter: 'the scooter', bike: 'the bike', bench: 'the bench', bin: 'the trash can', recycle: 'the recycling', aframe: 'the sign', aframe2: 'the sign', block: 'the concrete block', picnic: 'the picnic table', bookcase: 'the little library', pizza: 'the pizza' };
 /** How things are held: turned about the forward axis. Wheels lie flat. */
 const TURN: Partial<Record<Kind, number>> = { scooter: Math.PI / 2, bike: Math.PI / 2 };
 /** Something solid off the ground: its looks, its size, and how it goes back to where it belongs. */
-interface Thing { k: Kind; g: THREE.Group; size: THREE.Vector3; mid: THREE.Vector3; free: () => void; /** Puts it at a spot in the world for good, if that kind of thing can stay there. */ leave?: (x: number, y: number, z: number, yaw: number) => void; home?: Prop }
+interface Thing { k: Kind; g: THREE.Group; size: THREE.Vector3; mid: THREE.Vector3; free: () => void; /** Puts it at a spot in the world for good, if that kind of thing can stay there. */ leave?: (x: number, y: number, z: number, yaw: number) => void; home?: Prop; /** Takes over when it leaves the hands, instead of launch(). */ toss?: (at: THREE.Vector3, v: THREE.Vector3, yaw: number, set: boolean) => void }
 interface Body { t: Thing; rb: RAPIER.RigidBody; age: number; still: number; mine: boolean; from: string; id: number; done: boolean; hit: Set<object>; hush: number; was: number; goal?: { p: THREE.Vector3; yaw: number } }
 /** A person who is not part of the crowd: an officer, or a student another player threw. */
 type Dummy = Npc & { after: (n: Npc) => void; t: number };
@@ -45,6 +46,7 @@ export class Carry {
     const n = G.crowd.near(1.8); if (n && !n.actor && !n.role && n.act !== 'sit' && n.act !== 'spot' && !G.rag.has(n)) return { label: n.name.split(' ')[0], go: () => this.lift(n, false) };
     const c = G.sec.near(1.7); if (c) return { label: `Officer ${c.name}`, go: () => { const d = this.dummy(c.p, c.x, c.y, c.z, c.yaw, q => c.back(q.x, q.y, q.z)); emit('crime', { k: 'throw', x: p.x, z: p.z }); c.take(); this.lift(d, true); } };
     const old = this.bodies.find(b => b.done && Math.hypot(b.t.g.position.x - p.x, b.t.g.position.z - p.z) < 1.2 + Math.max(b.t.size.x, b.t.size.z) / 2 && Math.abs(b.t.g.position.y - p.y) < 1.6); if (old) return { label: NAME[old.t.k], go: () => { this.lose(old); this.grab(old.t, [old.t.g.position.x, old.t.g.position.z]); } };
+    const mk = props.pick(p); if (mk) return { label: `the ${mk.label}`, go: () => this.grab(mk.take()) }; // spawned in creative mode
     const s = G.veh.pickable(p.x, p.y, p.z, 1.5); if (s) return { label: NAME[s.kind], go: () => { s.take(); const sp = G.veh.spare(s.kind, s.color); this.grab({ k: s.kind, g: sp.g, ...boxOf(sp.g), free: sp.free, leave: s.put }, [s.x, s.z]); } };
     const w = G.world.loose(p.x, p.y, p.z, 1.1, MASS); if (w) return { label: NAME[w.n as Kind], go: () => this.grab(this.fromWorld(w), [w.x, w.z]) };
     return null;
@@ -96,7 +98,7 @@ export class Carry {
     else { if (t) t.g.visible = true; if (P.mode !== 'vehicle') P.yaw = Math.atan2(v.x, v.z); P.person.once('OverhandThrow', .55, 1.6); G.snd.foot('jump', 1); }
     G.net.emit('toss', { op: toss ? 'throw' : 'drop', p: p.toArray(), v: v.toArray(), yaw: P.yaw });
     if (n) { /* goes limp just as it lies overhead; only then is the root set upright again */ if (toss) G.rag.hit(n, v, false, true); n.p.root.rotation.set(0, n.yaw, 0); if (toss) { this.flying.push({ n, t: 0, x: P.p.x, z: P.p.z, far: 0, mine: true }); emit('crime', { k: 'throw', x: P.p.x, z: P.p.z }); G.s.stats.thrown = (G.s.stats.thrown ?? 0) + 1; } else { n.x = p.x; n.z = p.z; n.y = p.y; n.until = G.t + 1.5; } }
-    if (t) this.launch(t, p, v, P.yaw, true, '', 0, !toss);
+    if (t?.toss) t.toss(p, v, P.yaw, !toss); else if (t) this.launch(t, p, v, P.yaw, true, '', 0, !toss);
   }
   /** Thrown people knock over whoever they come down near. */
   private knock(dt: number) {
