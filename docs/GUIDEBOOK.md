@@ -47,6 +47,7 @@ Every key can be changed in Settings.
 | Mouse | Look | Right stick |
 | `Shift` | Sprint, drift, push harder on a board | Left stick press |
 | `Alt` | Walk slowly | LT, or tilt the stick a little |
+| `C` | Crouch: tap to go down or get up, or hold it. Fits under low things | B |
 | `Space` | Jump, ollie | A |
 | `Space` + `X` | Backflip | A + RB |
 | `E` | Interact | X |

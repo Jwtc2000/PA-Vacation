@@ -16,7 +16,7 @@ export function stickTilts() { ok(tilt(3, 0).x === 0, 'no dead spot'); const f =
 export function buttonsFollowThePlayer() { const c = buttons({ mode: 'vehicle', kind: 'car' }); ok(!!c.gas && !!c.brake && !!c.ride, 'car'); ok(!buttons({ mode: 'foot' }).sab && !!buttons({ mode: 'foot', sab: 'Pick up a cone' }).sab, 'grab'); ok(buttons({ mode: 'foot', held: true }).sab === 'Throw', 'throw'); const f = buttons({ mode: 'foot', fly: true }); ok(!!f.jump && !!f.walk && !!f.fly, 'flying needs up, down and a way to stop'); }
 /** No two actions share a controller button, and what has none is in More actions. */
 export function everythingCanBeReached() {
-  const used = Object.values(PAD); ok(new Set(used).size === used.length, 'two actions on one button'); ok(!used.includes(1), 'B belongs to the menus');
+  const used = Object.values(PAD); ok(new Set(used).size === used.length, 'two actions on one button'); ok(PAD.crouch === 1, 'B is for crouching, and going back in menus');
   const more = new Set<string>([...moreList(true, true), ...moreList(false, true)]), stick = ['fwd', 'back', 'left', 'right']; for (const a of Object.keys(ACTIONS) as Action[]) ok(PAD[a] !== undefined || more.has(a) || stick.includes(a), `${a} cannot be reached`);
 }
 /** Spreading two fingers to twice as far apart doubles the map's zoom. */
