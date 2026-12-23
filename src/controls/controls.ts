@@ -15,7 +15,7 @@ class Controls {
     addEventListener('gamepaddisconnected', () => { if (I.mode !== 'pad') return; I.use('keys'); if (!G.playing) return; if (!ui.blocking && !G.game.scene) ui.pause(); ui.toast('Controller disconnected', 'warn'); });
   }
   update(dt: number) {
-    const I = G.input, ui = this.ui; this.pads.update(dt); if (ui.photoMode && I.taps.has(1)) I.press('cancel'); this.touch.update();
+    const I = G.input, ui = this.ui; this.pads.update(dt); if (ui.photoMode && I.taps.has(1)) { I.consume('crouch'); I.press('cancel'); } this.touch.update();
     const m = ui.window, t = m && I.mode === 'pad' ? hint(m.kind, !!m.el.querySelector('.tabs')) : ''; if (this.help.textContent !== t) this.help.textContent = t;
   }
 }
