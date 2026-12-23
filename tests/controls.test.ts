@@ -13,7 +13,7 @@ export function columnsStayInLine() { const L = [b(0, 0), b(200, 0), b(200, 35),
 /** The stick rests in the middle, is full at its edge, and runs well past it. */
 export function stickTilts() { ok(tilt(3, 0).x === 0, 'no dead spot'); const f = tilt(0, -52); ok(Math.abs(f.y + 1) < 1e-9 && !f.run, 'edge is not full tilt'); const r = tilt(0, -200); ok(Math.abs(r.y + 1) < 1e-9 && r.run, 'no run'); ok(tilt(0, 0).x === 0, 'NaN at rest'); }
 /** A car always has both pedals and a way out; on foot, grabbing is only offered when there is something to grab. */
-export function buttonsFollowThePlayer() { const c = buttons({ mode: 'vehicle', kind: 'car' }); ok(!!c.gas && !!c.brake && !!c.ride, 'car'); ok(!buttons({ mode: 'foot' }).sab && !!buttons({ mode: 'foot', sab: 'Pick up a cone' }).sab, 'grab'); ok(buttons({ mode: 'foot', held: true }).sab === 'Throw', 'throw'); }
+export function buttonsFollowThePlayer() { const c = buttons({ mode: 'vehicle', kind: 'car' }); ok(!!c.gas && !!c.brake && !!c.ride, 'car'); ok(!buttons({ mode: 'foot' }).sab && !!buttons({ mode: 'foot', sab: 'Pick up a cone' }).sab, 'grab'); ok(buttons({ mode: 'foot', held: true }).sab === 'Throw', 'throw'); const f = buttons({ mode: 'foot', fly: true }); ok(!!f.jump && !!f.walk && !!f.fly, 'flying needs up, down and a way to stop'); }
 /** No two actions share a controller button, and what has none is in More actions. */
 export function everythingCanBeReached() {
   const used = Object.values(PAD); ok(new Set(used).size === used.length, 'two actions on one button'); ok(PAD.crouch === 1, 'B is for crouching, and going back in menus');
