@@ -1457,6 +1457,125 @@
   "changes": "simplified, textures resized, paint recoloured"
  },
  {
+  "id": "asphalt_04",
+  "use": "texture pa_asphalt",
+  "source": "https://polyhaven.com/a/asphalt_04",
+  "license": "CC0 1.0",
+  "authors": [
+   "Jenelle van Heerden",
+   "Sergej Majboroda"
+  ]
+ },
+ {
+  "id": "concrete_floor_worn_02",
+  "use": "texture pa_g_concrete",
+  "source": "https://polyhaven.com/a/concrete_floor_worn_02",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dimitrios Savva"
+  ]
+ },
+ {
+  "id": "roof_slates_03",
+  "use": "texture pa_shingle",
+  "source": "https://polyhaven.com/a/roof_slates_03",
+  "license": "CC0 1.0",
+  "authors": [
+   "Rob Tuytel"
+  ]
+ },
+ {
+  "id": "exterior_wall_cladding_03",
+  "use": "texture pa_siding",
+  "source": "https://polyhaven.com/a/exterior_wall_cladding_03",
+  "license": "CC0 1.0",
+  "authors": [
+   "Charlotte Baglioni"
+  ]
+ },
+ {
+  "id": "Grass004",
+  "use": "texture pa_grass",
+  "source": "https://ambientcg.com/a/Grass004",
+  "license": "CC0 1.0",
+  "authors": [
+   "ambientCG"
+  ]
+ },
+ {
+  "id": "Moss001",
+  "use": "texture pa_soil",
+  "source": "https://ambientcg.com/a/Moss001",
+  "license": "CC0 1.0",
+  "authors": [
+   "ambientCG"
+  ]
+ },
+ {
+  "id": "Gravel041",
+  "use": "texture pa_gravel",
+  "source": "https://ambientcg.com/a/Gravel041",
+  "license": "CC0 1.0",
+  "authors": [
+   "ambientCG"
+  ]
+ },
+ {
+  "id": "lifted",
+  "use": "the lifted pickup in Port Angeles",
+  "title": "Lightbody Pickup '85 - Low poly model",
+  "source": "https://sketchfab.com/3d-models/67beae18c3d24be68f9c8f0ec382d8e3",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Daniel Zhabotinsky"
+  ],
+  "changes": "simplified, textures combined and resized, paint recoloured"
+ },
+ {
+  "id": "bokaroo",
+  "use": "the old off-roader in Port Angeles",
+  "title": "Bokaroo '67 - Low poly model",
+  "source": "https://sketchfab.com/3d-models/22015d1863d6455aa31cfd738b972c50",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Daniel Zhabotinsky"
+  ],
+  "changes": "simplified, textures combined and resized, paint recoloured"
+ },
+ {
+  "id": "doutrive",
+  "use": "the car with a truck bed in Port Angeles",
+  "title": "Doutrive '78 - Low poly model",
+  "source": "https://sketchfab.com/3d-models/30700a84311c4bea9ef722f0773ce92a",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Daniel Zhabotinsky"
+  ],
+  "changes": "simplified, textures combined and resized, paint recoloured"
+ },
+ {
+  "id": "lct07",
+  "use": "the delivery truck in Port Angeles",
+  "title": "LCT 3000 '07- Low poly model",
+  "source": "https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Daniel Zhabotinsky"
+  ],
+  "changes": "simplified, textures combined and resized, paint recoloured"
+ },
+ {
+  "id": "civilpack",
+  "use": "the school bus, garbage truck, tow truck, road service truck and fire engine in Port Angeles",
+  "title": "Generic civil service vehicles pack",
+  "source": "https://sketchfab.com/3d-models/8ff2a13f30914932a70c7950cfa58465",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Comrade1280"
+  ],
+  "changes": "simplified, textures combined and resized, lettering removed"
+ },
+ {
   "id": "Little Buck 2.0",
   "use": "the deer of the Hurricane Ridge road",
   "title": "Little Buck 2.0",
