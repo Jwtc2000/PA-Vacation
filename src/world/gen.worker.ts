@@ -8,6 +8,7 @@ import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
+import { isRamp } from '../regions/pa/fleet/ramps';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
 export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[] }
@@ -210,6 +211,7 @@ function terrainMesh(cx: number, cz: number, n: number) {
 
 function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: number[], cx: number, cz: number) {
   for (const b of d.d ?? []) { // bridge decks
+    if (R.id === 'pa' && isRamp(b)) continue; // the harbour builds these as ramps
     const n = b.p.length / 3, hw = b.w / 2, foot = b.w < 6, rd = !foot && ['pri', 'sec', 'ter', 'unc', 'res', 'mot'].includes(b.c), q = Array.from({ length: n }, (_, i): V3 => [b.p[i * 3], b.p[i * 3 + 1] + .05, b.p[i * 3 + 2]]);
     const nrm = q.map((_, i) => { const A = q[Math.max(0, i - 1)], B = q[Math.min(n - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [-(B[2] - A[2]) / l, (B[0] - A[0]) / l]; });
     const e = (i: number, s: number, y = 0): V3 => [q[i][0] + nrm[i][0] * s, q[i][1] + y, q[i][2] + nrm[i][1] * s]; let acc = 0;
