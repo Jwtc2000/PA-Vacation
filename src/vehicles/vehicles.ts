@@ -105,6 +105,8 @@ export class Vehicles {
     for (const c of this.traffic) if (c !== skip && near(c.p.x, c.p.z)) o.push({ x: c.p.x, y: c.p.y, z: c.p.z, yaw: c.yaw, l: CARS[c.type].len / 2, w: CARS[c.type].w / 2, car: c });
     for (const b of G.transit?.buses ?? []) if (b !== skip && near(b.p.x, b.p.z)) o.push({ x: b.p.x, y: b.p.y, z: b.p.z, yaw: b.yaw, l: 6.1, w: 1.3 }); return o;
   }
+  /** The player's own ride as a box. */
+  solidOf(): Box | null { const r = this.cur; if (!r) return null; const c = this.RB[r.type] ? null : CARS[r.type]; return { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, l: c ? c.len / 2 : 1, w: c ? c.w / 2 : .4 }; }
   /** The nearest parked scooter or bike, for picking up: take() removes it, put() parks it somewhere else. */
   pickable(x: number, y: number, z: number, r: number, only?: string) {
     const C = ['#2c5a78', '#a8322a', '#2f7a56', '#d9a93a', '#5a3f96', '#26292c']; let b: { kind: 'scooter' | 'bike'; x: number; z: number; color: string; take: () => void; put: (x: number, y: number, z: number, rot: number) => void } | null = null, bd = r;
