@@ -10,4 +10,4 @@ export const UW = { label: 'Return to UW', url: 'https://uwsimulator.com' };
 export const HIDE_UW = !REGION.uw;
 export const ROOMS = HIDE_UW ? 'Servers' : 'Campuses';
 /** The credits' "Maps and measurements" line for Port Angeles, in place of the campus's City of Seattle one. */
-export const PA_TERRAIN = 'Building heights and terrain: U.S. Geological Survey lidar and 1 m elevation (3DEP, 2017 Olympic Peninsula) and OpenStreetMap.';
+export const PA_TERRAIN = 'Building heights and terrain: U.S. Geological Survey lidar and 1 m elevation (3DEP, 2017 Olympic Peninsula) and OpenStreetMap. Building types, newer outlines and shop locations: Overture Maps Foundation.';
