@@ -82,6 +82,8 @@ export class Vehicles {
   }
   dropChunk(key: string) { if (!this.bFar) return; for (const c of this.parked.get(key) ?? []) if (c.col) G.phys.removeCollider(c.col, false); this.parked.delete(key); for (const t in this.pools) this.pools[t].items.delete(key); for (const p of [this.sPool, this.sFar, this.bPool, this.bFar]) p.items.delete(key); this.scooters.delete(key); this.bikes.delete(key); }
   private box(t: string, x: number, y: number, z: number, rot: number) { const c = CARS[t]; return G.phys.createCollider(G.R.ColliderDesc.cuboid(c.w / 2, c.roof / 2 - .1, c.len / 2).setTranslation(x, y + c.roof / 2, z).setRotation({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) }).setCollisionGroups(grp(CG.CAR, 0xffff)).setFriction(.4)); }
+  /** The two drawing pools of a car type, made when one is first parked: trucks, buses and police cars only drive unless creative mode parks them. */
+  private pool(t: string) { if (this.pools[t]) return; const b = CARS[t].b; this.pools[t] = new Pool(G.scene, [{ g: b.g, m: b.m }], 26, 30, true, true); this.pools[t + '+'] = new Pool(G.scene, [{ g: b.lod ?? b.g, m: b.m }], 26, 260, true, true, 30); }
   private syncParked(key: string) { const by: Record<string, number[]> = {}, c = new THREE.Color(); for (const p of this.parked.get(key) ?? []) if (!p.gone) { c.set(CARS[p.type].paint ? PAINT[p.color] : '#ffffff'); (by[p.type] ??= []).push(p.x, p.y, p.z, p.rot, 1, c.r, c.g, c.b); } for (const t in this.pools) { const l = by[t.replace('+', '')]; if (l) this.pools[t].items.set(key, new Float32Array(l)); else this.pools[t].items.delete(key); } }
   /** Closest parked car to a point. */
   parkedNear(x: number, z: number, r: number) { let b: { x: number; z: number; y: number; rot: number; type: string; color: number; gone?: boolean } | null = null, d = r; for (const l of this.parked.values()) for (const c of l) if (!c.gone) { const q = Math.hypot(c.x - x, c.z - z); if (q < d) { d = q; b = c; } } return b; }
@@ -100,6 +102,8 @@ export class Vehicles {
     for (const c of this.traffic) if (c !== skip && near(c.p.x, c.p.z)) o.push({ x: c.p.x, y: c.p.y, z: c.p.z, yaw: c.yaw, l: CARS[c.type].len / 2, w: CARS[c.type].w / 2, car: c });
     for (const b of G.transit?.buses ?? []) if (b !== skip && near(b.p.x, b.p.z)) o.push({ x: b.p.x, y: b.p.y, z: b.p.z, yaw: b.yaw, l: 6.1, w: 1.3 }); return o;
   }
+  /** The player's own ride as a box. */
+  solidOf(): Box | null { const r = this.cur; if (!r) return null; const c = this.RB[r.type] ? null : CARS[r.type]; return { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, l: c ? c.len / 2 : 1, w: c ? c.w / 2 : .4 }; }
   /** The nearest parked scooter or bike, for picking up: take() removes it, put() parks it somewhere else. */
   pickable(x: number, y: number, z: number, r: number, only?: string) {
     const C = ['#2c5a78', '#a8322a', '#2f7a56', '#d9a93a', '#5a3f96', '#26292c']; let b: { kind: 'scooter' | 'bike'; x: number; z: number; color: string; take: () => void; put: (x: number, y: number, z: number, rot: number) => void } | null = null, bd = r;
@@ -148,7 +152,7 @@ export class Vehicles {
   /** Whose car the player is driving: a shop item id for one they own, or a mission's name. Kept when it is parked again. */
   owned?: string;
   /** Parks a car at x, y, z facing rot. own marks it as the player's (no crime to drive it). Returns the parked entry. */
-  park(type: string, color: number, x: number, y: number, z: number, rot: number, own?: string) { const k = Math.floor(x / 128) + '_' + Math.floor(z / 128), l = this.parked.get(k) ?? []; this.parked.set(k, l); const c = { x, y, z, rot, type, color, own, col: this.box(type, x, y, z, rot) }; l.push(c); this.syncParked(k); return c; }
+  park(type: string, color: number, x: number, y: number, z: number, rot: number, own?: string) { this.pool(type); const k = Math.floor(x / 128) + '_' + Math.floor(z / 128), l = this.parked.get(k) ?? []; this.parked.set(k, l); const c = { x, y, z, rot, type, color, own, col: this.box(type, x, y, z, rot) }; l.push(c); this.syncParked(k); return c; }
   /** Takes away a parked car the player owns (to bring it somewhere else). */
   unpark(own: string) { for (const [k, l] of this.parked) { const i = l.findIndex(c => (c as { own?: string }).own === own && !c.gone); if (i >= 0) { const c = l[i]; if (c.col) G.phys.removeCollider(c.col, false); l.splice(i, 1); this.syncParked(k); return true; } } return false; }
   leave(force = false) {

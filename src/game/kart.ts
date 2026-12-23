@@ -1,4 +1,5 @@
 /** What stands on a race course while you race it: item boxes, ramps, dropped bricks and homing geese. Used by the races with other players (race.ts) and the time trials (trials.ts). */
+import { props } from '../creative/props'; // PA-Vacation: ramps spawned in creative mode
 import * as THREE from 'three';
 import { G, clamp, damp, lerp } from '../core/ctx';
 import { CG, grp } from '../world/world';
@@ -65,10 +66,10 @@ export class Kart {
   }
   /** The upward speed for something rolling at speed v that is at the lip of a ramp, or 0. */
   lip(x: number, z: number, yaw: number, v: number) {
-    if (v < 5) return 0; for (const { r } of this.cols) { const dx = x - r.x, dz = z - r.z, s = Math.sin(r.yaw), c = Math.cos(r.yaw), a = dx * s + dz * c, b = dx * c - dz * s; if (Math.abs(b) < r.w / 2 + .3 && a > r.l / 2 - Math.max(.5, v * .05) && a < r.l / 2 + .4 && Math.cos(yaw - r.yaw) > .6) return clamp(v * r.h / r.l * 1.35, 2.5, 8.5); } return 0;
+    if (v < 5) return 0; for (const { r } of [...this.cols, ...props.ramps]) { const dx = x - r.x, dz = z - r.z, s = Math.sin(r.yaw), c = Math.cos(r.yaw), a = dx * s + dz * c, b = dx * c - dz * s; if (Math.abs(b) < r.w / 2 + .3 && a > r.l / 2 - Math.max(.5, v * .05) && a < r.l / 2 + .4 && Math.cos(yaw - r.yaw) > .6) return clamp(v * r.h / r.l * 1.35, 2.5, 8.5); } return 0;
   }
   /** How steep the ramp under x, z is for something facing yaw, as a pitch. */
-  tilt(x: number, z: number, yaw: number) { for (const { r } of this.cols) { const dx = x - r.x, dz = z - r.z, s = Math.sin(r.yaw), c = Math.cos(r.yaw); if (Math.abs(dx * c - dz * s) < r.w / 2 && Math.abs(dx * s + dz * c) < r.l / 2) return Math.atan2(r.h, r.l) * Math.cos(yaw - r.yaw); } return 0; }
+  tilt(x: number, z: number, yaw: number) { for (const { r } of [...this.cols, ...props.ramps]) { const dx = x - r.x, dz = z - r.z, s = Math.sin(r.yaw), c = Math.cos(r.yaw); if (Math.abs(dx * c - dz * s) < r.w / 2 && Math.abs(dx * s + dz * c) < r.l / 2) return Math.atan2(r.h, r.l) * Math.cos(yaw - r.yaw); } return 0; }
   update(dt: number) {
     if (!this.c) return; const t = G.t, r = G.veh.cur;
     this.boxes.forEach((g, i) => { const on = !this.off.has(i), k = lerp(g.scale.x, on ? 1 : .001, damp(on ? 9 : 22, dt)); g.scale.setScalar(k); g.visible = k > .02; g.rotation.y = t * 1.3 + i; g.children[0].position.y = Math.sin(t * 2.2 + i) * .09; });
