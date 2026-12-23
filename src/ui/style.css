@@ -323,3 +323,5 @@ input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:13px;b
 .fmbar i { display: block; height: 100%; background: #9a6cff; transform-origin: left; }
 .fmbar.far i { background: #e0523f; }
 .fmbar[hidden] { display: none; }
+/* the creative menu (src/creative/menu.ts) */
+.crm .bd{gap:12px}.crm .sw{align-items:center;margin:0}.crm .sw b{margin-right:6px}.crg{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-content:start}#ui .crc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;border-radius:8px;background:var(--paper2);font-weight:650;min-width:0}#ui .crc:hover,#ui .crc:focus-visible{outline:3px solid var(--purple);outline-offset:-3px}.crc img{width:100%;height:auto;max-height:118px;object-fit:contain}.crf{display:flex;gap:10px;flex-wrap:wrap}
