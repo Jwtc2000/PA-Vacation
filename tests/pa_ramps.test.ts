@@ -17,7 +17,7 @@ export function rampsMeetTheStreet() {
 }
 /** Cars pass every island on their own side: the line they drive never crosses one, nor does half a car's width beside it. */
 export function carsPassTheIslands() {
-  const E = (JSON.parse(fs.readFileSync(D + 'nav.json', 'utf8')) as { car: { e: { p: number[]; w: number; ln?: number; n?: string; c: string }[] } }).car.e; ok(I.length === 9, `${I.length}`);
+  const E = (JSON.parse(fs.readFileSync(D + 'nav.json', 'utf8')) as { car: { e: { p: number[]; w: number; ln?: number; n?: string; c: string }[] } }).car.e; ok(I.length === 10, `${I.length}`);
   for (const t of I) for (const e of E) { if (e.c === 'ser' || off(e.p, t[0], t[1]) > 20) continue; const l = e.ln ?? e.w / 4;
     for (let i = 0; i + 3 < e.p.length; i += 2) { const [ax, az, bx, bz] = e.p.slice(i, i + 4), L = Math.hypot(bx - ax, bz - az) || 1, ux = (bx - ax) / L, uz = (bz - az) / L; for (let s = 0; s <= L; s += .5) for (const g of [1, -1]) for (const w of [-.85, 0, .85]) { const o = g * l + w; ok(!inside(t, ax + ux * s - uz * o, az + uz * s + ux * o), `cars on ${e.n} drive over the island at ${t[0]}, ${t[1]}`); } } }
 }

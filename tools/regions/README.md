@@ -125,6 +125,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_shopsigns.py` (after make_carts.py, before make_wires.py) stands the shop signs on poles listed in `tools/regions/pa-shopsigns.json`, gives each the made-up name of the shop beside it, and writes `shopsigns.json`. `python tools/pa/read_shopsigns.py found.json` measures the signs that street photos show (about 5 minutes); the list was then sorted by eye.
 
+`python tools/pa/make_flags.py` (after make_shopsigns.py) hangs the lamp post banners and stands the feather flags listed in `tools/regions/pa-flags.json`, and writes `flags.json`. Run it again when lamp posts move.
+
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
 the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
 
