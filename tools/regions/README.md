@@ -117,6 +117,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_fences.py` puts fences round the back yards, on the lot lines in `parcels.json`. Which yards have one and of which kind is made up.
 
+`python tools/pa/make_carts.py` stands the trash carts, alley tubs, dumpsters and utility cabinets listed in `tools/regions/pa-carts.json`, and hangs power boxes on poles. `python tools/pa/read_carts.py` makes that list from street photos, as `read_signs.py` does (about 20 minutes).
+
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
 the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
 

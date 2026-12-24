@@ -9,6 +9,7 @@ data/raw-pa/signposts.json, from the city's public map server.   python tools/pa
 import collections, glob, json, math, os, urllib.parse, urllib.request
 from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
+from make_carts import KINDS as LATER       # these are placed last, round everything else
 
 OUT, CH, RAW = 'public/data-pa', 128, 'data/raw-pa/signposts.json'; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); n = collections.Counter(); near = lambda a, b: abs((a - b + math.pi) % (2 * math.pi) - math.pi); pairs = lambda p: list(zip(p[::2], p[1::2]))
 RANK = {'pri': 4, 'sec': 3, 'ter': 2}; SHORT = {'Street': 'St', 'Avenue': 'Ave', 'Boulevard': 'Blvd', 'Road': 'Rd', 'Drive': 'Dr', 'Lane': 'Ln', 'Place': 'Pl', 'Court': 'Ct', 'Highway': 'Hwy', 'Circle': 'Cir', 'North': 'N', 'South': 'S', 'East': 'E', 'West': 'W'}
@@ -47,7 +48,7 @@ def main():
     lit = {E[i]['a' if s < 0 else 'b'] for i, s, *_ in nav['sig']}; lights = [Point(N[2 * k], N[2 * k + 1]) for k in lit]
     # how far from the middle of a post each thing must stay
     no = [LineString(pairs(r['p'])).buffer(r['w'] / 2 + (.12 if r['c'] in FOOT else .5)) for c in V for r in c.get('r', []) if len(r['p']) > 3] + [Polygon(pairs(b['p'])).buffer(.6) for c in V for b in c.get('b', []) if len(b['p']) > 5] + [Polygon(pairs(a['p'])).buffer(.3) for c in V for a in c.get('a', []) if a.get('dw') or a['k'] in 'HP']
-    no += [Point(p[1], p[2]).buffer(.8) for c in V for p in c.get('p', []) if p[0] not in ('padbox', 'padbox3')] + [Point(t[i], t[i + 1]).buffer(.9) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(v[0], v[1]).buffer(2.8) for c in V for v in c.get('v', [])]; T = STRtree(no); done = []
+    no += [Point(p[1], p[2]).buffer(.8) for c in V for p in c.get('p', []) if p[0] not in ('padbox', 'padbox3', *LATER)] + [Point(t[i], t[i + 1]).buffer(.9) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(v[0], v[1]).buffer(2.8) for c in V for v in c.get('v', [])]; T = STRtree(no); done = []
     def free(x, z, far, most=3):
         for r in [i / 2 for i in range(most * 2 + 1)]:
             for a in range(16 if r else 1):

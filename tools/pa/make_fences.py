@@ -7,6 +7,7 @@ import collections, glob, hashlib, json, math
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge as line_merge, unary_union
 from shapely.strtree import STRtree
+from make_carts import KINDS as LATER       # these are placed last, round everything else
 
 O, CH = 'public/data-pa', 128; KINDS = {'board': 1.8, 'link': 1.2, 'picket': 1.05}; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc')
 hsh = lambda s: int(hashlib.md5(str(s).encode()).hexdigest()[:8], 16); ring = lambda p: list(zip(p[::2], p[1::2])); parts = lambda g: [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'LineString']
@@ -24,7 +25,7 @@ def main():
     street = [k for k, r in enumerate(roads) if r['c'] not in FOOT and r['c'] != 'ser']; SL = [R[k] for k in street]; TS = STRtree(SL)
     paved = [area(a) for c in C.values() for a in c.get('a', []) if a['k'] in ('C', 'A', 'P', 'W') or a.get('dw')]; TP = STRtree(paved)
     old = [LineString(ring(w['p'])).buffer(1) for c in C.values() for w in c.get('w', []) if len(w['p']) > 3]; TO = STRtree(old)
-    stuck = [Point(t[i], t[i + 1]) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(p[1], p[2]) for c in C.values() for p in c.get('p', [])]; cars = [Point(v[0], v[1]).buffer(2.9) for c in C.values() for v in c.get('v', [])]; TC = STRtree(cars); TK = STRtree(stuck)
+    stuck = [Point(t[i], t[i + 1]) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(p[1], p[2]) for c in C.values() for p in c.get('p', []) if p[0] not in LATER]; cars = [Point(v[0], v[1]).buffer(2.9) for c in C.values() for v in c.get('v', [])]; TC = STRtree(cars); TK = STRtree(stuck)
     L = [q for q in json.load(open('data/raw-pa/parcels.json')) if q['u'] in (11, 12)]; lots = []
     for q in L:
         G = Polygon(max(q['r'], key=lambda r: Polygon(r).area)).buffer(0).simplify(.25)

@@ -15,7 +15,7 @@ import { CARS } from '../vehicles/models';
 import { props } from '../creative/props';
 import { MASS, heft, slow, type Kind, type TossMsg } from '../../server/toss.js';
 
-const V3 = THREE.Vector3, UP = new V3(0, 1, 0), FREE = grp(CG.PROP, CG.TERRAIN | CG.BUILD | CG.PROP | CG.CAR), NAME: Record<Kind, string> = { npc: '', cop: '', scooter: 'the scooter', bike: 'the bike', bench: 'the bench', bin: 'the trash can', recycle: 'the recycling', aframe: 'the sign', aframe2: 'the sign', block: 'the concrete block', picnic: 'the picnic table', bookcase: 'the little library', pizza: 'the pizza' };
+const V3 = THREE.Vector3, UP = new V3(0, 1, 0), FREE = grp(CG.PROP, CG.TERRAIN | CG.BUILD | CG.PROP | CG.CAR), NAME: Record<Kind, string> = { npc: '', cop: '', scooter: 'the scooter', bike: 'the bike', bench: 'the bench', bin: 'the trash can', recycle: 'the recycling', cart: 'the trash cart', cartblue: 'the recycling cart', cartgreen: 'the yard waste cart', aframe: 'the sign', aframe2: 'the sign', block: 'the concrete block', picnic: 'the picnic table', bookcase: 'the little library', pizza: 'the pizza' };
 /** How things are held: turned about the forward axis. Wheels lie flat. */
 const TURN: Partial<Record<Kind, number>> = { scooter: Math.PI / 2, bike: Math.PI / 2 };
 /** Something solid off the ground: its looks, its size, and how it goes back to where it belongs. */

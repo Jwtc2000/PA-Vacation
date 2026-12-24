@@ -12,6 +12,7 @@ import type { Box } from '../../vehicles/hit';
 /** What breaks: height, pole radius, mass in kg, and the arm that carries the light (how far out along +z, at what height). */
 export const POSTS: Record<string, { h: number; r: number; m: number; arm?: [number, number] }> = {
   streetlamp: { h: 8.6, r: .11, m: 95, arm: [2.2, 8.9] }, lamp: { h: 4.2, r: .09, m: 45 }, avelamp: { h: 4.8, r: .1, m: 55 }, stop: { h: 2.7, r: .05, m: 14 }, nameplate: { h: 3, r: .05, m: 13 }, signpost: { h: 3.05, r: .05, m: 14 },
+  cart: { h: 1.15, r: .3, m: 20 }, cartblue: { h: 1.15, r: .3, m: 18 }, cartgreen: { h: 1.15, r: .3, m: 24 }, // the roll-out trash carts of the alleys: they tip over and roll
 };
 /** Slowest hit that breaks a post (m/s, about 8 mph); posts lying about at once; seconds and metres before one stands again. */
 export const BREAK = 3.5, KEEP = 24, BACK_T = 45, BACK_D = 90;

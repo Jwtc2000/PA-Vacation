@@ -3,7 +3,7 @@
 import { cleanLook, isObj } from './validate.js';
 
 /** Everything that can be lifted, with its mass in kilograms (heavier things slow the carrier and fly less far). */
-export const MASS = { npc: 68, cop: 82, scooter: 24, bike: 14, bench: 95, bin: 38, recycle: 60, aframe: 12, aframe2: 12, block: 90, picnic: 110, bookcase: 55, pizza: 2 };
+export const MASS = { npc: 68, cop: 82, scooter: 24, bike: 14, bench: 95, bin: 38, recycle: 60, cart: 32, cartblue: 32, cartgreen: 32, aframe: 12, aframe2: 12, block: 90, picnic: 110, bookcase: 55, pizza: 2 };
 export const FAST = 22, REACH = 5, FLY = 90;
 /** How hard something of mass m can be thrown: 1 for a person. */
 export const heft = m => Math.min(1.35, Math.max(.55, Math.sqrt(68 / m)));
