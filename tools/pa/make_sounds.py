@@ -3,7 +3,7 @@ The recordings come from FSD50K, the research copy of Freesound, because it can 
 https://huggingface.co/datasets/Fhrozen/FSD50k. Its lists give each clip's title, uploader and license; anything that is not CC0 stops the build.
 It also adds one record a clip to docs/sounds.json, docs/assets.json and public/assets/credits.json, after what is there (CONTRIBUTING-PA rule 7).
 usage: python tools/pa/make_sounds.py <cache dir>   (needs numpy, scipy, soundfile, and ffmpeg on the PATH)"""
-import json, pathlib, subprocess, sys, urllib.request
+import json, pathlib, subprocess, sys, urllib.request, zlib
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfiltfilt, stft, istft, resample_poly
 SR = 44100; BASE = 'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/'; CC0 = 'publicdomain/zero'
@@ -15,10 +15,16 @@ LOOPS = {
  'creek': (405138, .5, 14, 120, 10000, .5, 'amb'), 'ferry': (328615, 1, 17, 28, 3000, .8, 'amb'),
  'road': (184609, 1, 17, 90, 9000, .7, 'sfx'), 'diesel': (186935, .1, 4.6, 45, 5000, .6, 'sfx'),
 }
+# A car's engine at several speeds, pulling (on) and coasting (off): name: [rpm, [(clip, start, end, firings a second at the start, the rpm to take from it, gain)]]. All one Mercedes 190E 2.3-16 on a test bench,
+# with microphones by the headlight and behind the exhaust. src/regions/pa/motor.ts fades between the speeds.
+MOTOR = {
+ 'car_on': [(1290, [(162507, 0, 1.9, 43, 1, 1)]), (2560, [(162510, 0, 4.8, 85.3, 1, 1), (162501, 0, 2.25, 60, .2, .7)]), (3800, [(162499, 1.1, 4.2, 62, .12, 1), (162501, 0, 2.25, 60, .12, .8)]), (6200, [(162513, 0, 1.6, 206.8, 1, 1)])],
+ 'car_off': [(1030, [(162515, 0, 8.2, 34.4, 1, 1)]), (1500, [(162502, 4.2, 8.5, 50, 1, 1)]), (2430, [(162518, 0, 4, 81, 1, 1), (162502, 0, 3.8, 232, .2, .6)]), (3800, [(162502, 0, 3.8, 232, .14, 1)])],
+}
 # One-shots: name: (gain, [(clip, (start, end) pairs, or a number of footfalls to find, seconds each)], high pass, low pass, denoise)
 SHOTS = {
  'step_concrete': (.4, [(431902, 5, .3), (219673, 7, .3), (272380, 4, .3)], 110, 9000, 1), 'step_grass': (.34, [(48248, 8, .36), (335176, 6, .38)], 150, 9000, 1), 'step_dirt': (.36, [(353799, 6, .5), (398778, 8, .4)], 110, 10000, 0),
- 'step_dock': (.55, [(275252, 8, .42), (405114, 5, .38)], 45, 7000, 1), 'step_wet': (.2, [(404472, 10, .34), (48248, 4, .34)], 400, 11000, 1),
+ 'step_dock': (.36, [(275252, 8, .42), (405114, 5, .38)], 45, 7000, 1), 'step_wet': (.2, [(404472, 10, .34), (48248, 4, .34)], 400, 11000, 1),
  'gull': (.5, [(73497, [(0, 1.9), (1.75, 3.65)]), (318092, [(1.9, 6), (6.9, 13.4)]), (331685, [(2.8, 5.6), (6.4, 10), (10.4, 14.2), (15.4, 18.4), (18.5, 21.4), (24.8, 27.5)])], 600, 9500, 0),
  'songbird': (.3, [(394851, [(5.4, 9.8), (13.6, 16.2)]), (394850, [(1.2, 4), (16.8, 19.2)])], 1500, 11000, 1), 'eagle': (.4, [(39338, [(3, 4.2), (4.15, 5)])], 1300, 10000, 1), 'owl': (.5, [(398734, [(1, 3.6), (1.3, 2.2)])], 250, 1500, 1),
  'fardog': (.35, [(35296, [(.4, 4), (7.2, 9.4), (11.6, 15.4)]), (317538, [(.2, 1.9), (6.4, 7.9), (9.5, 11.9)])], 250, 3500, 1),
@@ -73,7 +79,32 @@ for name, (g, src, hp, lp, hiss) in SHOTS.items():
         x = load(i, name); x = band(x, hp, lp); x = clean(x) if hiss else x
         for y in (hits(x, cut, d[0]) if d else [x[int(a * SR):int(b * SR)] for a, b in cut]): f = f'{name}{len(fs)}.mp3'; s = len(y) / SR; save(loud(fade(y, .003 if s < 1 else .03, s * .4 if s < .6 else .25)), f, '-q:a', '5'); fs.append('pa/' + f)
     man[name] = dict(f=fs, v=g); print(name, len(fs), flush=True)
-(out / 'sounds.json').write_text(json.dumps(dict(s=man), separators=(',', ':')), 'utf8')
+
+def turns(x, f0):
+    """The clip as the crankshaft saw it: follows the firing frequency from f0 and returns, for each sample, how many firings there have been, and the frequency."""
+    n = 4096; h = 256; F, t, Z = stft(x, SR, nperseg=n, noverlap=n - h, nfft=n * 4); A = np.abs(Z); f = f0; tr = []
+    for k in range(A.shape[1]):
+        w = np.abs(F - f) < max(3.5, f * .05); f = .5 * f + .5 * F[w][A[w, k].argmax()]; tr.append(f)
+    f = np.interp(np.arange(len(x)) / SR, t, np.convolve(np.pad(tr, 6, 'edge'), np.ones(13) / 13, 'valid')); ph = np.cumsum(f) / SR
+    # what is left between that and the recording itself, so that every firing falls on a whole number
+    lo = butter(2, 5, 'low', fs=SR, output='sos'); z = x * np.exp(-2j * np.pi * ph); z = sosfiltfilt(lo, z.real) + 1j * sosfiltfilt(lo, z.imag); d = np.unwrap(np.angle(z)) / 2 / np.pi; ph = ph + d; return ph, np.gradient(ph) * SR
+def steady(x, f0, rpm, near, rng, L=4.0):
+    """L seconds at exactly this rpm: takes engine cycles (four firings) from where the clip runs within near of it, in a shuffled order, and joins them firing on firing. The two ends meet."""
+    ph, f = turns(x, f0); f1 = rpm / 30; per = SR / f1; cyc = 4; N = int(round(L * f1 / cyc / 2)) * 2; g = int(round(cyc * per)); ov = g // 3; ok = [c for c in range(int(np.ceil(ph[0])) + 1, int(ph[-1]) - cyc - 3) if abs(np.interp(c + cyc / 2, ph, f) / f1 - 1) < near]; assert len(ok) > 12, (rpm, len(ok))
+    y = np.zeros(int(round(N * cyc * per)) + g + ov); e = np.concatenate([np.sin(np.linspace(0, np.pi / 2, ov)) ** 2, np.ones(g - ov), np.cos(np.linspace(0, np.pi / 2, ov)) ** 2]); c = int(rng.choice(ok)); i = np.arange(len(x)); S = set(ok)
+    for k in range(N):
+        # mostly the cycle that really came next; now and then a jump, so that nothing comes round regularly; always to the same cylinder
+        c = c + cyc if c + cyc in S and rng.random() < .6 else int(rng.choice([q for q in ok if (q - c) % cyc == 0])); at = np.interp(c + np.arange(g + ov) / per, ph, i); q = np.interp(at, i, x); a = int(round(k * cyc * per)); y[a:a + g + ov] += q * e / np.sqrt((q ** 2).mean() + 1e-12)
+    n = int(round(N * cyc * per)); y[:len(y) - n] += y[n:]; return y[:n]
+cars = {}
+for name, L in MOTOR.items():
+    fs = []; ls = []
+    for k, (rpm, src) in enumerate(L):
+        y = 0
+        for i, a, b, f0, near, g in src: y = y + g * steady(band(load(i, name), 28, 5200)[int(a * SR):int(b * SR)], f0, rpm, near, np.random.default_rng(zlib.crc32(f'{name}{k}{i}'.encode())))
+        y = band(np.tile(y, 3), 28, 4200)[len(y):2 * len(y)]; y *= min(.16 / np.sqrt((y ** 2).mean()), .92 / np.abs(y).max()); save(np.concatenate([y[-int(AT * SR):], y, y[:int(.3 * SR)]]), f'{name}{k}.mp3', '-b:a', '80k'); fs.append(f'pa/{name}{k}.mp3'); ls.append([rpm, round(len(y) / SR, 5)])
+    man[name] = dict(f=fs, v=1); cars[name[4:]] = ls; print(name, ls, flush=True)
+(out / 'sounds.json').write_text(json.dumps(dict(s=man, car=dict(cars, at=AT)), separators=(',', ':')), 'utf8')
 
 # the records: one for each clip, added after the ones that are there
 def put(path, key, new, mine):
@@ -84,4 +115,4 @@ L0 = 'https://creativecommons.org/publicdomain/zero/1.0/'; page = lambda i: f'ht
 put('docs/sounds.json', None, [dict(file=T(i), author=U(i), license='CC0 1.0', licenseUrl=L0, page=page(i), used=[f'pa/{n}' for n in u]) for i, u in used.items()], lambda r: r['page'].startswith('https://freesound.org/s/'))
 put('docs/assets.json', None, [dict(id=f'freesound {i}', use='sound ' + ', '.join(f'pa/{n}' for n in u), title=T(i), source=page(i), license='CC0 1.0', licenseUrl=L0, authors=[U(i)], changes='cut, filtered, levelled and converted to MP3') for i, u in used.items()], lambda r: r['id'].startswith('freesound '))
 put('public/assets/credits.json', 'sounds', [dict(id=T(i), authors=[U(i)], license='CC0 1.0', source=page(i)) for i in used], lambda r: r['source'].startswith('https://freesound.org/s/'))
-print(len(man), 'sounds,', sum(len(m['f']) for m in man.values()), 'files,', len(used), 'recordings,', sum(f.stat().st_size for f in out.iterdir()) // 1024, 'KB')
+print(len(man), 'sounds,', sum(len(m['f']) for m in man.values()), 'files,', len(used), 'recordings,', sum((out.parent / f).stat().st_size for m in man.values() for f in m['f']) // 1024, 'KB')

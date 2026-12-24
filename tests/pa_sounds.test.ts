@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { Bag, dull, fall, Gate, Now, side } from '../src/audio/variety';
 import { blast, cruise, hush, knock, openWater, townAt } from '../src/regions/pa/sounds';
 import { SONGS } from '../src/pa/music';
+import { shares } from '../src/regions/pa/motor';
 import { shipAt } from '../src/regions/pa/fleet/sailing';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const M = JSON.parse(fs.readFileSync('public/assets/snd/pa/sounds.json', 'utf8')).s as Record<string, { f: string[]; v: number; loop?: string; at?: number; len?: number }>;
@@ -39,3 +40,11 @@ export function ferrySoundsItsHorn() {
 export function knocksAndCruise() { ok(knock(.2).smash === 0 && knock(1).smash === 1 && knock(.2).thud < knock(.6).thud, 'knock'); ok(cruise(0) === 1 && cruise(20) < .6, 'cruise'); }
 /** Snow quiets the town and the traffic, whether it lies or falls. */
 export function snowHushes() { ok(hush(0, 0) === 1 && Math.abs(hush(1, 0) - .45) < 1e-9 && hush(0, .5) < 1 && hush(.2, .9) === hush(.9, .2), 'hush'); }
+/** The recorded engine: at any speed at most two recordings sound, their power adds up to one, neither is played far from its own pitch, and each loop is a whole number of engine cycles. */
+export function engineFadesBetweenRecordings() {
+  const car = JSON.parse(fs.readFileSync('public/assets/snd/pa/sounds.json', 'utf8')).car as Record<'on' | 'off', [number, number][]>; let far = 0;
+  for (const n of ['on', 'off'] as const) {
+    const at = car[n].map(q => q[0]); ok(M['car_' + n].f.length === at.length, 'a recording for each speed'); for (const [rpm, len] of car[n]) { const c = len * rpm / 120; ok(Math.abs(c - Math.round(c)) < .02, `${rpm}: ${c} cycles`); }
+    for (let r = 800; r <= 5000; r += 50) { const w = shares(r, at); ok(w.filter(q => q > 1e-6).length <= 2 && Math.abs(w.reduce((a, q) => a + q * q, 0) - 1) < 1e-9, `${r} rpm`); w.forEach((q, i) => { if (q > .5) far = Math.max(far, Math.abs(Math.log2(r / at[i]))); }); }
+  } ok(far < .8, `played ${far.toFixed(2)} octaves off`); return `at most ${far.toFixed(2)} octaves off`;
+}
