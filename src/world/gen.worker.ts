@@ -29,7 +29,7 @@ import { isRamp } from '../regions/pa/fleet/ramps';
 import { bridgeLines, handrail, kerbs } from '../regions/pa/bridgework';
 import { beach } from '../regions/pa/shore/beach';
 import { layLots, lotsIn, type Lots } from '../regions/pa/ridgelots';
-import { atDoor, doorSigns, gaps, openCol, openWall } from '../regions/pa/stores/plans';
+import { atDoor, doorSigns, gaps, openCol, openWall, PLANS } from '../regions/pa/stores/plans';
 import { townRails } from '../regions/pa/rails';
 import { inTunnel, plan, ridgeRoad, type Plan } from '../regions/pa/ridgeroad';
 import { onHill } from '../regions/pa/events/hill';
@@ -444,7 +444,7 @@ async function gen(q: GenReq): Promise<GenRes> {
   { const walls = (d.b ?? []).map(b => pts(b.p)), keep: number[] = []; for (let i = 0; i < scatter.length; i += 5) { const [k, x, z, s, a] = scatter.slice(i, i + 5), r = k === 4 ? .45 * s : .62 * s; if (soil(x, z, r) && !walls.some(w => w.some((p, j) => { const o = w[(j + 1) % w.length], dx = o[0] - p[0], dz = o[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < r + .1; }) || inPoly(x, z, w.flat()))) keep.push(k, x, z, s, a); } scatter.length = 0; scatter.push(...keep); }
   if (q.near && R.uw) { const a = new Dresser(T, g, col, aveSign); for (const b of d.b ?? []) if (!q.skip.includes(b.i)) a.building(b); a.wires(q.cx, q.cz); }
   if (q.near) for (const s of q.signs) { // storefronts and fascia signs
-    const b = d.b?.find(e => e.i === s.b); if (!b || atDoor(W, s.b, s.x, s.z)) continue; if (!R.uw && s.b === THEATER) { theater(b, s, g, col, (x, z) => T.at(x, z)); continue; } const y = T.at(s.x + s.nx, s.z + s.nz) + .05, ux = s.nz, uz = -s.nx, c = rgb(s.c);
+    const b = d.b?.find(e => e.i === s.b); if (!b) continue; if (!R.uw && s.b === THEATER) { const p = PLANS.find(p => p.b === THEATER); theater(b, s, g, col, (x, z) => T.at(x, z), W.stores && p && { half: p.door / 2, top: p.head! }); continue; } if (atDoor(W, s.b, s.x, s.z)) continue; const y = T.at(s.x + s.nx, s.z + s.nz) + .05, ux = s.nz, uz = -s.nx, c = rgb(s.c);
     g.set(P('panel'), shade(c, .5)); g.box(s.x + s.nx * .12, y + 2.75, s.z + s.nz * .12, 4.4, .85, .24, ux, uz, true);
     g.set(SIGN, c, 4.2, .7, s.i); g.wall(s.x - ux * 2.1 + s.nx * .26, s.z - uz * 2.1 + s.nz * .26, s.x + ux * 2.1 + s.nx * .26, s.z + uz * 2.1 + s.nz * .26, y + 2.82, y + 3.52, s.nx, s.nz, y + 2.82);
     g.set(P('metal'), [36, 39, 42]); const foot = (e: number) => R.uw ? y : Math.min(y, T.at(s.x + ux * e + s.nx * .14, s.z + uz * e + s.nz * .14) - .04); for (const e of [-1.7, -.62, .62, 1.7]) { const f = foot(e); g.box(s.x + ux * e + s.nx * .07, f, s.z + uz * e + s.nz * .07, .09, y + 2.75 - f, .14, ux, uz); }
