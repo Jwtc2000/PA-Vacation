@@ -1,4 +1,4 @@
-/** The finish of a wide road bridge in Port Angeles: Lauridsen Boulevard over Peabody Creek. Built by src/world/gen.worker.ts. */
+/** The finish of a wide road bridge in Port Angeles: Lauridsen Boulevard over Peabody Creek, and West 8th Street over Valley and Tumwater Creeks. Built by src/world/gen.worker.ts. */
 import type { Geo, V3 } from '../../world/geo';
 import { layer, PLAIN } from '../../world/spec';
 import { BIKE, DOUBLE, EDGE } from './lanes';
