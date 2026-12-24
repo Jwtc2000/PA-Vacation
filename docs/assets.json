@@ -2097,6 +2097,16 @@
   "changes": "shape only: resized, made stouter and simplified, eyes and nose added, texture and skeleton replaced by a coat and a bend in the shader"
  },
  {
+  "id": "Mapillary street photos of Port Angeles",
+  "use": "Port Angeles: the real wall colour of buildings that a street photo shows",
+  "source": "https://www.mapillary.com/app/?lat=48.1181&lng=-123.4307&z=14",
+  "license": "CC BY-SA 4.0",
+  "authors": [
+   "Mapillary contributors"
+  ],
+  "changes": "no photo is in the game: one colour for each building was read from them"
+ },
+ {
   "id": "freesound 372020",
   "use": "sound pa/surf",
   "title": "20161230 Kijjaz - Pattaya Beach - Far 02",
