@@ -12,6 +12,10 @@ import { inside } from './posts';
 
 /** Slowest hit that breaks each kind (m/s), the share of its speed a car keeps for each length broken, and how many pieces that makes. Chain link holds longest. */
 export const GIVE = { board: { v: 4.5, keep: .93, n: 3 }, link: { v: 8, keep: .85, n: 1 }, picket: { v: 3.5, keep: .97, n: 2 } };
+/** Once a car is breaking through, the rest of what it touches in the next moment gives way far more easily, so that it is not caught halfway by the length beside the gap: slowest speed (m/s) and for how long (s). */
+export const THROUGH = { v: 1.5, t: .8 };
+/** Whether a length gives way to a car at this speed; since: seconds from the last length it broke. */
+export const gives = (k: keyof typeof GIVE, sp: number, since: number) => sp >= (since < THROUGH.t ? THROUGH.v : GIVE[k].v);
 /** Pieces lying about at once; seconds and metres before a length stands again. */
 const KEEP = 30, BACK_T = 45, BACK_D = 90, LOOSE = 128, UP = new THREE.Vector3(0, 1, 0);
 
@@ -27,7 +31,7 @@ export function touched(f: number[], b: Box, out: number[] = []) {
 }
 
 class Fences {
-  private yards = new Map<string, Yard>(); private down = new Map<string, { x: number; z: number; t: number }>(); list: Piece[] = [];
+  private yards = new Map<string, Yard>(); private down = new Map<string, { x: number; z: number; t: number }>(); list: Piece[] = []; private last = -1e9;
   add(key: string, f: number[], mesh: THREE.Mesh, body: (d: RAPIER.ColliderDesc) => RAPIER.Collider) {
     const R = G.R, y: Yard = { f, mesh, cut: new Map(), bodies: [] };
     for (let i = 0; i < f.length; i += PANEL) { const a = Math.atan2(-f[i + 4], f[i + 3]), h = f[i + 6] + .5; y.bodies.push(body(R.ColliderDesc.cuboid(f[i + 5] / 2, h / 2, .04).setTranslation(f[i], f[i + 1] - .5 + h / 2, f[i + 2]).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }))); }
@@ -37,14 +41,15 @@ class Fences {
   /** Takes a length out of the chunk's mesh, or puts it back. */
   private show(y: Yard, i: number, on: boolean) {
     const ix = y.mesh.geometry.index!, a = ix.array as Uint32Array, from = y.f[i + 9], n = y.f[i + 10]; if (on) a.set(y.cut.get(i)!, from); else { y.cut.set(i, a.slice(from, from + n)); a.fill(0, from, from + n); }
-    ix.addUpdateRange(from, n); ix.needsUpdate = true; y.bodies[i / PANEL].setEnabled(on);
+    ix.addUpdateRange(from, n); ix.needsUpdate = true;
+    const b = y.bodies[i / PANEL]; b.setEnabled(on); b.setCollisionGroups(on ? grp(CG.BUILD, 0xffff) : 0); /* a body that was just switched off still stops rays until the next physics step, unless its groups say otherwise */
   }
   /** Breaks the lengths the car is about to reach this step. go is how far it will move along f (negative in reverse), v its speed. Returns the share of its speed the car keeps. */
   ram(me: Box, f: THREE.Vector3, go: number, v: number) {
-    const sp = Math.abs(v); if (!this.yards.size || sp < GIVE.picket.v) return 1; const s = Math.sign(v), reach = Math.abs(go) + .4, l = (me.l + reach) / 2; let keep = 1, hits = 0;
+    const sp = Math.abs(v); if (!this.yards.size || sp < THROUGH.v) return 1; const s = Math.sign(v), reach = Math.abs(go) + .4, l = (me.l + reach) / 2; let keep = 1, hits = 0;
     const b: Box = { ...me, x: me.x + f.x * s * l, z: me.z + f.z * s * l, l, w: me.w + .05 };
     for (const y of this.yards.values()) for (const i of touched(y.f, b)) {
-      const k = KINDS[y.f[i + 7]], g = GIVE[k]; if (sp * keep < g.v || !y.bodies[i / PANEL].isEnabled()) continue; this.snap(y, i, f, v * keep); keep *= g.keep; hits++;
+      const k = KINDS[y.f[i + 7]], g = GIVE[k]; if (!y.bodies[i / PANEL].isEnabled() || !gives(k, sp * keep, G.t - this.last)) continue; this.last = G.t; this.snap(y, i, f, v * keep); keep *= g.keep; hits++;
     }
     if (hits) { G.snd.crash(clamp(.25 + sp / 45, 0, .9)); G.player.shake = Math.max(G.player.shake, Math.min(.3, sp / 70)); G.veh.smash.dust(b.x + f.x * s * l, me.y, b.z + f.z * s * l, 8); }
     return keep;
