@@ -7,8 +7,8 @@ import { APPS, Phone } from '../../../ui/phone';
 import { btn, h } from '../../../ui/dom';
 import { realClock } from '../../live';
 
-/** What can be done, and what one unit of it is: metres on foot, on small wheels (board, scooter, bike) and in a car; photographs; seconds spent beside another player. */
-export type Deed = 'foot' | 'ride' | 'drive' | 'photo' | 'pals';
+/** What can be done, and what one unit of it is: metres on foot, on small wheels (board, scooter, bike) and in a car; photographs; seconds spent beside another player or at a get-together; things picked up on a beach. */
+export type Deed = 'foot' | 'ride' | 'drive' | 'photo' | 'pals' | 'find';
 export interface Part { /** Something was done. n is in the deed's own unit. */ did?(k: Deed, n: number): void; update?(dt: number): void }
 export const PARTS: Part[] = [];
 export function did(k: Deed, n: number) { for (const p of PARTS) p.did?.(k, n); }
