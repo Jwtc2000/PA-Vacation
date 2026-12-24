@@ -2,12 +2,8 @@
 its deck: so firs in a ravine grew up through the roadway. This takes out every tree whose trunk or crown comes through a deck, and the brush that would.
 What stays lower than the deck stays. It also sets the height of traffic on each bridge to its deck, and stands the street lights the city lists on a bridge at the deck's edge: they stood in the ravine under it.
 Before that it makes Lauridsen Boulevard's bridge the single deck the aerial photo shows: the map had a roadway and two footbridges with gaps between.
-<<<<<<< HEAD
 It does the same for the two 8th Street bridges, from their published widths.
-Run from the repo root after grade_roads.py, fill_woods.py, tree_kinds.py and read_brush.py; safe to repeat. Needs numpy."""
-=======
 Run from the repo root after grade_roads.py, fill_woods.py, tree_kinds.py, read_brush.py and make_lamps.py; safe to repeat. Needs numpy."""
->>>>>>> pa-lauridsen-bridge
 import collections, glob, json, math
 import numpy as np
 
