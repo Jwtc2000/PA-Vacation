@@ -1,15 +1,14 @@
 # Putting PA-Vacation online
 
-One small Fly.io machine runs the game server and serves the game's files. Supabase holds player accounts. Both have a free allowance that a small game may fit inside. Prices were read from each company's own pages on 2026-12-24; check them again before signing up.
+One small Linux server runs the game and hands out its files. Supabase holds player accounts. The files in `hosting/` work on any Ubuntu 24.04 server: the recommended one is Linode's 1 GB plan in Seattle, the closest city to Port Angeles that was compared. Prices were read on 2026-12-24; check them again before signing up.
 
 | Part | What it does | A month |
 |---|---|---|
-| Fly.io, shared-cpu-1x with 512 MB in San Jose | Game files, rooms, chat, the address `pa-vacation.fly.dev` and HTTPS | about $4.40, free while the whole bill is under $5 |
-| Traffic, $0.02 a GB | About 22 MB an hour for each player online, plus the first download | $0 to $3 for a small game |
+| Linode (Akamai) Nanode 1 GB, Seattle | Game files, rooms, chat, HTTPS. 1 TB of traffic is included, then $0.005 a GB | $5 |
 | Supabase Free | Sign-in, saved progress, friends, blocks, reports. 50,000 players a month, 500 MB | $0 |
-| A name of its own (optional) | Instead of `fly.dev` | about $1 |
+| An address | A name of its own costs about $1 a month; a free one from duckdns.org also works | $0 to $1 |
 
-`MAX_PLAYERS = 60` in `fly.toml` holds the bill down: 60 players online every hour of a month would use about 960 GB, or $19. Fly has no spending limit and sends no alert, so look at its billing page now and then.
+`MAX_PLAYERS=60` holds the traffic down: 60 players online every hour of a month would use about 960 GB. Linode emails at 80%, 90% and 100% of the included traffic.
 
 ## Before anyone outside is invited
 
@@ -23,37 +22,43 @@ One small Fly.io machine runs the game server and serves the game's files. Supab
 
 1. Make a free account and a project at https://supabase.com, in a West US region.
 2. **SQL Editor**: paste each file in `supabase/migrations`, oldest first, and run it.
-3. **Authentication, URL Configuration**: Site URL `https://pa-vacation.fly.dev`, and add the redirect address `https://pa-vacation.fly.dev/**`. For testing at home also add `http://localhost:5199/**`.
+3. **Authentication, URL Configuration**: Site URL `https://YOUR-ADDRESS`, and add the redirect address `https://YOUR-ADDRESS/**`. For testing at home also add `http://localhost:5199/**`.
 4. **Authentication, Sign In / Providers**: turn on Google, Discord or both. Each page there shows the callback address to paste into Google's or Discord's developer site, which gives you an id and a secret to paste back. Turn **Email** off: the free mail sender only allows 2 messages an hour.
 5. **Settings, JWT Keys**: the current key must be ECC (P-256) or RSA. The game does not accept the old shared secret.
 6. **Settings, API Keys**: you need the project address, the publishable key (`sb_publishable_…`) and the secret key (`sb_secret_…`).
 
-## 2. Fly.io
+## 2. The server
 
-1. Make an account at https://fly.io and add a card. Install `flyctl`, then run `fly auth login` in the project's folder.
-2. `fly apps create pa-vacation`. If the name is taken, pick another and change `app` in `fly.toml` and the addresses above.
-3. Give the server its settings. Type the secret key yourself; never put it in a file, a chat or GitHub.
+1. At the host, make an Ubuntu 24.04 server with an SSH key, not a password. Point the game's address at the server's IP with an A record.
+2. Copy the `hosting` folder to it and run the setup. It installs Docker, a firewall and automatic security updates, and starts nothing.
 
    ```sh
-   fly secrets set SUPABASE_URL=https://YOURS.supabase.co SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOURS SUPABASE_SECRET_KEY=sb_secret_YOURS
+   scp -r hosting root@SERVER_IP:
+   ssh root@SERVER_IP sh hosting/setup.sh
    ```
 
-4. **`fly deploy --ha=false`. This makes the game public.** `--ha=false` matters: rooms live in one machine's memory, and Fly would otherwise start two.
-5. Open https://pa-vacation.fly.dev/health. It should say `"status":"ok"`. Then sign in and play in two browsers.
+3. On the server, fill in `/opt/pa-vacation/.env`. Type the secret key there yourself; never put it in a chat or on GitHub.
 
-## 3. Deploying from GitHub
+## 3. Building and starting the game
 
-1. `fly tokens create deploy` prints a token that can only deploy this app. In the repository's **Settings, Environments**, make `production`, limit it to `main`, and add the token there as the secret `FLY_API_TOKEN`.
-2. In **Settings, Secrets and variables, Actions, Variables**, add `DEPLOY`. `manual`: only when you press **Run workflow** under Actions, Deploy. `auto`: also after every merge to `main` that passes CI. Start with `manual`, since each deploy puts everyone out of their room for a moment.
+1. In the repository's **Settings, Secrets and variables, Actions, Variables**, add `PUBLISH`. `manual`: only when you press **Run workflow** under Actions, Publish. `auto`: also after every merge to `main` that passes CI. Without it the workflow does nothing.
+2. Press **Run workflow**. It builds the game, checks that it starts, and stores it in the repository's packages.
+3. The package starts out private. On its page, under **Package settings**, make it public so the server can fetch it. It holds only what this public repository already has.
+4. **This makes the game public.** On the server:
 
-Without `DEPLOY` the workflow does nothing.
+   ```sh
+   cd /opt/pa-vacation && docker compose up -d
+   ```
+
+5. Open https://YOUR-ADDRESS/health. It should say `"status":"ok"`. Then sign in and play in two browsers.
+6. To fetch new versions by itself: `systemctl enable --now pa-update.timer`. Each new version puts everyone out of their room for a moment.
 
 ## Looking after it
 
 - **Close an account:** in Supabase's Table Editor add a row to `pa_closed` with key `u:` and the account's id, and the reason. The player is put out within five minutes. With the reason `underage`, run `select pa_close('u:ID', 'underage')` in the SQL Editor instead, which also deletes their progress and friends. Delete the row to let someone back in.
 - **Reports** are in `pa_reports`.
-- **Too slow or full:** `/health` shows players, people waiting and processor use. 23 players used 5% of one core and 85 MB in a test. Raise `MAX_PLAYERS` and `memory` in `fly.toml`.
-- **Turn it off:** `fly scale count 0`.
-- **A leaked secret key:** make a new one in Supabase, `fly secrets set` it, then delete the old one.
+- **Too slow or full:** `/health` shows players, people waiting and processor use. 23 players used 5% of one core and 85 MB in a test. Raise `MAX_PLAYERS` in `.env`, and `mem_limit` in `compose.yaml` on a larger server.
+- **Turn it off:** `docker compose down`. **Go back a version:** put the older commit's id in place of `live` in `compose.yaml`.
+- **A leaked secret key:** make a new one in Supabase, put it in `.env`, run `docker compose up -d`, then delete the old one.
 
 Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`.
