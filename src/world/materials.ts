@@ -13,6 +13,7 @@ import { ground, texName } from '../regions/pa/surfaces';
 import { HOUSE_WALL, HOUSE_WINDOW } from '../regions/pa/houses';
 import { MURAL, MURAL_GLSL, REAR, REAR_WINDOW } from '../regions/pa/backs';
 import { MOTEL, MOTEL_SHIFT, MOTEL_WINDOW } from '../regions/pa/motels';
+import { CLAD } from '../regions/pa/walls';
 import { SHOP, SHOP_DOOR, SHOP_PANE, SHOP_ROOM } from '../regions/pa/oldtown';
 import { FAR_SNOW, GROUND_SNOW, ROOF_SNOW } from '../regions/pa/snow';
 
@@ -83,13 +84,13 @@ export class Materials {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, uni);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-attribute vec4 aA;attribute vec2 aF;attribute vec4 aC;varying vec2 vU;flat varying vec4 vA;flat varying vec2 vF;varying vec3 vC;varying vec3 vWP;varying vec3 vWN;`)
+attribute vec4 aA;attribute vec2 aF;attribute vec4 aC;varying vec2 vU;flat varying vec4 vA;flat varying vec2 vF;flat varying float vMt;varying vec3 vC;varying vec3 vWP;varying vec3 vWN;`)
         .replace('#include <fog_vertex>', `#include <fog_vertex>
-vU=uv;vA=aA;vF=aF;vC=pow(aC.rgb,vec3(2.2));vC=mix(vec3(dot(vC,vec3(.3,.59,.11))),vC,.86);vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normal;`);
+vU=uv;vA=aA;vF=vec2(aF.x,mod(aF.y,16.));vMt=floor(aF.y/16.);vC=pow(aC.rgb,vec3(2.2));vC=mix(vec3(dot(vC,vec3(.3,.59,.11))),vC,.86);vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normal;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
 uniform sampler2DArray uArr,uNArr;uniform sampler2D uSign;uniform vec3 uAvg[${LAYERS.length}];uniform float uTile[${LAYERS.length}];uniform vec4 uS1[${SID.length}];uniform vec4 uS2[${SID.length}];uniform vec2 uS3[${SID.length}];uniform vec3 uFrame[${SID.length}];uniform vec3 uTrim[${SID.length}];uniform float uNight,uWet,uTime${REGION.live ? ',uSnow' : ''};
-varying vec2 vU;flat varying vec4 vA;flat varying vec2 vF;varying vec3 vC;varying vec3 vWP;varying vec3 vWN;
+varying vec2 vU;flat varying vec4 vA;flat varying vec2 vF;flat varying float vMt;varying vec3 vC;varying vec3 vWP;varying vec3 vWN;
 float gRough;vec3 gEmis,gN;
 const vec3 FG[12]=vec3[12](vec3(.95),vec3(.95),vec3(.02),vec3(.95,.68,.08),vec3(.72,.03,.03),vec3(.78,.52,.16),vec3(.05,.52,.47),vec3(.9,.16,.42),vec3(.2,.06,.42),vec3(.03,.34,.12),vec3(.04,.14,.55),vec3(.92,.3,.04)); // lettering, in the order of avedata.ts
 ${NOISE}
@@ -109,7 +110,7 @@ ${SHOP}${MURAL_GLSL}`).replace('#include <map_fragment>', `
  bool glass=false;float ao=1.;
  if(sid<${SID.length}){
   vec4 a=uS1[sid],b=uS2[sid];float st=uS3[sid].y,L=vA.x,fh=vA.y,nb=(L<a.y+.9||a.x>20.)?0.:max(1.,floor(L/a.x+.5));float fi=floor(vU.y/fh);
-  vec3 trim=pow(uTrim[sid],vec3(1.)),frame=uFrame[sid];${REAR}${MOTEL}
+  vec3 trim=pow(uTrim[sid],vec3(1.)),frame=uFrame[sid];${REAR}${MOTEL}${CLAD}
   if(vU.y<0.||(b.w>.5&&vU.y<.5)){base=mix(base,trim,.75)*.8;lay=3;}
   if(nb>0.&&vU.y>0.&&fi<vF.x){
    float bw=L/nb,bi=floor(vU.x/bw),w=a.y,sill=a.z,h=min(a.w,fh-a.z-.35);w=min(w,bw-.3);if(a.x<2.)h=fh-.4;

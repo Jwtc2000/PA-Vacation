@@ -24,9 +24,10 @@ import { atDoor, doorSigns, gaps, openCol, openWall } from '../regions/pa/stores
 import { townRails } from '../regions/pa/rails';
 import { inTunnel, plan, ridgeRoad, type Plan } from '../regions/pa/ridgeroad';
 import { onHill } from '../regions/pa/events/hill';
+import { clad, STEP } from '../regions/pa/walls';
 import { FLATS, motelWall, REST } from '../regions/pa/motels';
 import { frontDoor, garageDoor, walkOf } from '../regions/pa/porch';
-import { attic, eaveOf, rises } from '../regions/pa/wings';
+import { attic, eaveOf, rises, roofAt } from '../regions/pa/wings';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
 export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[]; /** Lengths of yard fence, PANEL numbers each (src/regions/pa/fences.ts). */ fences?: number[] }
@@ -81,10 +82,13 @@ function roomy(b: BData): [number, number, number, number, number, number] | nul
 }
 /** Roll-up doors along that wall, clear of signs and ways in: ribbed steel for a repair shop, tall red ones for a fire station. */
 function rollups(b: BData, g: Geo, y0: number, wall: ReturnType<typeof roomy>) {
-  if (!wall) return; const [ax, az, bx, bz, nx, nz] = wall, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, fire = b.s === 'firehall', w = fire ? 3.9 : 3.1, n = Math.min(fire ? 4 : 6, Math.floor((L - .8) / (w + 1.1))), h = Math.min(b.g + b.e - y0 - .35, fire ? 4 : 3.2); if (n < 1 || h < 2.2) return;
+  if (b.ro) { const p = pts(b.p), [ax, az] = p[b.ro[0]], [bx, bz] = p[(b.ro[0] + 1) % p.length], L = Math.hypot(bx - ax, bz - az), s = areaOf(b.p) > 0 ? 1 : -1; wall = [ax, az, bx, bz, (bz - az) / L * s, -(bx - ax) / L * s]; }
+  if (!wall) return; const [ax, az, bx, bz, nx, nz] = wall, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, fire = b.s === 'firehall', w = b.ro?.[2] ?? (fire ? 3.9 : 3.1), n = b.ro?.[1] ?? Math.min(fire ? 4 : 6, Math.floor((L - .8) / (w + 1.1))), h = Math.min(b.ro && b.tp > 4.5 ? 3.3 : b.g + b.e - y0 - .35, fire ? 4 : 3.3 - (b.ro ? 0 : .1)); if (n < 1 || h < 2.2) return;
   const away = [...SIGNS.filter(s => s.b === b.i).map(s => [s.x, s.z, 2.4]), ...(b.en ?? []).map(e => [e[0], e[1], 1.1])];
   for (let i = 0; i < n; i++) {
-    const t = L * (i + .5) / n, x = ax + ux * t, z = az + uz * t; if (away.some(a => Math.abs((a[0] - x) * ux + (a[1] - z) * uz) < a[2] + w / 2 && Math.abs((a[0] - x) * nx + (a[1] - z) * nz) < 1.5)) continue; const y = T.at(x + nx, z + nz);
+    const under = (t: number) => roofAt(b, ax + ux * t - nx * 2, az + uz * t - nz * 2); // the taller side of the way in
+    const shut = (t: number) => t < w / 2 + .3 || t > L - w / 2 - .3 || away.some(a => Math.abs((a[0] - ax - ux * t) * ux + (a[1] - az - uz * t) * uz) < a[2] + w / 2 && Math.abs((a[0] - ax - ux * t) * nx + (a[1] - az - uz * t) * nz) < 1.5);
+    const at = L * (i + .5) / n, t = [at, ...b.ro ? [at + w / 2 + 1.2, at - w / 2 - 1.2].sort((p, q) => under(q) - under(p)) : []].find(t => !shut(t)); if (t === undefined) continue; const x = ax + ux * t, z = az + uz * t, y = T.at(x + nx, z + nz);
     g.set(P('concrete'), [196, 194, 188]); g.box(x + nx * .05, y - .2, z + nz * .05, w + .36, h + .4, .1, ux, uz); const c: V3 = fire ? [168, 34, 30] : hash(b.i, 21) > .5 ? [222, 222, 216] : [120, 132, 140];
     for (let k = 0, m = Math.round(h / .52); k < m; k++) { g.set(P('panel'), shade(c, k % 2 ? 1 : .93)); g.box(x + nx * .1, y + h * k / m + .015, z + nz * .1, w, h / m - .03, .08, ux, uz, true); }
     g.set(GLASS, [40, 44, 48], 1.05, .42, 2); for (const e of [-1, 0, 1]) { const X = x + ux * e * w / 3.2 + nx * .15, Z = z + uz * e * w / 3.2 + nz * .15; g.wall(X - ux * .45, Z - uz * .45, X + ux * .45, Z + uz * .45, y + 1.45, y + 1.87, nx, nz, y + 1.45); }
@@ -92,7 +96,7 @@ function rollups(b: BData, g: Geo, y0: number, wall: ReturnType<typeof roomy>) {
 }
 const pier = (x: number, z: number, nx: number, nz: number, foot: number) => R.uw ? foot : pierFoot(SIGNS, x, z, nx, nz, foot, (a, c) => T.at(a, c));
 function building(b: BData, g: Geo, col: Col | null, near: boolean) {
-  const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), c = rgb(b.c), trim = rgb(st.trim), rc = rgb(b.rc);
+  const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b), c = rgb(b.c), trim = rgb(st.trim), rc = rgb(b.rc);
   const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : b.mo ? .12 : .75) : 0, foot = b.g - 1.6;
   const steps = !R.uw && b.r.t === 'g' ? rises(b) : null, wallTop = top + parapet, ov = b.ov && !b.bg ? b.ov : undefined;
   // underside of the storeys that bridge a passage: high enough to walk below wherever the ground rises
@@ -108,7 +112,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
         g.set(P('concrete'), [184, 178, 164]); g.box((ax + bx) / 2 + nx * .35, m - .3, (az + bz) / 2 + nz * .35, L, .3, .9, ux, uz, true); g.box((ax + bx) / 2 + nx * .5, hi - .5, (az + bz) / 2 + nz * .5, L, .6, 1.4, ux, uz, true);
         if (near) { const k = Math.round(L / 5.8); for (let j = 0; j <= k; j++) { const t = j / k, x = ax + (bx - ax) * t + nx * .45, z = az + (bz - az) * t + nz * .45; g.box(x, foot, z, .55, m - foot, .6, ux, uz); g.box(x, m - 1, z, 1.5, .7, .6, ux, uz, true); } const f = Math.round(L / 1.45); for (let j = 0; j <= f; j++) { const t = j / f; g.box(ax + (bx - ax) * t + nx * .95, m, az + (bz - az) * t + nz * .95, .14, hi - m - .4, .5, ux, uz); } } continue;
       }
-      g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : c, L, fh, seed, floors, !hole && p === b.p && isBack(b, i) ? BACK : b.mo ? b.mo.flat ? FLATS : REST : 0); const way = near ? gaps(W, b, ax, az, bx, bz) : []; if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
+      g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : c, L, fh, seed, floors, !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
       if (parapet || hi > roofY) {
         const t = .28; g.set(P('concrete'), shade(trim, .92));
         g.wall(bx - nx * t, bz - nz * t, ax - nx * t, az - nz * t, roofY, hi, -nx, -nz, roofY);
@@ -164,7 +168,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   } else ring(b.p, foot, wallTop, y0, false, top, nf, near);
   const way = b.en?.find(e => e[4]) ?? b.en?.[0], door = way ? T.at(way[0] + way[2], way[1] + way[3]) + .06 : b.g + .1;
   for (const w of steps?.out ?? []) { // the walls of a house with parts of different heights: under a high eave the floor can be level with the door
-    const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / 2.75)), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az); g.set(sid, c, L, Math.max(2.4, (hi - y0) / fl), seed, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK : 0); g.wall(w.ax, w.az, w.bx, w.bz, low, hi, w.nx, w.nz, y0); if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
+    const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az); g.set(sid, c, L, Math.max(2.4, (hi - y0) / fl), seed, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.wall(w.ax, w.az, w.bx, w.bz, low, hi, w.nx, w.nz, y0); if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
+    if (near && b.s === 'store' && w.edge >= 0 && L > 5 && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L);
     if (near && w.edge >= 0 && isBack(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
   }
   if (b.s !== 'canopy') b.h?.forEach(h => ring(h, foot, wallTop, y0, true, top, nf, near));
@@ -194,6 +199,11 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     g.set(P('gravelroof'), shade(rc, .9)); g.flat(b.p, b.h, top - .02);
     for (const wing of b.r.r) {
     const [cx, cz, w, l, a, rh, hip] = wing, ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, top = b.g + eaveOf(b, wing);
+    if (hip === 2 && b.s !== 'house') { // a flat part of a shop, behind a low parapet
+      g.set(P('gravelroof'), shade(rc, .95)); const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]): V3 => [cx + ux * s * w / 2 + vx * t * l / 2, top + .03, cz + uz * s * w / 2 + vz * t * l / 2]); g.flat(q.flatMap(p => [p[0], p[2]]), undefined, top + .03); col?.quad(q[0], q[1], q[2], q[3]);
+      g.set(P('concrete'), shade(trim, .92)); for (const s of [1, -1]) { g.box(cx + vx * s * (l / 2 - .1), top - .05, cz + vz * s * (l / 2 - .1), w + .1, .5, .26, ux, uz); g.box(cx + ux * s * (w / 2 - .1), top - .05, cz + uz * s * (w / 2 - .1), l + .1, .5, .26, vx, vz); }
+      if (near && w > 9 && l > 9) { const k = hash(b.i, cx | 0) * .5 - .25; g.set(P('metal'), [158, 162, 163]); g.box(cx + ux * w * k, top, cz + uz * w * k, 2.6, 1.2, 1.8, ux, uz); } continue;
+    }
     if (hip === 2) { g.set(P('concrete'), shade(trim, .92)); g.box(cx, top - .04, cz, w + .5, .2, l + .5, ux, uz, true); g.set(P('gravelroof'), shade(rc, .95)); g.flat([[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([s, t]) => [cx + ux * s * (w / 2 + .2) + vx * t * (l / 2 + .2), cz + uz * s * (w / 2 + .2) + vz * t * (l / 2 + .2)]), undefined, top + .17); col?.quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]): V3 => [cx + ux * s * w / 2 + vx * t * l / 2, top + .16, cz + uz * s * w / 2 + vz * t * l / 2]) as [V3, V3, V3, V3]); continue; } // a flat part
     const ov = b.s === 'house' ? .45 : .22, ry = b.g + rh, sl = (ry - top) / (l / 2), ey = top - ov * sl, hw = w / 2, hl = l / 2 + ov, e = hip ? ov : ov * .8, rw = hip ? Math.max(hw - l / 2, .05) : hw + e;
     const p = (s: number, t: number, y: number): V3 => [cx + ux * s + vx * t, y, cz + uz * s + vz * t], slen = Math.hypot(hl, ry - ey), ny = hl / slen, nh = (ry - ey) / slen;
@@ -203,7 +213,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       g.quad(p(-hw - e, s * hl, ey), p(hw + e, s * hl, ey), p(rw, 0, ry), p(-rw, 0, ry), [vx * s * nh, ny, vz * s * nh], [-hw - e, 0, hw + e, 0, rw, slen, -rw, slen]);
       if (hip) { const run = hw + e - rw, sn = Math.hypot(run, ry - ey); g.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry), [ux * s * (ry - ey) / sn, run / sn, uz * s * (ry - ey) / sn], [-hl, 0, hl, 0, 0, sn]); }
       else {
-        g.set(P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
+        g.set(mt ? PLAIN + mt / STEP - 1 : P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
         if (near) { g.set(P('concrete'), b.s === 'house' ? [226, 222, 212] : trim); for (const t of [1, -1]) { const A = p(s * (hw + e + .02), t * hl, ey - .12), B = p(s * (hw + e + .02), 0, ry - .12); g.quad(A, B, [B[0], B[1] + .2, B[2]], [A[0], A[1] + .2, A[2]], [ux * s, 0, uz * s], [0, 0, slen, 0, slen, .2, 0, .2]); }
           // the underside of the roof where it reaches past the end wall: without it the sky shows through from below
           if (!R.uw) { g.set(P('siding'), [206, 202, 192]); for (const t of [1, -1]) g.quad(p(s * hw, t * hl, ey - .03), p(s * (hw + e), t * hl, ey - .03), p(s * (hw + e), 0, ry - .03), p(s * hw, 0, ry - .03), [-vx * t * nh, -ny, -vz * t * nh], [0, 0, e, 0, e, slen, 0, slen]); } }
