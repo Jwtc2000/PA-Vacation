@@ -1,0 +1,17 @@
+{
+ "about": "Streets of Port Angeles whose lines are rows of small raised markers instead of paint, and alleys the city lists as gravel that are paved. Read by eye from street photos (Mapillary, CC BY-SA 4.0), 2026-12-24; what the photos do not show is a guess and says so. x, z in metres from the origin in pa.json. `on` is a line along the middle of the street.",
+ "yellow": [
+  {"street": "Marine Drive", "c": "sec", "on": [-912, -382, -832, -372, -757, -366, -700, -362], "note": "seen from x -814 to -700; further west is a guess"},
+  {"street": "South Cherry Street, 12th to 9th", "c": "res", "on": [-1152, 795, -970, 500]},
+  {"street": "West 15th Street, the end by Lauridsen Boulevard", "c": "res", "on": [-1250, 1135, -1254, 1128, -1293, 1104]},
+  {"street": "South I Street, 14th to 13th", "c": "res", "on": [-3137, -297, -3195, -201], "note": "how far it runs is a guess"},
+  {"street": "West 16th Street, H to F", "c": "ter", "on": [-3087, 133, -2934, 226, -2865, 267], "bare": true}
+ ],
+ "white": [
+  {"street": "Marine Drive, one way, between the lanes", "c": "sec", "on": [-613, -370, -500, -390], "note": "seen from x -635 to -592; further east is a guess"}
+ ],
+ "paved": [
+  {"street": "Alley between 11th and 12th Streets", "on": [-827, 928, -691, 1012, -652, 1036]},
+  {"street": "Alley between 6th and 7th Streets, east of Oak Street", "on": [-678, 356, -628, 387]}
+ ]
+}
