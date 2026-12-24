@@ -6,7 +6,7 @@ const D = 'public/data-pa/c/', B = fs.readdirSync(D).flatMap(f => (JSON.parse(fs
 const OWN = ['brick', 'brickmod', 'stone', 'canopy', 'firehall'];
 
 /** Every building that a photo shows wears the colour read from it. */
-export function photoColoursAreOnTheMap() { const s = B.filter(b => W[b.i] && !OWN.includes(b.s) && !b.mo), off = s.filter(b => b.c !== W[b.i]); ok(s.length > 2500 && !off.length, `${s.length} buildings, ${off.length} in another colour, such as ${off[0]?.i}`); return `${s.length} buildings`; }
+export function photoColoursAreOnTheMap() { const s = B.filter(b => W[b.i] && !OWN.includes(b.s) && !b.mo && !(b.s === 'house' && b.mt) /* brick houses have the colour of their brick */), off = s.filter(b => b.c !== W[b.i]); ok(s.length > 2500 && !off.length, `${s.length} buildings, ${off.length} in another colour, such as ${off[0]?.i}`); return `${s.length} buildings`; }
 /** They are paint: none is black, none is glaring, and the town has more than one. */
 export function coloursArePaint() {
   const L = Object.entries(W).map(([i, h]) => { ok(/^#[0-9a-f]{6}$/.test(h), `${i}: ${h}`); return [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16)); }), odd = L.filter(c => Math.max(...c) < 50 || Math.max(...c) - Math.min(...c) > 190); ok(odd.length < L.length * .005, `${odd.length} odd ones, such as ${odd[0]}`);
