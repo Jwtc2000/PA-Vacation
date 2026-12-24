@@ -19,6 +19,7 @@ from pyproj import Transformer
 from shapely.geometry import LineString, Polygon, Point, MultiLineString
 from shapely.ops import linemerge, unary_union
 from region import R as REGION, OX, OY
+from round_bends import rounded
 
 C = sys.argv[1]; O = REGION['out']; G = REGION['ridge']; os.makedirs(C, exist_ok=True)
 fwd = Transformer.from_crs(4326, 32610, always_xy=True); CH, CELL, NT = 128, 2, 65  # a tile is one chunk: 65 x 65 samples 2 m apart, edges shared
@@ -145,9 +146,9 @@ def node(p):  # ends that meet share a node, so traffic drives on from one line 
     if k not in ids: Nn.extend([round(p[0], 1), round(p[1], 1)]); ids[k] = len(Nn) // 2 - 1
     return ids[k]
 for l, w_, c, la in [(l, G['width'], 'ter', 2) for l in main] + [(l, 6, 'ser', 1) for l in aisles]:
-    s = l.simplify(.6); E.append([node(s.coords[0]), node(s.coords[-1]), [round(v, 1) for p in s.coords for v in p], round(s.length, 1), w_, c, 0, la])
+    s = l.simplify(.6); q = list(s.coords) if c == 'ser' else rounded(list(s.coords)); E.append([node(q[0]), node(q[-1]), [round(v, 2) for p in q for v in p], round(LineString(q).length, 1), w_, c, 0, la])
 A = [dict(k='P', p=[round(v, 1) for q in p.exterior.coords[:-1] for v in q]) for p in lots]  # parking lots, painted as tarmac in open country
-json.dump(dict(n=Nn, e=E, a=A, ridge=was), open(f'{O}/roads_wide.json', 'w'), separators=(',', ':'))
+json.dump(dict(n=Nn, e=E, a=A, ridge={**was, 'round': 1}), open(f'{O}/roads_wide.json', 'w'), separators=(',', ':'))
 
 # 6. where players may go: the town's zone, joined by a band along the road
 z = Polygon(np.array(M['play']).reshape(-1, 2)); reach = unary_union([z] + [l.buffer(110) for l in main + town] + [p.buffer(80) for p in lots] + [l.buffer(60) for l in aisles]).simplify(6)

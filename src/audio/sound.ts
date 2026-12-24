@@ -5,6 +5,7 @@ import { EDM_LEN, renderEdmLoop } from './edm';
 import { BASE_RPM, renderEngineLoop } from './engine';
 import { Bag } from './variety';
 import type { PaSounds } from '../regions/pa/sounds';
+import { U } from '../world/materials';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
 interface Track { n: string; a: string; f: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
@@ -56,8 +57,8 @@ export class Sound {
   /** Someone is knocked off their feet. */
   fall(v = 1) { this.smp('body_fall', v); this.smp('land', v * .6); }
   foot(s: string, v: number) {
-    if (!this.ctx || this.ctx.currentTime - this.lastFoot < .08) return; this.lastFoot = this.ctx.currentTime; if (this.pa?.foot(s, v)) return; const wet = G.world.sky.cur.wet > .4;
-    if (s === 'land') this.smp('land', Math.min(1.2, v)); else if (s === 'jump') this.smp('cloth', .6 * v); else this.smp('step_' + (this.buf['step_' + s] ? s : 'concrete'), v * (.8 + Math.random() * .3)); if (wet) this.smp('step_wet', .6 * v);
+    if (!this.ctx || this.ctx.currentTime - this.lastFoot < .08) return; this.lastFoot = this.ctx.currentTime; if (this.pa?.foot(s, v)) return; const wet = G.world.sky.cur.wet > .4, snow = U.uSnow.value > .3 && (s === 'grass' || s === 'dirt' || s === 'hard') /* Port Angeles, src/regions/pa/snow.ts */;
+    if (s === 'land') this.smp('land', Math.min(1.2, v)); else if (s === 'jump') this.smp('cloth', .6 * v); else { if (snow) this.smp('step_snow', v * (s === 'hard' ? .6 : 1)); if (!snow || s === 'hard') this.smp('step_' + (this.buf['step_' + s] ? s : 'concrete'), v * (.8 + Math.random() * .3) * (snow ? .5 : 1)); } if (wet && !snow) this.smp('step_wet', .6 * v);
   }
   ui(n: string) { if (this.pa && !this.pa.ui(n)) return; this.smp('ui_' + n, 1, this.bus.ui, 1, this.pa ? .03 : .01); }
   crash(v: number) { if (this.pa) this.pa.crash(v); else this.smp('crash', v); }
@@ -180,7 +181,7 @@ export class Sound {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = this.pa ? 0 : G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
     if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.eng && t - this.engT > .15) { const e = this.eng; e.g.gain.setTargetAtTime(0, t, .15); e.s.stop(t + 1); this.eng = undefined; } if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
     if (this.pa) { this.pa.update(dt); if (this.mg >= 0) this.el?.pause(); else this.seq(); return; }
-    this.level('rain', k.cur.rain * .8); this.level('wind', .25 + k.cur.cloud * .3); this.level('crowd', Math.min(.8, n * .05)); const ave = Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330; this.level('city', ave ? .75 : .22); this.level('birds', k.night > .5 || k.cur.rain > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 ? .4 : 0);
+    this.level('rain', k.cur.rain * .8); const hush = 1 - .55 * Math.max(k.cur.snow, U.uSnow.value) /* snow swallows sound */; this.level('wind', .25 + k.cur.cloud * .3); this.level('crowd', Math.min(.8, n * .05)); const ave = Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330; this.level('city', (ave ? .75 : .22) * hush); this.level('birds', k.night > .5 || k.cur.rain > .4 || k.cur.snow > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 && hush === 1 ? .4 : 0);
     this.level('fountain', REGION.uw ? Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6 : 0 /* Drumheller Fountain is on the campus */); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
     this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
   }

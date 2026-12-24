@@ -6,6 +6,7 @@ import { G, clamp, lerp } from '../../core/ctx';
 import { REGION } from '../../core/region';
 import { dull, fall, Gate, Now, side } from '../../audio/variety';
 import { CARS } from '../../vehicles/models';
+import { U } from '../../world/materials';
 import type { Stream } from '../../world/streams';
 import { localClock } from './transit';
 import { eagle } from './eagle';
@@ -26,6 +27,9 @@ export function blast(was: Ship | null, now: Ship | null): 'out' | 'in' | null {
 export const knock = (v: number) => ({ thud: v < .75 ? .35 + v * .8 : .9, smash: v < .4 ? 0 : (v - .3) / .7 });
 /** How loud the engine is after t seconds at a steady speed: it settles into the background, and comes back when the driver does something. */
 export const cruise = (t: number) => 1 - .45 * clamp((t - 2) / 5, 0, 1);
+
+/** Snow swallows sound: 1 with none about, .45 when it lies deep or falls thickly. */
+export const hush = (lying: number, falling: number) => 1 - .55 * clamp(Math.max(lying, falling), 0, 1);
 
 /** Something with an engine near the player. */
 export interface Mover { key: unknown; x: number; z: number; heavy: boolean }
@@ -54,7 +58,8 @@ export class PaSounds {
   /** A footfall: the ground decides the takes, left and right differ a little, and walking is much quieter than running. */
   foot(s: string, v: number) {
     if (s === 'land' || s === 'jump') return false; const p = G.player.p, over = G.world.T.at(p.x, p.z) < G.world.meta.lake && p.y > G.world.meta.lake + .2, n = over ? 'dock' : s === 'hard' ? 'concrete' : s === 'grass' || s === 'dirt' ? s : 'concrete';
-    this.foot0 = -this.foot0; const k = v * (.7 + Math.random() * .4); this.d.smp('step_' + n, k, undefined, 1 + this.foot0 * .025, .07); if (this.sky.cur.wet > .4) this.d.smp('step_wet', k * .7 * this.sky.cur.wet, undefined, 1, .1); return true;
+    const snow = U.uSnow.value > .3 && n !== 'dock' && (s === 'grass' || s === 'dirt' || s === 'hard') /* what sound.ts does in snow, snow.ts */;
+    this.foot0 = -this.foot0; const k = v * (.7 + Math.random() * .4), lr = 1 + this.foot0 * .025; if (snow) this.d.smp('step_snow', k * (n === 'concrete' ? .6 : 1), undefined, lr, .07); if (!snow || n === 'concrete') this.d.smp('step_' + n, k * (snow ? .5 : 1), undefined, lr, .07); if (this.sky.cur.wet > .4 && !snow) this.d.smp('step_wet', k * .7 * this.sky.cur.wet, undefined, 1, .1); return true;
   }
   crash(v: number) { if (!this.gate.ok('crash', this.t, .09)) return; const k = knock(v); this.d.smp('thud', k.thud * Math.min(1, .3 + v), undefined, 1.05 - v * .2, .12); if (k.smash > 0 && this.gate.ok('smash', this.t, .7)) this.d.smp('smash', k.smash, undefined, 1, .08); }
   /** Each kind of car has its own horn; the big ones are lower. */
@@ -70,20 +75,20 @@ export class PaSounds {
 
   update(dt: number) {
     this.dt = dt;
-    const p = G.player.p, cur = this.sky.cur, night = this.sky.night, hr = G.s.hour, ride = G.veh.cur, car = ride?.kind === 'car', cab = car ? .45 : 1, L = (n: string, v: number, rate = 0, ease = .8) => this.d.level(n, v * LAYER, rate, ease), town = townAt(p.x, p.z), wild = 1 - town, dry = cur.rain < .25, day = night < .5, high = clamp((p.y - 200) / 900, 0, 1);
+    const p = G.player.p, cur = this.sky.cur, night = this.sky.night, hr = G.s.hour, ride = G.veh.cur, car = ride?.kind === 'car', cab = car ? .45 : 1, L = (n: string, v: number, rate = 0, ease = .8) => this.d.level(n, v * LAYER, rate, ease), town = townAt(p.x, p.z), wild = 1 - town, soft = hush(U.uSnow.value, cur.snow), dry = cur.rain < .25 && cur.snow < .4 /* birds, owls and crickets sit out snow as they do rain */, day = night < .5, high = clamp((p.y - 200) / 900, 0, 1);
     this.look(dt); const S = this.shore, sea = clamp(1 - S.d / 110, 0, 1) ** 1.4 * clamp(1 - (p.y - 8) / 30, .15, 1), open = S.open; this.gust = clamp(this.gust + (Math.random() - .5) * dt * 1.1 + (.5 - this.gust) * dt * .12, 0, 1); const wind = (.1 + cur.cloud * .22 + sea * .15 + high * .35) * (.45 + this.gust * .9);
     // steady layers
     L('wind', wind * cab); const hard = clamp((cur.rain - .4) / .6, 0, 1); L('rain', hard * .55 * (car ? .8 : 1)); L('drizzle', Math.min(1, cur.rain / .35) * .6 * (1 - hard * .4) * cab); L('puddles', hard * .45 * town * cab);
-    L('surf', sea * (open ? .85 : .22) * cab, .94 + this.gust * .1); L('harbour', sea * (open ? .1 : .7) * cab); const busy = hr > 6 && hr < 20 ? 1 : hr > 5 && hr < 23 ? .5 : .15; L('town', town * busy * .5 * cab); L('birds', day && dry ? (this.winter ? .1 : .4) * (1 - town * .5) * (1 - high * .5) * cab : 0); L('night', !day && dry && !this.winter ? .25 * cab : 0);
+    L('surf', sea * (open ? .85 : .22) * cab, .94 + this.gust * .1); L('harbour', sea * (open ? .1 : .7) * cab); const busy = hr > 6 && hr < 20 ? 1 : hr > 5 && hr < 23 ? .5 : .15; L('town', town * busy * .5 * soft * cab); L('birds', day && dry ? (this.winter ? .1 : .4) * (1 - town * .5) * (1 - high * .5) * cab : 0); L('night', !day && dry && !this.winter ? .25 * cab : 0);
     const n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 16 ? 1 : 0), 0); L('crowd', Math.min(.45, Math.max(0, n - 2) * .05) * cab); for (const q of ['city', 'lake', 'fountain']) L(q, 0); L('creek', this.creek() * cab);
     // now and then: at most one call every few seconds, however many are due
     const say = (k: Now, w: number, go: () => void) => { if (k.step(dt, w * (car ? .5 : 1), this.gate.free('call', this.t, 3.5))) { this.gate.ok('call', this.t, 0); go(); } };
-    say(this.gull, day && cur.rain < .7 ? sea + town * clamp(1 - (p.z + 100) / 900, 0, 1) * .35 : 0, () => { this.round('gull', 25, 130, .9); if (Math.random() < .3 && sea > .4) setTimeout(() => this.round('gull', 50, 180, .7), 900 + Math.random() * 1600); });
+    say(this.gull, day && cur.rain < .7 && cur.snow < .7 ? sea + town * clamp(1 - (p.z + 100) / 900, 0, 1) * .35 : 0, () => { this.round('gull', 25, 130, .9); if (Math.random() < .3 && sea > .4) setTimeout(() => this.round('gull', 50, 180, .7), 900 + Math.random() * 1600); });
     say(this.crow, day && dry ? .4 + wild * .6 : 0, () => this.round('crow', 30, 130, .55)); say(this.song, day && dry && hr > 6 && hr < 18 ? (this.winter ? .3 : 1) * (.3 + wild * .7) * (1 - sea * .8) : 0, () => this.round('songbird', 12, 60, .6)); say(this.owl, night > .8 && dry ? wild : 0, () => this.round('owl', 50, 140, .7, .04)); say(this.dog, town > 0 && town < .97 && hr > 7 && hr < 23 ? .6 : 0, () => this.round('fardog', 90, 220, .8));
     { const a = eagle.at; say(this.cry, a ? .8 : 0, () => { if (a) this.at('eagle', a.x, a.z, .8, 45, 400, 1, .05, 'amb'); }); }
     { const D = Math.hypot(p.x - MARINA[0], p.z - MARINA[1]); say(this.rig, D < 420 ? .3 + wind * 2 : 0, () => this.at('rigging', MARINA[0] + (Math.random() - .5) * 240, MARINA[1] + (Math.random() - .5) * 120, .7, 70, 450, 1, .06, 'amb')); }
     say(this.bell, sea * (.3 + wind) > .1 ? sea : 0, () => this.at('buoy', BUOY[0], BUOY[1], .5 + this.gust * .4, 900, 4500, .62, .02, 'amb')); say(this.fog, this.sky.weather === 'fog' ? 1 : 0, () => this.at('foghorn', TIP[0], TIP[1], .55, 1700, 9000, .92, .02, 'amb'));
-    this.ferry(dt); this.door(ride && ride.kind === 'car' ? ride : null); this.traffic(dt, car ? ride!.speed : 0, cab);
+    this.ferry(dt); this.door(ride && ride.kind === 'car' ? ride : null); this.traffic(dt, car ? ride!.speed : 0, cab * soft);
   }
   /** Four times a second: how far the nearest water is, and whether it is the harbour or the open Strait. */
   private look(dt: number) {

@@ -1,7 +1,7 @@
 // Port Angeles' sounds: enough takes of each, none of them campus-only or unlicensed, and the rules that keep them from repeating (src/audio/variety.ts, src/regions/pa/sounds.ts).
 import fs from 'node:fs';
 import { Bag, dull, fall, Gate, Now, side } from '../src/audio/variety';
-import { blast, cruise, knock, openWater, townAt } from '../src/regions/pa/sounds';
+import { blast, cruise, hush, knock, openWater, townAt } from '../src/regions/pa/sounds';
 import { shipAt } from '../src/regions/pa/fleet/sailing';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const M = JSON.parse(fs.readFileSync('public/assets/snd/pa/sounds.json', 'utf8')).s as Record<string, { f: string[]; v: number; loop?: string; at?: number; len?: number }>;
@@ -36,3 +36,5 @@ export function ferrySoundsItsHorn() {
   ok(blast(shipAt(43200, 1224), shipAt(51000, 1224)) === null, 'a jump'); return out.join(', ');
 }
 export function knocksAndCruise() { ok(knock(.2).smash === 0 && knock(1).smash === 1 && knock(.2).thud < knock(.6).thud, 'knock'); ok(cruise(0) === 1 && cruise(20) < .6, 'cruise'); }
+/** Snow quiets the town and the traffic, whether it lies or falls. */
+export function snowHushes() { ok(hush(0, 0) === 1 && Math.abs(hush(1, 0) - .45) < 1e-9 && hush(0, .5) < 1 && hush(.2, .9) === hush(.9, .2), 'hush'); }
