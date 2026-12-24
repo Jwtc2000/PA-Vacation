@@ -24,5 +24,5 @@ export function theShoreIsMeasured() {
 export function theHarbourIsOpen() {
   const D = 'public/data-pa/', m = JSON.parse(fs.readFileSync(D + 'world.json', 'utf8')), h = readGrid(fs.readFileSync(D + 'terrain.bin')), w = m.w >> 1, H = m.h >> 1, t = Date.now(); waves();
   const o = shoreMap((i, j) => m.hmin + m.hs * h[j * 2 * m.w + i * 2], w, H), ms = Date.now() - t, at = (x: number, z: number) => o[(Math.floor((z - m.z0) / 4) * w + Math.floor((x - m.x0) / 4)) * 2 + 1];
-  ok(at(0, -1000) === 255, 'harbour'); ok(at(-52, -165) === 0, 'Gateway Transit Center'); ok(REGIONS.every(r => !!r.realSea === (r.id === 'pa')), 'the campus keeps its own water'); return `maps made in ${ms} ms`;
+  ok(at(0, -1000) === 255, 'harbour'); ok(at(-52, -165) === 0, 'Gateway Transit Center'); ok(REGIONS.every(r => !!r.realSea === !r.uw), 'the campus keeps its own water'); return `maps made in ${ms} ms`;
 }

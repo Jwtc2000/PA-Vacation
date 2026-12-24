@@ -62,7 +62,9 @@ import { controls } from './controls/controls';
 import { harbour } from './regions/pa/fleet/harbour';
 import { creative } from './creative/creative';
 import { offCampus } from './regions/campus';
+import { edmonds } from './regions/edmonds/crossing';
 import { WORDS } from './regions/words';
+import { arriving, ashore } from './regions/travel';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
@@ -110,7 +112,8 @@ async function boot() {
     const w = G.world = new World(G.scene, r, G.phys, RAPIER); await w.init((p, s) => load.set(p * .8, s)); load.set(.82, 'Casting the extras'); await initChars(); quality(); resize(); addEventListener('resize', resize); addEventListener('uw-settings', quality);
     w.onChunk = (c, near) => { G.veh?.addChunk(c.key, c.data, near); G.crowd?.addSeats(c.key, c.data); }; w.onDrop = k => { G.veh?.dropChunk(k); G.crowd?.dropSeats(k); };
     G.net = new Net(); G.voice = new Voice(); const ui = G.ui = new UI(); controls.init(ui); G.input.gate = () => G.playing && !G.ui.blocking && !G.ui.hidden && !G.chess?.on && document.hasFocus(); last = performance.now(); r.setAnimationLoop(t => { adapt(t - last); frame(t); }); load.set(.95, 'Building the first few blocks'); await ui.wait(() => w.stats().chunks > 12, 9000); load.done();
-    await title(ui); G.snd.start(); applySettings(); await start();
+    if (REGION.id === 'edmonds') edmonds.early(); /* the ferry is there behind the title screen */
+    if (!await arriving(ui)) await title(ui); ashore(); /* PA-Vacation: a trip from another map skips the title screen (src/regions/travel.ts) */ G.snd.start(); applySettings(); await start();
   } catch (e) { console.error(e); load.fail(e instanceof Error && /webgl/i.test(e.message) ? 'This browser could not start WebGL 2. Try a current Chrome, Edge or Firefox with hardware acceleration on.' : `Could not start: ${e instanceof Error ? e.message : e}`); }
 }
 async function start() {

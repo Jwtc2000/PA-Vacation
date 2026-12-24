@@ -9,6 +9,7 @@ import { SHOP, UNLOCKS } from '../game/econ.data';
 import { carLot, carPrompts } from './pa/dealer';
 import { town } from './pa/town';
 import { townApps } from './pa/apps';
+import { edmonds } from './edmonds/crossing';
 import { STOPS } from '../game/game';
 import { APPS } from '../ui/phone';
 import { Sound } from '../audio/sound';
@@ -56,6 +57,8 @@ export function offCampus() {
   if (REGION.id === 'pa') Object.assign(Errands.prototype, { init: carLot, prompts: carPrompts });
   // and its own things to do, in place of the campus events
   if (REGION.id === 'pa') { Object.assign(Extras.prototype, town); Object.assign(Trials.prototype, { prompts: town.prompts }); townApps(); } // from the driver's seat the game asks only the time trials for prompts
+  // Edmonds has its ferry
+  if (REGION.id === 'edmonds') { Object.assign(Extras.prototype, { init: edmonds.init, prompts: edmonds.prompts, update: edmonds.update }); Object.assign(Trials.prototype, { prompts: edmonds.prompts }); }
   // the shop's Husky mascot suit (the campus's own mascot), and the level-up notes for campus jobs, errands and time trials, which are all off here
   const suit = SHOP.findIndex(i => i.id === 'suit-husky'); if (suit >= 0) SHOP.splice(suit, 1); UNLOCKS.length = 0;
   // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
