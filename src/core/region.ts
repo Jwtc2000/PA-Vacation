@@ -1,4 +1,4 @@
-/** The place this page plays. One region is loaded at a time; `?region=pa` picks one, and the campus is the default.
+/** The place this page plays. One region is loaded at a time; `?region=pa` picks one, and an address without it opens HOME.
  *  A region's map data is built by tools/ into its own folder under public/ (see tools/regions/README.md). */
 import type { Place } from '../regions/live';
 /** A bus loop: the centre of the street at each of its four corners in driving order, each side's half width and how far from its centre the bus drives, and the stops (name, nearest point). */
@@ -37,7 +37,9 @@ const all: Record<string, Region> = { uw: UW, pa: PA, edmonds: EDMONDS };
 export const REGIONS: readonly Region[] = Object.values(all);
 /** Workers have no page address, so the page hands them its region id. */
 export const regionOf = (id: string | null | undefined): Region => all[id ?? ''] ?? UW;
-export const REGION: Region = regionOf(typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('region'));
+/** The map an address without `?region=` opens: PA-Vacation starts at the Edmonds ferry. To open on the campus again, make this 'uw'. */
+export const HOME = 'edmonds';
+export const REGION: Region = regionOf(typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('region') ?? HOME);
 /** The save slot of a region's player. The campus keeps the slot saves have always used; each other region has its own, so progress in one never shows up in another. */
 export const slotOf = (id: string) => id === 'uw' ? 'me' : 'region:' + id;
 /** A slot that belongs to one of the other regions. */

@@ -13,7 +13,7 @@ let here = typeof sessionStorage === 'undefined' ? null : read();
 /** The region this page was reached from, or null when it was opened from the title screen. */
 export const cameFrom = () => here?.from ?? null;
 /** The address of another region's page: the same site, without a room code in the path. */
-export function address(to: string, href = location.href) { const u = new URL(href); u.pathname = u.pathname.replace(/\/([A-Za-z]{6}|[A-Za-z]{4})$/, '/'); u.search = to === 'uw' ? '' : `?region=${to}`; u.hash = ''; return u.toString(); }
+export function address(to: string, href = location.href) { const u = new URL(href); u.pathname = u.pathname.replace(/\/([A-Za-z]{6}|[A-Za-z]{4})$/, '/'); u.search = `?region=${to}`; u.hash = ''; return u.toString(); }
 /** Fades out with a line of text, saves, and opens the other map. */
 export async function travel(to: string, line: string) {
   const e = document.createElement('div'); e.setAttribute('role', 'status'); e.textContent = line; e.style.cssText = "position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0d1a17;color:#f3f1e6;font:700 clamp(20px,3vw,34px) 'Figtree Variable',system-ui,sans-serif;text-align:center;padding:24px;opacity:0;transition:opacity .9s"; document.body.append(e); void e.offsetWidth; e.style.opacity = '1';
