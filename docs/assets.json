@@ -1156,6 +1156,17 @@
   "changes": "trimmed, levelled, converted to MP3"
  },
  {
+  "id": "Crunchy Snow Walking Sound Effect - Human Sounds.opus",
+  "use": "sound step_snow",
+  "source": "https://commons.wikimedia.org/wiki/File:Crunchy_Snow_Walking_Sound_Effect_-_Human_Sounds.opus",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "authors": [
+   "Free Sounds Library"
+  ],
+  "changes": "trimmed, levelled, converted to MP3"
+ },
+ {
   "id": "Chill Wave",
   "use": "sound menu music",
   "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1600048",
