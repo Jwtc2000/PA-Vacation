@@ -10,6 +10,8 @@ One small Linux server runs the game and hands out its files. Supabase holds pla
 
 `MAX_PLAYERS=60` holds the traffic down: 60 players online every hour of a month would use about 960 GB. Linode emails at 80%, 90% and 100% of the included traffic.
 
+Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the server, so it adds traffic. `VOICE_MBPS=2` caps all voices together at about 650 GB a month if they never stopped, roughly 26 listeners at a time; past that, some sound is dropped. With 60 players online every hour as well, that is about 600 GB over the included traffic, or $3. Keep the setting when turning voice on: without it the game allows 20, about 6,500 GB a month, which is roughly $33 at Linode and more at hosts that charge more for traffic.
+
 ## Before anyone outside is invited
 
 - [ ] **City of Port Angeles map data.** The city's map server states no license ([NOTICE.md](../../NOTICE.md)). Ask the city, or leave those shapes out of the public game.

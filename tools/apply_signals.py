@@ -1,19 +1,21 @@
 """Puts one traffic signal on every approach of each junction OSM marks as signalled, and writes nav.sig for the light cycle.
-Run after process.py. Safe to run again."""
+Run after process.py, from the project folder. Safe to run again.   REGION=pa python tools/apply_signals.py
+A region that lists its signalled junctions ("signals" in tools/regions/, as lon, lat) uses that list instead of the raw OSM download."""
 import json, math, glob, collections
 from pyproj import Transformer
-O = 'public/data'; J = lambda p: json.load(open(p, encoding='utf8'))
+from region import R as REGION, OX, OY
+O = REGION['out']; J = lambda p: json.load(open(p, encoding='utf8'))
 T = Transformer.from_crs(4326, 32610, always_xy=True)
 nav = J(O + '/nav.json'); g = nav['car']; N = g['n']; E = g['e']
 adj = collections.defaultdict(list)
 for i, e in enumerate(E): adj[e['a']].append((i, -1)); adj[e['b']].append((i, 1))   # 1: the edge ends here
 J3 = [n for n in adj if len(adj[n]) >= 3]
-raw = J('data/raw/osm_nodes.json'); raw = raw.get('elements', raw) if isinstance(raw, dict) else raw
+raw = [dict(lon=a, lat=b, tags=dict(highway='traffic_signals')) for a, b in REGION['signals']] if REGION.get('signals') else J('data/raw/osm_nodes.json'); raw = raw.get('elements', raw) if isinstance(raw, dict) else raw
 on = set()
 for e in raw:
     t = e.get('tags', {})
     if t.get('highway') != 'traffic_signals' or t.get('traffic_signals') in ('ramp_meter', 'blinker'): continue
-    X, Y = T.transform(e['lon'], e['lat']); x, z = X - 552140, -(Y - 5278520)
+    X, Y = T.transform(e['lon'], e['lat']); x, z = X - OX, -(Y - OY)
     for n in J3:
         if math.hypot(N[2 * n] - x, N[2 * n + 1] - z) < 16: on.add(n)
 # junctions of divided roads share one controller
