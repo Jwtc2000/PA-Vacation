@@ -1,4 +1,7 @@
 import fs from 'fs';
+import * as THREE from 'three';
+import { G } from '../src/core/ctx';
+import { landing, unstick } from '../src/regions/stand';
 import { HOME, pageRegion, regionOf, regionSlot, slotOf } from '../src/core/region';
 import { REGIONS } from '../server/regions.js';
 import { readGrid } from '../server/grid.js';
@@ -60,3 +63,20 @@ export function jigsawFitsTogether() {
 export function jigsawKeepsCount() { const j = new Jigsaw(3); ok(j.put('a', 'Ann', 0, 1) && !j.put('b', 'Ben', 0, 1) && !j.put('b', 'Ben', PIECES, 1) && !j.put('b', 'Ben', 1.5, 1), 'a bad piece went in'); for (let i = 1; i < PIECES; i++) ok(j.put('b', 'Ben', i, 100), `piece ${i}`); const s = j.state(); ok(s.full === 100 && s.by.a[1] === 1 && s.by.b[1] === PIECES - 1, 'the count is off'); ok(!j.tick(99 + REST) && j.tick(100 + REST) && j.n === 4 && !j.state().on.length, 'no next puzzle'); }
 /** Four chairs at the lounge table, and only trips with a map can be sailed to. */
 export function loungeAndTrips() { ok(CHAIRS.length === 4 && CHAIRS.every(i => Math.abs(SEATS[i].z - 45) < 1.3), 'chairs'); for (const t of open()) ok(regionOf(t.region).id === t.region, `${t.n} has no map`); ok(planned().length >= 2 && planned().every(t => !t.region), 'planned trips'); }
+/** No two differently coloured faces of the ferry lie in one plane: they would flicker through each other, as the passenger floor and the corner decks did. Faces that look down are left out. */
+export function noFlickeringFloors() {
+  const g = boatGeo(), P = g.attributes.position, C = g.attributes.color, by = new Map<string, { a: THREE.Vector3[]; n: THREE.Vector3; d: number; c: string }[]>();
+  for (let i = 0; i < P.count; i += 3) { const a = [0, 1, 2].map(j => new THREE.Vector3().fromBufferAttribute(P, i + j)), n = a[1].clone().sub(a[0]).cross(a[2].clone().sub(a[0])); if (n.length() < 2e-4) continue; n.normalize(); if (n.y < -.9) continue; const k = n.toArray().map(v => Math.round(v * 50)).join(), t = { a, n, d: n.dot(a[0]), c: [C.getX(i), C.getY(i), C.getZ(i)].map(v => v.toFixed(2)).join() }; by.get(k)?.push(t) ?? by.set(k, [t]); }
+  let area = 0, where = ''; for (const L of by.values()) { L.sort((p, q) => p.d - q.d); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length && L[j].d - L[i].d < .0025; j++) {
+    const A = L[i], B = L[j]; if (A.c === B.c || A.n.dot(B.n) < .9998) continue; const u = A.a[1].clone().sub(A.a[0]).normalize(), v = A.n.clone().cross(u), flat = (q: THREE.Vector3): [number, number] => [u.dot(q), v.dot(q)], Q = A.a.map(flat); let p = B.a.map(flat);
+    for (let e = 0; e < 3; e++) { const [x0, y0] = Q[e], [x1, y1] = Q[(e + 1) % 3], side = (q: [number, number]) => (x1 - x0) * (q[1] - y0) - (y1 - y0) * (q[0] - x0), r: [number, number][] = []; p.forEach((q, k) => { const w = p[(k + 1) % p.length], s = side(q), t = side(w); if (s >= 0) r.push(q); if (s * t < 0) { const f = s / (s - t); r.push([q[0] + (w[0] - q[0]) * f, q[1] + (w[1] - q[1]) * f]); } }); p = r; }
+    const s = Math.abs(p.reduce((m, q, k) => { const w = p[(k + 1) % p.length]; return m + q[0] * w[1] - w[0] * q[1]; }, 0)) / 2; if (s > .02) { area += s; where ||= A.a[0].toArray().map(v => v.toFixed(1)).join(); }
+  } } ok(area === 0, `${area.toFixed(2)} square metres of faces in the same place, first near ${where}`);
+}
+/** Whoever is put down on the dock lands on it, not at the height of the ground under it, and someone sunk into a floor is lifted out. */
+export function landsOnTheFloor() {
+  const w = G.world, p = G.player, at = { x: 0, y: 3.4, z: 0 }; let up = NaN; try {
+    G.world = { T: { at: () => 3.8 }, meta: { lake: 1.3 } } as never; G.player = { p: at, floor: (_x: number, y: number, _z: number, d: number) => y >= 4.6 && y - d <= 4.6 ? 4.6 : 3.8, teleport: (_x: number, y: number) => { up = y; } } as never;
+    ok(Math.abs(landing(0, 0) - 4.7) < .01, `a new arrival lands at ${landing(0, 0)}`); ok(Math.abs(landing(0, 0, 4.6) - 4.7) < .01 && Math.abs(landing(0, 0, -20) - 4.7) < .01, 'a saved height is misread'); unstick(1); ok(Math.abs(up - 4.62) < .01, `stuck: lifted to ${up}`); up = NaN; at.y = 4.6; unstick(1); ok(Number.isNaN(up), 'someone standing on the floor was moved');
+  } finally { G.world = w; G.player = p; }
+}

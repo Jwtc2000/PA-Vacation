@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, clamp } from '../core/ctx';
+import { overboard } from '../regions/overboard';
+import { landing } from '../regions/stand';
 import { CG, grp } from '../world/world';
 import type { Person } from '../npc/chars';
 import type { Npc } from '../npc/crowd';
@@ -133,10 +135,10 @@ export class Rags {
     if (d.phase === 'fall') {
       d.limits(); d.apply(); const c = d.at(), ty = T.at(c.x, c.z);
       if (n) { n.x = c.x; n.z = c.z; n.y = ty; n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); } else { P.carry(c.x, Math.max(ty, c.y - .55), c.z); P.v.set(0, 0, 0); }
-      if (c.y < ty - 4 || d.t > (n ? 4.5 : 7) || (d.t > (n ? 1.1 : 1.5) && d.settled(dt))) {
+      if (c.y < ty - 4 || (!n && ty < G.world.meta.lake - 1.2 && c.y < G.world.meta.lake - 1) /* in deep water: no need to sink to the bottom */ || d.t > (n ? 4.5 : 7) || (d.t > (n ? 1.1 : 1.5) && d.settled(dt))) {
         const x = c.x, z = c.z, ground = n ? ty : P.floor(x, c.y + .6, z, 3), yaw = n ? n.yaw : P.yaw; d.rise();
         if (n) { n.y = ground; n.p.play('Idle_Loop', 0); n.until = G.t + 2 + Math.random() * 3; }
-        else { let gx = x, gz = z, gy = Math.max(ground, ty); if (ty < G.world.meta.lake - .3 && ground < G.world.meta.lake) { /* in the water, not on a dock or a boat */ gx = G.s.x; gz = G.s.z; gy = G.world.T.at(gx, gz) + .2; } P.mode = 'foot'; P.col.setEnabled(true); P.teleport(gx, gy, gz, yaw); P.person.play('Idle_Loop', 0); }
+        else { let gx = x, gz = z, gy = Math.max(ground, ty); if (ty < G.world.meta.lake - .3 && ground < G.world.meta.lake) { /* in the water, not on a dock or a boat */ const b = overboard.back(); gx = b?.x ?? G.s.x; gz = b?.z ?? G.s.z; gy = b?.y ?? landing(gx, gz, G.s.y); if (b) G.ui.toast(b.say); } P.mode = 'foot'; P.col.setEnabled(true); P.teleport(gx, gy, gz, yaw); P.person.play('Idle_Loop', 0); }
       }
       return false;
     }

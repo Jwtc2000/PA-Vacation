@@ -1,4 +1,4 @@
-/** Where the surface of The Wharf's upper parking level and its two ramps is. Kept apart from the drawing (wharf.ts) because driving asks for it on every step.
+/** Where the surface of The Wharf's upper parking level and its two ramps is. Kept apart from the drawing (wharf.ts) because driving asks for it on every step, through decks.ts.
  *  Numbers come from wharf.json, which the 2017 lidar gave. */
 import { REGION } from '../../core/region';
 import W from './wharf.json';
@@ -31,10 +31,6 @@ export function rampY(c: Cut[], x: number, z: number, inside = 0): number | unde
 /** The top of the structure over a place, if it reaches there. */
 export function topAt(x: number, z: number): number | undefined {
   if (x < 20 || x > 72 || z < -302 || z > -216) return undefined; if (onDeck(x, z)) return deckY(...local(x, z)); return rampY(RAMPS.up.cuts, x, z) ?? rampY(RAMPS.down.cuts, x, z);
-}
-/** The ground for something at height y: the upper level or a ramp if that is what it stands on, else the land. */
-export function footing<T extends { at(x: number, z: number): number }>(T: T, y: number): { at(x: number, z: number): number } {
-  if (REGION.id !== 'pa') return T; return { at: (x, z) => { const t = topAt(x, z); return t !== undefined && y > t - 1.2 ? t : T.at(x, z); } };
 }
 
 /** Painted stalls of the upper level: middle, the way a parked car faces, and whether one stands there. Those by the shops face the wall, the others the water. */

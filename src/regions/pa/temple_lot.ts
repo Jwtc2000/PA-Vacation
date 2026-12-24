@@ -1,0 +1,10 @@
+/** Where the Masonic Temple stands (temple.ts builds it): kept apart so that the chunk workers can read it without the model. */
+import type { ChunkData } from '../../world/types';
+/** The map's building that the model stands in for, the middle of the front wall, the way the front runs, half its length, the depth, and the middle of the portico. */
+export const TEMPLE = { id: 1275, x: -424.49, z: 543.11, dx: .5447, dz: -.8387, half: 12.55, deep: 30.4, mid: .65 };
+/** Local frame: x along the front to the north, z out towards Lincoln Street. */
+export const place = (x: number, z: number): [number, number] => [TEMPLE.x + TEMPLE.dx * x - TEMPLE.dz * z, TEMPLE.z + TEMPLE.dz * x + TEMPLE.dx * z];
+/** How far the front steps go, from the portico's floor to the sidewalk, and half their width. */
+export const STEPS = { z0: 5.6, z1: 9.2, n: 14, half: 8.2 };
+/** Concrete under the steps, where the map has lawn, so that no grass grows through them. */
+export const underSteps = (): NonNullable<ChunkData['a']>[number] => { const { half: h, z1 } = STEPS, m = TEMPLE.mid; return { k: 'C', p: [[m - h, 4], [m + h, 4], [m + h, z1 + .1], [m - h, z1 + .1]].flatMap(([x, z]) => place(x, z)) }; };
