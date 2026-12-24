@@ -2,7 +2,7 @@
 its deck: so firs in a ravine grew up through the roadway. This takes out every tree whose trunk or crown comes through a deck, and the brush that would.
 What stays lower than the deck stays. It also sets the height of traffic on each bridge to its deck, and stands the street lights the city lists on a bridge at the deck's edge: they stood in the ravine under it.
 Before that it makes Lauridsen Boulevard's bridge the single deck the aerial photo shows: the map had a roadway and two footbridges with gaps between.
-Run from the repo root after grade_roads.py, fill_woods.py, tree_kinds.py and read_brush.py; safe to repeat. Needs numpy."""
+Run from the repo root after grade_roads.py, fill_woods.py, tree_kinds.py, read_brush.py and make_lamps.py; safe to repeat. Needs numpy."""
 import collections, glob, json, math
 import numpy as np
 
@@ -76,13 +76,13 @@ for f, c in F.items():
     if gone: c['t'] = [v for q in keep for v in q]
     lit = 0
     for p in c.get('p', []):
-        if p[0] not in ('polelamp', 'streetlamp') or (p[1], p[2]) in WIRED: continue      # a pole that carries wires does stand in the ravine
+        if p[0] not in ('polelamp', 'streetlamp', 'arclamp') or (p[1], p[2]) in WIRED: continue      # a pole that carries wires does stand in the ravine
         for d, off, y, q, v in over(p[1], p[2]):
             half = d['w'] / 2; side = 1 if (p[1] - q[0]) * -v[2] + (p[2] - q[2]) * v[0] >= 0 else -1
             if d['c'] in FOOT and off < half + .2 and abs(y - ground(p[1], p[2])) < 1: e = half + .3; p[1:3] = [round(float(q[0] - v[2] * side * e), 2), round(float(q[2] + v[0] * side * e), 2)]; lit += 1; break      # it stood in the way at the end of a walkway
             if d['c'] in FOOT or off > half + 1.2 or y - ground(p[1], p[2]) < 1.5: continue
             e = half - .12       # on the parapet
-            new = ['streetlamp', round(float(q[0] - v[2] * side * e), 2), round(float(q[2] + v[0] * side * e), 2), p[3], p[4] if len(p) > 4 else '', round(y + .9, 2)]
+            new = ['arclamp' if p[0] == 'arclamp' else 'streetlamp', round(float(q[0] - v[2] * side * e), 2), round(float(q[2] + v[0] * side * e), 2), p[3], p[4] if len(p) > 4 else '', round(y + .9, 2)]
             if new != p: p[:] = new; lit += 1
             break
     n['lights stood on a bridge'] += lit
