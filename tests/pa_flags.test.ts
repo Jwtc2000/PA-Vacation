@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { ok } from 'node:assert/strict';
 import { build, cells, COLS, type Flags, LOW } from '../src/regions/pa/flags';
-import { BOLLARDS, GATE, tower } from '../src/regions/pa/gateway';
+import { BOLLARDS, GATE, solids, tower } from '../src/regions/pa/gateway';
 import type { ChunkData } from '../src/world/types';
 
 const D = 'public/data-pa/', C = fs.readdirSync(D + 'c').map(f => JSON.parse(fs.readFileSync(D + 'c/' + f, 'utf8')) as ChunkData), F = JSON.parse(fs.readFileSync(D + 'flags.json', 'utf8')) as Flags;
@@ -24,4 +24,8 @@ export function theGatewayStandsOnItsIsland() {
   const T = C.flatMap(c => c.ti ?? []), inside = (p: number[], x: number, z: number) => { let r = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) r = !r; return r; };
   for (const [x, z, r] of [[GATE.x, GATE.z, .85], ...BOLLARDS.map(b => [...b, .2])]) for (let a = 0; a < 6.28; a += .4) ok(T.some(t => inside(t, x + Math.cos(a) * r, z + Math.sin(a) * r)), `${x}, ${z} is off the island`);
   const g = tower().geo(); g.computeBoundingBox(); ok(Math.abs(g.boundingBox!.max.y - GATE.h) < .4, `${g.boundingBox!.max.y} m`); return `${g.boundingBox!.max.y.toFixed(1)} m tall`;
+}
+/** The legs stand inside one solid post, or a truck leaning on them slips between. */
+export function noTruckGetsThroughTheTower() {
+  const S = solids({ at: () => 0 }); ok(S.length === 1 + BOLLARDS.length); const [x, , z, h, r] = S[0]; ok(x === GATE.x && z === GATE.z && h > 3 && r >= .7 + .085);
 }
