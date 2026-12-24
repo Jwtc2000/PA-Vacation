@@ -10,6 +10,7 @@ import type { Look } from '../../npc/chars';
 import { h, miles } from '../../ui/dom';
 import { along, type NavEdge } from '../../vehicles/vehicles';
 import { caperRow } from './caper';
+import { guide } from './guide';
 import { raceRows } from './races';
 import { taleRows } from './tales/tales';
 import type { Mark, Thing } from './town';
@@ -65,7 +66,7 @@ class Work implements Thing {
   }
   prompts(L: Prompt[]) {
     const p = G.player.p; for (const g of GIGS) {
-      if (this.run?.g === g || Math.min(Math.hypot(p.x - g.at[0], p.z - g.at[1]), Math.hypot(p.x - g.board[0], p.z - g.board[1])) > (G.veh.cur ? RING : 3.5)) continue; const no = this.run ? 'finish the job you have first' : this.lacks(g);
+      if (this.run?.g.at === g.at || Math.min(Math.hypot(p.x - g.at[0], p.z - g.at[1]), Math.hypot(p.x - g.board[0], p.z - g.board[1])) > (G.veh.cur ? RING : 3.5)) continue; const no = this.run ? 'finish the job you have first' : this.lacks(g);
       L.push({ label: `${g.n} · ${g.place}${no ? `: ${no}` : ''}`, go: () => no ? G.ui.toast(`${no[0].toUpperCase()}${no.slice(1)}.`, 'note') : this.start(g), d: .6 });
     }
   }
@@ -135,5 +136,5 @@ function rubbish() {
 /** The Gigs app: the job you have, then all of them, nearest first, with a Map button for each. li is the phone's own row. */
 export function gigsApp(b: HTMLElement, list: (rows: HTMLElement[]) => void, li: (icon: null, t: string, sub: string, act?: [string, () => void]) => HTMLElement, close: () => void) {
   const p = G.player.p, R = work.run, far = (g: Gig) => Math.hypot(g.at[0] - p.x, g.at[1] - p.z), did = (g: Gig) => G.s.stats['gig:' + g.id] ?? 0, Ms = [caperRow(), ...taleRows()]; b.append(h('p', 'pt', 'Odd jobs around town. Go to the board on the sidewalk to start one. Be quick for a tip. Races start at the arches.'));
-  list([...R ? [li(null, `Now: ${R.g.n}`, R.g.id === 'beach' ? `${R.i} of ${R.L.length} bagged` : `Next: ${R.L[R.i].n}`, ['Quit', () => { work.stop(); close(); G.ui.toast('Job dropped. No pay for that one.', 'note'); }])] : [], ...Ms.map(M => li(null, `Mission: ${M.n}`, M.t, M.to ? ['Map', () => { G.game.mark(M.to!.x, M.to!.z, M.to!.n); close(); G.ui.toast(`Marked ${M.to!.n}`, 'note'); }] : undefined)), ...[...GIGS].sort((a, c) => far(a) - far(c)).map(g => li(null, `${g.n} · ${g.place}`, `${g.t} ${miles(far(g))} away${did(g) ? ` · done ${did(g)}×` : ''}`, ['Map', () => { G.game.mark(g.at[0], g.at[1], g.place); close(); G.ui.toast(`Marked ${g.place}`, 'note'); }])), ...raceRows().map(r => li(null, r.n, r.t, ['Map', () => { G.game.mark(r.x, r.z, r.n); close(); G.ui.toast(`Marked ${r.n}`, 'note'); }]))]);
+  const D = guide.on && guide.next(); list([...D ? [li(null, 'Your first day, with Dot', D.t, ['Skip', () => { close(); guide.skip(); }])] : [], ...R ? [li(null, `Now: ${R.g.n}`, R.g.id === 'beach' ? `${R.i} of ${R.L.length} bagged` : `Next: ${R.L[R.i].n}`, ['Quit', () => { work.stop(); close(); G.ui.toast('Job dropped. No pay for that one.', 'note'); }])] : [], ...Ms.map(M => li(null, `Mission: ${M.n}`, M.t, M.to ? ['Map', () => { G.game.mark(M.to!.x, M.to!.z, M.to!.n); close(); G.ui.toast(`Marked ${M.to!.n}`, 'note'); }] : undefined)), ...[...GIGS].sort((a, c) => far(a) - far(c)).map(g => li(null, `${g.n} · ${g.place}`, `${g.t} ${miles(far(g))} away${did(g) ? ` · done ${did(g)}×` : ''}`, ['Map', () => { G.game.mark(g.at[0], g.at[1], g.place); close(); G.ui.toast(`Marked ${g.place}`, 'note'); }])), ...raceRows().map(r => li(null, r.n, r.t, ['Map', () => { G.game.mark(r.x, r.z, r.n); close(); G.ui.toast(`Marked ${r.n}`, 'note'); }]))]);
 }

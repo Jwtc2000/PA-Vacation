@@ -15,7 +15,7 @@ export const WARES: Record<StoreId | 'kiosk', Ware[]> = {
 };
 /** Staff: name, what they do, and what they say. By store and by their place in layout.ts. */
 export const STAFF: Record<string, { n: string; role: string; chat: string[] }> = {
-  'grocery-clerk': { n: 'Dot Halvorsen', role: 'Register one. Has seen your cart.', chat: ['Paper or plastic? Trick question. Hands.', 'Is it safe? Probably. It is on the sign.', 'A man bought forty lemons today. No follow-up.', 'If the self checkout existed it would be scared of me.'] },
+  'grocery-clerk': { n: 'Bev Halvorsen', role: 'Register one. Has seen your cart.', chat: ['Paper or plastic? Trick question. Hands.', 'Is it safe? Probably. It is on the sign.', 'A man bought forty lemons today. No follow-up.', 'If the self checkout existed it would be scared of me.'] },
   'grocery-barista': { n: 'Kip', role: 'Coffee counter', chat: ['There’s bean here all along. Get it? I have a whole shift of these.', 'I can spell your name wrong for free.', 'The foam is supposed to be a salmon. It is a hat.'] },
   'natural-clerk': { n: 'Juniper Vale', role: 'Bulk bins, strong opinions', chat: ['Did you bring a jar? You can borrow my second jar.', 'That squash was grown by a man named Dale. He sends his best.', 'We are out of oat milk. Please stay calm.'] },
   'general-clerk': { n: 'Marge Toivonen', role: 'Runs the place. Knows your aunt.', chat: ['If we do not have it, you do not need it.', 'Boots are left of the bait. Everything is left of the bait.', 'My grandfather sold your grandfather that same hat.', 'Ferry late again? Buy a chair.'] },
