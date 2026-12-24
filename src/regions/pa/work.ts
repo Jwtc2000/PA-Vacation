@@ -106,7 +106,7 @@ class Work implements Thing {
   private claim(R: Run, i: number) { if (G.t - (R.asked!.get(i) ?? -9) < .8) return; R.asked!.set(i, G.t); void together.hand(i).then(ok => { if (!ok || this.run !== R) return; G.snd.ui('click'); const s = R.L[i]; if (s && R.g.id === 'ride') this.wait(s); const n = s && G.crowd.actors.find(a => this.folk.get(a.id) === s)?.n; if (n) G.crowd.bark(n, pick(['Thank you!', 'You’re the best!', 'Right on.', 'Oh, nice!'])); }); }
   private paid(R: Run, M: Crew) {
     const w = M.res, made = together.me(M)?.done ?? 0; this.stop(); if (!w || !made) { G.ui.banner(w ? `${R.g.n} done` : 'Time is up', w ? 'The others got there first. Make a stop to earn a share.' : 'The job was not finished, so there is no pay.', true); return; }
-    const n = 'gig:' + R.g.id; G.s.stats[n] = (G.s.stats[n] ?? 0) + 1; G.econ.money(w.base + w.tip, `${R.g.n}, ${R.g.place}`); const r = G.econ.reward('job', 'pa:' + R.g.id); G.ui.banner(`${R.g.n} done`, `${w.late ? 'A bit late. ' : 'Right on time. '}${w.n > 1 ? `Your share of ${w.n}: ` : ''}${usd(w.base)}${w.tip ? ` + ${usd(w.tip)} tip` : ', no tip'} · +${r.xp} XP`, true); void G.game.save();
+    const n = 'gig:' + R.g.id; G.s.stats[n] = (G.s.stats[n] ?? 0) + 1; G.econ.money(w.base + w.tip, `${R.g.n}, ${R.g.place}`, 'gig:' + R.g.id); const r = G.econ.reward('job', 'pa:' + R.g.id); G.ui.banner(`${R.g.n} done`, `${w.late ? 'A bit late. ' : 'Right on time. '}${w.n > 1 ? `Your share of ${w.n}: ` : ''}${usd(w.base)}${w.tip ? ` + ${usd(w.tip)} tip` : ', no tip'} · +${r.xp} XP`, true); void G.game.save();
   }
   /** Lights the ring at the next stop, leads the way there, and has someone wait on the sidewalk. */
   private next() { const R = this.run!, s = R.L[R.i]; this.ring!.position.set(s.x, G.world.T.at(s.x, s.z), s.z); this.ring!.visible = true; G.game.mark(s.x, s.z, s.n); if (s.who && R.g.id !== 'ride') this.wait(s); }
@@ -133,7 +133,7 @@ class Work implements Thing {
   /** What the run pays: for the stops and the distance, plus a tip that shrinks with lateness and bumps. */
   pay(R: Pick<Run, 'g' | 'L' | 'km' | 't' | 'T' | 'bumps'>) { return wage(R.g.each, R.L.length, R.g.km, R.km, R.t, R.T, R.bumps); }
   private finish() {
-    const R = this.run!, { base, tip } = this.pay(R), n = 'gig:' + R.g.id; G.s.stats[n] = (G.s.stats[n] ?? 0) + 1; G.econ.money(base + tip, `${R.g.n}, ${R.g.place}`); const r = G.econ.reward('job', 'pa:' + R.g.id);
+    const R = this.run!, { base, tip } = this.pay(R), n = 'gig:' + R.g.id; G.s.stats[n] = (G.s.stats[n] ?? 0) + 1; G.econ.money(base + tip, `${R.g.n}, ${R.g.place}`, 'gig:' + R.g.id); const r = G.econ.reward('job', 'pa:' + R.g.id);
     G.ui.banner(`${R.g.n} done`, `${R.g.id === 'ride' && R.bumps ? `${R.bumps} ${R.bumps > 1 ? 'bumps' : 'bump'} on the way. ` : R.t <= R.T ? 'Right on time. ' : 'A bit late. '}${usd(base)}${tip ? ` + ${usd(tip)} tip` : ', no tip'} · +${r.xp} XP`, true); this.stop(); void G.game.save();
   }
   /** Ends the job, with nothing paid if it wasn't finished. Whoever is waiting goes once you are away. */

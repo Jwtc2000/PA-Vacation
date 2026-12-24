@@ -66,6 +66,8 @@ export class Crews {
     const L = [...g.who.values()], helpers = L.filter(r => r.done).length + g.helped, J = JOBS[g.on], bumps = L.reduce((a, r) => a + r.bumps, 0) / Math.max(1, helpers); const { base, tip } = pay(J.each, g.stops.length, J.km, g.km, (now - g.startAt) / 1000, g.T, bumps), share = helpers > 1 ? (1 + TEAM) / helpers : 1;
     g.res = { base: Math.round(base * share), tip: Math.round(tip * share), n: helpers, late: now - g.startAt > g.T * 1000 }; g.phase = 'over'; g.endAt = now + SHOW_MS;
   }
+  /** What a member has coming for the shared job they just did, once: exactly what settle() worked out. 0 without a share. For server/book.js. */
+  wage(pid, on) { const g = this.mine(pid), r = g?.who.get(pid); if (!g?.res || g.on !== on || !r.done || r.paid) return 0; r.paid = true; return g.res.base + g.res.tip; }
   /** The count is over, or the wait for a job. seen(pid) gives where() of a member. */
   begin(g, now, seen) {
     g.phase = 'run'; g.n = g.who.size; g.helped = 0; for (const [pid, r] of g.who) { const p = seen(pid); r.at = p && { ...p, t: now }; r.from = p && { ...p, t: now }; } if (g.k === 'race') { g.startAt = Math.min(g.startAt, now); g.endAt = g.startAt + RACE_MS; return; }
