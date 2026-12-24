@@ -11,8 +11,8 @@ from shapely.strtree import STRtree
 from lidar_grid import C, OUT, frame
 
 X0, Z0, W, H = frame(); ROOF, FAR = 'data/cache/pa-roof.npy', 5.
-# buildings with rooms, models or signs built to their walls in code: stores/plans.ts, trade/rooms.ts, wharf.ts, temple.ts, courthouse.ts, dealer.ts, places.ts, life/gather.ts, and walls with a mural
-STAY = {357, 322, 302, 74, 22, 107, 1310, 1001, 1369, 498, 246, 72, 402, 1318, 332, 423, 327, 433, 101, 224, 49, 1275, 98, 1152, 2048, 111}
+# buildings with rooms, models or signs built to their walls in code: stores/plans.ts, trade/rooms.ts, wharf.ts, temple.ts, courthouse.ts, dealer.ts, motel canopies beside the street (pa-motels.json), places.ts, life/gather.ts, and walls with a mural
+STAY = {357, 322, 302, 74, 22, 107, 1310, 1001, 1369, 498, 246, 72, 402, 1318, 332, 423, 327, 433, 101, 224, 49, 1275, 98, 942, 1051, 1152, 2048, 111}
 pairs = lambda p: list(zip(p[::2], p[1::2]))
 
 
