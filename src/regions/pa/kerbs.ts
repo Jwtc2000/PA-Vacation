@@ -15,6 +15,8 @@ export function painted(at: NonNullable<ChunkData['kp']>, x: number, z: number, 
 }
 /** The colour of one piece: tyres and weather have worn some of them back towards the concrete. */
 export function worn(c: 'r' | 'y', x: number, z: number): [number, number, number] { const k = hash(Math.round(x), Math.round(z)) ** 2 * .4; return KERB[c].map((v, i) => Math.round(v + ([188, 186, 179][i] - v) * k)) as [number, number, number]; }
+/** Bare curbs are old here: grey-brown with dirt and moss, about as dark as the street, and no two lengths alike. Measured in street photos; fresh concrete would shine beside the asphalt. */
+export function oldKerb(x: number, z: number): [number, number, number] { const k = .86 + .28 * hash(Math.round(x * 3), Math.round(z * 3)), moss = hash(Math.round(x / 9), Math.round(z / 9)); return [(104 - 14 * moss) * k, (102 - 9 * moss) * k, (95 - 20 * moss) * k]; }
 /** The raised yellow curb that divides Lincoln Street: cast lengths with sloping sides and dark joints. Only the chunk that holds its middle builds a length. */
 export function divide(d: ChunkData, g: Geo, at: (x: number, z: number) => number, mine: (x: number, z: number) => boolean) {
   for (const [k, ax, az, bx, bz] of d.kp ?? []) {
