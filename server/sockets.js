@@ -2,6 +2,7 @@
 import { ACTS } from './pals.js';
 import { cleanBeam, cleanMission } from './mission.js';
 import { toss } from './toss.js';
+import { trade } from './market.js';
 import { cleanRegion } from './regions.js';
 import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanPose, cleanState, cleanToken, isObj } from './validate.js';
 
@@ -16,7 +17,7 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
   io.on('connection', s => {
     // Everything one connection sends, whatever it is called: a flood is dropped before any handler runs.
     const all = new Bucket(150, 400); s.use((_p, next) => { if (all.take()) next(); });
-    const B = { tp: new Bucket(.25, 4), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), social: new Bucket(1, 12), look: new Bucket(.3, 4), voice: new Bucket(2, 12), vc: new Bucket(18, 24), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10) };
+    const B = { tp: new Bucket(.25, 4), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), social: new Bucket(1, 12), look: new Bucket(.3, 4), voice: new Bucket(2, 12), vc: new Bucket(18, 24), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10), market: new Bucket(3, 12) };
     /** Wraps a handler: rate limit, no exceptions out, and an answer when the browser asked for one. */
     const on = (ev, bucket, fn) => s.on(ev, (...a) => { const ack = typeof a.at(-1) === 'function' ? a.pop() : null; if (!B[bucket].take()) return ack?.({ ok: false, err: 'slow' }); const no = e => { console.error(ev, e); ack?.({ ok: false, err: 'server' }); }; try { const r = fn(a[0]); if (r instanceof Promise) r.then(q => ack?.(q ?? { ok: true }), no); else ack?.(r ?? { ok: true }); } catch (e) { no(e); } });
     const me = () => s.data.member, here = () => s.data.campus;
@@ -81,6 +82,8 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
     on('mis', 'mis', d => { const m = me(), c = here(); if (!m || !c || c.roy || !isObj(d)) return { ok: false }; const st = m.state, q = cleanMission(d); m.activeAt = Date.now(); const ok = c.mis.op(m.pid, m.name, q, st ? [st.readFloatLE(0), st.readFloatLE(4), st.readFloatLE(8)] : null, Date.now()); if (ok) c.sendMis(); return { ok }; });
     // Things picked up, carried and thrown (server/toss.js).
     on('toss', 'toss', d => { const m = me(), c = here(); if (!m || !c || c.roy) return; const r = toss(m, d, Date.now(), c.members.values()); if (r?.op === 'taken') s.emit('toss', { from: m.pid, ...r }); else if (r) s.to(c.code).emit('toss', { from: m.pid, ...r }); });
+    // Port Angeles: tables at the market, and homes (server/market.js).
+    on('market', 'market', d => { const m = me(), c = here(); if (!m || !c || c.roy || c.region !== 'pa') return { ok: false }; m.activeAt = Date.now(); const [r, changed] = trade(c, m, d, (a, b) => social.apart(a, b)); if (changed) c.sendMarket(); return r; });
     on('misb', 'misb', d => { const m = me(), c = here(), b = cleanBeam(d); if (m && c && b !== undefined && c.mis.has(m.pid) === 'rainier') s.to(c.code).volatile.emit('misb', { from: m.pid, b }); });
     on('palp', 'palp', d => { const m = me(), c = here(); if (m && c?.pals.put(m.pid, d)) s.to(c.code).volatile.emit('palp', d); });
     on('look', 'look', d => { const m = me(); if (!m) return; m.look = cleanLook(d?.look); here().emit('look', { pid: m.pid, look: m.look }, s); });

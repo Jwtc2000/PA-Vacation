@@ -5,12 +5,15 @@ import { REGION } from '../../core/region';
 import { caper } from './caper';
 import { places } from './places';
 import { races } from './races';
+import { fishing } from './trade/fishing';
+import { homes } from './trade/homes';
+import { pier } from './trade/pier';
 import { work } from './work';
 
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
-export const THINGS: Thing[] = [races, caper, work, places];
+export const THINGS: Thing[] = [races, caper, work, places, fishing, pier, homes];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); },
