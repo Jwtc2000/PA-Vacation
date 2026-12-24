@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BED, CELL, FULL, LOW, REACH, bent, kept, mown, plants, tall, unpack, wider } from '../src/regions/pa/thicket';
+import { BED, CELL, FULL, LOW, REACH, bent, kept, mown, plants, swept, tall, unpack, wider } from '../src/regions/pa/thicket';
 import { stops, TOWN_RAILS } from '../src/regions/pa/rails';
 
 const raw = readFileSync('public/data-pa/brush.bin'), b = unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer);
@@ -48,3 +48,5 @@ export function gardenPlantsKeepToTheirSquare() {
   let k = 0; for (let j = 20; j < 60 && k < 3; j++) for (let i = 20; i < 90 && k < 3; i++) for (const bare of [false, true]) { const o = plants(beds, i, j, bare, () => 5); if (o.length) k++; for (let q = 0; q < o.length; q += 8) { assert.ok(tall(beds, o[q], o[q + 2]) > 0); assert.ok(o[q + 4] < 1.8 && o[q + 5] < 5); } } assert.ok(k);
 }
 export function guardRailsStandClear() { const l = TOWN_RAILS.flatMap(r => stops(r.p, .8)), m = mown({ ...b, v: b.v.slice() }), n = l.filter(q => tall(b, q.x, q.z)).length; assert.ok(n > 10, `${n} places cleared`); assert.ok(l.every(q => !tall(m, q.x, q.z))); }
+/** Nobody has to walk through a bush on a sidewalk, and the gardens beside it stay. */
+export function sidewalksStandClear() { const w = JSON.parse(readFileSync('public/data-pa/walks.json', 'utf8')), t0 = performance.now(); return [b, beds].map(q => { const m = swept({ ...q, v: q.v.slice() }, w), ms = performance.now() - t0; let was = 0, all = 0, gone = 0; for (const [a, z, k, , mid] of w.e) { if (k === 2) continue; const p = [w.n[a * 2], w.n[a * 2 + 1], ...mid, w.n[z * 2], w.n[z * 2 + 1]].map((v: number) => v / 10); for (let i = 0; i + 3 < p.length; i += 2) for (const u of [0, .3, .5, .8]) { const x = p[i] + (p[i + 2] - p[i]) * u, y = p[i + 1] + (p[i + 3] - p[i + 1]) * u; if (tall(q, x, y)) was++; assert.equal(tall(m, x, y), 0); } } q.v.forEach((v, i) => { if (v) { all++; if (!m.v[i]) gone++; } }); assert.ok(gone < all * .06, `${gone} of ${all} gone`); return `${was} places cleared, ${gone} of ${all} squares, ${ms.toFixed(0)} ms`; }).join('; '); }

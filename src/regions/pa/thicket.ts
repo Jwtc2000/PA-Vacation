@@ -36,6 +36,14 @@ export function mown(b: Brush) {
   return b;
 }
 
+/** No bush on a sidewalk (walks.json): people walk there, and the camera would hang in the leaves. */
+export const PASS = 1.5;
+export function swept(b: Brush, w: { n: number[]; e: [number, number, number, number, number[]?][] }) {
+  const S = b.cell, far = PASS + S * .2; for (const [a, z, k, , mid] of w.e) { if (k === 2) continue; const p = [w.n[a * 2], w.n[a * 2 + 1], ...(mid ?? []), w.n[z * 2], w.n[z * 2 + 1]]; // in decimetres
+    for (let q = 0; q + 3 < p.length; q += 2) { const ax = p[q] / 10, az = p[q + 1] / 10, dx = p[q + 2] / 10 - ax, dz = p[q + 3] / 10 - az, n = Math.ceil(Math.hypot(dx, dz) / S) || 1; for (let t = 0; t <= n; t++) { const x = ax + dx * t / n - b.x0, y = az + dz * t / n - b.z0;
+      for (let j = Math.max(0, Math.floor((y - far) / S)); j <= Math.min(b.h - 1, (y + far) / S); j++) for (let i = Math.max(0, Math.floor((x - far) / S)); i <= Math.min(b.w - 1, (x + far) / S); i++) if (b.v[j * b.w + i] && Math.hypot((i + .5) * S - x, (j + .5) * S - y) < far) b.v[j * b.w + i] = 0; } } } return b;
+}
+
 /** Which plants stay at a distance (those ranked under this), and how much wider the ones left must be to cover the same ground. */
 export const kept = (d: number) => d <= FULL ? 1 : Math.max(.14, (FULL / d) ** 1.4);
 export const wider = (d: number) => kept(d) ** -.42;
@@ -120,7 +128,7 @@ export class Thicket extends Pool {
 }
 /** The town's undergrowth, for world.ts to keep up to date with its other pools. Empty anywhere else. */
 export async function overgrown(scene: THREE.Object3D, at: (x: number, z: number) => number): Promise<Pool[]> {
-  if (REGION.id !== 'pa') return []; const load = async (n: string, cell: number) => { const r = await fetch(REGION.data + n); if (!r.ok) throw new Error('Missing game data: ' + n); return mown(unpack(await r.arrayBuffer(), cell)); };
+  if (REGION.id !== 'pa') return []; const get = async (n: string) => { const r = await fetch(REGION.data + n); if (!r.ok) throw new Error('Missing game data: ' + n); return r; }, walks = get('walks.json').then(r => r.json()), load = async (n: string, cell: number) => swept(mown(unpack(await (await get(n)).arrayBuffer(), cell)), await walks);
   const [b, q] = await Promise.all([load('brush.bin', CELL), load('garden.bin', BED)]), leafless = season() === 'winter';
   return [new Thicket(scene, mound(44), cloth(brambleTex(), '#b9c08c', .42, .75), 6000, q, false, at, false, NEAR_BY), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#8d8072', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 3000, q, true, at, !leafless, NEAR_BY), new Thicket(scene, mound(), cloth(brambleTex(), leafless ? '#a5a67a' : '#dfe8c4', .42, .75), 9000, b, false, at), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#978b7c', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 9000, b, true, at, !leafless)];
 }

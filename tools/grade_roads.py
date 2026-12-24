@@ -147,7 +147,7 @@ rise = np.where(street[jj, ii] < 90, KERB * np.clip((street[jj, ii] - .1) / KERB
 g = near + rise + (off - rise) * t; g = np.where(near + rise > nat, np.maximum(g, nat), g)
 u = under[jj, ii]; g = np.where((g > nat) & np.isfinite(u), np.maximum(nat, np.minimum(g, u - .25)), g); out[jj, ii] = g
 np.round((out - M['hmin']) / M['hs']).clip(0, 65535).astype('<u2').tofile(f'{O}/terrain.bin')
-M['graded'] = 1; open(f'{O}/world.json', 'w', encoding='utf8').write(json.dumps(M, separators=(',', ':'), ensure_ascii=False))
+M['graded'] = 1; M.pop('walks', None); open(f'{O}/world.json', 'w', encoding='utf8').write(json.dumps(M, separators=(',', ':'), ensure_ascii=False))
 ch = np.abs(out - z)[mask]; print('road moved: median', round(float(np.median(ch)), 2), '95%', round(float(np.percentile(ch, 95)), 2), 'most', round(float(ch.max()), 2), 'm')
 for b in np.argsort(-np.abs(h - y))[:4000:400]: print('  ', round(X0 + (P[b][1] + .5) * C), round(Z0 + (P[b][0] + .5) * C), round(float(h[b] - y[b]), 2))
 doors = [(e[0] + e[2], e[1] + e[3]) for b in builds for e in b.get('en', [])]; a = np.array(doors); d = np.abs(sample(out, *a.T) - sample(z, *a.T)); print('doorsteps', len(a), 'moved over 0.3 m:', int((d > .3).sum()), 'most', round(float(d.max()), 2))
