@@ -18,3 +18,8 @@ const PA: Ground = {
   after: `if(a.g>.01&&p.b<.5){vec2 jp=mat2(${Math.cos(GRID).toFixed(4)},${(-Math.sin(GRID)).toFixed(4)},${Math.sin(GRID).toFixed(4)},${Math.cos(GRID).toFixed(4)})*vWP.xz/1.5;vec2 jd=(.5-abs(fract(jp)-.5))*1.5;float jw=max(length(gx.xy),length(gy.xy));float jl=1.-smoothstep(.006,.012+jw,min(jd.x,jd.y));c*=1.-a.g*.38*jl*(1.-smoothstep(.02,.12,jw));c*=1.+a.g*.09*(h21(floor(jp))-.5);}` + WASH,
 };
 export const ground = (campus: Ground, uw = REGION.uw): Ground => uw ? campus : PA;
+
+/** Colour of the aerial photographs, as GLSL at the end of photo() in materials.ts: `c` is the photograph, `p` the place. The campus's own balance, made for its darker pictures, bleached the lawns and roofs of Port Angeles to sand.
+ *  Its picture was also taken in a dry summer, so sun-burnt grass in and around town is turned back to green. The mountains keep the brighter balance; the two meet in the foothills. */
+export const PHOTO_GRADE = REGION.uw ? 'float l=dot(c,vec3(.3,.5,.2));c=mix(vec3(l),c,1.12)*vec3(1.42,1.30,.98);return min(c,vec3(.86));'
+  : 'float l=dot(c,vec3(.3,.5,.2)),hill=smoothstep(4000.,9000.,p.y),dry=smoothstep(.04,.3,(c.r-c.b)/max(c.r,.01))*smoothstep(-.02,.1,(c.r-c.b*1.05)/max(c.r,.01))*(1.-hill);c=mix(vec3(l),c,1.12);c=mix(c,l*vec3(.74,1.06,.48),dry*.8);return min(c*mix(vec3(.70,.74,.66),vec3(1.42,1.30,.98),hill),vec3(.86));';
