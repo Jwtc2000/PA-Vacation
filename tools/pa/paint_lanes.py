@@ -2,10 +2,11 @@
 How many lanes there are, which way they go and where bikes and parked cars have their own come from OpenStreetMap's lane tags (ODbL). Arrows, stop lines
 and crosswalks stand where Mapillary found them in street photos (CC BY-SA 4.0). The width of each lane is a guess that shares out the measured street.
 Writes `lm` (lines) on the roads and `mk` (marks) in the chunks, and `ln` (how far off centre cars drive) in nav.json; src/world/gen.worker.ts draws them.
-Run from the repo root after place_city.py, any time. Reads tools/regions/pa-lanes.json; `python tools/pa/paint_lanes.py fetch` makes that anew and needs
+Then it parks cars where people park along the street (which spaces are taken is made up) and takes away any that stood in a painted lane.
+Run from the repo root after make_signs.py, so that the hydrants stay clear. Reads tools/regions/pa-lanes.json; `python tools/pa/paint_lanes.py fetch` makes that anew and needs
 MAPILLARY_TOKEN and, for the crosswalks, the map_features saved by read_signs.py."""
 import collections, glob, json, math, os, sys
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 from shapely import STRtree
 
 R = json.load(open('tools/regions/pa.json')); SRC = 'tools/regions/pa-lanes.json'; CH = 128
@@ -87,7 +88,7 @@ def lanes(r, t, back):
             elif i == b and b: out.append((DOUBLE, o))
             else: out.append((DASH, o))
         if i < k: mid.append((o + lw / 2, -1 if i < b else 0 if i < b + both else 1))
-    return [(a, round(o, 2)) for a, o in out], mid, cyc
+    return [(a, round(o, 2)) for a, o in out], mid, cyc, park
 
 
 key = lambda r: (r['c'], tuple(r['p'])); roads = {}
@@ -154,6 +155,41 @@ for kind, x, z in S['marks']:
     x, z = a - dz * v, b + dx * v
     if any(q[0] not in 'BTZ' and math.hypot(q[1] - x, q[2] - z) < 7 and abs(-(q[1] - x) * dz + (q[2] - z) * dx) < 1 for q in marks): continue
     put(kind, x, z, math.atan2(dx * d, dz * d)); n['arrows'] += 1
+
+# ---- parked cars: none in a bike lane, and most spaces taken where people park along the street
+from random import Random
+SP, TAKEN, CLEAR = 6.6, .62, 13; put_down = []; PS = STRtree([L[k] for k in plan]); pk = list(plan)
+def side_of(x, z):
+    """The painted street a spot is on, and how far right of its middle."""
+    p = Point(x, z); near = [(L[pk[j]].distance(p), j) for j in PS.query(p.buffer(9))]; near = [q for q in near if q[0] < CAR[pk[q[1]]]['w'] / 2]
+    if not near: return None
+    k = pk[min(near)[1]]; a, b, dx, dz = along(L[k], L[k].project(p)); return k, -(x - a) * dz + (z - b) * dx
+for c in files.values():
+    keep = []
+    for v in c.get('v', []):
+        q = side_of(v[0], v[1]) if len(v) < 4 or v[3] == 3 else None
+        if q:
+            k, o = q; edge = max((e * (1 if o > 0 else -1) for _, e in plan[k][0]), default=0)
+            if len(v) > 3 or any(plan[k][3]) or CAR[k]['w'] / 2 - edge < 2: n['cars taken off painted lanes'] += len(v) < 4; continue
+        keep.append(v)
+    if 'v' in c: c['v'] = keep
+every = lambda kinds: [Point(p[1], p[2]) for c in files.values() for p in c.get('p', []) if p[0] in kinds]
+shut = [p.buffer(r) for r, ks in ((4.6, ('hydrant',)), (13, ('busstop',)), (9, ('stop', 'signal'))) for p in every(ks)] + [Polygon(list(zip(a['p'][::2], a['p'][1::2]))).buffer(3.4) for c in files.values() for a in c.get('a', []) if a.get('dw')]
+shut += [Point(m[1], m[2]).buffer(9) for m in marks if m[0] == 'Z'] + [L[k].buffer(CAR[k]['w'] / 2 + 3.4) for k in L if CAR[k]['c'] == 'ser'] + [line(r['p']).buffer(5) for r in roads.values() if r.get('x') and len(r['p']) > 3]; SH = STRtree(shut)
+for k, g in plan.items():
+    l, r = L[k], CAR[k]
+    for i, d in ((0, -1), (1, 1)):
+        if not g[3][i]: continue
+        o = d * (r['w'] / 2 - 1.2); s = 5; rnd = Random(repr((k[1][:4], i)))
+        while s < l.length - 3:
+            x, z, dx, dz = along(l, s); a, b = x - dz * o, z + dx * o
+            if clear(x, z) < CLEAR or len(SH.query(Point(a, b), predicate='within')): s += 1; continue
+            s += SP
+            if rnd.random() > TAKEN: continue
+            a, b = a + dx * rnd.uniform(-.4, .4), b + dz * rnd.uniform(-.4, .4); way1 = 1 if r.get('o') else d; f = f'public/data-pa/c/{math.floor(a / CH)}_{math.floor(b / CH)}.json'
+            if any(math.hypot(a - u, b - v) < 5.6 for u, v in put_down) or any(abs(L[pk[j]].distance(Point(a, b)) - CAR[pk[j]]['w'] / 2 + 1.2) > .2 for j in PS.query(Point(a, b).buffer(4))): continue      # where the street changes width or meets another
+            put_down.append((a, b))
+            if f in files: files[f].setdefault('v', []).append([round(a, 2), round(b, 2), round(math.atan2(dx * way1, dz * way1), 2), 3]); n['cars parked along the street'] += 1
 for f, c in files.items():
     cx, cz = (int(v) * CH for v in os.path.basename(f)[:-5].split('_'))
     for r in c.get('r', []):

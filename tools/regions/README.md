@@ -109,7 +109,7 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/read_brush.py` finds the undergrowth on bluffs, in ravines and along the woods: squares where the 2017 lidar was stopped between knee and twice head height and the ground is green from the air. It writes `brush.bin`, which `src/regions/pa/thicket.ts` plants. Run it after anything that moves streets, driveways, signs or buildings, or brush will grow in them. The first run reads the lidar again (about 2 minutes, needs `laspy[lazrs]`) and keeps a summary in `data/cache`.
 
-`python tools/pa/paint_lanes.py` paints the main streets: bike lanes, centre turn lanes, edge lines, turn arrows, stop lines and the crosswalks the map lacks (`lm` on roads, `mk` in chunks, `ln` in `nav.json` for where cars keep). What goes where is in `tools/regions/pa-lanes.json`, from OpenStreetMap's lane tags and Mapillary's street photos. Run it after `place_city.py` or anything else that changes a street's line or width.
+`python tools/pa/paint_lanes.py` paints the main streets: bike lanes, centre turn lanes, edge lines, turn arrows, stop lines and the crosswalks the map lacks (`lm` on roads, `mk` in chunks, `ln` in `nav.json` for where cars keep). What goes where is in `tools/regions/pa-lanes.json`, from OpenStreetMap's lane tags and Mapillary's street photos. It also fills about 60% of the parking spaces along downtown's streets (which ones is made up) and takes away parked cars that stood in a painted lane. Run it after `place_city.py` or anything else that changes a street's line or width, and after `make_signs.py`, which places the hydrants.
 
 `python tools/pa/make_covers.py` lists the storm manholes and drains that lie on tarmac in `covers.json`.
 
