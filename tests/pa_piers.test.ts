@@ -11,6 +11,6 @@ export function thePiersAreThere() {
 /** Buildings on a pier stand on its deck, not in the water below. */
 export function buildingsStandOnTheirPier() {
   let n = 0; for (const f of fs.readdirSync('public/data-pa/c')) for (const b of (JSON.parse(fs.readFileSync('public/data-pa/c/' + f, 'utf8')) as ChunkData).b ?? [] as BData[]) {
-    const m = b.p.length / 2; let x = 0, z = 0; for (let i = 0; i < b.p.length; i += 2) { x += b.p[i] / m; z += b.p[i + 1] / m; } const d = DECKS.find(q => inPoly(x, z, q.p)); if (!d) continue; n++; ok(b.g > d.top - .35, `building ${b.i} is ${(d.top - b.g).toFixed(1)} m under its deck: run tools/pa/make_piers.py`);
+    const d = DECKS.find(q => b.p.every((_, i) => i % 2 || inPoly(b.p[i], b.p[i + 1], q.p))); if (!d) continue; n++; ok(b.g > d.top - .35, `building ${b.i} is ${(d.top - b.g).toFixed(1)} m under its deck: run tools/pa/make_piers.py`);
   } ok(n >= 8, `only ${n} buildings on piers`);
 }

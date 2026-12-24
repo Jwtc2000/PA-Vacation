@@ -31,7 +31,8 @@ for g in getattr(unary_union(parts), 'geoms', []):
     for d in files.values():
         for b in d.get('b', []):
             up = top - b["g"]
-            if up < .3 or not g.contains(poly(b['p']).centroid): continue
+            q = poly(b['p']).buffer(0)
+            if up < .3 or g.intersection(q).area < .5 * q.area: continue
             e = max(3.0, round(b['e'] - up, 2)) if b['e'] > 3.4 else b['e']  # measured from the water; the small ones are a guess, not measured
             if b['r']['t'] == 'g':
                 for r in b['r']['r']: r[5] = round(max(e + .6, r[5] - (b['e'] - e)), 3)
