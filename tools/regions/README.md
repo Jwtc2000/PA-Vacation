@@ -97,7 +97,13 @@ out demolished buildings, adds missing ones the lidar also shows, and redraws an
 Hydrants and fences are not placed: the city's server lists them without their shapes. Then run `refine_buildings.py`, `place_business.py` and, from the
 repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `make_far_buildings.py`. It can be run again.
 
-`python tools/pa/make_drives.py` from the repository root lays the driveways (areas with `dw` in the chunks) from the edges in `city.json`, and moves trees out of them. Run it again after anything that moves buildings, streets or trees, and before the wires.
+`python tools/pa/make_drives.py` from the repository root lays the driveways (areas with `dw` in the chunks) from the edges in `city.json`, moves trees out of them, and parks a car in about a third (`v` with 2 as its fourth number). Run it again after anything that moves buildings, streets or trees, and before the wires.
+
+`python tools/pa/make_signs.py` then puts a street-name sign on the corners and stop signs on the smaller streets (`nameplate` and `stop` props, and `names.json` with the lettering). It fetches the city's count of sign posts at each corner the first time.
+
+`python tools/pa/make_covers.py` lists the storm manholes and drains that lie on tarmac in `covers.json`.
+
+`python tools/pa/make_boxes.py` then stands the green transformer boxes (`padbox`, `padbox3` props) where the city's transformers are not on a pole.
 
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
 the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
@@ -169,3 +175,27 @@ REGION=pa python tools/make_ridge.py data/cache
 ```
 
 The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts for now.
+
+## Edmonds
+
+`edmonds.json` is the small start map around the Edmonds ferry terminal. It uses the 2016 USGS Western Washington lidar (NOAA dataset 6331) and the 1 m DEM
+from the same flight. `sea_level` sets the water height outright (metres, NAVD88) in place of the one `process.py` looks for. Where the Overpass servers cannot be
+reached, `tools/osm_from_overture.py` makes the same OpenStreetMap files from the Overture Maps release. After the downloads, in this order:
+
+```sh
+cd data/raw-edmonds && export REGION=edmonds REGION_ANY_DIR=1
+python ../../tools/process.py
+python ../../tools/refine_buildings.py
+python ../../tools/place_business.py
+cd ../..
+python tools/clear_streets.py
+python tools/clear_paths.py
+python tools/make_surround.py data/cache/tiles
+python tools/make_far_buildings.py
+python tools/carve_water.py
+python tools/edmonds/clear_terminal.py
+python tools/grade_roads.py
+```
+
+`clear_terminal.py` takes the dock, its buildings and the names of real businesses out of the map, because the game models the terminal itself
+(`src/regions/edmonds`), and writes `rails.json` for the railway and its level crossings. It is safe to repeat.

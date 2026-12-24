@@ -6,7 +6,7 @@ import { GLASS, PLAIN, STYLES, bays, layer } from '../../world/spec';
 import { hash, inPoly, pts } from '../../world/types';
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
-export interface Door { x: number; z: number; /** Along the wall and out of it. */ ux: number; uz: number; nx: number; nz: number; /** How much wall it has to itself. */ room: number }
+export interface Door { x: number; z: number; /** Along the wall and out of it. */ ux: number; uz: number; nx: number; nz: number; /** How much wall it has to itself. */ room: number; /** How far the wall goes to either side. */ lo: number; hi: number }
 const HALLS = new Set(['store', 'panel', 'brick', 'brickmod', 'stone', 'brickold', 'concrete']);
 
 /** The place for the door: on the wall the map data names, beside the windows of a house, or in place of one on a larger building. */
@@ -16,7 +16,7 @@ export function doorOf(b: BData): Door | null {
     const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < (home ? 4 : 3)) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = Math.min(L, Math.max(0, (e[0] - ax) * ux + (e[1] - az) * uz)), d = Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]); if (d >= near || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
     const n = Math.max(1, bays(STYLES[b.s], L)), w = L / n; let at: number;
     if (!home) at = (Math.min(n - 1, Math.floor(t / w)) + .5) * w; else if (n > 1) at = Math.min(n - 1, Math.max(1, Math.round(t / w))) * w; else at = L - .85;
-    near = d; best = { x: ax + ux * at, z: az + uz * at, ux, uz, nx: e[2], nz: e[3], room: w };
+    near = d; best = { x: ax + ux * at, z: az + uz * at, ux, uz, nx: e[2], nz: e[3], room: w, lo: -at, hi: L - at };
   } return best;
 }
 const on = (x: number, z: number, p: number[], w: number) => { for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], t = Math.min(1, Math.max(0, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) < w) return true; } return false; };
@@ -31,6 +31,7 @@ export function walkOf(b: BData, d: ChunkData, x0: number, z0: number, size: num
 const PAINT: V3[] = [[122, 32, 34], [34, 58, 84], [38, 70, 54], [226, 222, 212], [92, 58, 38], [52, 54, 58], [176, 128, 48], [70, 100, 112]], METAL: V3 = [36, 39, 42], STEP: V3 = [176, 172, 163];
 /** ground: height of the ground at a place. floor: of the ground floor. top: of the wall. */
 export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top: number, ground: (x: number, z: number) => number, taken: { x: number; z: number }[], roads: ChunkData['r'] = []) {
+  const bed = ground; ground = (x, z) => { const h = bed(x, z); return h < .9 && b.g > 2.5 ? b.g : h; }; // on a pier the way in is over the deck
   const o = doorOf(b); if (!o || taken.some(s => Math.hypot(s.x - o.x, s.z - o.z) < 3.6)) return; const { ux, uz, nx, nz } = o, at = (a: number, out: number): [number, number] => [o.x + ux * a + nx * out, o.z + uz * a + nz * out], home = b.s === 'house';
   const box = (a: number, out: number, y: number, w: number, h: number, d: number, under = false) => { const [x, z] = at(a, out); g.box(x, y, z, w, h, d, ux, uz, under); }, [fx, fz] = at(0, 1), y = Math.max(floor, ground(fx, fz) + .03), tall = top - y; if (tall < 2.2) return;
   const r = (k: number) => hash(b.i, k), trim: V3 = [232, 228, 218];
@@ -57,4 +58,28 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
     g.set(P('plaster'), trim); g.quad(p(-w, 0, hi - .1), p(w, 0, hi - .1), p(w, out, lo - .1), p(-w, out, lo - .1), [0, -1, 0], [0, 0, w * 2, 0, w * 2, l, 0, l]); g.quad(p(-w, out, lo - .12), p(w, out, lo - .12), p(w, out, lo + .02), p(-w, out, lo + .02), [nx, 0, nz], [0, 0, w * 2, 0, w * 2, .14, 0, .14]);
     for (const s of [-1, 1]) { g.quad(p(s * w, 0, lo - .12), p(s * w, out, lo - .12), p(s * w, out, lo + .02), p(s * w, 0, hi), [ux * s, 0, uz * s], [0, 0, out, 0, out, .14, 0, .5]); box(s * (W / 2 - .1), D - .1, y - .02, .11, lo - y - .06, .11); }
   } else if (home) { g.set(P('metal'), METAL); box(.78, .08, y + 1.72, .12, .24, .14, true); }
+}
+const areaOf = (p: number[]) => { let a = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return Math.abs(a) / 2; };
+/** The wall of a garage or garden shed that faces the way in, and what hangs on it. Null for lean-tos and anything too small to have a door. */
+export function garageOf(b: BData): (Door & { w: number; h: number }) | null {
+  const e = b.en?.[0]; if (b.s !== 'shed' || !e || b.bg || b.e < 2.2) return null; const q = pts(b.p), A = areaOf(b.p);
+  for (let i = 0; i < q.length; i++) {
+    const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < 1.7) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = (e[0] - ax) * ux + (e[1] - az) * uz; if (t < 0 || t > L || Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]) > .4 || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
+    const car = A > 17 && L > 3.3, w = !car ? 1.1 : L > 5.9 && A > 34 ? 4.9 : 2.6, at = Math.min(L - w / 2 - .3, Math.max(w / 2 + .3, L / 2 + (car && L > 9 ? (hash(b.i, 41) - .5) * (L - w - 1) : 0))); return { x: ax + ux * at, z: az + uz * at, ux, uz, nx: e[2], nz: e[3], room: L, lo: -at, hi: L - at, w, h: Math.min(car ? 2.15 : 1.95, b.e - .2) };
+  } return null;
+}
+/** A roll-up door in four panels on a garage, a pair of plank doors on a garden shed. */
+export function garageDoor(b: BData, g: Geo, top: number, ground: (x: number, z: number) => number) {
+  const o = garageOf(b); if (!o) return; const at = (a: number, out: number): [number, number] => [o.x + o.ux * a + o.nx * out, o.z + o.uz * a + o.nz * out], y = Math.max(ground(...at(-o.w / 2, .3)), ground(...at(o.w / 2, .3))), h = Math.min(o.h, top - y - .15); if (h < 1.6) return;
+  const low = Math.min(ground(...at(-o.w / 2, .3)), ground(...at(o.w / 2, .3))) - y - .1, box = (a: number, out: number, yy: number, w: number, hh: number, d: number) => { const [x, z] = at(a, out); g.box(x, yy, z, w, hh, d, o.ux, o.uz); }, c: V3 = hash(b.i, 42) < .7 ? [228, 226, 218] : [168, 160, 146];
+  g.set(P('plaster'), [214, 210, 200]); box(0, .03, y + low, o.w + .24, h + .12 - low, .1); g.set(P('plaster'), [c[0] * .62, c[1] * .62, c[2] * .62]); box(0, .05, y + low, o.w, h - low, .1);
+  if (o.w < 2) { g.set(P('planks'), [150, 128, 104]); for (const s of [-1, 1]) box(s * o.w / 4, .07, y + low + .04, o.w / 2 - .03, h - low - .06, .1); return; }
+  g.set(P('plaster'), c); for (let i = 0; i < 4; i++) box(0, .07, y + h * i / 4 + .012, o.w - .02, h / 4 - .024, .1);
+  if (hash(b.i, 43) < .4) { const n = o.w > 4 ? 6 : 3; g.set(P('plaster'), [44, 48, 52]); for (let i = 0; i < n; i++) box((i - (n - 1) / 2) * (o.w / n), .125, y + h * .75 + h * .06, o.w / n * .72, h * .13, .012); }
+}
+/** A mailbox where the path of a house meets the sidewalk. */
+export function mailbox(b: BData, g: Geo, ground: (x: number, z: number) => number, walk: number[] | null) {
+  const o = b.s === 'house' && doorOf(b); if (!o) return; const r = (k: number) => hash(b.i, k);
+  if (!walk || r(52) > .7) return; const [, , ex, ez] = walk, x = ex - o.nx * .55 + o.ux * .95, z = ez - o.nz * .55 + o.uz * .95; if (Math.hypot(ex - walk[0], ez - walk[1]) < 4) return; const y = ground(x, z), c = ([[38, 41, 44], [196, 198, 196], [52, 74, 60]] as V3[])[(r(53) * 3) | 0];
+  g.set(P('planks'), [140, 118, 94]); g.box(x, y - .3, z, .09, 1.32, .09, o.ux, o.uz); g.set(P('plaster'), c); g.box(x, y + 1.02, z, .17, .17, .46, o.ux, o.uz, true); g.box(x, y + 1.19, z, .11, .05, .46, o.ux, o.uz); g.set(P('plaster'), [176, 38, 34]); g.box(x + o.ux * .1, y + 1.1, z + o.uz * .1, .015, .16, .05, o.ux, o.uz, true);
 }

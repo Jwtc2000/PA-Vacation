@@ -1,6 +1,6 @@
 /** Port Angeles's streets as built: smooth and level to drive on (tools/grade_roads.py), nothing standing in them (tools/clear_stops.py), and lamp posts that break off (src/regions/pa/posts.ts). */
 import fs from 'node:fs';
-import { readGrid } from '../server/grid.js';
+import { packGrid, readGrid } from '../server/grid.js';
 import { inside, POSTS, shear } from '../src/regions/pa/posts';
 const O = 'public/data-pa/', J = (f: string) => JSON.parse(fs.readFileSync(O + f, 'utf8')), FOOT = ['foo', 'pat', 'ste', 'ped', 'cyc'];
 const chunks = () => fs.readdirSync(O + 'c').map(f => J('c/' + f)), ok = (c: unknown, m: string) => { if (!c) throw new Error(m); };
@@ -36,4 +36,8 @@ export function postsShearAtTheBase() {
 export function pushesPostsOutOfTheCarsBox() {
   const b = { x: 0, y: 0, z: 0, yaw: Math.PI / 2, l: 2.2, w: .9 }; // facing +x
   ok(!inside(b, 0, 1), 'beside the car counts as inside'); const f = inside(b, 2, 0)!, s = inside(b, 0, .8)!; ok(f.x > .99 && Math.abs(f.d - .2) < 1e-6, `front ${JSON.stringify(f)}`); ok(s.z > .99 && Math.abs(s.d - .1) < 1e-6, `side ${JSON.stringify(s)}`);
+}
+/** The build packs the mountain road's ground (vite.config.ts), and the game and server must read the same heights back. */
+export function ridgeGroundPacksWithoutLoss() {
+  const n = J('world.json').ridge.n, a = readGrid(fs.readFileSync(O + 'ridge.bin')), b = readGrid(packGrid(a, n)); ok(a.length % (n * n) === 0 && a.length > 0, `${a.length} samples are not whole tiles`); ok(b.length === a.length && b.every((v, i) => v === a[i]), 'heights changed'); return `${a.length / n / n} tiles`;
 }

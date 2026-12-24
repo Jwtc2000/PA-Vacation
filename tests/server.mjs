@@ -21,6 +21,7 @@ const state = (x, y, z) => { const b = Buffer.alloc(STATE); b.writeFloatLE(x, 0)
 
 await test('players fill one campus, then a second opens', {}, async ({ join, S }) => { const L = []; for (let i = 0; i < 5; i++) L.push((await join()).r); assert.equal(L[0].code, L[2].code); assert.notEqual(L[0].code, L[3].code); assert.equal(L[3].code, L[4].code); assert.equal(S.lobby.all.size, 2); });
 await test('the bare address opens the map the host chose', { homeRegion: 'pa' }, async ({ url }) => { const to = async p => { const r = await fetch(url + p, { redirect: 'manual' }); return r.status === 302 ? r.headers.get('location') : r.status; }; assert.equal(await to('/'), '/?region=pa'); assert.equal(await to('/ABCD?x=1'), '/ABCD?x=1&region=pa'); assert.notEqual(await to('/?region=uw'), '/?region=pa'); assert.ok(!String(await to('/?region=pa')).startsWith('/')); assert.ok(!String(await to('//evil.example/')).includes('evil')); });
+await test('a host can open on the campus', { homeRegion: 'uw' }, async ({ url }) => { const r = await fetch(url + '/ABCD', { redirect: 'manual' }); assert.equal(r.headers.get('location'), '/ABCD?region=uw'); assert.notEqual((await fetch(url + '/?region=uw', { redirect: 'manual' })).status, 302); });
 await test('a code gets a friend into a campus that is closed to strangers', {}, async ({ join }) => { const L = []; for (let i = 0; i < 3; i++) L.push((await join()).r); const f = (await join({ code: L[0].code.toLowerCase() })).r; assert.equal(f.code, L[0].code); assert.equal((await join({ code: L[0].code })).r.err, 'full'); assert.equal((await join({ code: 'ZZZZ' })).r.err, 'none'); });
 await test('when everything is full people wait in line and get the next seat', {}, async ({ join }) => { const L = []; for (let i = 0; i < 8; i++) { const q = await join(); assert.ok(q.r.ok, 'seat ' + i); L.push(q); } const a = await join(), b = await join(); assert.equal(a.r.err, 'queue'); assert.equal(a.r.pos, 1); assert.equal(b.r.pos, 2); const seat = next(a.s, 'seat'), up = next(b.s, 'queue'); await ask(L[0].s, 'leave'); const w = await seat; assert.equal(w.code, L[0].r.code); assert.equal((await up).pos, 1); });
 await test('at the player limit nobody new gets in by any door', { maxPlayers: 3 }, async ({ join }) => { const L = []; for (let i = 0; i < 3; i++) L.push(await join()); assert.ok(L.every(q => q.r.ok)); const a = await join(); assert.equal(a.r.err, 'queue'); for (const d of [{ make: 'open' }, { code: L[0].r.code }, { mode: 'royale' }]) assert.equal((await join(d)).r.err, 'packed'); const seat = next(a.s, 'seat'); await ask(L[0].s, 'leave'); assert.ok((await seat).ok); });
@@ -59,6 +60,22 @@ await test('mute, block and silence hold on the server', VOICE, async t => {
 await test('voice packets are checked and limited', VOICE, async t => { const a = await talker(t, 0), b = await talker(t, 5); for (const bad of [sound(FRAME - 1), sound(FRAME + 1), sound(4096), 'x', null, {}, { to: [b.pid], b: sound() }]) a.s.emit('vc', bad); for (const bad of [{ on: true, mute: 'x' }, { on: true, mute: [1, null, 'y'.repeat(999)] }]) await ask(a.s, 'voice', bad); await say(a); assert.equal(b.got.length, 1); await say(a, 200); assert.ok(b.got.length > 5 && b.got.length < 40, 'got ' + b.got.length); });
 await test('all voices together stay under the bandwidth limit', { ...VOICE, voiceMbps: 1 }, async t => { const a = await talker(t, 0), b = await talker(t, 5); t.S.lobby.cfg.voiceOut.left = 1000; t.S.lobby.cfg.voiceOut.rate = 0; await say(a, 5); assert.equal(b.got.length, 2); });
 await test('a private campus is not listed or matched', {}, async ({ join, dial }) => { const p = await join({ make: 'private' }), q = await join(); assert.notEqual(p.r.code, q.r.code); const l = await ask(await dial(), 'servers'); assert.deepEqual(l.list.map(e => e.code), [q.r.code]); });
+await test('a returning player cannot take over another player\'s name', {}, async ({ join }) => {
+  const a = await join({ name: 'Alice' }), b = await join({ name: 'Mallory' }); b.s.disconnect(); await wait(100);
+  const c = await join({ name: 'Alice', token: b.r.token }); assert.equal(c.r.pid, b.r.pid, 'same seat back'); assert.notEqual(c.r.name, a.r.name, 'cannot clone the name'); assert.ok(c.r.name.startsWith('Alice'));
+});
+await test('a socket from another website is refused, and the game\'s own page is let in', {}, async ({ url }) => {
+  const { WebSocket } = await import('ws'), wsUrl = url.replace('http', 'ws') + '/socket.io/?EIO=4&transport=websocket', host = new URL(url).host;
+  const tryOrigin = origin => new Promise(ok => { const w = new WebSocket(wsUrl, origin === null ? {} : { headers: { Origin: origin } }); const done = v => { try { w.close(); } catch { /* already closed */ } ok(v); }; w.on('open', () => done(true)); w.on('error', () => done(false)); w.on('unexpected-response', () => done(false)); });
+  assert.equal(await tryOrigin('https://evil.example'), false, 'a foreign Origin is refused');
+  assert.equal(await tryOrigin(`http://${host}`), true, 'the same Origin is allowed');
+  assert.equal(await tryOrigin(null), true, 'a client that sends no Origin is allowed');
+});
+await test('raw connections that never join are still counted against the per-address limit', { maxPerIp: 4 }, async ({ url }) => {
+  const { WebSocket } = await import('ws'), wsUrl = url.replace('http', 'ws') + '/socket.io/?EIO=4&transport=websocket', open = []; let accepted = 0;
+  for (let i = 0; i < 12; i++) { const ok = await new Promise(r => { const w = new WebSocket(wsUrl); w.on('open', () => { open.push(w); r(true); }); w.on('error', () => r(false)); w.on('unexpected-response', () => r(false)); }); if (ok) accepted++; await wait(25); }
+  open.forEach(w => w.close()); assert.ok(accepted <= 4, 'opened ' + accepted + ' raw connections, limit was 4');
+});
 await test('one address cannot make more campuses than its share, and seats are still handed out', { maxRoomsPerIp: 2, maxServers: 6, maxPlayers: 60 }, async ({ join, S }) => {
   const a = await join({ make: 'private' }), b = await join({ make: 'open' }); assert.ok(a.r.ok && b.r.ok, 'first two made');
   assert.equal((await join({ make: 'private' })).r.err, 'max', 'a third from the same address is refused');
@@ -172,8 +189,12 @@ await test('flying is refused outside flying modes', {}, async ({ join, S }) => 
   } finally { RULES.hoverMs = keep; }
 });
 await test('a player who keeps cheating is removed', {}, async ({ join }) => { const a = await join(); a.s.emit('m', stand(0, 0)); await wait(80); const bye = next(a.s, 'bye'); for (let i = 0; i < RULES.strikes + 2; i++) a.s.emit('m', stand(i % 2 ? 900 : -900, 0)); assert.equal((await bye).why, 'cheat'); });
-await test('private codes are six letters and guessing is slowed down', {}, async ({ join, dial }) => {
-  const p = await join({ make: 'private' }), o = await join({ make: 'open' }); assert.equal(p.r.code.length, 6); assert.equal(o.r.code.length, 4);   const guess = async code => ask(await dial(), 'join', { adult: true, name: 'G', look, code }); for (let i = 0; i < 8; i++) assert.equal((await guess('ZZZZZZ')).err, 'none'); assert.equal((await guess(p.r.code)).err, 'slow', 'even the right code waits after many wrong ones');
+await test('private codes are six letters, wrong guesses are slowed, but a correct code still works', {}, async ({ join, dial }) => {
+  const p = await join({ make: 'private' }), o = await join({ make: 'open' }); assert.equal(p.r.code.length, 6); assert.equal(o.r.code.length, 4);
+  const guess = async code => ask(await dial(), 'join', { adult: true, name: 'G', look, code });
+  for (let i = 0; i < 8; i++) assert.equal((await guess('ZZZZZZ')).err, 'none');
+  assert.equal((await guess('ZZZZZZ')).err, 'slow', 'wrong guesses are slowed once the budget is spent');
+  assert.equal((await guess(p.r.code)).code, p.r.code, 'a correct code is never held back by earlier wrong guesses');
 });
 await test('models are sent compressed, as models', {}, async ({ url }) => {
   if (!fs.existsSync(new URL('../dist/assets/chars/ss.glb.br', import.meta.url))) return console.log('     (no compressed models in dist: run npm run build first. Skipped)');

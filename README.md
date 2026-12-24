@@ -47,8 +47,11 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 
 - **Explore the town.** Downtown, the waterfront, Ediz Hook, the neighborhoods above the bluff: about 7 by 5 km and more than 11,000 buildings.
 - **Drive to Hurricane Ridge.** Roughly 30 km of mountain road, with no loading screen. Watch for deer.
-- **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. You can't ride them yet.
+- **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. Get on where one is waiting, find a seat, and get off at any stop. In a hurry, nap to a later one.
 - **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. You can't board or steer anything yet.
+- **Walk the beach.** Driftwood piles up on Hollywood Beach and along Ediz Hook, and the gulls on it lift off when you get close.
+- **Look for orcas.** A family of five patrols the strait side of Ediz Hook, and a pair comes into the harbor now and then. Watch for their breath over the water.
+- **Meet the harbor seals.** They sleep on the docks at City Pier and Boat Haven and on the tip of Ediz Hook. Walk up and they slip into the water, then watch you from there.
 - **Mind the log trucks.** They share the main roads with a lot of pickups, and there is a log ship loading at the port.
 - **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too. When it snows there, it snows here, and on Christmas Day it always does.
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
@@ -64,7 +67,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 </tr>
 </table>
 
-Port Angeles has 20 postcards to find, five odd jobs and three street races, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
+Port Angeles has 20 postcards to find, five odd jobs, three street races and a first mission, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
 
 ## Quick start
 
@@ -78,7 +81,7 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=pa` you get the UW campus.
+Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=` you start in Edmonds and take the ferry there; `?region=uw` opens the UW campus.
 
 **First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone, `N` opens the map. An Xbox controller works too (USB or Bluetooth), and phones and tablets get on-screen controls. All the buttons are in the [guidebook](docs/GUIDEBOOK.md#controls).
 
@@ -119,9 +122,8 @@ npm run dev
 ### Where help is needed most
 
 - **Downtown landmarks.** Most buildings have the right footprint and height but a generic front.
-- **Things to do.** Port Angeles has a few jobs and races, and needs more of them, and missions of its own.
+- **Things to do.** Port Angeles has a few jobs and races and one mission, and needs more of them all.
 - **Hurricane Ridge.** Guardrails, road signs, real tunnels and something to find at the top.
-- **Buses you can ride.** They keep to the timetable but don't take passengers yet.
 - **Streets.** Traffic lights and more footpaths and sidewalks.
 - **School campuses.** Dry Creek Elementary is still outside the map.
 
@@ -139,13 +141,14 @@ Some links in the guides and issue forms still lead to the original project. For
 
 - [x] Port Angeles map: terrain, streets and buildings, out to Ediz Hook
 - [x] Real time, daylight and weather
-- [x] Bus routes and timetables
+- [x] Bus routes and timetables, and riding them
 - [x] Drive to Hurricane Ridge
 - [x] Peninsula College and the town's school campuses
 - [x] Online play in Port Angeles
 - [ ] Downtown landmarks
 - [x] First jobs, races and places to visit in Port Angeles
-- [ ] Missions for Port Angeles
+- [x] A first mission, The Golden Crab Pot
+- [ ] More missions for Port Angeles
 - [ ] The trip there: start at the Edmonds ferry terminal, board the ferry, step off the bus in Port Angeles
 - [ ] More of Clallam County
 
