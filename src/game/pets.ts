@@ -39,7 +39,7 @@ export class Pets {
     const d = await DogBody.make(); d.root.scale.setScalar(.6); d.root.position.set(PEN.x - .5, T.at(PEN.x, PEN.z) + .04, PEN.z - .5); d.root.rotation.y = 1; G.scene.add(d.root); d.go('sitting'); const c = new Walker('cat'); c.root.position.set(PEN.x + .55, T.at(PEN.x, PEN.z) + .04, PEN.z + .4); c.root.rotation.y = 2; c.sit = 1; c.joy = .2; G.scene.add(c.root); this.show = { dog: d, cat: c };
   }
   /** Adds a pet to the kennel and calls it. */
-  async adopt(id: PetId) { const k = PETS.find(q => q.id === id)!, K = (G.s.kennel ??= []); if (!K.some(q => q.id === id)) K.push({ id, name: k.n, tricks: 0 }); G.econ.xp(30); await this.out(id); G.ui.toast(id === 'goose' ? 'Regret is yours now. It regrets nothing.' : id === 'crow' ? 'Poe lands on your shoulder. He has plans for your fries. Everyone’s fries.' : `${k.n} follows you home. Well, everywhere.`, 'note'); }
+  async adopt(id: PetId) { const k = PETS.find(q => q.id === id)!, K = (G.s.kennel ??= []); if (!K.some(q => q.id === id)) K.push({ id, name: k.n, tricks: 0 }); G.econ.xp(30, false); await this.out(id); G.ui.toast(id === 'goose' ? 'Regret is yours now. It regrets nothing.' : id === 'crow' ? 'Poe lands on your shoulder. He has plans for your fries. Everyone’s fries.' : `${k.n} follows you home. Well, everywhere.`, 'note'); }
   /** Brings one pet out, or sends the one that is out home (no id). */
   async out(id?: PetId) {
     if (this.busy) return; this.busy = true; this.c?.dispose(); this.c = undefined; this.fry = undefined; const r = id ? (G.s.kennel ??= []).find(k => k.id === id) : undefined; G.s.pet = r ?? null; this.label = ''; G.gear.apply(false);
@@ -61,11 +61,11 @@ export class Pets {
   }
   private async store() {
     const K = (G.s.kennel ??= []), W = PETS.filter(k => !k.shop), i = await G.ui.dialogue(['them|Welcome to Pets ’R’ Ours. Every animal comes with a name and no refunds.', ...W.map(k => `*|${k.n}, ${k.what}, ${usd(k.price)}. ${k.blurb}`)], 'Pets ’R’ Ours', [...W.map(k => K.some(q => q.id === k.id) ? `${k.n} is yours already` : `Adopt ${k.n} (${usd(k.price)})`), 'Just looking'], 'Puppies · cats · one goose');
-    const k = W[i]; if (!k) return; if (K.some(q => q.id === k.id)) { void this.out(k.id); return; } if (!G.econ.spend(k.price, `Adopted ${k.n}`)) return; await this.adopt(k.id);
+    const k = W[i]; if (!k) return; if (K.some(q => q.id === k.id)) { void this.out(k.id); return; } if (!G.econ.spend(k.price, `Adopted ${k.n}`, k.shop ? { t: 'buy', id: k.shop, w: `Adopted ${k.n}` } : undefined)) return; await this.adopt(k.id);
   }
   /** One try at a new trick (it sticks about half the time), or a known trick on demand. */
   private practice(k: Kind) {
-    const m = this.mine!, C = this.c!, done = this.label; this.label = ''; let n = m.tricks, t = k.tricks.find(q => done.endsWith(`: ${q}!`)); if (n < k.tricks.length) { if (Math.random() < .5) { m.tricks++; n = m.tricks; t = k.tricks[n - 1]; G.ui.toast(`${m.name} learned to ${t}!`, 'note'); G.econ.xp(10); void G.game.save(); } else { G.ui.toast(k.id === 'cat' ? `${m.name} considered it. No.` : `${m.name} tried. Almost.`, 'note'); C.trick = .6; return; } }
+    const m = this.mine!, C = this.c!, done = this.label; this.label = ''; let n = m.tricks, t = k.tricks.find(q => done.endsWith(`: ${q}!`)); if (n < k.tricks.length) { if (Math.random() < .5) { m.tricks++; n = m.tricks; t = k.tricks[n - 1]; G.ui.toast(`${m.name} learned to ${t}!`, 'note'); G.econ.xp(10, { t: 'learn', id: m.id }); void G.game.save(); } else { G.ui.toast(k.id === 'cat' ? `${m.name} considered it. No.` : `${m.name} tried. Almost.`, 'note'); C.trick = .6; return; } }
     t ??= pick(k.tricks.slice(0, n)); if (t === 'steal some fries') { if (!this.raid()) G.ui.toast('Nobody near enough has fries.', 'note'); return; } C.perform(t); if (k.id === 'goose') { G.snd.roy('honk'); if (t === 'chase someone') { const o = C.root.position, q = G.crowd.list.find(q => q.on && !q.actor && Math.hypot(q.x - o.x, q.z - o.z) < 15); if (q) G.rag.hit(q, new THREE.Vector3(0, 4, 0)); } } else if (k.id === 'dog' || k.id === 'corgi') G.snd.dog('bark');
     if (k.id === 'cat') G.ui.bark(C.root, t === 'ignore you on purpose' ? '…' : t === 'sit' ? '(sits, resentfully)' : '(why not)'); P_face(C.root.position);
   }

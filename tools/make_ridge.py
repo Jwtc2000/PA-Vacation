@@ -151,8 +151,8 @@ for l, w_, c, la in [(l, G['width'], 'ter', 2) for l in main] + [(l, 6, 'ser', 1
 A = [dict(k='P', p=[round(v, 1) for q in p.exterior.coords[:-1] for v in q]) for p in lots]  # parking lots, painted as tarmac in open country
 json.dump(dict(n=Nn, e=E, a=A, ridge={**was, 'round': 1}), open(f'{O}/roads_wide.json', 'w'), separators=(',', ':'))
 
-# 6. where players may go: the town's zone, joined by a band along the road
-z = Polygon(np.array(M['play']).reshape(-1, 2)); reach = unary_union([z] + [l.buffer(110) for l in main + town] + [p.buffer(80) for p in lots] + [l.buffer(60) for l in aisles]).simplify(6)
+# 6. where players may go: the town's zone, joined by a band along the road, and parks that lie across its edge (`parks` in tools/regions/<region>.json)
+z = Polygon(np.array(M['play']).reshape(-1, 2)); reach = unary_union([z] + [Polygon(p) for p in REGION.get('parks', [])] + [l.buffer(110) for l in main + town] + [p.buffer(80) for p in lots] + [l.buffer(60) for l in aisles]).simplify(6)
 if reach.geom_type != 'Polygon': reach = max(reach.geoms, key=lambda g: g.area)
 pts = [[round(x), round(y)] for x, y in list(reach.exterior.coords)[:-1]]; rid = os.path.basename(O).replace('data-', '')
 os.makedirs(f'src/regions/{rid}', exist_ok=True)

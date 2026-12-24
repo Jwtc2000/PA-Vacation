@@ -102,7 +102,7 @@ class Races implements Thing {
   private pop(t: string) { const e = this.big!; e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
   private finish(t: number) {
     const R = this.run!, key = `${R.c.r.id}:${R.kind}`, b = this.best[key], better = !b || t < b.t, won = R.bots.length ? R.bots.every(q => !q.done) : t <= this.par(R.c, R.kind), top = [...b?.top ?? [], t].sort((a, c) => a - c).slice(0, 5); this.best[key] = better ? { t, g: R.rec.slice(0, 6000), top } : { ...b, top };
-    const purse = won ? Math.round(R.c.w.L / 1000 * 12) : 0, rw = G.econ.reward(won ? 'raceWin' : 'race', 'trial:' + R.c.r.id); if (purse) G.econ.money(purse, `Prize: ${R.c.r.n}`); const place = 1 + R.bots.filter(q => q.done).length;
+    const purse = won ? Math.round(R.c.w.L / 1000 * 12) : 0, rw = G.econ.reward(won ? 'raceWin' : 'race', 'trial:' + R.c.r.id); if (purse) G.econ.money(purse, `Prize: ${R.c.r.n}`, 'race:' + R.c.r.id); const place = 1 + R.bots.filter(q => q.done).length;
     G.ui.banner(won ? R.bots.length ? 'You win!' : 'You beat the clock!' : R.bots.length ? `You came in ${place === 2 ? 'second' : 'third'}` : 'Finished', `${R.c.r.n}: ${fmt(t)}${better ? ' · new best' : ` · best ${fmt(b.t)}`}\n+${rw.xp} XP, +${usd(rw.money + purse)}`, true); this.stop(''); void G.game.save();
   }
   stop(msg: string) {

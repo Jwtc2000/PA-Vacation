@@ -9,13 +9,18 @@ import { BOARD_AT } from './oldtown';
 
 /** Value of Geo's flag for a back wall, and the style number of a mural (its seed is the scene). */
 export const BACK = 2, MURAL = 93;
-export interface Mural { /** Building and wall. */ b: number; w: number; /** 0 ferry, 1 sunflowers, 2 mountains at sunset, 3 sun rays, 4 spray-paint tags. */ scene: number; /** Middle along the wall (0 to 1), width, height and foot in metres. */ at: number; width: number; tall: number; foot: number }
-export const MURALS: Mural[] = [
+export interface Mural { /** Building and wall. */ b: number; w: number; /** 0 ferry, 1 sunflowers, 2 mountains at sunset, 3 sun rays, 4 spray-paint tags, 5 a slice of pizza with a door in it, 6 a river under mountains on brick. */ scene: number; /** Middle along the wall (0 to 1), width, height and foot in metres. */ at: number; width: number; tall: number; foot: number; /** On a wall with shop windows, beside them. */ front?: boolean }
+export const MURALS: Mural[] = REGION.uw ? [] : [
   { b: 72, w: 1, scene: 0, at: .5, width: 15.4, tall: 4.9, foot: 1.5 }, { b: 402, w: 2, scene: 1, at: .5, width: 14.4, tall: 4.6, foot: .1 },
   { b: 1318, w: 3, scene: 2, at: .55, width: 8.4, tall: 1.7, foot: 2.7 }, { b: 332, w: 3, scene: 3, at: .16, width: 4.2, tall: 3.8, foot: .3 },
   { b: 423, w: 4, scene: 4, at: .55, width: 5.2, tall: 1.5, foot: .5 }, { b: 327, w: 1, scene: 4, at: .3, width: 6.4, tall: 1.9, foot: .5 }, { b: 433, w: 3, scene: 4, at: .6, width: 5.6, tall: 1.7, foot: .4 },
+  { b: 1276, w: 3, scene: 5, at: .7, width: 9.4, tall: 4.7, foot: 0 }, { b: 4037, w: 3, scene: 6, at: .77, width: 14, tall: 4.4, foot: 0, front: true },
 ];
 export const isBack = (b: BData, i: number) => !!b.bk?.includes(i);
+/** A wall that is dressed here: a back wall, or a front with a mural on part of it. */
+/** The stretch of a wall its mural covers, in metres from the wall's start. */
+export const muralSpan = (b: BData, i: number, L: number): [number, number] | undefined => { const m = MURALS.find(q => q.b === b.i && q.w === i); return m && [m.at * L - m.width / 2 - .3, m.at * L + m.width / 2 + .3]; };
+export const dressed = (b: BData, i: number) => isBack(b, i) || MURALS.some(m => m.front && m.b === b.i && m.w === i);
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l), hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 /** What stands off a back wall, close up: a steel door with a lamp over it, a power meter with its pipe, a downspout, and a mural if the wall has one. */
@@ -25,7 +30,7 @@ export function dressBack(b: BData, i: number, g: Geo, ax: number, az: number, b
   if (art) {
     const W = Math.min(art.width, L - .3), m = Math.min(L - W / 2 - .1, Math.max(W / 2 + .1, art.at * L)), foot = y(m) + art.foot, H = Math.min(art.tall, top - .5 - foot), o = .05, [p, q] = [m - W / 2, m + W / 2]; if (H < .8) return;
     // from left to right for someone who faces the wall
-    const flip = ux * nz - uz * nx < 0, [s, e] = flip ? [q, p] : [p, q]; g.set(MURAL, art.scene === 4 ? wallOf(b.c) : [120, 120, 120], W, H, art.scene); g.wall(ax + ux * s + nx * o, az + uz * s + nz * o, ax + ux * e + nx * o, az + uz * e + nz * o, foot, foot + H, nx, nz, foot); if (art.scene < 4) return;
+    const flip = ux * nz - uz * nx < 0, [s, e] = flip ? [q, p] : [p, q]; g.set(MURAL, art.scene >= 4 ? wallOf(b.c) : [120, 120, 120], W, H, art.scene); g.wall(ax + ux * s + nx * o, az + uz * s + nz * o, ax + ux * e + nx * o, az + uz * e + nz * o, foot, foot + H, nx, nz, foot); if (art.scene !== 4) return;
   }
   const taken = (a: number, r: number) => !!art && Math.abs(a - art.at * L) < art.width / 2 + r;
   if (h(1) < .7) {
@@ -77,6 +82,15 @@ vec3 mural(vec2 q,vec2 s,float id,vec3 wall,float px){
  }else if(id<3.5){ // black and white sun rays
   vec2 d=p-vec2(0.,.55);float a=atan(d.y,d.x),l=length(d),R=.34+.16*h21(vec2(floor(a/6.2832*28.),3.));c=vec3(.06);c=mix(c,vec3(.90,.89,.85),step(.5,fract(a/6.2832*28.))*step(l,R+.1)*step(.17,l));c=mix(c,vec3(.90,.89,.85),ON(l-.145));c=mix(c,vec3(.06),ON(abs(l-.115)-.008));
   float w=abs(d.y+.02-.04*sin(d.x*32.));c=mix(c,vec3(.06),step(l,.108)*ON(w-.012));c=mix(c,vec3(.06),step(l,.108)*step(.02,d.y)*ON(d.y-.03-.05*ridge(d.x*9.,2.)));
+ }else if(id>4.5&&id<5.5){ // a slice of pizza as high as the wall: wooden boards, pepperoni, and the back door in it
+  float l=mix(-.18*A,-.92*A,p.y),t=mix(1.02,.74,(p.x+.92*A)/(1.92*A)),d=max(l-p.x,p.y-t);vec3 k=mix(vec3(.80,.52,.22),vec3(.86,.60,.27),vn(vec2(p.x*3.,floor(p.y*22.))));k*=.86+.14*smoothstep(.0,.12,abs(fract(p.y*22.)-.5));
+  for(float i=0.;i<5.;i++){vec2 m=i<.5?vec2(-.42*A,.80):i<1.5?vec2(.05*A,.78):i<2.5?vec2(.52*A,.70):i<3.5?vec2(-.02*A,.50):vec2(.78*A,.40);k=mix(k,vec3(.66,.12,.10),ON(length(p-m)-.065));}
+  vec2 e=abs(p-vec2(.40*A,.235))-vec2(.115,.235);float dr=max(e.x,e.y);k=mix(k,vec3(.60,.62,.64),ON(dr));k=mix(k,vec3(.42,.44,.46),ON(abs(dr)-.008));k=mix(k,vec3(.2),ON(length(p-vec2(.40*A+.085,.23))-.012));c=mix(c,k,ON(d));
+ }else if(id>5.5){ // brick, and across it a river coming down from zigzag mountains
+  vec2 bq=vec2(q.x/.22+.5*step(.5,fract(q.y/.075*.5)),q.y/.075);c=mix(vec3(.44,.25,.20),vec3(.52,.30,.24),h21(floor(bq)));c=mix(c,vec3(.56,.50,.45),.4*clamp(step(.86,fract(bq.y))+step(.94,fract(bq.x)),0.,1.)*(1.-smoothstep(.01,.04,px)));
+  float f=.30+.52*smoothstep(-1.,1.,p.x/A)+.05*sin(p.x*3.),d=p.y-f,z=.15+.24*abs(fract(p.x*2.4)-.5);
+  c=mix(c,vec3(.74,.66,.45),ON(d-z)*ON(.05-d));c=mix(c,vec3(.50,.52,.52),ON(d-.06)*ON(-d-.0));c=mix(c,vec3(.90,.90,.86),ON(d)*ON(-.07-d));
+  if(d<-.07&&d>-.34){vec3 w=mix(vec3(.24,.52,.68),vec3(.34,.62,.74),vn(p*vec2(5.,14.)));vec2 e=fract(vec2(p.x*1.1,(d+.07)*5.))-.5;w=mix(w,vec3(.93),ON(length(e*vec2(1.,.55))-.13)*step(.55,h21(floor(vec2(p.x*1.1,(d+.07)*5.)))));c=w;}
  }else{ // spray paint: fat round letters with a dark outline, and thin scrawls beside them
   float b=9.;for(float i=0.;i<4.;i++){float w=wall.r*40.+i*3.;vec2 o=vec2((i-1.5)*.42-.42,.5+.06*sin(w)),d=p-o;d=mat2(cos(.2*sin(w*2.)),-sin(.2*sin(w*2.)),sin(.2*sin(w*2.)),cos(.2*sin(w*2.)))*d;vec2 k=abs(d)-vec2(.10,.21);float l=length(max(k,0.))+min(max(k.x,k.y),0.)-.12-.03*sin(d.y*13.+w);
    float cut=length((d-vec2(.05*sin(w*3.),.10*sign(sin(w*5.))))*vec2(1.3,1.))-.055;l=max(l,-cut);float s2=length((d-vec2(.17*sign(cos(w*4.)),-.10))*vec2(.8,1.2))-.05;l=max(l,-s2);b=min(b,l);}
