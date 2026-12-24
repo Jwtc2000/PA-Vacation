@@ -15,6 +15,7 @@ export const RULES = {
   /** Metres always allowed on top, for rounding and small corrections. */ slack: 6,
   /** An announced teleport is good for this long and lands within this many metres of where it said. */ tpMs: 20000, tpNear: 40,
   /** Higher than any roof above the ground: nobody can stand or hover up here outside flying modes. */ roof: 120,
+  /** Deeper than any floor below the ground: nobody can stand this far under the map outside flying modes. */ floor: 8,
   /** Off the ground this long without coming down is flying. */ hoverMs: 30000,
   /** Bad updates in a minute before the player is sent away. */ strikes: 25,
 };
@@ -49,7 +50,7 @@ export class Referee {
   grounded(x, y, z, c, ground, now) {
     if (c.air) { this.airAt = 0; return true; }
     const top = this.g?.at(x, z); if (top != null && y > top + RULES.roof) return false;
-    if (ground) { this.airAt = 0; return true; }
+    if (ground) { if (top != null && y < top - RULES.floor) return false; this.airAt = 0; return true; }
     if (!this.airAt) { this.airAt = now; this.airY = y; return true; }
     if (y < this.airY - 5) { this.airAt = now; this.airY = y; return true; }
     return now - this.airAt < RULES.hoverMs;
