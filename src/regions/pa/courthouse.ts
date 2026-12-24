@@ -8,6 +8,8 @@ import { Col, Geo, type V3 } from '../../world/geo';
 import { Kit, KM } from '../../world/kit';
 import { archMesh, type Landmark } from '../../world/landmarks';
 import { U } from '../../world/materials';
+import { rhododendrons, yard, yardSign } from './courtyard';
+import { soloMs } from './events/calendar';
 import { GLASS, layer, PLAIN } from '../../world/spec';
 import type { Terrain } from '../../world/types';
 
@@ -96,6 +98,7 @@ export function courthouse(gy: number) {
 
 export function buildCourthouse(T: Terrain, arch: THREE.Material): Landmark {
   const gy = T.at(...place(0, 2.5)), { g, k, col } = courthouse(gy), body = new THREE.Group(), obj = new THREE.Group(); obj.add(archMesh(g, arch), body); body.position.set(COURT.x, gy, COURT.z); body.rotation.y = Math.atan2(-dz, dx);
+  const at = (x: number, z: number) => T.at(...place(x, z)) - gy; yard(k, col, at, (x, y, z) => { const p = place(x, z); return [p[0], gy + y, p[1]]; }); body.add(rhododendrons(k, at, new Date(soloMs()).getMonth() + 1), yardSign(at));
   const stone = new THREE.Mesh(k.geo(), KM); stone.castShadow = stone.receiveShadow = true; body.add(stone);
   const t = dial(), face = new THREE.MeshStandardMaterial({ map: t, emissive: '#ffe9bd', emissiveMap: t, emissiveIntensity: 0, roughness: .35 }), black = new THREE.MeshStandardMaterial({ color: '#101214', roughness: .5 }), rimK = new Kit(); rimK.tor(1.33, .09, { c: CREAM, g: .8 }); const rim = rimK.geo(), disc = new THREE.CircleGeometry(1.33, 40);
   const hand = (l: number, w: number, z: number) => { const s = new THREE.Shape([[-w / 2, -.22], [w / 2, -.22], [w * .7, l * .72], [0, l], [-w * .7, l * .72]].map(v => new THREE.Vector2(v[0], v[1]))), q = new THREE.ShapeGeometry(s); q.translate(0, 0, z); return q; }, hg = hand(.72, .13, .05), mg = hand(1.12, .09, .07), hs: THREE.Mesh[] = [], ms: THREE.Mesh[] = [];
