@@ -10,6 +10,7 @@ from read_yards import home_lots
 R = json.load(open('tools/regions/pa.json')); CACHE = 'data/cache/pa-brush.npz'; STEP = 2
 BANDS = [.3, .6, 1.2, 2, 3, 4.5, 99]      # metres above the ground
 GREEN = .025
+STEEP = 20      # degrees: nobody gardens a bank steeper than this
 
 
 def read():
@@ -60,6 +61,8 @@ def raster():
             if a['k'] not in 'WGCUS': cv2.fillPoly(m, [at(a['p'])], 1)
     yards = np.zeros_like(m)      # the shrubs of a home are make_gardens.py's
     for q in home_lots(built, at): cv2.fillPoly(yards, [q], 1)
+    dz, dx = np.gradient(ndi.gaussian_filter(d['g'], 1), STEP); bank = np.hypot(dx, dz) > np.tan(np.radians(STEEP))      # many lots run on down the bluff or ravine behind the house, and that part is as wild as the rest of the slope
+    yards[cv2.resize(bank.astype(np.uint8), yards.shape[::-1], interpolation=cv2.INTER_NEAREST) > 0] = 0
     m = cv2.dilate(m, np.ones((3, 3), np.uint8)) | yards
     for c in C:
         for r in c.get('r', []): cv2.polylines(m, [at(r['p'])], False, 1, int(r['w'] + 2.5))
