@@ -14,3 +14,8 @@ export function drivewaysAreLaid() {
 export function treesKeepOffDriveways() {
   let bad = 0; for (const [, c] of C) { const d = (c.a ?? []).filter(a => a.dw), t = c.t ?? []; if (d.length) for (let i = 0; i < t.length; i += 5) if (d.some(a => on(a, t[i], t[i + 1]))) bad++; } ok(!bad, `${bad} trees in driveways`);
 }
+/** Cars parked in driveways (2 as their fourth number) stand on one, apart from each other, and leave most driveways free. */
+export function carsStandInDriveways() {
+  let n = 0; for (const [f, c] of C) { const v = c.v ?? [], d = (c.a ?? []).filter(a => a.dw); v.forEach(([x, z, r, s], i) => { if (s !== 2) return; n++; ok(d.some(a => on(a, x, z)), `${f}: a car at ${x}, ${z} beside its driveway`); ok(Number.isFinite(r) && v.every((o, j) => j === i || Math.hypot(o[0] - x, o[1] - z) > 2), `${f}: two cars in one place`); }); }
+  ok(n > 1500 && n < 4000, `${n} cars`); return `${n} cars`;
+}

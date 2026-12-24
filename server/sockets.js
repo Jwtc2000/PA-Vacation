@@ -6,11 +6,14 @@ import { cleanRegion } from './regions.js';
 import { handle as ferry, holding } from './ferry.js';
 import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanPose, cleanState, cleanToken, isObj } from './validate.js';
 
+/** The address a request came from. Behind trusted proxies, x-forwarded-for is read trustProxy hops in from the right (the entry the nearest trusted proxy wrote); 0 or false means the socket's own address. Used for both the per-address limits and the connection cap, so they agree. */
+export const clientIp = (headers, address, trustProxy) => { const f = trustProxy && headers['x-forwarded-for']; return (typeof f === 'string' && f.split(',').at(-1 * (trustProxy === true ? 1 : trustProxy))?.trim()) || address; };
+
 export function registerSockets(io, lobby, cfg, social, accounts) {
   // perIp: open connections. dials: how fast one address opens new ones. guesses: wrong campus codes, per address and for everyone together.
   const perIp = new Map(), dials = new Map(), guesses = new Map(), allGuesses = new Bucket(2, 40), per = (map, ip, mk) => { let b = map.get(ip); if (!b) map.set(ip, b = mk()); return b; };
   const sweep = setInterval(() => { for (const m of [dials, guesses]) for (const [k, b] of m) if (b.idle) m.delete(k); }, 5 * 60000); sweep.unref?.();
-  io.use((s, next) => { const f = cfg.trustProxy && s.handshake.headers['x-forwarded-for'], ip = (typeof f === 'string' && f.split(',').at(-1 * (cfg.trustProxy === true ? 1 : cfg.trustProxy))?.trim()) || s.handshake.address, n = perIp.get(ip) ?? 0; if (n >= cfg.maxPerIp || !per(dials, ip, () => new Bucket(2, 20)).take()) return next(new Error('busy')); perIp.set(ip, n + 1); s.data.ip = ip; next(); });
+  io.use((s, next) => { const ip = clientIp(s.handshake.headers, s.handshake.address, cfg.trustProxy), n = perIp.get(ip) ?? 0; if (n >= cfg.maxPerIp || !per(dials, ip, () => new Bucket(2, 20)).take()) return next(new Error('busy')); perIp.set(ip, n + 1); s.data.ip = ip; next(); });
   io.on('connection', s => {
     // Everything one connection sends, whatever it is called: a flood is dropped before any handler runs.
     const all = new Bucket(150, 400); s.use((_p, next) => { if (all.take()) next(); });

@@ -61,6 +61,18 @@ await test('mute, block and silence hold on the server', VOICE, async t => {
 await test('voice packets are checked and limited', VOICE, async t => { const a = await talker(t, 0), b = await talker(t, 5); for (const bad of [sound(FRAME - 1), sound(FRAME + 1), sound(4096), 'x', null, {}, { to: [b.pid], b: sound() }]) a.s.emit('vc', bad); for (const bad of [{ on: true, mute: 'x' }, { on: true, mute: [1, null, 'y'.repeat(999)] }]) await ask(a.s, 'voice', bad); await say(a); assert.equal(b.got.length, 1); await say(a, 200); assert.ok(b.got.length > 5 && b.got.length < 40, 'got ' + b.got.length); });
 await test('all voices together stay under the bandwidth limit', { ...VOICE, voiceMbps: 1 }, async t => { const a = await talker(t, 0), b = await talker(t, 5); t.S.lobby.cfg.voiceOut.left = 1000; t.S.lobby.cfg.voiceOut.rate = 0; await say(a, 5); assert.equal(b.got.length, 2); });
 await test('a private campus is not listed or matched', {}, async ({ join, dial }) => { const p = await join({ make: 'private' }), q = await join(); assert.notEqual(p.r.code, q.r.code); const l = await ask(await dial(), 'servers'); assert.deepEqual(l.list.map(e => e.code), [q.r.code]); });
+await test('a socket from another website is refused, and the game\'s own page is let in', {}, async ({ url }) => {
+  const { WebSocket } = await import('ws'), wsUrl = url.replace('http', 'ws') + '/socket.io/?EIO=4&transport=websocket', host = new URL(url).host;
+  const tryOrigin = origin => new Promise(ok => { const w = new WebSocket(wsUrl, origin === null ? {} : { headers: { Origin: origin } }); const done = v => { try { w.close(); } catch { /* already closed */ } ok(v); }; w.on('open', () => done(true)); w.on('error', () => done(false)); w.on('unexpected-response', () => done(false)); });
+  assert.equal(await tryOrigin('https://evil.example'), false, 'a foreign Origin is refused');
+  assert.equal(await tryOrigin(`http://${host}`), true, 'the same Origin is allowed');
+  assert.equal(await tryOrigin(null), true, 'a client that sends no Origin is allowed');
+});
+await test('raw connections that never join are still counted against the per-address limit', { maxPerIp: 4 }, async ({ url }) => {
+  const { WebSocket } = await import('ws'), wsUrl = url.replace('http', 'ws') + '/socket.io/?EIO=4&transport=websocket', open = []; let accepted = 0;
+  for (let i = 0; i < 12; i++) { const ok = await new Promise(r => { const w = new WebSocket(wsUrl); w.on('open', () => { open.push(w); r(true); }); w.on('error', () => r(false)); w.on('unexpected-response', () => r(false)); }); if (ok) accepted++; await wait(25); }
+  open.forEach(w => w.close()); assert.ok(accepted <= 4, 'opened ' + accepted + ' raw connections, limit was 4');
+});
 await test('one address cannot make more campuses than its share, and seats are still handed out', { maxRoomsPerIp: 2, maxServers: 6, maxPlayers: 60 }, async ({ join, S }) => {
   const a = await join({ make: 'private' }), b = await join({ make: 'open' }); assert.ok(a.r.ok && b.r.ok, 'first two made');
   assert.equal((await join({ make: 'private' })).r.err, 'max', 'a third from the same address is refused');
