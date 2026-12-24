@@ -6,8 +6,9 @@ import { GANGWAYS, layout, SHEDS } from '../src/regions/pa/fleet/berths';
 import { KINDS, logShip, tanker, tug, type Kind } from '../src/regions/pa/fleet/boats';
 import { FERRY, ferryGeo } from '../src/regions/pa/fleet/ferry';
 import { LOG, logTruckGeo } from '../src/regions/pa/fleet/logtruck';
-import { hauls, LOGS, PA_DRIVING, PA_MODELS, PA_PARKED, PA_WIRE } from '../src/regions/pa/fleet/mix';
+import { haulRoads, hauls, LOGS, PA_DRIVING, PA_MODELS, PA_PARKED, PA_WIRE } from '../src/regions/pa/fleet/mix';
 import { isRamp } from '../src/regions/pa/fleet/ramps';
+import { graph } from '../src/vehicles/vehicles';
 import { kindOf } from '../src/regions/pa/traffic';
 import { WIRE } from '../src/vehicles/models';
 import { readGrid } from '../server/grid.js';
@@ -39,6 +40,12 @@ export function carListsAreSafe() {
 export function logTrucksKeepToMainRoads() {
   const W = JSON.parse(fs.readFileSync('public/data-pa/nav.json', 'utf8')), E: Parameters<typeof kindOf>[0][] = W.car?.e ?? W.e; ok(E.length > 1000, 'no streets'); let main = 0; for (const e of E) { ok(hauls(e, 0) === (kindOf(e) === 0), 'a log truck on a side street'); if (kindOf(e) === 0) main++; ok(!hauls(e, LOGS), 'more than its share'); } ok(main > 50, 'no main roads');
 }
+/** From wherever a log truck starts it can drive on for good on main roads: every way it may take leads to another. */
+export function logTrucksStayOnMainRoads() {
+  const g = graph(JSON.parse(fs.readFileSync('public/data-pa/nav.json', 'utf8')).car), ok2 = haulRoads(g); let ways = 0, main = 0;
+  g.e.forEach((e, i) => { if (kindOf(e) === 0) main += e.o ? 1 : 2; for (const d of [1, -1] as const) if (ok2(i, d)) { ways++; ok(kindOf(e) === 0, 'a side street'); ok(!(e.o && d < 0), 'against a one-way street'); const n = d > 0 ? e.b : e.a; ok(g.adj[n].some(j => j !== i && ok2(j, g.e[j].a === n ? 1 : -1)), 'nowhere to go on ' + e.n); } });
+  ok(ways > main * .6, `only ${ways} of ${main} ways`); const at = (re: RegExp) => g.e.some((e, i) => re.test(e.n ?? '') && (ok2(i, 1) || ok2(i, -1))); ok(at(/Front Street/) && at(/1st Street/) && at(/Marine Drive/) && at(/Lincoln Street/), 'a main road without log trucks');
+}
 /** Every shape is whole (no broken numbers) and stays within its budget. */
 export function shapesAreSound() {
   const see = (n: string, g: THREE.BufferGeometry, tris: number) => { for (const a of ['position', 'normal']) for (const v of g.attributes[a].array as Float32Array) if (!Number.isFinite(v)) throw new Error(`${n}: broken ${a}`); const t = (g.index?.count ?? g.attributes.position.count) / 3; ok(t > 20 && t <= tris, `${n}: ${t} triangles, budget ${tris}`); g.computeBoundingBox(); return g.boundingBox!.getSize(new THREE.Vector3()); };
@@ -55,4 +62,12 @@ export function gangwaysReachTheShore() {
 export function downloadedVehiclesAreComplete() {
   const X = 'public/assets/models/x/', info = JSON.parse(fs.readFileSync(X + 'info.json', 'utf8')), credits = fs.readFileSync('public/assets/credits.json', 'utf8'), bake = JSON.parse(fs.readFileSync('tools/bake.json', 'utf8')), src = JSON.parse(fs.readFileSync('tools/models.json', 'utf8')) as { id: string; uid: string }[];
   for (const id of Object.keys(PA_MODELS)) { ok(fs.statSync(`${X}${id}.glb`).size < 300e3, `${id} is too big`); ok(info[id]?.ax?.length === 3 && info[id].ax[0] > info[id].ax[1], `${id} has no axles`); ok(bake[id].lod > 0, `${id} has no plain shape`); const m = src.find(q => q.id === (bake[id].src ?? id)); ok(!!m && credits.includes(m.uid), `${id} is not credited`); }
+}
+/** Every vehicle's lamps are lit by a rule about where they are (bakedMat in src/core/assets.ts). On the log truck only its lamps may be there, or its tyres and bumper glow at night. */
+export function onlyLampsGlowOnTheLogTruck() {
+  for (const near of [true, false]) {
+    const g = logTruckGeo(near), p = g.getAttribute('position'), u = g.getAttribute('uv'); g.computeBoundingBox(); const half = (g.boundingBox!.max.z - g.boundingBox!.min.z) / 2, lit = new Set<string>();
+    for (let i = 0; i < p.count; i += 3) { const [x, y, z] = [0, 1, 2].map(a => (p.getComponent(i, a) + p.getComponent(i + 1, a) + p.getComponent(i + 2, a)) / 3); if (Math.abs(z) > half - .26 && y > .5 && y < .86 && Math.abs(x) > .42) lit.add(u.getX(i).toFixed(3)); }
+    ok(lit.size === 2, `${lit.size} materials glow, not 2 (${near ? 'near' : 'far'})`);
+  }
 }
