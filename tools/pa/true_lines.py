@@ -13,8 +13,8 @@ def ground(survey, before='HEAD'):
     out = []
     for ref in (before, None):
         t = tempfile.mkdtemp(); os.makedirs(f'{t}/{D}/c'); subprocess.run(['cp', '-r', 'tools', t], check=True)
-        if ref: subprocess.run(f'git archive {ref} {D}/c {D}/world.json | tar x -C {t}', shell=True, check=True)
-        else: shutil.copytree(f'{D}/c', f'{t}/{D}/c', dirs_exist_ok=True); shutil.copy(f'{D}/world.json', f'{t}/{D}/world.json')
+        if ref: subprocess.run(f'git archive {ref} {D}/c {D}/world.json {D}/nav.json | tar x -C {t}', shell=True, check=True)
+        else: shutil.copytree(f'{D}/c', f'{t}/{D}/c', dirs_exist_ok=True); [shutil.copy(f'{D}/{q}.json', f'{t}/{D}/{q}.json') for q in ('world', 'nav')]
         M = json.load(open(f'{t}/{D}/world.json', encoding='utf8')); M.pop('graded', None); json.dump(M, open(f'{t}/{D}/world.json', 'w', encoding='utf8')); shutil.copy(survey, f'{t}/{D}/terrain.bin')
         out.append((t, subprocess.Popen([sys.executable, 'tools/grade_roads.py'], cwd=t, env={**os.environ, 'REGION': 'pa', 'REGION_ANY_DIR': '1'}, stdout=subprocess.DEVNULL)))
     a, b = [(p.wait(), np.fromfile(f'{t}/{D}/terrain.bin', '<u2').astype(int))[1] for t, p in out]; assert not any(p.returncode for _, p in out)
