@@ -49,6 +49,8 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 - **Drive to Hurricane Ridge.** Roughly 30 km of mountain road, with no loading screen. Watch for deer.
 - **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. You can't ride them yet.
 - **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. You can't board or steer anything yet.
+- **Walk the beach.** Driftwood piles up on Hollywood Beach and along Ediz Hook, and the gulls on it lift off when you get close.
+- **Look for orcas.** A family of five patrols the strait side of Ediz Hook, and a pair comes into the harbor now and then. Watch for their breath over the water.
 - **Mind the log trucks.** They share the main roads with a lot of pickups, and there is a log ship loading at the port.
 - **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too. When it snows there, it snows here, and on Christmas Day it always does.
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
@@ -64,7 +66,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 </tr>
 </table>
 
-Port Angeles has 20 postcards to find, five odd jobs and three street races, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
+Port Angeles has 20 postcards to find, five odd jobs, three street races and a first mission, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
 
 ## Quick start
 
@@ -119,7 +121,7 @@ npm run dev
 ### Where help is needed most
 
 - **Downtown landmarks.** Most buildings have the right footprint and height but a generic front.
-- **Things to do.** Port Angeles has a few jobs and races, and needs more of them, and missions of its own.
+- **Things to do.** Port Angeles has a few jobs and races and one mission, and needs more of them all.
 - **Hurricane Ridge.** Guardrails, road signs, real tunnels and something to find at the top.
 - **Buses you can ride.** They keep to the timetable but don't take passengers yet.
 - **Streets.** Traffic lights and more footpaths and sidewalks.
@@ -145,7 +147,8 @@ Some links in the guides and issue forms still lead to the original project. For
 - [x] Online play in Port Angeles
 - [ ] Downtown landmarks
 - [x] First jobs, races and places to visit in Port Angeles
-- [ ] Missions for Port Angeles
+- [x] A first mission, The Golden Crab Pot
+- [ ] More missions for Port Angeles
 - [ ] The trip there: start at the Edmonds ferry terminal, board the ferry, step off the bus in Port Angeles
 - [ ] More of Clallam County
 
