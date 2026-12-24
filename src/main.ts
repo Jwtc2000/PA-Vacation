@@ -66,6 +66,7 @@ import { creative } from './creative/creative';
 import { offCampus } from './regions/campus';
 import { edmonds } from './regions/edmonds/crossing';
 import { WORDS } from './regions/words';
+import { shadowsDue } from './core/shadows';
 import { arriving, ashore } from './regions/travel';
 import { update as life } from './regions/pa/life/life';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
@@ -87,7 +88,7 @@ function adapt(ms: number) {
   if (slow > 45 && ratio > .65) { if (AD.n - AD.rose < 400) AD.wait = Math.min(7200, AD.wait * 3); AD.was = f; AD.from = AD.n; ratio = Math.max(.65, ratio - .1); slow = 0; resize(); } else if (quick > AD.wait && ratio < 1) { AD.rose = AD.n; ratio = Math.min(1, ratio + .1); quick = 0; resize(); }
 }
 
-let last = performance.now(), titleT = 0, tick = 0;
+let last = performance.now(), titleT = 0, tick = 0; /** Where the player was last frame. */ const was = new THREE.Vector3();
 function frame(now: number) {
   const ms = now - last, dt = clamp(ms / 1000, .001, .1); last = now; const c0 = performance.now(); const w = G.world; G.t += dt; U.uTime.value = G.t;
   if (!G.playing) {
@@ -102,7 +103,7 @@ function frame(now: number) {
     G.barber.late(dt); G.net.update(dt, readState); G.others.update(dt); G.foot.late(); G.mission.late(); G.pizza.late(dt); G.carry.late(); P.person.stands(P.mode === 'foot' && P.ground && P.wr.k < .02 && !P.flip.on && !G.veh.cur && !G.ss.flying);
     if (G.rag.slip.camera(dt)) { /* the wet-brick fall */ } else if (G.royale.camera(dt)) { /* the bus or the winner's moment */ } else if (G.titan.camera(dt)) { /* the Tumbling */ } else if (G.secret.camera(dt)) { /* the garage on Jefferson Road */ } else if (G.mission.camera(dt)) { /* a side mission */ } else if (G.undead.camera(dt)) { /* the dance */ } else if (G.barber.camera(dt)) { /* a haircut */ } else if (G.foot.camera(dt)) { /* a football match */ } else if (G.mog.on) G.mog.camera(dt); else if (G.chess.on) G.chess.camera(dt); else G.ss.camera(dt); w.update(P.p, G.cam, G.t, 1); w.sky.sunny = G.royale.on || G.titan.air; w.sky.red = Math.max(G.titan.red, G.mission.red); w.sky.update(G.royale.on ? 13 : G.titan.air ? 14 : G.mog.on ? G.mog.hour : G.s.hour, dt, G.foot.focus ?? P.p, G.cam.position); if (w.far.clear > .01) (G.scene.fog as THREE.FogExp2).density *= 1 - w.far.clear * .9; G.mog.light(); G.barber.light(); G.others.labels(dt); G.voice.update(dt); G.snd.update(dt); I.end();
   }
-  const sm = G.r.shadowMap; sm.autoUpdate = false; if (++tick % (G.set.quality !== 'high' || perf.frame > 20 ? 2 : 1) === 0) sm.needsUpdate = true; // sun shadows every other frame, unless set to high with time to spare
+  const sm = G.r.shadowMap; sm.autoUpdate = false; { const p = G.playing ? G.player.p : V.set(0, 0, 0); if (shadowsDue(++tick, G.set.quality === 'low', perf.frame, p.distanceTo(was) / dt)) sm.needsUpdate = true; was.copy(p); }
   const rg = G.chess?.rage, sp = rg?.view ?? G.jobs?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp; { const S = w.sky, m = S.sun; post.sun.dir.copy(S.dir); post.sun.color.copy(m.color); post.sun.k = sp || G.mog?.on ? 0 : Math.max(0, 1 - S.cur.cloud * 1.05) * THREE.MathUtils.smoothstep(S.dir.y, -.03, .08) * (1 - S.red); } post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else { hideSmall(G.cam); post.render(G.r, G.scene, G.cam, G.t, w.far); showSmall(); } G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
 }
 
