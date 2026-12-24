@@ -1,5 +1,6 @@
 /** Front doors for Port Angeles. The map data knows where each building is entered (BData.en) but nothing was drawn there.
  *  A house gets a painted door, steps down to the ground, a lamp or a small porch roof, and a path to the sidewalk; flats, offices and schools get glass doors. */
+import { roofing } from './eaves';
 import type { BData, ChunkData } from '../../world/types';
 import type { Col, Geo, V3 } from '../../world/geo';
 import { GLASS, PLAIN, STYLES, bays, layer } from '../../world/spec';
@@ -54,7 +55,7 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
     const fall = (h(n) ?? 0) / (n + 1); for (let i = 1; i <= n; i++) { const s = D + (i - .5) * .3, [sx, sz] = at(0, s), f = ground(sx, sz) - .4, t = y - .02 - i * fall; if (t < f + .4) continue; box(0, s, f, 1.3, t - f, .3); col?.box(sx, f, sz, 1.3, t - f, .3, ux, uz); } }
   if (roof) {
     const rc: V3 = [parseInt(b.rc.slice(1, 3), 16), parseInt(b.rc.slice(3, 5), 16), parseInt(b.rc.slice(5, 7), 16)], hi = y + Math.min(2.78, tall - .05), lo = y + 2.36, w = W / 2 + .12, p = (a: number, out: number, h: number): V3 => { const [x, z] = at(a, out); return [x, h, z]; }, out = D + .12, l = Math.hypot(out, hi - lo);
-    g.set(P('shingle'), rc); g.quad(p(-w, 0, hi), p(w, 0, hi), p(w, out, lo), p(-w, out, lo), [nx * (hi - lo) / l, out / l, nz * (hi - lo) / l], [0, 0, w * 2, 0, w * 2, l, 0, l]);
+    g.set(P('shingle'), roofing(rc)); g.quad(p(-w, 0, hi), p(w, 0, hi), p(w, out, lo), p(-w, out, lo), [nx * (hi - lo) / l, out / l, nz * (hi - lo) / l], [0, 0, w * 2, 0, w * 2, l, 0, l]);
     g.set(P('plaster'), trim); g.quad(p(-w, 0, hi - .1), p(w, 0, hi - .1), p(w, out, lo - .1), p(-w, out, lo - .1), [0, -1, 0], [0, 0, w * 2, 0, w * 2, l, 0, l]); g.quad(p(-w, out, lo - .12), p(w, out, lo - .12), p(w, out, lo + .02), p(-w, out, lo + .02), [nx, 0, nz], [0, 0, w * 2, 0, w * 2, .14, 0, .14]);
     for (const s of [-1, 1]) { g.quad(p(s * w, 0, lo - .12), p(s * w, out, lo - .12), p(s * w, out, lo + .02), p(s * w, 0, hi), [ux * s, 0, uz * s], [0, 0, out, 0, out, .14, 0, .5]); box(s * (W / 2 - .1), D - .1, y - .02, .11, lo - y - .06, .11); }
   } else if (home) { g.set(P('metal'), METAL); box(.78, .08, y + 1.72, .12, .24, .14, true); }
