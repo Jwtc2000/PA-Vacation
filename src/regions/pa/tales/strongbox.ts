@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { G, clamp, lerp } from '../../../core/ctx';
 import type { Prompt } from '../../../game/game';
-import { wear } from '../wear';
+import { wear } from '../outfit';
 import { away, Tale, type Spot, type Step } from './tale';
 
 export const GUS = { x: -560, z: -444, yaw: 2.4 };

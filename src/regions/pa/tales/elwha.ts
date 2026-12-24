@@ -5,7 +5,7 @@ import { G } from '../../../core/ctx';
 import { REGION } from '../../../core/region';
 import type { Prompt } from '../../../game/game';
 import type { Stream } from '../../../world/streams';
-import { wear } from '../wear';
+import { wear } from '../outfit';
 import { away, Tale, type Spot, type Step } from './tale';
 
 export const WOODS = { x: 948, z: 1511, yaw: .4 }, CREEK = { x: 1878, z: 299, yaw: -1.9 };

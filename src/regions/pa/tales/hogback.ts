@@ -4,7 +4,7 @@ import { G, clamp, damp } from '../../../core/ctx';
 import { livePlace } from '../../live';
 import { REGION } from '../../../core/region';
 import type { Prompt } from '../../../game/game';
-import { wear } from '../wear';
+import { wear } from '../outfit';
 import { away, Tale, type Spot, type Step } from './tale';
 
 export const OPAL = { x: -6, z: -233, yaw: -2.4 }, FOOT = { x: 266, z: 25, yaw: 1.2 };

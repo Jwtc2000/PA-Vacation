@@ -8,7 +8,7 @@ import type { Prompt } from '../../game/game';
 import { h, miles } from '../../ui/dom';
 import { dodge, pace, races, RACES, route, stand, type Driver, type Race, type Way } from './races';
 import type { Mark, Thing } from './town';
-import { wear } from './wear';
+import { wear } from './outfit';
 import { work } from './work';
 
 export const NAME = 'The Golden Crab Pot';
