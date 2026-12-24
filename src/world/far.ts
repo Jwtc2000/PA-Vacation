@@ -1,6 +1,6 @@
 /** Everything past the streets around you: real relief out to Rainier and the Olympics under real aerial photographs, every mapped building, and the long bridges. Drawn first with its own camera range, then the local world is drawn over it. */
 import { REGION } from '../core/region';
-import { SEA, FAR_HAZE, FAR_SEA } from '../regions/pa/sea';
+import { SEA, FAR_HAZE, FAR_SEA, grow } from '../regions/pa/sea';
 import * as THREE from 'three';
 import { Relief, type ReliefInfo, type Terrain, type WorldMeta } from './types';
 import { PHOTO, PHOTOS } from './materials';
@@ -44,7 +44,7 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.x
     const o = NR * A; grid((i, k) => [R.x + (k / (R.n - 1) - .5) * R.s, R.z + (i / (R.n - 1) - .5) * R.s], (i, k) => { const y = H[o + i * R.n + k] / 8; return Relief.lift(y); }, R.n, R.n, false, () => false, true);
     { const M = 1000, S = Far.MASK, m = new Uint8Array(M * M), at = (x: number, z: number) => T.at(x, z), sm = REGION.seaNear ? new Uint8Array(M * M) : null;
       for (let a = 0; a < M; a++) for (let b = 0; b < M; b++) { const x = ((b + .5) / M - .5) * S, z = ((a + .5) / M - .5) * S; m[a * M + b] = !sea(x, z) && (near(x, z) || at(x, z) < lake + 1.7) ? 255 : 0; if (sm) sm[a * M + b] = sea(x, z) && at(x, z) < lake + 1.7 ? 255 : 0; }
-      this.mask = new THREE.DataTexture(m, M, M, THREE.RedFormat); this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; this.mask.needsUpdate = true; if (sm) { const t = this.seaMask = new THREE.DataTexture(sm, M, M, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; } }
+      this.mask = new THREE.DataTexture(m, M, M, THREE.RedFormat); this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; this.mask.needsUpdate = true; if (sm) { const t = this.seaMask = new THREE.DataTexture(grow(sm, M), M, M, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; } }
     const n = bb.byteLength / 18, V = new DataView(bb), v = (i: number, k: number) => V.getInt16(i * 18 + k * 2, true), box = houseGeo(), a = new Float32Array(n * 4), b = new Float32Array(n * 4), rc = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a.set([v(i, 0) / 4, v(i, 1) / 20 - 2, v(i, 2) / 4, v(i, 6) / 5000], i * 4); b.set([v(i, 3) / 20, v(i, 5) / 20 + 2, v(i, 4) / 20, (i * .618) % 1], i * 4); for (let k = 0; k < 4; k++) rc[i * 4 + k] = V.getUint8(i * 18 + 14 + k); } 
     // Local buildings are only shown here once the detailed version is out of view.
     const bm = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `attribute vec4 iA,iB,iC;attribute float part;varying vec3 w,nr,l,rf;varying vec4 q;varying float pt;uniform float view;${CURVE}void main(){rf=iC.rgb*iC.rgb;float c=cos(iA.w),s=sin(iA.w),ho=iC.a*255.,sw=step(iB.x,iB.z-.01);vec3 p=position,m=normal;if(sw>.5){p=vec3(p.z,p.y,-p.x);m=vec3(m.z,m.y,-m.x);}

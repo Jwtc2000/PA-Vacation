@@ -47,6 +47,12 @@ export function shoreMap(at: (i: number, j: number) => number, w: number, h: num
   return o;
 }
 
+/** Widens a mask of n by n cells by one cell each way. Each cell of the sea's mask is judged at its middle only, so a cell with a bank in the middle would cut a square hole in the water along the shore; the ground itself hides the water that is not wanted. */
+export function grow(m: Uint8Array<ArrayBuffer>, n: number): Uint8Array<ArrayBuffer> {
+  const o = m.slice(); for (let j = 0, k = 0; j < n; j++) for (let i = 0; i < n; i++, k++) if (m[k]) for (let b = Math.max(0, j - 1); b <= Math.min(n - 1, j + 1); b++) for (let a = Math.max(0, i - 1); a <= Math.min(n - 1, i + 1); a++) o[b * n + a] = m[k];
+  return o;
+}
+
 /** Shared by every material that shows the sea, or the sky's colour in the distance. */
 export const SEA = { seaW: { value: null as THREE.Texture | null }, seaS: { value: null as THREE.Texture | null }, seaB: { value: new THREE.Vector4(0, 0, 1, 1) }, seaE: { value: null as THREE.Texture | null }, seaL: { value: new THREE.Vector3(0, 1, 0) }, seaC: { value: new THREE.Color() }, /** Wind, rain, and night. */ seaX: { value: new THREE.Vector3(1, 0, 0) }, seaT: { value: 0 } };
 
