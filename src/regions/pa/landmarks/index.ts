@@ -3,7 +3,8 @@ import type * as THREE from 'three';
 import type { Landmark } from '../../../world/landmarks';
 import type { Terrain } from '../../../world/types';
 import { buildCarnegie } from './carnegie';
+import { buildChurch } from './church';
 import { buildFederal } from './federal';
 import { buildFirehouse } from './firehouse';
 
-export const raise = (T: Terrain, arch: THREE.Material): Landmark[] => [buildFederal, buildCarnegie, buildFirehouse].map(f => f(T, arch));
+export const raise = (T: Terrain, arch: THREE.Material): Landmark[] => [buildFederal, buildCarnegie, buildFirehouse, buildChurch].map(f => f(T, arch));
