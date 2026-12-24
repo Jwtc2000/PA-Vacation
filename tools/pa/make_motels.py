@@ -16,6 +16,12 @@ def walls(b, w, deep=0):
     o = deep or DEEP + (STAIR if 'st' in w else 0); return Polygon([a, d, (d[0] + nx * o, d[1] + nz * o), (a[0] + nx * o, a[1] + nz * o)])
 
 
+def gate(b, q):
+    """What the roof over the way in covers."""
+    p = ring(b['p']); a, d = p[q['e']], p[(q['e'] + 1) % len(p)]; s = 1 if sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(p, p[1:] + p[:1])) > 0 else -1; L = math.dist(a, d); ux, uz = (d[0] - a[0]) / L, (d[1] - a[1]) / L; nx, nz = uz * s, -ux * s
+    return Polygon([(a[0] + ux * t + nx * o, a[1] + uz * t + nz * o) for t, o in ((q['a'], 0), (q['b'], 0), (q['b'], q['o']), (q['a'], q['o']))])
+
+
 def main():
     J = json.load(open('tools/regions/pa-motels.json', encoding='utf8')); M, F = ({int(k): v for k, v in J[q].items()} for q in ('motels', 'flats')); U = json.load(open('public/data-pa/uses.json', encoding='utf8')); homes = set(U['apartments']) - set(M); gone = {int(k) for k in J['gone']}; lots = [Polygon(ring(p)).buffer(0) for p in J['gone'].values()]
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; strips = []
@@ -31,7 +37,7 @@ def main():
                 b.update(f=max(1, m['walls'][0]['n'] if m['walls'] else round((rise - .3) / 2.9)), mo={'flat': 1, **{k: m[k] for k in ('t', 'd', 'rail', 'rc', 'walls', 'ends')}}); n['apartment houses'] += 1; strips += [walls(b, w) for w in m['walls']]; continue
             if not m: continue
             assert all(w['e'] < len(b['p']) // 2 for w in m['walls']), b['i']
-            b.update(s='panel', c=m['c'], f=m['n'], mo={'t': m['t'], 'd': m['d'], 'rail': m['rail'], 'rc': m['rc'], 'walls': m['walls'], 'ends': m['ends']}); b.pop('bk', None); n['motels'] += 1; strips += [walls(b, w) for w in m['walls']]
+            b.update(s='panel', c=m['c'], f=m['n'], mo={'t': m['t'], 'd': m['d'], 'rail': m['rail'], 'rc': m['rc'], 'walls': m['walls'], 'ends': m['ends'], **{k: m[k] for k in ('gate', 'band', 'pan') if k in m}}); b.pop('bk', None); n['motels'] += 1; strips += [walls(b, w) for w in m['walls']] + ([gate(b, m['gate'])] if 'gate' in m else [])
     out = unary_union(strips); B = [Polygon(ring(b['p'])).buffer(0) for c in C.values() for b in c.get('b', [])]
     # asphalt in front of the rooms, inside the motel's own lot and clear of its buildings; lawn on what is left of the lot that was drawn as a building
     near = [q for q in B if any(q.distance(k) < 25 for k in strips)]; T = STRtree([Polygon(q['r'][0]).buffer(0) for q in (json.load(open('data/raw-pa/parcels.json')) if os.path.exists('data/raw-pa/parcels.json') else [])]); court = []
