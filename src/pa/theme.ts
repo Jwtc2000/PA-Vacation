@@ -10,6 +10,6 @@ import { OURS, swap } from './tint';
 if (OURS) {
   document.documentElement.classList.add('pav');
   for (const a of Object.values(APPS)) for (const k of ['i', 'bg', 'fg', 'ac'] as const) a[k] = swap(a[k]);
-  APPS.howl.n = NAMES.music; TRACKS.unshift(...SONGS); FEED.splice(0, FEED.length, ...FEED_PA);
+  APPS.howl.n = NAMES.music; for (const t of TRACKS) t.g = 'Easygoing'; TRACKS.unshift(...SONGS); FEED.splice(0, FEED.length, ...FEED_PA);
   void document.fonts?.load('800 20px "National Park Variable"').catch(() => { }); // canvases don't wait for a font
 }

@@ -5,7 +5,7 @@ import { EDM_LEN, renderEdmLoop } from './edm';
 import { BASE_RPM, renderEngineLoop } from './engine';
 import { U } from '../world/materials';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
-interface Track { n: string; a: string; f: string }
+interface Track { n: string; a: string; f: string; /** Its kind of music, for the buttons in the music app. */ g?: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
 /** The title screen's music. It loops until the game starts (tools/make_menu_music.py). */
 export const MENU: Track = { n: 'Chill Wave', a: 'Kevin MacLeod', f: 'menu.mp3' };
