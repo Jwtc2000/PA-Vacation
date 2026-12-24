@@ -44,7 +44,9 @@ function edges(o: [number, number][], top: number, ground: (x: number, z: number
 }
 /** A deck on piles: the heavy timber and concrete kind the log ship ties up to. Nothing stands on an edge that runs into the shore; ground says how high that is. rail: for people, not ships. */
 function pier(o: [number, number][], top: number, ground: (x: number, z: number) => number, rail: boolean) {
-  const k = new Kit(), city = rail && inPoly(TOWER.x, TOWER.z, o.flat()); k.add(deck(o), { p: [0, top, 0], c: city ? '#a08f76' : '#8b867c', g: .95 });
+  const k = new Kit(), city = rail && inPoly(TOWER.x, TOWER.z, o.flat()); k.add(deck(o), { p: [0, top, 0], c: city ? '#81735f' : '#8b867c', g: .95 });
+  if (city) for (let s = -400, u = [.9726, -.2325]; s < 400; s += .9) { const h: number[] = []; for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], p = a[0] * u[0] + a[1] * u[1] - s, q = b[0] * u[0] + b[1] * u[1] - s; if (p * q < 0) { const t = p / (p - q); h.push(-(a[0] + (b[0] - a[0]) * t) * u[1] + (a[1] + (b[1] - a[1]) * t) * u[0]); } }
+    h.sort((a, b) => a - b); for (let i = 0; i + 1 < h.length; i += 2) { const P = (d: number, v: number): [number, number, number] => [(s + d) * u[0] - v * u[1], top + .006, (s + d) * u[1] + v * u[0]]; quad(k, P(-.025, h[i]), P(-.025, h[i + 1]), P(.025, h[i + 1]), P(.025, h[i]), { c: '#40382d', g: 1 }); } } // gaps between the planks
   for (const { x, z, mx, mz, l, yaw } of edges(o, top, ground)) { k.cyl(.24, .24, top + 6, { p: [x, top / 2 - 3.6, z], c: '#463729', g: .95 }, 7); k.box(.35, .35, l, { p: [mx, top + .17, mz], r: [0, yaw, 0], c: '#5b4a38', g: .95 }); if (rail) { k.box(.1, 1.1, .1, { p: [x, top + .6, z], c: '#4c5458', g: .6 }); for (const h of [.72, 1.12]) k.box(.07, .07, l, { p: [mx, top + h, mz], r: [0, yaw, 0], c: '#4c5458', g: .6 }); } }
   return k.geo();
 }
