@@ -83,7 +83,8 @@ On a touch screen, the left thumb steers (push past the ring to run), dragging a
 - If the server is full you wait in line and see your place.
 - If your connection drops you have 45 seconds to come back to the same spot.
 - `Tab` opens the people list. You can mute or hide anyone there.
-- Text chat hides slurs. Voice chat is off unless the person running the server turned it on.
+- Text chat hides slurs.
+- Voice chat works where the person running the server turned it on. Press `B` to switch it on, then hold `B` to talk. Only people within 100 feet who also switched it on can hear you, and the microphone button counts them. Your voice goes through the game server, so nobody sees your internet address.
 
 Walk up to another player and press `E` to challenge them to chess or a mog battle.
 

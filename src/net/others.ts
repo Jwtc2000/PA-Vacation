@@ -98,7 +98,7 @@ export class Others {
   clear() { for (const o of this.map.values()) o.free(); this.map.clear(); }
   feed(pid: string, s: State) { this.map.get(pid)?.feed(s); }
   bubble(pid: string, t: string) { this.map.get(pid)?.bubble(t); }
-  mute(pid: string) { if (!this.muted.delete(pid)) this.muted.add(pid); }
+  mute(pid: string) { if (!this.muted.delete(pid)) this.muted.add(pid); G.voice.tell(); }
   block(pid: string) { if (!this.blocked.delete(pid)) this.blocked.add(pid); G.voice.gone(pid); this.sync(); }
   /** True when no other player is sitting there. */
   free(x: number, z: number) { for (const o of this.map.values()) if (o.s?.mode === 'sit' && Math.hypot(o.x - x, o.z - z) < .5) return false; return true; }
