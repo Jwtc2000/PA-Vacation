@@ -8,7 +8,8 @@ Each file here describes one place the map tools can build. `uw.json` is the cam
 | `origin` | UTM zone 10N easting and northing (EPSG:32610) that becomes x 0, z 0 in the game |
 | `outlines` | Extra building footprints besides OpenStreetMap: `seattle` for the city's 2023 outlines, or `null` |
 | `lidar` | Where building heights come from: `ept` (a USGS Entwine set) or `copc` (tiles listed in an index, such as NOAA Digital Coast's copies) |
-| `dem` | Ground elevation. Left out, `fetch_gis.py` asks the USGS elevation service. `usgs1m` reads the USGS 1 m tiles from a named lidar project instead, which is sharper and matches that project's lidar |
+| `dem` | Ground elevation. Left out, `fetch_gis.py` asks the USGS elevation service. `usgs1m` reads the USGS 1 m tiles from a named lidar project instead, which is sharper and matches that project's lidar. `also` lists more surveys that fill its gaps |
+| `joins` | Optional: the region this one is a district of, for `pa/join_districts.py` |
 | `play` | The playable boundary: `lonlat` points, or `raster` points in 2 m pixels of the downloaded box |
 | `campus` | OpenStreetMap relation and way ids of a campus outline, or `null`. Buildings inside get campus styles and a registry entry |
 | `place_tags` | Optional. Tags whose named areas become place names in the game (the area shown on screen, the GPS and the helper's places), such as `{"amenity": ["school", "college"]}` for school and college grounds |
@@ -210,6 +211,27 @@ REGION=pa python tools/make_ridge.py data/cache
 ```
 
 The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts in the ground, and `src/regions/pa/ridgeroad.ts` closes the hill over them. `make_ridge.py` rounds the road's bends (`round_bends.py`) and levels the ground beside its parking lots (`level_lots.py`).
+
+## Airports and the districts round them
+
+`pa-west.json` (the streets round Fairchild airport) and `pa-south.json` (Monroe Road and Lawson Airpark) are districts: built like a region of their own, in the frame of the region that `joins`
+names, and then added to its map. From `data/raw-pa-west`, with `REGION=pa-west`, run `fetch_gis.py`, `fetch_imagery.py`, `osm_from_overture.py` (or `fetch_osm.py`), `fetch_lidar.py`, `process.py`,
+`fetch_overture.py`, `fetch_city.py`, `place_city.py` and `refine_buildings.py`, then from the root, with `REGION_ANY_DIR=1` too, `clear_streets.py`, `clear_paths.py` and `grade_roads.py`. The same for
+`pa-south`, which lies outside the city and has no `city` layers. The result is kept in `data/cache`. Then, from the root and after the town's own tools:
+
+```sh
+python tools/pa/join_districts.py    # chunks, ground (ridge.bin), streets (nav.json), building types and where players may go (reach.ts)
+python tools/pa/make_airports.py     # runways, taxiways, paint, lights, hangars, planes and the hospital's helipad
+python tools/pa/make_wires.py
+python tools/pa/road_rules.py
+REGION=pa REGION_ANY_DIR=1 python tools/make_far_buildings.py
+python tools/skate/make_rails.py pa
+python tools/pa/far_woods.py
+```
+
+All are safe to repeat. Run them again after taking another copy of `public/data-pa`, after setting `src/regions/pa/reach.ts` back too. `tools/pa/read_airports.py` makes `tools/regions/pa-airports.json`:
+the pavement, read from the echo strength of the 2017 lidar, the taxiways and hangars of OpenStreetMap, and a list of every airfield in the county by the FAA's airport records, with a 1 for those on the
+game's land. The others (Sequim Valley, Diamond Point, Forks, Quillayute, Sekiu and the private strips near them) need districts of their own. Building ids of a district start at 5,000,000 and 6,000,000.
 
 ## Edmonds
 

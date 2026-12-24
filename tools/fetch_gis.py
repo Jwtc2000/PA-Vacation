@@ -33,15 +33,16 @@ if D.get('kind')=='usgs1m' and not os.path.exists('dtm.tif'):
     C=D.get('cache','../cache');os.makedirs(C,exist_ok=True);o=np.full((y1-y0,x1-x0),np.nan,np.float32);fail=[]
     for tx in range(x0//10000,(x1-1)//10000+1):
         for ty in range(y0//10000+1,(y1-1)//10000+2):
-            n=D['name'].format(x=tx,y=ty);f=os.path.join(C,n)
-            if not os.path.exists(f):
-                g=get_tile(s,D['base']+n,f)
-                if g=='404': print('no tile',n);continue   # not published: the set stops offshore
-                if g: fail.append(n);continue
-            t=tifffile.imread(f);L,T=tx*10000-6,ty*10000+6   # left and top edge of the tile
-            c0,c1,r0,r1=max(x0-L,0),min(x1-L,t.shape[1]),max(T-y1,0),min(T-y0,t.shape[0])
-            if c1<=c0 or r1<=r0: continue
-            v=t[r0:r1,c0:c1].astype(np.float32);v[v<-1e4]=np.nan;d=o[r0+y1-T:r1+y1-T,c0+L-x0:c1+L-x0];d[np.isnan(d)]=v[np.isnan(d)]
+            for q in [D,*D.get('also',[])]:   # `also`: other surveys, which fill what the first one did not fly
+                n=q['name'].format(x=tx,y=ty);f=os.path.join(C,n)
+                if not os.path.exists(f):
+                    g=get_tile(s,q['base']+n,f)
+                    if g=='404': print('no tile',n);continue   # not published: the set stops offshore
+                    if g: fail.append(n);continue
+                t=tifffile.imread(f);L,T=tx*10000-6,ty*10000+6   # left and top edge of the tile
+                c0,c1,r0,r1=max(x0-L,0),min(x1-L,t.shape[1]),max(T-y1,0),min(T-y0,t.shape[0])
+                if c1<=c0 or r1<=r0: continue
+                v=t[r0:r1,c0:c1].astype(np.float32);v[v<-1e4]=np.nan;d=o[r0+y1-T:r1+y1-T,c0+L-x0:c1+L-x0];d[np.isnan(d)]=v[np.isnan(d)]
     holes('elevation tiles',fail)
     bad=np.isnan(o);print('dem coverage',1-bad.mean())
     if bad.all(): raise SystemExit('no elevation tiles over this area')
