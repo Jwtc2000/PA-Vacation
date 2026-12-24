@@ -117,10 +117,23 @@ def inns():
     Wall(624, 10, -10.1, .7, 1.1, 1.15).panel(-10.1, -3.3, .7, 4, WHITE2, 'siding').win(-7.2, -6.3, 1.9, 3.05, 1, 2).panel(-9.4, -8.6, 1.65, 3.1, SHADE, 'plaster', .07).panel(-4.95, -4.15, 1.65, 3.1, SHADE, 'plaster', .07).eave(-10.1, -3.3, .16, WHITE, .2)
     Wall(624, 6, 9.3, .7, .86, 1.15).panel(9.3, 17.3, .7, 4, WHITE2, 'siding').win(9.8, 11.2, 1.7, 3, glass='#6b665c').win(13.9, 15.2, 1.8, 3).door(16.05, 16.95, .75, 2.75, '#e8e8e4', 1).eave(9.3, 17.3, .16, WHITE, .2)
     w = Wall(624, 3); w.panel(0, 4.9, 0, 4, WHITE2, 'siding').box(1.2, 3.4, 0, 1.2, STACK, 0, .75, 'brick').box(1.35, 3.25, 1.2, 2.6, STACK, 0, .7, 'brick').box(1.55, 3.05, 2.6, 5.3, STACK, 0, .65, 'brick')
+    w = Wall(624, 11); w.panel(0, 18.5, 0, 4, WHITE2, 'siding').panel(18.5, 24, 2.45, 4, WHITE2, 'siding').panel(24, 35.7, 0, 4, WHITE2, 'siding').box(.25, 1.95, 1.35, 3, '#d9b32e', 0, .06).box(.33, 1.87, 1.85, 2.92, '#e6e2d6', .05, .08).box(.45, 1.75, 2.5, 2.82, '#a8352c', .07, .1).eave(0, 35.7, .16, WHITE, .4)
+    for a in (2.9, 9.5, 11.5): w.door(a, a + .9, .1, 2.2, '#e8e8e4')
+    for a in (13.5, 31.6): w.door(a, a + .9, .1, 2.2, '#3b302b')
+    w.win(4.5, 5.4, 1.9, 2.5).win(7.1, 8, 1.2, 2.5, 1, 2).win(16, 17, 1.2, 2.5, 1, 2).parking(18.5, 24, 2.45, 5.5, '#4a4744')
+    for a in (25.2, 27.6, 29.6, 33.6): w.win(a, a + 1, 1.2, 2.5, 1, 2)
+    w = Wall(624, 0); w.panel(0, 15.5, 0, 4, WHITE2, 'siding').eave(0, 15.5, .16, WHITE, .4)
+    for a, b in ((.6, 1.7), (4.2, 5), (7.5, 8.05), (10.7, 11.5), (14.1, 15.3)): w.win(a, b, 1.2, 2.4)
+    for a in (2, 5.9, 9, 12.9): w.door(a, a + .85, .1, 2.2, '#3b302b')
+    w = Wall(624, 1); w.panel(0, 26.3, 0, 4, WHITE2, 'siding').eave(0, 26.3, .16, WHITE, .4)
+    for a in (2.6, 8.6, 14.6, 20.6): w.door(a, a + .9, .1, 2.2, '#3b302b').win(a + 2, a + 3, 1.2, 2.5, 1, 2).win(a - 1.8, a - .9, 1.8, 2.5)
     Wall(624, 5).panel(0, 3.3, 0, 4, WHITE2, 'siding').win(.5, 2.5, .95, 2.15, glass='#4a4744')
 
+    # ---- 1051: the office under the walkway at the street end, white painted brick, glazed doors and a shop window to the corner
+    w = Wall(1051, 2); w.panel(0, 10.2, 0, 6, '#c3c6c6', 'brick').door(1.3, 2, .08, 2.3, '#e8e8e4', 1).door(2.05, 2.75, .08, 2.3, '#e8e8e4', 1).box(3.45, 4.15, 1.5, 2.2, '#3a3a72', 0, .06).door(5.9, 6.95, .08, 2.35, '#e8e8e4', 1).win(7.05, 10.05, .75, 2.4, 2, 1, glass='#4a4744').box(5.7, 7.1, 2.42, 2.68, '#2e2a28', 0, .1)
+
     # ---- 1490: the office wing's end, cream under a wide flat white roof
-    w = Wall(1490, 17); w.panel(0, 15.8, 0, 4.4, '#dcd7c4').eave(0, 15.8, .3, '#e9e7de', 1.1, 1.1).win(.7, 2.5, 1.15, 2.65).door(4, 5.1, .08, 2.4, '#6b4a40', 1).win(6.3, 7.8, 1.15, 2.65).win(9, 10.3, 1.15, 2.65).door(11.9, 13, .08, 2.45, '#3a3433').panel(0, 15.8, 0, .16, '#a8a49a', 'concrete', .1)
+    w = Wall(1490, 17); w.panel(0, 15.8, 0, 4.4, '#dcd7c4').eave(0, 15.8, .3, '#e9e7de', 1.1, 1.1).win(.7, 2.5, 1.15, 2.65).door(4, 5.1, .08, 2.4, '#e8e8e4', 1).win(6.3, 7.8, 1.15, 2.65).win(9, 10.3, 1.15, 2.65).door(11.9, 13, .08, 2.45, '#3a3433').panel(0, 15.8, 0, .16, '#a8a49a', 'concrete', .1)
 
     # ---- 11521: slate blue ends over a band of ledge stone
     for e, l in ((2, 11.3), (5, 10.6)): Wall(11521, e).panel(0, l, 1.5, 5.6, '#323a4c').panel(0, l, 0, 1.5, '#4c4640', o=.03).ledge(0, l, 0, 1.5, '#85786a').eave(0, l, .36, '#23262c', .5, .3)
@@ -175,6 +188,7 @@ def main():
                     if k in 'PBWDRTHO': x, y = max(0, x), min(L, y)
                     if y - x > .03 or k == '-': out.append([k, round(x, 2), round(y, 2), *m]); n += 1
                 b['fa'][e] = out
+            if b['i'] == 624: b['mo']['walls'] = []      # plain walls without a walk or posts, as the photos show
         s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
         if s != was[f]: open(f, 'w', encoding='utf8').write(s)
     assert done == set(W), set(W) - done; P = 'public/data-pa/pois.json'; pois = json.load(open(P, encoding='utf8'))
