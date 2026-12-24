@@ -3,6 +3,7 @@ import { G } from '../core/ctx';
 import type { Info } from './net';
 import type { Other } from './others';
 import { WORDS } from '../regions/words';
+import { frame } from './frame';
 
 export type Kind = 'chess' | 'mog';
 interface Wire { op: string; id: string; t?: string; n?: number; k?: string; v?: number; from?: string; game?: Kind; why?: string; slot?: 0 | 1; white?: boolean; with?: string; seed?: number }
@@ -39,7 +40,7 @@ export class Duels {
   /** True while a mog battle is on: the others see nothing of the two fighters at the ring. */
   get hidden() { return this.match?.game === 'mog'; }
   /** Nothing else going on that a game would cut off. */
-  private free() { const P = G.player; return G.playing && G.net.on && !G.net.lost && !this.match && !G.game.scene && !G.ui.blocking && !G.royale.on && !G.titan?.on && !G.mog.on && !G.chess.on && !G.ss.flying && !G.undead?.on && !G.rag.down && P.mode === 'foot' && !G.veh.cur && !P.frozen; }
+  private free() { const P = G.player; return G.playing && G.net.on && !G.net.lost && !this.match && !G.game.scene && !G.ui.blocking && !G.royale.on && !G.titan?.on && !G.mog.on && !G.chess.on && !G.ss.flying && !G.undead?.on && !G.rag.down && P.mode === 'foot' && !G.veh.cur && !P.frozen && !frame.here()[0]; /* a game is played ashore: not on a ferry under way */ }
   /** Offers a challenge to anyone close enough to talk to. */
   prompts(L: { label: string; go: () => void; d: number }[]) {
     if (!G.net.on || this.asking || !this.free()) return; const p = G.player.p;

@@ -35,6 +35,10 @@ interface Car { type: string; color: number; e: number; d: 1 | -1; s: number; v:
 
 export function graph(g: { n: number[]; e: NavEdge[] }): NavGraph { const adj: number[][] = Array.from({ length: g.n.length / 2 }, () => []); g.e.forEach((e, i) => { adj[e.a].push(i); if (e.b !== e.a) adj[e.b].push(i); }); return { ...g, adj }; }
 /** Point and direction at distance s along an edge polyline. */
+/** Metres from a point to the nearest spot on a line of x, z pairs. */
+export function away(p: ArrayLike<number>, x: number, z: number) {
+  let m = Infinity; for (let k = 0; k + 3 < p.length; k += 2) { const dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], t = Math.max(0, Math.min(1, ((x - p[k]) * dx + (z - p[k + 1]) * dz) / (dx * dx + dz * dz || 1))), a = p[k] + dx * t - x, b = p[k + 1] + dz * t - z; m = Math.min(m, a * a + b * b); } return Math.sqrt(m);
+}
 export function along(e: NavEdge, s: number, o: { x: number; z: number; dx: number; dz: number; y?: number }) {
   const p = e.p; for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz) || 1e-6; if (s <= l || i + 5 >= p.length) { const t = clamp(s / l, 0, 1); o.x = p[i] + dx * t; o.z = p[i + 1] + dz * t; o.dx = dx / l; o.dz = dz / l; o.y = e.y ? lerp(e.y[i / 2] ?? e.y[0], e.y[i / 2 + 1] ?? e.y[0], t) : undefined; return o; } s -= l; } return o;
 }
@@ -252,8 +256,8 @@ export class Vehicles {
   /** Streets around the player; the ones running right past count several times so they are never empty. */
   private near: number[] = []; private nearAt = { x: 1e9, z: 1e9 };
   private streets(P: { x: number; z: number }) {
-    if (Math.hypot(P.x - this.nearAt.x, P.z - this.nearAt.z) < 25 && this.near.length) return this.near; this.nearAt = { x: P.x, z: P.z }; this.near = []; const D = new Map<string, number>(), L: [number, string][] = [];
-    this.car.e.forEach((e, i) => { if (e.w < 6.5 || ['ser', 'mot'].includes(e.c) || e.l < 14 || Math.hypot(e.p[0] - P.x, e.p[1] - P.z) > 330 + e.l) return; let d = 1e9; for (let k = 0; k < e.p.length; k += 2) d = Math.min(d, Math.hypot(e.p[k] - P.x, e.p[k + 1] - P.z)); if (d > 300 + e.l / 2) return; const o = { x: 0, z: 0, dx: 0, dz: 0 }; for (let s = 0; s < e.l; s += 12) { along(e, s, o); d = Math.min(d, Math.hypot(o.x - P.x, o.z - P.z)); } if (d > 225) return; const n = e.n ?? '#' + i; D.set(n, Math.min(D.get(n) ?? 1e9, d)); L.push([i, n]); });
+    if (Math.hypot(P.x - this.nearAt.x, P.z - this.nearAt.z) < 25) return this.near; /* an empty list counts too: out on a pier or a mountain there is no street to find */ this.nearAt = { x: P.x, z: P.z }; this.near = []; const D = new Map<string, number>(), L: [number, string][] = [];
+    this.car.e.forEach((e, i) => { if (e.w < 6.5 || ['ser', 'mot'].includes(e.c) || e.l < 14 || Math.hypot(e.p[0] - P.x, e.p[1] - P.z) > 330 + e.l) return; const d = away(e.p, P.x, P.z); if (d > 225) return; const n = e.n ?? '#' + i; D.set(n, Math.min(D.get(n) ?? 1e9, d)); L.push([i, n]); });
     for (const [i, n] of L) for (let k = D.get(n)! < 45 ? 5 : 1; k--;) this.near.push(i); return this.near;
   }
   private spawn(init: boolean) {

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { G } from '../core/ctx';
 import type { Person } from '../npc/chars';
+import { frame } from './frame';
 
 const BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', ...['l', 'r'].flatMap(s => ['clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'thigh_', 'calf_', 'foot_'].map(b => b + s))];
 export const POSE = 44 + (BONES.length + 2) * 6;
@@ -15,8 +16,8 @@ export function puppet() {
   return G.rag.down || G.game.scene || G.mog.on || G.undead.on || (P.mode === 'busy' && !G.chess.on && !G.pizza?.perch);
 }
 export function packPose(p: Person, t: number): ArrayBuffer {
-  const b = new ArrayBuffer(POSE), v = new DataView(b), N = nodes(p); v.setFloat64(0, t, true); [p.root, p.inner, N[2]].forEach((n, i) => { v.setFloat32(8 + i * 12, n.position.x, true); v.setFloat32(12 + i * 12, n.position.y, true); v.setFloat32(16 + i * 12, n.position.z, true); });
-  N.forEach((n, i) => { const q = n.quaternion, k = (q.w < 0 ? -32767 : 32767) / (q.length() || 1); v.setInt16(44 + i * 6, q.x * k, true); v.setInt16(46 + i * 6, q.y * k, true); v.setInt16(48 + i * 6, q.z * k, true); }); return b;
+  const b = new ArrayBuffer(POSE), v = new DataView(b), N = nodes(p), [fx, fz] = frame.here(); v.setFloat64(0, t, true); [p.root, p.inner, N[2]].forEach((n, i) => { v.setFloat32(8 + i * 12, n.position.x, true); v.setFloat32(12 + i * 12, n.position.y, true); v.setFloat32(16 + i * 12, n.position.z, true); });
+  N.forEach((n, i) => { const q = n.quaternion, k = (q.w < 0 ? -32767 : 32767) / (q.length() || 1); v.setInt16(44 + i * 6, q.x * k, true); v.setInt16(46 + i * 6, q.y * k, true); v.setInt16(48 + i * 6, q.z * k, true); }); v.setFloat32(8, p.root.position.x - fx, true); v.setFloat32(16, p.root.position.z - fz, true); return b;
 }
 const rot = (v: DataView, i: number, q: THREE.Quaternion) => { const x = v.getInt16(44 + i * 6, true) / 32767, y = v.getInt16(46 + i * 6, true) / 32767, z = v.getInt16(48 + i * 6, true) / 32767; return q.set(x, y, z, Math.sqrt(Math.max(0, 1 - x * x - y * y - z * z))); };
 const pos = (v: DataView, i: number, o: THREE.Vector3) => o.set(v.getFloat32(8 + i * 12, true), v.getFloat32(12 + i * 12, true), v.getFloat32(16 + i * 12, true));
