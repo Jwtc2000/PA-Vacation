@@ -29,6 +29,14 @@ export const config = {
   httpRate: int(process.env.HTTP_RATE, 300), httpBurst: int(process.env.HTTP_BURST, 6000),
   /** Check movement on the server (server/move.js). Only tests turn it off. */
   moveCheck: process.env.MOVE_CHECK !== 'false',
+  /** Friends, blocks, reports and closed accounts are kept in this file (server/store.js). Empty: only until the server stops. */
+  socialFile: process.env.SOCIAL_FILE || '',
+  /** Opens the owner's tools (server/moderate.js) to whoever has this. At least 24 characters. Empty: closed. */
+  ownerToken: process.env.OWNER_TOKEN || '',
+  /** Online play needs a yes to the age question (src/social/gate.ts). 'false' only for tests. */
+  ageGate: process.env.AGE_GATE !== 'false',
+  /** When a player without an account is put out for good, their address stays shut this long too. Others behind the same address are kept out with them. */
+  shutMs: int(process.env.SHUT_MS, 24 * 3600000),
   /** Proximity voice is closed unless explicitly enabled after relay-only TURN is configured. */
   voiceEnabled: process.env.VOICE_ENABLED === 'true',
   /** PA-Vacation: the map the bare address opens (server/regions.js). Empty is the game's own default. */
