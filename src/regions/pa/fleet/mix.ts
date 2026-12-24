@@ -12,3 +12,11 @@ export const PA_DRIVING = [...PA_PARKED, 'car8', 'car2', 'pickup', 'car5', 'boxt
 /** The share of cars placed on a main road that are log trucks. They are never placed on feeders and side streets. */
 export const LOGS = .05;
 export const hauls = (e: Street, r = Math.random()) => kindOf(e) === 0 && r < LOGS;
+interface Net { n: number[]; adj: number[][]; e: (Street & { a: number; b: number; o?: number })[] }
+/** The main roads a log truck can take: every street and direction from which it can go on for good without a side street or turning round.
+ *  A main road that runs out into side streets, or off the map, is left to other traffic. Returns whether it may drive street i in direction d. */
+export function haulRoads(g: Net): (i: number, d: number) => boolean {
+  const ok = g.e.map(e => kindOf(e) === 0 ? e.o ? 1 : 3 : 0), bit = (d: number) => d > 0 ? 1 : 2; let more = true;
+  while (more) { more = false; g.e.forEach((e, i) => { for (const d of [1, -1]) if (ok[i] & bit(d)) { const n = d > 0 ? e.b : e.a; if (!g.adj[n].some(j => j !== i && (g.e[j].a === n && ok[j] & 1 || g.e[j].b === n && ok[j] & 2))) { ok[i] &= ~bit(d); more = true; } } }); }
+  return (i, d) => !!(ok[i] & bit(d));
+}
