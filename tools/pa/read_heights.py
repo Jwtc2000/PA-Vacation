@@ -68,7 +68,8 @@ def main():
         if small:
             if b['e'] <= (3.2 if P.area < 60 else 4) or h and h > 5: continue
             e = 2.5 if P.area < 60 else 3; v = min(P.minimum_rotated_rectangle.length / 4, 7); out[i] = box(P, e, e + v * .2); n['sheds nothing is known of'] += 1; continue
-        f = max(1, round(LEV[tag[0]])) if len(tag) else 1 if not h or h < 6 else 2 if h < 7.8 else 3; e = 2.7 * f + .3
+        old = {8.: 2, 11.5: 3, 15.: 4}.get(b['e'])      # tools/p_buildings.py makes 3.5 m a storey and one more of a tag
+        f = max(1, round(LEV[tag[0]])) if len(tag) else old if old else 1 if not h or h < 6 else 2 if h < 7.8 else 3; e = 2.7 * f + .3
         if b['f'] == f and abs(b['e'] - e) < .8: continue
         m = P.minimum_rotated_rectangle; q = list(m.exterior.coords); v = min(math.dist(q[0], q[1]), math.dist(q[1], q[2])); out[i] = box(P, e, e + min(v * .2, 2.4)); n[f'homes by their tag, now {f}' if len(tag) else f'homes by their known height, now {f}' if h else 'homes nothing is known of, now 1'] += 1
     jobs = []
