@@ -4,9 +4,9 @@ Run from the repository root after place_business.py; safe to repeat, a building
 python tools/pa/make_outlines.py"""
 import array, collections, glob, json, math, re
 from shapely import affinity
-from shapely.geometry import LineString, Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
-from make_trailers import SIZE as BIG
+from make_trailers import SIZE as BIG, shape
 
 OUT = 'public/data-pa'; pairs = lambda p: list(zip(p[::2], p[1::2])); poly = lambda b: Polygon(pairs(b['p'])).buffer(0); near = lambda a, b: abs(a[0] - b[0]) + abs(a[1] - b[1]) < .05
 
@@ -26,9 +26,9 @@ def main():
         return w['hmin'] + w['hs'] * ((T[k] * (1 - a) + T[k + 1] * a) * (1 - b) + (T[k + w['w']] * (1 - a) + T[k + w['w'] + 1] * a) * b)
 
     # a building whose new wall would run into something that cannot give way (a post beside a street, a sign on its pole) stays, and so does one that would then touch it
-    B = {b['i']: b for c in C.values() for b in c.get('b', [])}; own = {int(k) for k in re.findall(r'\bid: (\d+)', open('src/regions/pa/landmarks/lots.ts', encoding='utf8').read())}; M = {i: m for i, m in M.items() if i in B and i not in own and near(B[i]['p'], m)}; P = {i: poly(b) for i, b in B.items()}
+    B = {b['i']: b for c in C.values() for b in c.get('b', [])}; own = {int(k) for k in re.findall(r'\blot\((\d+)', open('src/regions/pa/landmarks/lots.ts', encoding='utf8').read())}; M = {i: m for i, m in M.items() if i in B and i not in own and near(B[i]['p'], m)}; P = {i: poly(b) for i, b in B.items()}
     ways = [(LineString(pairs(r['p'])), r['w'] / 2 + .35) for c in C.values() for r in c.get('r', []) if len(r['p']) > 3 and r['c'] not in ('foo', 'pat', 'ste', 'ped', 'cyc')]; W = STRtree([l for l, _ in ways]); drive = STRtree([Polygon(pairs(a['p'])).buffer(0) for c in C.values() for a in c.get('a', []) if a.get('dw') and len(a['p']) > 5])
-    kind = [q[0] for c in C.values() for q in c.get('p', [])]; things = [(q[1], q[2]) for c in C.values() for q in c.get('p', [])]; T1 = STRtree([Point(q) for q in things]); signs = []; long = [affinity.translate(affinity.rotate(box(-BIG[q[0]][0] / 2, -BIG[q[0]][1], BIG[q[0]][0] / 2, BIG[q[0]][2]), -math.degrees(q[3]), origin=(0, 0)), q[1], q[2]) for c in C.values() for q in c.get('p', []) if q[0] in BIG]; T3 = STRtree(long)
+    kind = [q[0] for c in C.values() for q in c.get('p', [])]; things = [(q[1], q[2]) for c in C.values() for q in c.get('p', [])]; T1 = STRtree([Point(q) for q in things]); signs = []; long = [shape(*q[:4]) for c in C.values() for q in c.get('p', []) if q[0] in BIG]; T3 = STRtree(long)
     for x, z, r, wide, *_ in json.load(open(OUT + '/shopsigns.json', encoding='utf8'))['at']: signs.append(LineString([(x - math.cos(r) * wide / 2, z + math.sin(r) * wide / 2), (x + math.cos(r) * wide / 2, z - math.sin(r) * wide / 2)]))
     T2 = STRtree(signs)
     def stuck(i):
