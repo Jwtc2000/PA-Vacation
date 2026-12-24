@@ -13,7 +13,7 @@ export interface Sight { id: string; n: string; /** Where the postcard floats: o
 const SEA: [string, string] = ['#9fd0e8', '#1f5d7a'], WOOD: [string, string] = ['#cfe3c8', '#2f5a3a'], TOWN: [string, string] = ['#f3d9a8', '#8a4b2f'], SNOW: [string, string] = ['#bcdcf2', '#e9eff3'];
 export const SIGHTS: Sight[] = [
   { id: 'gateway', n: 'Gateway Transit Center', x: -45, z: -150, t: 'Where every bus in town starts, and where you got off yours.', c: TOWN },
-  { id: 'ferry', n: 'Ferry Landing', x: -97, z: -243, see: [-20, -350, 120], t: 'Cars and people sail from here to Victoria, across the strait in Canada.', c: SEA },
+  { id: 'ferry', n: 'Ferry Landing', x: -93, z: -243, see: [-20, -350, 120], t: 'Cars and people sail from here to Victoria, across the strait in Canada.', c: SEA },
   { id: 'pier', n: 'City Pier', x: 165, z: -262, see: [170, -270, 70], t: 'Look north for ships and south for snow.', c: SEA },
   { id: 'beach', n: 'Hollywood Beach', x: 134, z: -158, t: 'A small sandy beach right beside downtown. No movie stars so far.', c: SEA },
   { id: 'fountain', n: 'Conrad Dyar Memorial Fountain', x: -205, z: -68, see: [-214, -63, 35], t: 'The fountain at the foot of the big stairs from downtown up to the bluff.', c: TOWN },

@@ -16,7 +16,6 @@ from shapely.strtree import STRtree
 OUT, CH = 'public/data-pa', 128; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); SIDE = ('res', 'ter', 'unc', 'liv'); MAIN = ('pri', 'sec'); STREET = SIDE + MAIN
 LANE = 3.6; REACH = 17; STIFF = 150; FAR = 8          # metres: a lane, how far a kerb may be, how gently a street may bend (squared metres), the most a street may move
 WALK = {'<36-in': .9, '>=36-in-<44-in': 1., '>=44-in-<48-in': 1.2, '>=4-ft': 1.4, '>=5-ft': 1.6, '>=6-ft': 1.9, '>=7-ft': 2.2, '>=8-ft': 2.5, '>=9-ft': 2.8, '>=10-ft': 3.1}
-KEEP = {(-204.45, -79.49)}                              # First Street between Oak and Laurel: paint_lanes.py gives it its width
 n = collections.Counter(); pairs = lambda p: list(zip(p[::2], p[1::2])); line = lambda p: LineString(pairs(p)); flat = lambda c: [round(float(v), 2) for q in c for v in q[:2]]
 kf = lambda x, z: (round(x, 1), round(z, 1))
 
@@ -44,7 +43,8 @@ def main():
     if M.get('centred'): sys.exit('the streets are in the middle already')
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + '/c/*.json'))}; D = json.load(open('data/raw-pa/city.json', encoding='utf8')); nav = json.load(open(OUT + '/nav.json', encoding='utf8'))
     key = lambda r: (r['c'], tuple(r['p'])); every = [r for c in C.values() for r in c.get('r', [])]; roads = {key(r): r for r in every if r['c'] in STREET and not r.get('sv')}
-    K = [LineString(q['p']) for q in D['edge'] if q['t']['Type'] == 'Street' and q['t']['Status'] == 'Active' and len(q['p']) > 1]; T = STRtree(K)
+    ring = lambda p: len(p) > 3 and math.dist(p[0], p[-1]) < 1 and Polygon(p).buffer(0).area < 400          # a traffic island is no kerb
+    K = [LineString(q['p']) for q in D['edge'] if q['t']['Type'] == 'Street' and q['t']['Status'] == 'Active' and len(q['p']) > 1 and not ring(q['p'])]; T = STRtree(K)
     KL = list(roads); L = [line(k[1]) for k in KL]; W0 = [roads[k]['w'] for k in KL]; TR = STRtree(L)
 
     def skip(cut, l, p):
@@ -56,6 +56,8 @@ def main():
         r = len(rhs); rhs.append(b * w)
         for c, v in terms: rows.append(r); cols.append(c); vals.append(v * w)
     S = []; fixed = {kf(d['p'][i], d['p'][i + 2]) for c in C.values() for d in c.get('d', []) for i in (0, -3)} | {kf(*q) for r in every if r.get('x') and r['c'] not in FOOT for q in pairs(r['p'])}
+    out_ = json.load(open(OUT + '/roads_wide.json', encoding='utf8')); far = STRtree([Point(q) for e in out_['e'] for q in pairs(e[2])] + [Point(q) for q in pairs(out_['n'])])      # the roads out of town start here
+    fixed |= {kf(*q) for k in KL for q in pairs(k[1]) if len(far.query(Point(q).buffer(1.5), predicate='intersects'))}
     for l, k in zip(L, KL):
         P = pairs(k[1]); cum = np.concatenate([[0], np.cumsum([math.dist(a, b) for a, b in zip(P, P[1:])])]); got = [(s, (d[0] - d[1]) / 2, t) for s, d, t in sides(l, T, K, skip, roads[k]['w'] if k[0] in MAIN else 0) if d and abs(d[0] - d[1]) / 2 < FAR]
         for i, (a, b) in enumerate(zip(P, P[1:])):
@@ -114,7 +116,7 @@ def main():
     def skip2(cut, l, p): return any(L2[j] is not l and L2[j].distance(cut) < .01 and L2[j].distance(p) > 1.5 for j in T2.query(cut))
     for l, k in zip(L2, KL):
         r = roads[k]; g = [d for _, d, _ in sides(l, T, K, skip2) if d and abs(d[0] - d[1]) < 5]
-        if len(g) < 3 or any(math.dist(q, e) < .1 for q in pairs(k[1]) for e in KEEP): continue
+        if len(g) < 3: continue
         q = np.sum(g, 1)
         if np.percentile(q, 75) - np.percentile(q, 25) >= 2.5: continue
         w = round(min(max(float(np.median(q)), 5), 20) * 2) / 2
@@ -145,6 +147,8 @@ def main():
         for q in r['pats']:
             for s in q['runs']:
                 if 'p' in s: s['p'] = [v for a in pairs(s['p']) for v in move(*a)]
+
+    TS_ = bus['stops']
 
     # ---- 4. cars at the kerb, sidewalks along the new edges
     half = [w / 2 for w in W]; on = lambda p, m: any(L2[j].distance(p) < half[j] + m for j in T2.query(p.buffer(14)))
@@ -180,8 +184,17 @@ def main():
     true = {'pole': [q['p'] for q in D['pole']], 'light': [q['p'] for q in D['light'] if q['t']['LifeCycleStatus'] == 'Active']}; true['pole'] = true['pole'] + true['light']; true = {k: STRtree([Point(*(q[0] if isinstance(q[0], list) else q)) for q in v]) for k, v in true.items()}
     B = [Polygon(pairs(b['p'])).buffer(.25) for c in C.values() for b in c.get('b', []) if len(b['p']) > 5]; TB = STRtree(B); inb = lambda p: len(TB.query(p, predicate='intersects')) > 0
     A = [Polygon(pairs(a['p'])).buffer(.2) for c in C.values() for a in c.get('a', []) if a['k'] in 'PAG' and len(a['p']) > 5]; TA = STRtree(A); S2 = {key(r): r for c in C.values() for r in c.get('r', []) if r['c'] == 'ser'}; TD = STRtree([line(r['p']).buffer(r['w'] / 2 + .3) for r in S2.values()])
+    SV = [line(r['p']) for r in S2.values()]; SW = [r['w'] / 2 for r in S2.values()]; TV = STRtree(SV); alley = lambda p: any(SV[j].distance(p) < SW[j] + .1 for j in TV.query(p.buffer(8)))
     def out(x, z, m):
-        """The nearest place clear of every street."""
+        """The nearest place clear of every street, and of alleys where that is possible."""
+        r = edge(x, z, m)
+        if r is None or not alley(Point(r)) and not inb(Point(r)): return r
+        j = min(T2.query(Point(r).buffer(20)), key=lambda j: L2[j].distance(Point(r)) - half[j]); _, _, dx, dz = along(L2[j], L2[j].project(Point(r)))
+        for a in (1, -1, 2, -2, 3, -3, 4.5, -4.5, 6, -6):
+            q = edge(r[0] + dx * a, r[1] + dz * a, m)
+            if q and not alley(Point(q)) and not inb(Point(q)): return q
+        return r
+    def edge(x, z, m):
         for _ in range(4):
             p = Point(x, z); j = min((j for j in T2.query(p.buffer(14)) if L2[j].distance(p) < half[j] + m - .02), key=lambda j: L2[j].distance(p) - half[j], default=None)
             if j is None: return round(x, 2), round(z, 2)
@@ -200,7 +213,7 @@ def main():
                 if .3 < g.distance(q) < 6 and not on(g, .35) and on(Point(*[g.x, g.y]), 8) and not inb(g) and not len(TA.query(g, predicate='intersects')) and not len(TD.query(g, predicate='intersects')): x, z = round(g.x, 2), round(g.y, 2); n['poles back in their place'] += 1
             if k not in ('rwylight', 'rwygreen') and on(Point(x, z), .3): r = out(x, z, .6); n['things moved off the street'] += 1
             else: r = (x, z)
-            if r is None or r != (p[1], p[2]) and inb(Point(r)): n['things with no room: ' + k] += 1; continue
+            if (r is None or r != (p[1], p[2]) and inb(Point(r))): n['things with no room: ' + k] += 1; continue
             p[1], p[2] = r; keep.append(p)
         if 'p' in c: c['p'] = keep
         t = c.get('t', []); tt = []
@@ -212,9 +225,20 @@ def main():
                 q[:2] = r
             tt += q
         if t: c['t'] = tt
+    for q in TS_:
+        if on(Point(q[2], q[3]), .5) and (r := out(q[2], q[3], .6)): q[2:4] = r; n['bus stops moved off the street'] += 1
     for c in C.values():
         for b in c.get('b', []):
             if any(L2[j].buffer(half[j]).intersection(Polygon(pairs(b['p'])).buffer(0)).area > 1 for j in T2.query(Polygon(pairs(b['p'])).buffer(8))) and not b.get('bg'): n['buildings in a street'] += 1; print('  building in a street', b['i'], b['p'][:2])
+    UP = [(c, p) for c in C.values() for p in c.get('p', []) if p[0] in ('pole', 'polelamp', 'streetlamp', 'lamp')]; UP.sort(key=lambda q: q[1][0] == 'lamp')   # one light, drawn twice before: the city's stays
+    T3 = STRtree([Point(p[1:3]) for _, p in UP]); gone = set()
+    for i, (c, p) in enumerate(UP):
+        if i not in gone:
+            for j in T3.query(Point(p[1:3]).buffer(.3), predicate='intersects'):
+                if j > i and j not in gone: gone.add(j); n['lamps drawn twice'] += 1
+    drop = {id(UP[j][1]) for j in gone}
+    for c in C.values():
+        if 'p' in c: c['p'] = [p for p in c['p'] if id(p) not in drop]
     for f in list(C):   # things that crossed a chunk's border go to their new chunk
         for p in [p for p in C[f].get('p', [])]:
             g = f'{OUT}/c/{math.floor(p[1] / CH)}_{math.floor(p[2] / CH)}.json'
