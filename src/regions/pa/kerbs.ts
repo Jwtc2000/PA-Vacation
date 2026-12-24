@@ -7,8 +7,8 @@ export const KERB: Record<'r' | 'y', [number, number, number]> = { r: [158, 46, 
 /** The game's curb can lie this far from the city's line, where a street is not quite as wide as the real one. */
 export const NEAR = 2.2;
 /** The paint on a piece of curb with its middle at x, z that runs along ux, uz. */
-export function painted(at: NonNullable<ChunkData['kp']>, x: number, z: number, ux: number, uz: number): 'r' | 'y' | undefined {
-  let best = NEAR, c: 'r' | 'y' | undefined; for (const [k, ax, az, bx, bz] of at) {
+export function painted(at: NonNullable<ChunkData['kp']>, x: number, z: number, ux: number, uz: number): 'r' | 'y' | 'n' | undefined {
+  let best = NEAR, c: 'r' | 'y' | 'n' | undefined; for (const [k, ax, az, bx, bz] of at) {
     if (k === 'c') continue;     const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / L; if (t < -.4 || t > L + .4 || Math.abs(dx * ux + dz * uz) / L < .8) continue;
     const o = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (o < best) { best = o; c = k; }
   } return c;
@@ -25,4 +25,8 @@ export function divide(d: ChunkData, g: Geo, at: (x: number, z: number) => numbe
     g.quad(p(a, -.1, .17), p(b, -.1, .17), p(b, .1, .17), p(a, .1, .17), [0, 1, 0], uv); for (const s of [-1, 1]) { g.quad(p(a, s * .2, -.03), p(b, s * .2, -.03), p(b, s * .17, .1), p(a, s * .17, .1), [-uz * s * .97, .22, ux * s * .97], uv); g.quad(p(a, s * .17, .1), p(b, s * .17, .1), p(b, s * .1, .17), p(a, s * .1, .17), [-uz * s * .7, .71, ux * s * .7], uv); }
     for (const [e, s] of [[a, -1], [b, 1]]) g.quad(p(e, -.19, -.03), p(e, .19, -.03), p(e, .1, .17), p(e, -.1, .17), [ux * s, 0, uz * s], uv);
   }
+}
+/** Where a street has no curb its asphalt crumbles into dark soil and grass, as street photos show: bare patches along that edge, as x, z and radius. */
+export function crumbs(at: NonNullable<ChunkData['kp']>): number[] {
+  const out: number[] = []; for (const [k, ax, az, bx, bz] of at) { if (k !== 'n') continue; const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / .45)); for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; out.push(x, z, .15 + .5 * hash(Math.round(x / 3.1), Math.round(z / 3.1)) * (.6 + .4 * hash(Math.round(x * 5), Math.round(z * 5)))); } } return out;
 }
