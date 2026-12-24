@@ -1585,6 +1585,17 @@
   ]
  },
  {
+  "id": "cliff_side",
+  "use": "texture pa_rock",
+  "source": "https://polyhaven.com/a/cliff_side",
+  "license": "CC0 1.0",
+  "authors": [
+   "James Ray Cock",
+   "Jenelle van Heerden",
+   "Dario Barresi"
+  ]
+ },
+ {
   "id": "lifted",
   "use": "the lifted pickup in Port Angeles",
   "title": "Lightbody Pickup '85 - Low poly model",

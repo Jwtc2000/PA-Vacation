@@ -1,14 +1,15 @@
 """Port Angeles surface textures: CC0 materials from Poly Haven and ambientCG, saved as public/assets/tex/pa_*.webp.
 Same packing as tools/fetch_assets.py: colour at 1024, normal map at 512 with roughness in its blue channel.
 Adds a record per texture to docs/assets.json and public/assets/credits.json, leaving every other record where it is."""
-import io, json, re, zipfile
+import io, json, re, sys, zipfile
 import cv2, numpy as np, requests
 s = requests.Session(); s.headers['User-Agent'] = 'uw-sim-data-fetch/0.1'
 get = lambda u: s.get(u, timeout=120)
 im = lambda b: cv2.imdecode(np.frombuffer(b, np.uint8), 1)
 # name in the game (see src/regions/pa/surfaces.ts): library, id
 T = dict(asphalt=('ph', 'asphalt_04'), g_concrete=('ph', 'concrete_floor_worn_02'), shingle=('ph', 'roof_slates_03'), siding=('ph', 'exterior_wall_cladding_03'),
-         grass=('acg', 'Grass004'), soil=('acg', 'Moss001'), gravel=('acg', 'Gravel041'))
+         grass=('acg', 'Grass004'), soil=('acg', 'Moss001'), gravel=('acg', 'Gravel041'), rock=('ph', 'cliff_side'))
+if len(sys.argv) > 1: T = {k: v for k, v in T.items() if k in sys.argv[1:]}  # only the named ones
 def polyhaven(i):
     f = get('https://api.polyhaven.com/files/' + i).json(); g = lambda k: im(get(f[k]['1k']['jpg']['url']).content)
     return g('Diffuse'), g('nor_gl'), g('Rough' if 'Rough' in f else 'rough'), 'https://polyhaven.com/a/' + i, list(get('https://api.polyhaven.com/info/' + i).json()['authors'])
@@ -30,4 +31,4 @@ for k, (lib, i) in T.items():
     g = cred['polyhaven' if lib == 'ph' else 'other']
     if not any(c['source'] == src for c in g): g.append(dict(id=i, authors=who, license='CC0 1.0', source=src))
 json.dump(docs, open('docs/assets.json', 'w', encoding='utf8'), indent=1, ensure_ascii=False)
-json.dump(cred, open('public/assets/credits.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+json.dump(cred, open('public/assets/credits.json', 'w', encoding='utf8'))
