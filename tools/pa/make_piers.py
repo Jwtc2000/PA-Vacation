@@ -8,6 +8,7 @@ from shapely.ops import unary_union
 
 D = 'public/data-pa/'
 W = json.load(open(D + 'world.json')); T = np.fromfile(D + 'terrain.bin', '<u2').reshape(W['h'], W['w']) if W['w'] else None
+TOWER = 3341610  # City Pier's lookout tower is modelled in fleet/tower.ts, so the plain shed on its outline goes
 LOG_PIER = Point(-969, -757)  # already built, see PIERS in berths.ts
 
 
@@ -19,6 +20,8 @@ def ground(x, z):
 
 poly = lambda p: Polygon(list(zip(p[::2], p[1::2])))
 files = {f: json.load(open(f)) for f in sorted(glob.glob(D + 'c/*.json'))}
+for d in files.values():
+    if any(b['i'] == TOWER for b in d.get('b', [])): d['b'] = [b for b in d['b'] if b['i'] != TOWER]; d['_'] = 1
 parts = [poly(a['p']).buffer(0).buffer(.02, join_style=2) for d in files.values() for a in d.get('a', []) if a['k'] == 'J']
 decks = []
 for g in getattr(unary_union(parts), 'geoms', []):

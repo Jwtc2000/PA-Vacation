@@ -7,6 +7,7 @@ import { G } from '../../../core/ctx';
 import { REGION } from '../../../core/region';
 import { Kit, KM } from '../../../world/kit';
 import { U } from '../../../world/materials';
+import { inPoly } from '../../../world/types';
 import { CG, grp } from '../../../world/world';
 import { localClock } from '../transit';
 import DECKS from './decks.json';
@@ -15,6 +16,7 @@ import { KINDS, logShip, tanker, tug, type Kind } from './boats';
 import { ferry, FERRY } from './ferry';
 import { pole, quad } from './hull';
 import { BERTH, shipAt } from './sailing';
+import { TOWER, tower, towerSolids } from './tower';
 
 /** The floats' deck above the water; boats closer than NEAR are drawn in full and rock, out to FAR as plain shapes; colliders exist within SOLID. */
 const DECK = .5, NEAR = 160, FAR = 1500, SOLID = 260;
@@ -35,13 +37,16 @@ function docks(floats: ReturnType<typeof layout>['floats'], shore: (x: number, z
 }
 /** The deck of a pier on its outline, its top at 0. */
 const deck = (o: [number, number][]) => new THREE.ExtrudeGeometry(new THREE.Shape(o.map(q => new THREE.Vector2(...q))), { depth: .7, bevelEnabled: false }).rotateX(Math.PI / 2);
+/** Where a pier has an edge to fall off: not where it runs into the shore, nor where another deck carries on. In runs of about 5 m. */
+function edges(o: [number, number][], top: number, ground: (x: number, z: number) => number) {
+  const r: { x: number; z: number; mx: number; mz: number; l: number; yaw: number }[] = []; for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), n = Math.max(1, Math.round(l / 5)); for (let j = 0; j < n; j++) {
+    const mx = a[0] + dx * (j + .5) / n, mz = a[1] + dz * (j + .5) / n; if (ground(mx, mz) > top - .5) continue; const on = (s: number) => DECKS.filter(q => inPoly(mx + dz / l * s, mz - dx / l * s, q.p)).length; if (on(.6) && on(-.6)) continue; r.push({ x: a[0] + dx * j / n, z: a[1] + dz * j / n, mx, mz, l: l / n, yaw: Math.atan2(dx, dz) }); } } return r;
+}
 /** A deck on piles: the heavy timber and concrete kind the log ship ties up to. Nothing stands on an edge that runs into the shore; ground says how high that is. rail: for people, not ships. */
 function pier(o: [number, number][], top: number, ground: (x: number, z: number) => number, rail: boolean) {
-  const k = new Kit(); k.add(deck(o), { p: [0, top, 0], c: '#8b867c', g: .95 }); for (let i = 0; i < o.length; i++) { const a = o[i], b = o[(i + 1) % o.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 5)), c: [number, number] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; const yaw = Math.atan2(c[0], c[1]);
-    for (let j = 0; j < n; j++) {
-      const at = (t: number) => [a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n], [x, z] = at(j), [mx, mz] = at(j + .5); if (ground(mx, mz) > top - .5) continue; k.cyl(.24, .24, top + 6, { p: [x, top / 2 - 3.6, z], c: '#463729', g: .95 }, 7);
-      k.box(.35, .35, l / n, { p: [mx, top + .17, mz], r: [0, yaw, 0], c: '#5b4a38', g: .95 }); if (rail) { k.box(.1, 1.1, .1, { p: [x, top + .6, z], c: '#4c5458', g: .6 }); for (const h of [.72, 1.12]) k.box(.07, .07, l / n, { p: [mx, top + h, mz], r: [0, yaw, 0], c: '#4c5458', g: .6 }); }
-    } } return k.geo();
+  const k = new Kit(), city = rail && inPoly(TOWER.x, TOWER.z, o.flat()); k.add(deck(o), { p: [0, top, 0], c: city ? '#a08f76' : '#8b867c', g: .95 });
+  for (const { x, z, mx, mz, l, yaw } of edges(o, top, ground)) { k.cyl(.24, .24, top + 6, { p: [x, top / 2 - 3.6, z], c: '#463729', g: .95 }, 7); k.box(.35, .35, l, { p: [mx, top + .17, mz], r: [0, yaw, 0], c: '#5b4a38', g: .95 }); if (rail) { k.box(.1, 1.1, .1, { p: [x, top + .6, z], c: '#4c5458', g: .6 }); for (const h of [.72, 1.12]) k.box(.07, .07, l, { p: [mx, top + h, mz], r: [0, yaw, 0], c: '#4c5458', g: .6 }); } }
+  return k.geo();
 }
 /** The ramp the cars drive aboard by, the towers that lift it and the timber dolphins that catch the stern. In the ferry's own frame, its middle at the berth. */
 function slip(land: number) {
@@ -65,7 +70,7 @@ export class Harbour {
   constructor() {
     const y = this.lake = G.world.meta.lake, R = G.R, T = G.world.T, L = layout(); this.boats = L.boats; this.floats = L.floats; this.g.position.y = y; G.scene.add(this.g);
     const add = (geo: THREE.BufferGeometry, x = 0, z = 0, yaw = 0) => { const m = new THREE.Mesh(geo, KM); m.position.set(x, 0, z); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; this.g.add(m); return m; };
-    add(docks(this.floats, (x, z) => T.at(x, z) - y)); const top = Math.min(4, Math.max(2.2, T.at(-1040, -688) - y)); const all = [...PIERS.map(o => ({ o, top })), ...DECKS.map(q => ({ o: Array.from({ length: q.p.length / 2 }, (_, i): [number, number] => [q.p[i * 2], q.p[i * 2 + 1]]), top: q.top - y }))]; for (const q of all) add(pier(q.o, q.top, (x, z) => T.at(x, z) - y, all.indexOf(q) >= PIERS.length)); add(logShip(), SHIPS.log.x, SHIPS.log.z, SHIPS.log.yaw); add(tug(), SHIPS.tug.x, SHIPS.tug.z, SHIPS.tug.yaw); add(tanker(), SHIPS.tanker.x, SHIPS.tanker.z, SHIPS.tanker.yaw).castShadow = false;
+    add(docks(this.floats, (x, z) => T.at(x, z) - y)); const top = Math.min(4, Math.max(2.2, T.at(-1040, -688) - y)); const all = [...PIERS.map(o => ({ o, top })), ...DECKS.map(q => ({ o: Array.from({ length: q.p.length / 2 }, (_, i): [number, number] => [q.p[i * 2], q.p[i * 2 + 1]]), top: q.top - y }))]; for (const q of all) add(pier(q.o, q.top, (x, z) => T.at(x, z) - y, all.indexOf(q) >= PIERS.length)); const ty = TOWER.top - y, tw = Math.atan2(-TOWER.uz, TOWER.ux); add(tower(), TOWER.x, TOWER.z, tw).position.y = ty; add(logShip(), SHIPS.log.x, SHIPS.log.z, SHIPS.log.yaw); add(tug(), SHIPS.tug.x, SHIPS.tug.z, SHIPS.tug.yaw); add(tanker(), SHIPS.tanker.x, SHIPS.tanker.z, SHIPS.tanker.yaw).castShadow = false;
     const fx = Math.sin(BERTH.yaw), fz = Math.cos(BERTH.yaw), sl = slip(T.at(BERTH.x - fx * 72, BERTH.z - fz * 72) - y); add(sl.g, BERTH.x, BERTH.z, BERTH.yaw); this.g.add(this.ship, this.wake);
     for (const k of Object.keys(KINDS) as Kind[]) { const n = this.boats.filter(b => b.kind === k).length; if (!n) continue; for (const [m, map, sh] of [[KINDS[k].make(), this.near, true], [KINDS[k].far(), this.far, false]] as const) { const i = new THREE.InstancedMesh(m.geo(), KM, n); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = sh; i.receiveShadow = true; i.setColorAt(0, WHITE); this.g.add(i); map.set(k, i); } this.lists.set(k, []); }
     // what a player bumps into and walks on, made only near them
@@ -74,6 +79,8 @@ export class Harbour {
     for (const [a, b] of GANGWAYS) { const y0 = Math.max(T.at(a[0], a[1]) - y, DECK + .2), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); box((a[0] + b[0]) / 2, (y0 + DECK) / 2 - .1, (a[1] + b[1]) / 2, .75, .12, Math.hypot(l, y0 - DECK) / 2 + .3, Math.atan2(dx, dz), Math.atan2(y0 - DECK, l)); }
     for (const b of this.boats) { const K = KINDS[b.kind]; box(b.x, .6, b.z, K.B * .42, .75, K.L * .44, b.yaw); } for (const [x, z] of SHEDS) box(x, 2.4, z, SHED.w / 2, 2.4, SHED.l / 2, DOCK_YAW);
     box(SHIPS.log.x, 5, SHIPS.log.z, 13.6, 9, 82, SHIPS.log.yaw); box(SHIPS.tug.x, 1.5, SHIPS.tug.z, 4.4, 2.4, 13, SHIPS.tug.yaw); box(SHIPS.tanker.x, 6, SHIPS.tanker.z, 20, 10, 112, SHIPS.tanker.yaw); box(BERTH.x + fx * sl.z, sl.y - .2, BERTH.z + fz * sl.z, 4.4, .2, sl.l / 2, BERTH.yaw, -sl.slope);
+    for (const { o, top } of all.slice(PIERS.length)) for (const e of edges(o, top, (x, z) => T.at(x, z) - y)) box(e.mx, top + .6, e.mz, .06, .6, e.l / 2, e.yaw); // a railing holds you
+    for (const b of towerSolids()) box(TOWER.x + TOWER.ux * b.u - TOWER.uz * b.v, ty + b.h, TOWER.z + TOWER.uz * b.u + TOWER.ux * b.v, b.hu, b.hh, b.hv, tw);
     for (const { o, top } of all) { const X = o.map(q => q[0]), Z = o.map(q => q[1]), x = (Math.min(...X) + Math.max(...X)) / 2, z = (Math.min(...Z) + Math.max(...Z)) / 2, g = deck(o).translate(0, y + top, 0), v = new Float32Array(g.attributes.position.array), i = Uint32Array.from({ length: v.length / 3 }, (_, j) => j); this.cols.push({ x, z, r: Math.hypot(Math.max(...X) - x, Math.max(...Z) - z), make: () => R.ColliderDesc.trimesh(v, i).setCollisionGroups(grp(CG.BUILD, 0xffff)).setFriction(.9) }); }
     this.body = G.phys.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()); for (const [hx, hy, hz, h, z] of [[9.6, 5, 40, 4.6, -11], [6, 5, 9, 4.8, 37], [8, 2, 25, 11.4, -6], [7.4, 4, 8, 13.5, 20]]) G.phys.createCollider(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(0, h, z).setCollisionGroups(grp(CG.BUILD, 0xffff)), this.body);
   }
