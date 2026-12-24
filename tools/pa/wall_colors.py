@@ -6,7 +6,7 @@ import glob, json, os, re, sys
 import numpy as np
 from scipy.spatial import cKDTree
 # Read by eye where the photos were too far off for read_walls.py: The Wharf's dark boards, the brown brick visitor center beside it, the black pizza shop on Lincoln Street, and near it a brown wooden house that is a shop (1692) and a dark brown clinic (1696). The tool rental shop beside it (4037) was corrected by eye in pa-walls.json.
-EYE = {224: '#272c33', 49: '#6b4a3d', 1276: '#232325', 1692: '#8a5535', 1696: '#3d3330'}
+EYE = {224: '#272c33', 49: '#6b4a3d', 1276: '#232325', 1692: '#8a5535', 1696: '#3d3330', 560: '#8b8170', 599: '#1d1d20'}
 OWN = ('brick', 'brickmod', 'stone', 'canopy', 'firehall')
 
 def hsh(i): i = (i ^ i >> 16) * 0x45d9f3b & 0xffffffff; i = (i ^ i >> 16) * 0x45d9f3b & 0xffffffff; return i ^ i >> 16
