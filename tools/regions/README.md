@@ -131,6 +131,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_flags.py` (after make_shopsigns.py) hangs the lamp post banners and stands the feather flags listed in `tools/regions/pa-flags.json`, and writes `flags.json`. Run it again when lamp posts move.
 
+`python tools/pa/make_campaign.py` stands the parody campaign signs (yards, busy corners, main roads) and writes `campaign.json`. Where they stand is made up; the names are jokes and live in `src/regions/pa/campaign.ts`. Run it again when streets, buildings or trees move.
+
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
 the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
 
