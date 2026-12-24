@@ -31,6 +31,7 @@ export function walkOf(b: BData, d: ChunkData, x0: number, z0: number, size: num
 const PAINT: V3[] = [[122, 32, 34], [34, 58, 84], [38, 70, 54], [226, 222, 212], [92, 58, 38], [52, 54, 58], [176, 128, 48], [70, 100, 112]], METAL: V3 = [36, 39, 42], STEP: V3 = [176, 172, 163];
 /** ground: height of the ground at a place. floor: of the ground floor. top: of the wall. */
 export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top: number, ground: (x: number, z: number) => number, taken: { x: number; z: number }[], roads: ChunkData['r'] = []) {
+  const bed = ground; ground = (x, z) => { const h = bed(x, z); return h < .9 && b.g > 2.5 ? b.g : h; }; // on a pier the way in is over the deck
   const o = doorOf(b); if (!o || taken.some(s => Math.hypot(s.x - o.x, s.z - o.z) < 3.6)) return; const { ux, uz, nx, nz } = o, at = (a: number, out: number): [number, number] => [o.x + ux * a + nx * out, o.z + uz * a + nz * out], home = b.s === 'house';
   const box = (a: number, out: number, y: number, w: number, h: number, d: number, under = false) => { const [x, z] = at(a, out); g.box(x, y, z, w, h, d, ux, uz, under); }, [fx, fz] = at(0, 1), y = Math.max(floor, ground(fx, fz) + .03), tall = top - y; if (tall < 2.2) return;
   const r = (k: number) => hash(b.i, k), trim: V3 = [232, 228, 218];
