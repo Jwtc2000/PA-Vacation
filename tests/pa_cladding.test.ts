@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { ok, equal } from 'node:assert/strict';
-import { clad, STEP } from '../src/regions/pa/walls';
+import { BOARD, clad, siding, SIDINGS, STEP } from '../src/regions/pa/walls';
 import { LAYERS, STYLES } from '../src/world/spec';
 import type { BData, ChunkData } from '../src/world/types';
 
@@ -16,4 +16,12 @@ export function wallsAreAsPhotographed() {
 export function materialsTravelWithTheFlag() {
   equal(clad({} as BData), 0); LAYERS.forEach((m, k) => { const f = clad({ mt: m } as BData) + 7; equal(f % STEP, 7); equal(Math.floor(f / STEP) - 1, k); });
   for (const b of B.values()) if (b.mt) ok((LAYERS as readonly string[]).includes(b.mt), `building ${b.i}: ${b.mt}`);
+}
+/** Houses in the photos have the siding measured or read there, the others one of the common ones, and it reaches the shader whole. */
+export function housesHaveTheirSiding() {
+  const H = JSON.parse(fs.readFileSync('tools/regions/pa-house-walls.json', 'utf8')).walls as Record<string, number | [string, string]>; let n = 0; const seen = new Set<number>();
+  for (const [i, w] of Object.entries(H)) { const b = B.get(+i); if (b?.s !== 'house') continue; n++; if (typeof w === 'number') equal(b.sd, w, `house ${i}: run tools/pa/make_walls.py`); else { equal(b.mt, w[0]); equal(b.c, w[1]); } }
+  ok(n > 350, `${n}`);
+  for (const b of B.values()) { const s = siding(b, false), f = clad(b, false) + 7; if (b.s !== 'house') { equal(s, 0); continue; } equal(f % STEP, 7); if (b.mt) { equal(s, 0); continue; } ok(s >= 1 && s <= 40, `house ${b.i}: ${s}`); equal(Math.floor(f / STEP) - BOARD, s); if (!b.sd) seen.add(s); }
+  equal(seen.size, new Set(SIDINGS).size); return `${n} houses from photos`;
 }
