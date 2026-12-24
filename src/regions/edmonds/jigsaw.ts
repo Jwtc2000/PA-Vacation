@@ -70,7 +70,7 @@ let paid = -1;
 /** Pays everyone who helped, once for each puzzle. */
 export function finished(s: JigsawState) {
   if (!s.full || paid === s.n) return; paid = s.n; const w = s.by[me()]; if (!w) return; const L = Object.entries(s.by).filter(([k]) => k !== me()).map(([, q]) => q[0]);
-  G.econ.money(PAY.cash, `Jigsaw: ${TITLES[s.n % PICTURES]}`); G.econ.xp(PAY.xp); G.s.stats.jigsaws = (G.s.stats.jigsaws ?? 0) + 1; G.snd.ui('found'); G.ui.toast(`“${TITLES[s.n % PICTURES]}” is done${L.length ? `, with ${names(L)}` : ''}. You placed ${w[1]} of ${PIECES}.`, 'note', 'Jigsaw finished');
+  const why = `Jigsaw: ${TITLES[s.n % PICTURES]}`; G.econ.money(PAY.cash, why, { t: 'jig', w: why }); G.econ.xp(PAY.xp, false); G.s.stats.jigsaws = (G.s.stats.jigsaws ?? 0) + 1; G.snd.ui('found'); G.ui.toast(`“${TITLES[s.n % PICTURES]}” is done${L.length ? `, with ${names(L)}` : ''}. You placed ${w[1]} of ${PIECES}.`, 'note', 'Jigsaw finished');
 }
 /** Ann, Ben and 2 more. */
 export const names = (L: string[], max = 3) => { const A = L.slice(0, max), n = L.length - A.length; if (n) A.push(`${n} more`); return A.length < 2 ? A.join('') : `${A.slice(0, -1).join(', ')} and ${A.at(-1)}`; };

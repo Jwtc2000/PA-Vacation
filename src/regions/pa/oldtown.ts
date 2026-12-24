@@ -79,7 +79,7 @@ vec4 onGlass(vec2 p,float w,float sill,float top,float id,out float glow){
  return vec4(0.);}
 `;
 /** In place of the plain room behind a shop's glass: r the room, vt the look, q the place on the glass, w and h the window. */
-export const SHOP_ROOM = REGION.uw ? '' : `float pane=0.,neon=0.;vec3 stuck=vec3(0.);if(st>.5&&st<1.5&&fi<.5&&fm<.5){r=shopWindow(q,vt,bw,fh,id*97.,farK);blind=0.;vec4 o=onGlass(p,w,sill,sill+h,id*97.,neon);pane=o.a*(1.-farK);stuck=o.rgb;lit=max(lit,step(h21(vec2(id,77.)),mix(.75,.6,uNight)));tone=mix(tone,vec3(1.,.86,.66),.7);}`;
+export const SHOP_ROOM = REGION.uw ? '' : `float pane=0.,neon=0.;vec3 stuck=vec3(0.);if(st>.5&&st<1.5&&fi<.5&&fm<.5){r=vA.w>1.?tradeRoom(int(vA.w),q,vt,floor(id*97.),max(px,farK*.08)):shopWindow(q,vt,bw,fh,id*97.,farK);blind=0.;vec4 o=onGlass(p,w,sill,sill+h,id*97.,neon);pane=o.a*(1.-farK);stuck=o.rgb;lit=max(lit,step(h21(vec2(id,77.)),mix(.75,.6,uNight)));tone=mix(tone,vec3(1.,.86,.66),.7);}`;
 /** After the window's colour is known. */
 export const SHOP_PANE = REGION.uw ? '' : `if(pane>0.){wc=mix(wc,neon>0.?stuck*.2:stuck*.75,pane);we=mix(we,neon>0.?stuck*(1.1+uNight*1.6):stuck*.02,pane);glass=glass&&pane<.5;wr=mix(wr,.4,pane);}`;
 /** The same behind the doors and panes of a named shop. */

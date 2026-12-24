@@ -37,7 +37,7 @@ export class Tail {
   }
 }
 
-const nettie = () => wear({ shape: 'f2', hair: -1, x: ['beanie', 'under'], hat: '#c8472f', skin: 1, hairTint: '#d3d1cc', h: .97 }, 'Cable Sweater'), walt = () => wear({ shape: 'm2', hair: -1, x: ['cap', 'under', 'beard'], hat: '#1f2c40', skin: 0, hairTint: '#a9a9ac', h: 1 }, 'Flannel Shirt');
+export const nettie = () => wear({ shape: 'f2', hair: -1, x: ['beanie', 'under'], hat: '#c8472f', skin: 1, hairTint: '#d3d1cc', h: .97 }, 'Cable Sweater'), walt = () => wear({ shape: 'm2', hair: -1, x: ['cap', 'under', 'beard'], hat: '#1f2c40', skin: 0, hairTint: '#a9a9ac', h: 1 }, 'Flannel Shirt');
 
 /** What Nettie says between the parts of the story that need her. */
 export const nettieSays = (at: At, end = 0) => at === At.Clues ? 'them|Anything yet? Try the beach, the ferry landing and Pebble Beach Park. Look down. The gilding flakes.' : at === At.Follow || at === At.Walt ? 'them|A blue pickup by the marina, you say? Then what are you doing on my pier? Go!' : end === 1 ? 'them|Look at him, grinning like a seal. Come back for the festival. First crab’s on us.' : 'them|Shiniest it has ever been. Funny, that. Come back for the festival. First crab’s on us.';
@@ -60,9 +60,13 @@ class Caper implements Thing {
   private stage() {
     const at = this.at, w = this.way!; this.spots.forEach((g, i) => { g.visible = at === At.Clues && !(this.found >> i & 1); }); this.pot!.children[1].visible = at === At.Done;
     G.crowd.setActor({ id: 'nettie', name: 'Nettie Halvorsen', look: nettie(), x: NETTIE.x, z: NETTIE.z, yaw: NETTIE.yaw, anim: 'Idle_Loop' });
-    const told = at === At.Done && G.s.stats.caperEnd === 1; if (at === At.Walt || at === At.Home || told) G.crowd.setActor({ id: 'walt', name: 'Walt Pruitt', look: walt(), x: told ? PROUD.x : WALT.x, z: told ? PROUD.z : WALT.z, yaw: told ? -.4 : 3, anim: 'Idle_Loop' }); else G.crowd.removeActor('walt');
+    const told = this.proud; if (at === At.Walt || at === At.Home || told) G.crowd.setActor({ id: 'walt', name: 'Walt Pruitt', look: walt(), x: told ? PROUD.x : WALT.x, z: told ? PROUD.z : WALT.z, yaw: told ? -.4 : 3, anim: 'Idle_Loop' }); else G.crowd.removeActor('walt');
     this.truck?.free(); this.truck = null; if (at === At.Follow || at === At.Walt || at === At.Home) { this.truck = G.veh.spare('pickup', '#2f5fa8'); G.scene.add(this.truck.g); stand(w, { g: this.truck.g, s: at === At.Follow ? 0 : w.L, v: 0, side: 3.4, roll: 0 }, 0); }
   }
+  /** Walt is beside the trophy, unless The Homecoming Light (light/light.ts) has him out on the Hook. */
+  private get proud() { return this.at === At.Done && G.s.stats.caperEnd === 1 && (G.s.stats.light ?? 0) < 3; }
+  /** Walt has somewhere else to be. */
+  waltLeaves() { G.crowd.removeActor('walt'); }
   private go(at: At) { G.s.stats.caper = at; this.stage(); const n = this.next(); if (n && at !== At.Done) G.game.mark(n.x, n.z, n.n); else if (G.s.waypoint) { G.s.waypoint = null; G.game.reroute(); } void G.game.save(); }
   /** Where to go next, and what for. */
   next(): { x: number; z: number; n: string; t: string } | null {
@@ -79,7 +83,7 @@ class Caper implements Thing {
   prompts(L: Prompt[]) {
     if (!this.way || this.talking || G.player.mode !== 'foot') return; const p = G.player.p, at = this.at, near = (q: { x: number; z: number }, r: number) => Math.hypot(q.x - p.x, q.z - p.z) < r;
     if (near(NETTIE, 3)) L.push({ label: 'Talk to Nettie', go: () => void this.talk(at === At.New ? () => this.ask() : at === At.Home ? () => this.home() : () => this.chat('Nettie Halvorsen', nettieSays(at, G.s.stats.caperEnd))), d: -5 });
-    if (at === At.Walt && near(WALT, 3)) L.push({ label: 'Talk to the driver', go: () => void this.talk(() => this.walt()), d: -5 }); else if ((at === At.Home && near(WALT, 3)) || (at === At.Done && G.s.stats.caperEnd === 1 && near(PROUD, 2.5))) L.push({ label: 'Talk to Walt', go: () => void this.talk(() => this.chat('Walt Pruitt', at === At.Home ? 'them|Go on, she’ll be pacing the pier by now. And mind the gilding.' : 'them|Forty years I kept that quiet. Feels good to stand next to it, I’ll admit.')), d: -5 });
+    if (at === At.Walt && near(WALT, 3)) L.push({ label: 'Talk to the driver', go: () => void this.talk(() => this.walt()), d: -5 }); else if ((at === At.Home && near(WALT, 3)) || (this.proud && near(PROUD, 2.5))) L.push({ label: 'Talk to Walt', go: () => void this.talk(() => this.chat('Walt Pruitt', at === At.Home ? 'them|Go on, she’ll be pacing the pier by now. And mind the gilding.' : 'them|Forty years I kept that quiet. Feels good to stand next to it, I’ll admit.')), d: -5 });
     if (at === At.Clues) CLUES.forEach((c, i) => { if (!(this.found >> i & 1) && near(c, 2.6)) L.push({ label: 'Look closer', go: () => void this.talk(() => this.look(i)), d: -5 }); });
   }
   private async talk(f: () => Promise<void>) { if (this.talking) return; this.talking = true; try { await f(); } finally { this.talking = false; } }
@@ -99,7 +103,7 @@ class Caper implements Thing {
   private async home() {
     const n = await G.ui.dialogue(['them|You found it! And it’s... clean? It hasn’t looked like that since it was new.', 'them|So who had it?'], 'Nettie Halvorsen', ['Walt did. He wanted to surprise you.', 'I found it by the road.']); if (n < 0) return;
     await G.ui.dialogue(n === 0 ? ['them|Walt! That old softie. Forty years, and he never said it was him who made it.', 'them|I’m calling him down here. He can stand next to it like he deserves.'] : ['them|By the road. Polished.', 'them|Well. Somebody in this town has a good heart, and somebody else can keep a secret.'], 'Nettie Halvorsen');
-    G.s.stats.caperEnd = n === 0 ? 1 : 2; this.go(At.Done); const r = G.econ.reward('job', 'pa:caper'), pay = PAY + (n === 0 ? 0 : HUSH); G.econ.money(PAY, 'Reward from the crab festival'); if (n) { G.econ.money(HUSH, 'From Walt'); G.ui.toast('Heard you kept it quiet. Buy yourself some maple bars.', 'note', 'Walt Pruitt'); }
+    G.s.stats.caperEnd = n === 0 ? 1 : 2; this.go(At.Done); const r = G.econ.reward('job', 'pa:caper'), pay = PAY + (n === 0 ? 0 : HUSH); G.econ.money(PAY, 'Reward from the crab festival', 'caper'); if (n) { G.econ.money(HUSH, 'From Walt', 'hush'); G.ui.toast('Heard you kept it quiet. Buy yourself some maple bars.', 'note', 'Walt Pruitt'); }
     G.ui.banner('The Golden Crab Pot is home', `${n === 0 ? 'Walt is on the pier, and very proud.' : 'Your secret is safe with Walt.'}\n+${r.xp} XP, +${usd(r.money + pay)}`, true);
   }
   update(dt: number) {

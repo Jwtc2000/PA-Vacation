@@ -15,18 +15,21 @@ import { ground } from './ground.js';
 import { Voice } from './voice.js';
 import { Market } from './market.js';
 import { Ferry } from './ferry.js';
+import { Crews, where } from './crew.js';
 
 const id = n => crypto.randomBytes(n).toString('base64url');
 export class Member {
-  constructor(slot, socket, name, look, region = 'uw') { this.pid = id(6); this.token = id(18); this.slot = slot; this.socket = socket; this.name = name; this.look = look; this.uid = null; /* the account behind the player (server/accounts.js), never sent out */ this.state = null; this.fresh = false; this.leftAt = 0; this.activeAt = Date.now(); this.ref = new Referee(ground(region)); this.fixAt = 0; }
+  constructor(slot, socket, name, look, region = 'uw') { this.pid = id(6); this.token = id(18); this.slot = slot; this.socket = socket; this.name = name; this.look = look; this.uid = null; /* the account behind the player (server/accounts.js), never sent out */ this.state = null; this.fresh = false; this.leftAt = 0; this.activeAt = Date.now(); this.ref = new Referee(ground(region), region !== 'uw'); this.fixAt = 0; }
   get on() { return !!this.socket; }
   info() { return { pid: this.pid, slot: this.slot, name: this.name, look: this.look, on: this.on }; }
 }
 
 export class Campus {
   /** mode is 'hang' for the open campus or 'royale' for UW Royale matches. region is the map it plays (server/regions.js). */
-  constructor(io, code, cfg, open, mode = 'hang', region = 'uw') { this.region = region; this.io = io; this.code = code; this.cfg = cfg; this.open = open; this.mode = mode; this.cap = mode === 'royale' ? cfg.royaleCap : cfg.hardCap; this.members = new Map(); this.emptyAt = Date.now(); this.race = new Race(); this.pizza = new Pizza(); this.barber = new Barbers(); this.foot = new Football(); this.kit = new Kitchens(); this.duels = new Duels(this); this.voice = new Voice(this.members, cfg); this.pals = new Pals(crypto.randomInt(2 ** 31), Date.now()); this.mis = new Missions(); this.market = new Market(); this.roy = mode === 'royale' ? new Royale({ min: cfg.royaleMin, lobbyMs: cfg.royaleLobbyMs }) : null; this.ferry = region === 'edmonds' && !this.roy ? new Ferry() : null; /* PA-Vacation: the shared crossing */ }
+  constructor(io, code, cfg, open, mode = 'hang', region = 'uw') { this.region = region; this.io = io; this.code = code; this.cfg = cfg; this.open = open; this.mode = mode; this.cap = mode === 'royale' ? cfg.royaleCap : cfg.hardCap; this.members = new Map(); this.emptyAt = Date.now(); this.race = new Race(); this.pizza = new Pizza(); this.barber = new Barbers(); this.foot = new Football(); this.kit = new Kitchens(); this.duels = new Duels(this); this.voice = new Voice(this.members, cfg); this.pals = new Pals(crypto.randomInt(2 ** 31), Date.now()); this.mis = new Missions(); this.market = new Market(); this.roy = mode === 'royale' ? new Royale({ min: cfg.royaleMin, lobbyMs: cfg.royaleLobbyMs }) : null; this.ferry = region === 'edmonds' && !this.roy ? new Ferry() : null; /* PA-Vacation: the shared crossing */ this.crews = region === 'pa' && !this.roy ? new Crews(ground(region)) : null; /* PA-Vacation: races and jobs done together */ /** Whether either of two members has blocked the other (server/social.js), set with the first seat. */ this.apart = () => false; }
   sendMarket() { for (const m of this.members.values()) m.room = this.market.in.get(m.pid); /* voices stay inside a home (voice.js) */ this.emit('market', this.market.state()); }
+  /** Everybody hears of the races and jobs open to them: not of those with someone they are apart from. */
+  sendCrews() { for (const m of this.members.values()) m.socket?.emit('crew', this.crews.view(m.pid, p => { const o = this.members.get(p); return !!o && o !== m && this.apart(m, o); })); }
   sendRace() { this.io.to(this.code).emit('race', this.race.take()); }
   sendPizza() { this.emit('pizza', this.pizza.take()); }
   sendBarber() { this.emit('barber', this.barber.take()); }
@@ -56,7 +59,7 @@ export class Campus {
   seat(m, socket) { const old = m.socket; if (old && old !== socket) { old.data.member = old.data.campus = null; old.leave(this.code); old.emit('bye', { why: 'elsewhere' }); old.disconnect(true); } m.socket = socket; m.uid = socket.data.uid ?? null; m.leftAt = 0; m.activeAt = Date.now(); socket.data.member = m; socket.data.campus = this; socket.join(this.code); this.emit('in', m.info(), socket); }
   /** The line dropped. The seat stays theirs for a while. */
   drop(m) { this.voice.off(m.pid); m.room = undefined; if (this.market.gone(m.pid)) this.sendMarket(); if (this.ferry?.off(m)) this.sendFerry(); if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); m.socket = null; m.state = null; m.leftAt = Date.now(); this.emit('off', { pid: m.pid }); }
-  remove(m) { if (!this.members.delete(m.pid)) return; this.voice.forget(m.pid); if (this.market.gone(m.pid)) this.sendMarket(); if (this.ferry?.off(m)) this.sendFerry(); if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); if (this.race.leave(m.pid)) this.sendRace(); if (this.pizza.quit(m.pid)) this.sendPizza(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (m.socket) { m.socket.data.member = m.socket.data.campus = null; m.socket.leave(this.code); m.socket = null; } this.emit('out', { pid: m.pid }); if (!this.size) this.emptyAt = Date.now(); }
+  remove(m) { if (!this.members.delete(m.pid)) return; if (this.crews?.gone(m.pid, Date.now())) this.sendCrews(); this.voice.forget(m.pid); if (this.market.gone(m.pid)) this.sendMarket(); if (this.ferry?.off(m)) this.sendFerry(); if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); if (this.race.leave(m.pid)) this.sendRace(); if (this.pizza.quit(m.pid)) this.sendPizza(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (m.socket) { m.socket.data.member = m.socket.data.campus = null; m.socket.leave(this.code); m.socket = null; } this.emit('out', { pid: m.pid }); if (!this.size) this.emptyAt = Date.now(); }
   /** Sends everyone the latest positions of those who moved, as one packet: time, then slot and state for each. */
   tick(now) {
     this.voice.tick(now); if (this.ferry?.tick(now, this.members)) this.sendFerry();
@@ -64,6 +67,7 @@ export class Campus {
     if (this.roy && this.roy.tick(now, [...this.members.keys()])) this.sendRoy();
     if (this.mis.tick(now)) this.sendMis(); if (this.pizza.tick(now)) this.sendPizza(); if (this.barber.tick(now)) this.sendBarber(); if (this.kit.tick(now)) this.sendKit();
     let changed = this.race.tick(now); const veh = this.race.c.car ? 8 : 2; for (const m of this.members.values()) if (m.fresh && m.state && m.state[16] === veh && this.race.move(m.pid, m.state.readFloatLE(0), m.state.readFloatLE(8), now, m.state.readInt16LE(12) / 10000)) changed = true; if (changed) this.sendRace();
+    if (this.crews) { let news = false; for (const m of this.members.values()) if (m.fresh && m.state && this.crews.move(m.pid, where(m), now)) news = true; if (this.crews.tick(now, p => { const m = this.members.get(p); return m ? where(m) : null; }) || news) this.sendCrews(); }
     const L = []; for (const m of this.members.values()) if (m.fresh && m.state && m.socket) { L.push(m); m.fresh = false; } if (!L.length || this.size < 2) return;
     const b = Buffer.allocUnsafe(8 + L.length * (STATE + 1)); b.writeDoubleLE(now, 0); let o = 8; for (const m of L) { b.writeUInt8(m.slot, o); m.state.copy(b, o + 1); o += STATE + 1; } this.io.to(this.code).volatile.emit('s', b);
   }

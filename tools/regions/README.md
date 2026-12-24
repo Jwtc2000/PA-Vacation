@@ -131,6 +131,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_flags.py` (after make_shopsigns.py) hangs the lamp post banners and stands the feather flags listed in `tools/regions/pa-flags.json`, and writes `flags.json`. Run it again when lamp posts move.
 
+`python tools/pa/make_campaign.py` stands the parody campaign signs (yards, busy corners, main roads) and writes `campaign.json`. Where they stand is made up; the names are jokes and live in `src/regions/pa/campaign.ts`. Run it again when streets, buildings or trees move.
+
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
 the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
 
@@ -240,6 +242,10 @@ The 1921 Masonic Temple is building 1275 of the map. It stays in the chunks, so 
 The landmarks of `src/regions/pa/landmarks` work the same way: `lots.ts` there lists the building each one stands in for, and `tests/pa_landmarks.test.ts` fails if the numbers no longer fit.
 
 `python tools/pa/make_outlines.py` slides buildings onto the spots where the 2017 lidar shows their roofs (`tools/regions/pa-outlines.json`). OpenStreetMap's outlines were traced from aerial photos that lie up to a metre and a half to one side, strip by strip. Run it after `place_business.py`, or on finished chunks, where a building that has moved already stays put; then `make_wires.py`, `make_gardens.py`, `tools/skate/make_rails.py pa` and `tools/make_far_buildings.py`. `lidar_grid.py` and `read_outlines.py` measured the list. A building that code draws or furnishes at fixed coordinates does not move: list it in `STAY` of `read_outlines.py`.
+
+`python tools/pa/make_buildings.py` comes right after it: it adds the buildings the map lacked, takes away the ones that do not stand, and gives wrongly shaped ones a better outline (`new`, `gone` and `shape` in the same file). `read_buildings.py` made those lists from the city's building survey, which is newer than any open aerial photo or lidar, checked against the 2017 lidar; it measures the roofs too (`pa-roofs.json`). Then run `small_roofs.py`, `make_roofs.py`, `make_dormers.py`, `make_porches.py`, `wall_colors.py`, `make_walls.py`, `back_walls.py` and the four scripts above. `read_heights.py` finds buildings drawn too high or too low and writes better roofs for them into `pa-roofs.json`; run `make_roofs.py` again after it.
+
+`python tools/pa/park_cars.py` parks cars along the quiet streets: where winter street photos show one (`tools/regions/pa-curb-cars.json`, read by `tools/pa/read_curbcars.py`), and on streets without photos about as many for each house. It writes `public/data-pa/curb-cars.json` and no chunk. Run it again after anything that moves streets, posts, trees or driveways; `tests/pa_curbcars.test.ts` fails when it is due.
 
 `python tools/pa/fill_woods.py` thickens the woods near streets, paths and houses: where the 2017 lidar shows leaves over 4.5 m but the map has no trunk near, it adds a thinner tree as high as the canopy there. Run it after `make_drives.py`, `make_signs.py` and `make_boxes.py`; it needs `data/cache/pa-brush.npz` from `read_brush.py`. It takes its own trees out first, which it knows by a crown radius that ends in a 1.
 

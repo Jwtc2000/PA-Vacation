@@ -1,5 +1,6 @@
 """Lays the paved ground the map leaves out (tools/regions/pa-lots.json, from read_lots.py), paints stalls on the bigger lots of shops and offices and parks a car in about
 one stall in three. Run from the repository root after make_lamps.py and before make_wires.py; safe to repeat. --clear only takes everything out again.
+Also takes out land marked for shops and works (U), which the map would draw as one slab of concrete.
 python3 tools/pa/make_lots.py"""
 import collections, glob, json, math, os, sys
 from shapely.geometry import LineString, Point, Polygon
@@ -16,7 +17,7 @@ def main():
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + '/*.json'))}; V = list(C.values()); at = lambda x, z: f'{OUT}/{math.floor(x / CH)}_{math.floor(z / CH)}.json'
     old = [area(a) for c in V for a in c.get('a', []) if a.get('lt')]; O = STRtree(old); inside = lambda x, z: len(O.query(Point(x, z), predicate='within')) > 0
     for c in V:
-        for k, keep in (('a', lambda a: not a.get('lt')), ('l', lambda q: not inside(q[0], q[1])), ('v', lambda q: len(q) < 5)):
+        for k, keep in (('a', lambda a: not a.get('lt') and a['k'] != 'U'), ('l', lambda q: not inside(q[0], q[1])), ('v', lambda q: len(q) < 5)):
             q = [q for q in c.get(k, []) if keep(q)]
             if len(q) < len(c.get(k, [])): c[k] = q
     if '--clear' not in sys.argv:

@@ -97,4 +97,4 @@ bash hosting/restore.sh pa-backup-key.txt ~/pa-backups/DATE-game.sql.gz.age
 - **Turn it off:** `docker compose down`. **Go back a version:** put the older commit's id in place of `live` in `compose.yaml`.
 - **A leaked secret key:** make a new one in Supabase, put it in `.env`, run `docker compose up -d`, then delete the old one.
 
-Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`.
+Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`. Money and progress from playing online are then small files in `/opt/pa-vacation/data/players` (`BOOK_DIR`), one for each browser. With accounts they are in the `pa_books` table.

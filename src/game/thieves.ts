@@ -95,13 +95,13 @@ export class Thieves {
   private fly(dt: number) {
     const U = this.gull!, o = U.o, p = G.player.p; U.t += dt; U.f.air = U.st === 'sit' ? 0 : 1; U.f.beat = U.st === 'dive' && U.t < 1.5 ? .15 : 1; U.f.update(dt); if (U.st === 'sit' && Math.random() < dt * .15) U.f.call();
     const go = (b: THREE.Vector3, sec: number) => { const k = Math.min(1, U.t / sec), e = k * k * (3 - 2 * k); o.position.lerpVectors(U.a, b, e); o.position.y += Math.sin(k * Math.PI) * 3; const dx = b.x - U.a.x, dz = b.z - U.a.z; o.rotation.y = Math.atan2(dx, dz); return k >= 1; };
-    if (U.st === 'dive') { U.b.set(p.x, p.y + 1.6, p.z); if (go(U.b, 2.2)) { G.econ.money(-U.loot, 'Robbed by a seagull'); G.player.shake = .3; G.ui.toast(`A seagull took ${usd(U.loot)}! It's on a roof now. Climb up, or bribe it with food.`, 'warn'); U.st = 'away'; U.a.copy(o.position); U.t = 0; G.game.mark(U.perch.x, U.perch.z, 'Seagull'); } }
+    if (U.st === 'dive') { U.b.set(p.x, p.y + 1.6, p.z); if (go(U.b, 2.2)) { G.econ.money(-U.loot, 'Robbed by a seagull', 'gull'); G.player.shake = .3; G.ui.toast(`A seagull took ${usd(U.loot)}! It's on a roof now. Climb up, or bribe it with food.`, 'warn'); U.st = 'away'; U.a.copy(o.position); U.t = 0; G.game.mark(U.perch.x, U.perch.z, 'Seagull'); } }
     else if (U.st === 'away') { if (go(U.perch, 3)) { U.st = 'sit'; U.t = 0; } }
     else if (U.st === 'sit') { o.rotation.y += damp(2, dt) * Math.sin(U.t * .7) * .3; if (o.position.distanceTo(p) < 2.4) this.back('You grabbed it. The gull drops your money and acts like it was a joke.'); }
     else if (U.st === 'eat') { if (go(U.b, 2)) { U.st = 'leave'; U.a.copy(o.position); U.b.set(o.position.x + 60, o.position.y + 40, o.position.z + 30); U.t = 0; this.back('The gull trades your money for the food. Fair, by gull standards.'); } }
     else if (U.st === 'leave') { if (go(U.b, 3)) { U.f.dispose(); this.gull = null; } }
   }
-  private back(msg: string) { const U = this.gull!; if (!U.loot) return; G.econ.money(U.loot, 'Got it back from a seagull'); G.econ.xp(15); U.loot = 0; G.s.waypoint = null; G.ui.toast(msg, 'note'); this.next = 240 + Math.random() * 160; if (U.st === 'sit') { U.st = 'leave'; U.a.copy(U.o.position); U.b.set(U.o.position.x + 60, U.o.position.y + 40, U.o.position.z + 30); U.t = 0; } }
+  private back(msg: string) { const U = this.gull!; if (!U.loot) return; G.econ.money(U.loot, 'Got it back from a seagull', 'gull'); G.econ.xp(15, 'gull'); U.loot = 0; G.s.waypoint = null; G.ui.toast(msg, 'note'); this.next = 240 + Math.random() * 160; if (U.st === 'sit') { U.st = 'leave'; U.a.copy(U.o.position); U.b.set(U.o.position.x + 60, U.o.position.y + 40, U.o.position.z + 30); U.t = 0; } }
   prompts(L: Prompt[]) {
     const p = G.player.p, U = this.gull, bag = (G.s.bag ??= []) as string[];
     if (U?.st === 'sit' && U.o.position.distanceTo(p) < 45 && bag.includes('food')) L.push({ label: 'Throw your teriyaki to the seagull', go: () => { bag.splice(bag.indexOf('food'), 1); U.st = 'eat'; U.a.copy(U.o.position); U.b.set(p.x + Math.sin(G.player.cy + Math.PI) * 3, G.world.T.at(p.x, p.z) + .1, p.z + Math.cos(G.player.cy + Math.PI) * 3); U.t = 0; }, d: .5 });

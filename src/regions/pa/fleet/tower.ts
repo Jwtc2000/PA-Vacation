@@ -10,11 +10,13 @@ export const TOWER = { x: 266.9, z: -301.9, ux: .845, uz: .534, top: 4.6 };
 const W = 3.6, H = 3.2, L = 2.24, S = .62, N = 16;
 const BLUE = '#3d5a80', DARK = '#31496a', WOOD = '#94836a', V = .75;
 /** One solid piece in the tower's own frame: u along the stairs, v across, h above the pier. */
-export interface Block { u: number; v: number; h: number; hu: number; hv: number; hh: number }
+export interface Block { u: number; v: number; h: number; hu: number; hv: number; hh: number; /** Turned about the way across, for a flight of stairs. */ tilt?: number }
 /** The floor of a storey is in pieces around the hole its stairs come up through; m: which side of the middle that is. */
 const floors = (h: number, m: number): Block[] => { const a = V - S - .05, b = V + S + .05, e = (W + L) / 2, r = (W - L) / 2, y = h - .1; return [
   { u: 0, v: m * (b + W) / 2, h: y, hu: W, hv: (W - b) / 2, hh: .1 }, { u: 0, v: m * (a - W) / 2, h: y, hu: W, hv: (W + a) / 2, hh: .1 }, ...[1, -1].map(s => ({ u: s * e, v: m * V, h: y, hu: r, hv: (b - a) / 2, hh: .1 }))]; };
 const steps = (h: number, m: number, up: number): Block[] => Array.from({ length: N }, (_, i) => { const t = (i + 1) * H / N; return { u: up * (-L + (i + .5) * L * 2 / N), v: m * V, h: h + t - .1, hu: L / N + .02, hv: S, hh: .1 }; });
+/** A flight as feet find it: one slope along the edges of the steps, up to the last of them. */
+const flight = (h: number, m: number, up: number): Block => { const a = Math.atan2(H, L * 2), t = .1, e = L * 2 / N; return { u: up * (-e + t * Math.sin(a)), v: m * V, h: h + H / 2 - t * Math.cos(a), hu: Math.hypot(H, L * 2) / 2, hv: S, hh: t, tilt: up * a }; };
 /** Railings as straight runs: [u, v] to [u, v], and the height of each end. */
 const rails = () => { const o: [number, number, number, number, number, number][] = []; for (const [h, m, up] of [[H, -1, 1], [H * 2, 1, -1]]) {
   for (const s of [1, -1]) { o.push([-W, s * W, W, s * W, h, h], [s * W, -W, s * W, W, h, h]); o.push([-L * up, m * V + s * (S + .06), L * up, m * V + s * (S + .06), h - H, h]); /* up the flight */ o.push([-L, m * V + s * (S + .06), L, m * V + s * (S + .06), h, h]); }
@@ -22,7 +24,7 @@ const rails = () => { const o: [number, number, number, number, number, number][
 } return o; };
 /** What a player walks on and bumps into. */
 export function towerSolids(): Block[] {
-  const o: Block[] = [...floors(H, -1), ...floors(H * 2, 1), ...steps(0, -1, 1), ...steps(H, 1, -1)];
+  const o: Block[] = [...floors(H, -1), ...floors(H * 2, 1), flight(0, -1, 1), flight(H, 1, -1), steps(0, -1, 1)[N - 1], steps(H, 1, -1)[N - 1]];
   for (const s of [1, -1]) for (const t of [1, -1]) o.push({ u: s * (W - .3), v: t * (W - .3), h: H, hu: .17, hv: .17, hh: H });
   for (const [a, b, c, d, h, k] of rails()) if (h === k) o.push({ u: (a + c) / 2, v: (b + d) / 2, h: h + .55, hu: Math.max(.04, Math.abs(c - a) / 2), hv: Math.max(.04, Math.abs(d - b) / 2), hh: .55 });
   return o;
