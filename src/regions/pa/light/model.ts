@@ -30,7 +30,7 @@ export function beam() {
   const g = new THREE.ConeGeometry(WIDE, LONG, 40, 24, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, LONG / 2);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 1 }, high: { value: 0 } },
     vertexShader: 'varying float u;varying vec3 n,e;void main(){u=position.z/' + LONG.toFixed(1) + ';vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}',
-    fragmentShader: 'varying float u;varying vec3 n,e;uniform float k,high;void main(){float f=abs(dot(normalize(n),normalize(e))),a=k*mix((.14+.86*pow(1.-u,1.6))*smoothstep(0.,.35,f),(.05+.13*(1.-u))*smoothstep(0.,.9,f),high)*smoothstep(0.,.004,u)*.85;gl_FragColor=vec4(vec3(1.,.86,.58),a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
+    fragmentShader: 'varying float u;varying vec3 n,e;uniform float k,high;void main(){float f=abs(dot(normalize(n),normalize(e))),a=k*mix((.14+.86*pow(1.-u,1.6))*smoothstep(0.,.35,f),(.42+.18*(1.-u))*smoothstep(0.,.9,f),high)*smoothstep(0.,.004,u)*.85;gl_FragColor=vec4(vec3(1.,.86,.58),a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
   m.frustumCulled = false; m.renderOrder = 12; m.name = 'light:beam'; return m;
 }
 /** A soft ball of light, for lamps seen from far away. */
