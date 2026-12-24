@@ -16,7 +16,7 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 
 - [ ] **City of Port Angeles map data.** The city's map server states no license ([NOTICE.md](../../NOTICE.md)). Ask the city, or leave those shapes out of the public game.
 - [ ] **The age check, report, block and chat filter** are merged and tried by two people.
-- [ ] **[What we keep about you](../../public/privacy.html)** is true and has a contact you are happy with. Have someone who knows the law look at it and at the 18+ rule.
+- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. Have someone who knows the law check it and the 18+ rule. Then fill in a private contact address and the name of the hosting company, and take off the draft box. `tests/pa_privacy.test.ts` checks its numbers against the code; change the notice whenever the game starts keeping something new.
 - [ ] **Credits** still open from the title screen and name OpenStreetMap, the original game and its author.
 - [ ] **A backup.** Supabase Free makes none. Turn on ours ([Backups](#backups)), copy one to your computer, and put it back once into a spare project to see that it works.
 
@@ -25,7 +25,7 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 1. Make a free account and a project at https://supabase.com, in a West US region.
 2. **SQL Editor**: paste each file in `supabase/migrations`, oldest first, and run it.
 3. **Authentication, URL Configuration**: Site URL `https://YOUR-ADDRESS`, and add the redirect address `https://YOUR-ADDRESS/**`. For testing at home also add `http://localhost:5199/**`.
-4. **Authentication, Sign In / Providers**: turn on Google, Discord or both. Each page there shows the callback address to paste into Google's or Discord's developer site, which gives you an id and a secret to paste back. Turn **Email** off: the free mail sender only allows 2 messages an hour.
+4. **Authentication, Sign In / Providers**: turn on Google, Discord or both. Each page there shows the callback address to paste into Google's or Discord's developer site, which gives you an id and a secret to paste back. Turn **Email** off: the free mail sender only allows 2 messages an hour. Both developer sites also ask for a link to the privacy notice: `https://YOUR-ADDRESS/privacy.html`. Before it shows the game's name and logo on its sign-in page, Google checks that you own the address, so a free duckdns.org one may not pass; a name of your own does.
 5. **Settings, JWT Keys**: the current key must be ECC (P-256) or RSA. The game does not accept the old shared secret.
 6. **Settings, API Keys**: you need the project address, the publishable key (`sb_publishable_…`) and the secret key (`sb_secret_…`).
 

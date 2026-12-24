@@ -47,7 +47,7 @@ export async function title(ui: UI): Promise<void> {
   const calm = matchMedia('(prefers-reduced-motion: reduce)'); Object.assign(stage, { want: 0, going: false, push: 0, still: calm.matches || !!(G.set as { calm?: boolean }).calm });
   return new Promise(ok => {
     const m = ui.modal('title', undefined, { esc: () => { } }); m.className = 'title paTitle'; const name = h('h1'), st = h('p', 'stl'), nav = h('nav'), foot = h('footer'), art = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), top = h('i', 'end'); name.innerHTML = HEADING; st.setAttribute('role', 'status'); nav.ariaLabel = 'Main menu'; art.setAttribute('aria-hidden', 'true'); top.textContent = 'Hurricane Ridge, 5,242 ft'; top.setAttribute('aria-hidden', 'true');
-    { const [a, b] = FOOTER.split('UW Simulator'), l = h('a', '', 'UW Simulator'); l.href = ORIGINAL; l.target = '_blank'; l.rel = 'noopener'; foot.append(a, l, b); } // the way to the original game is its name, in the credit to it
+    { const [a, b] = FOOTER.split('UW Simulator'), l = h('a', '', 'UW Simulator'); l.href = ORIGINAL; l.target = '_blank'; l.rel = 'noopener'; const q = h('a', '', 'Privacy'); q.href = 'privacy.html'; q.target = '_blank'; q.rel = 'noopener'; foot.append(a, l, b, ' ', q); } // the way to the original game is its name, in the credit to it; Google and Discord want the notice reachable from the first page
     const box = h('div', 'climb'); box.append(art, top, nav); m.append(name, st, box, foot);
     const B: HTMLButtonElement[] = []; let sel = 0, sun = 0, sp = 0, P: Plan, poll = 0, over = false, busy = false;
     const say = (t: string, bad = false) => { st.textContent = t; st.classList.toggle('bad', bad); };

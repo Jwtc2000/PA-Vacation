@@ -125,7 +125,7 @@ const online = (): Group[] => [
   { n: 'Privacy', rows: [
     say('Your age', answer() === 'yes' ? 'You answered the age question. Online play and voice chat are open to you.' : answer() === 'no' ? 'Online play is not open on this device. Playing alone is.' : 'You are asked once, before you first play online.', { w: 'age birthday 18 adult' }),
     say('Your voice', 'Goes through the game server and is not recorded there. Other players never see your internet address. Voice chat is under Audio.', { w: 'voice privacy ip microphone' }),
-    { t: 'What we keep about you', w: 'privacy policy data', el: () => { const a = h('a', 'btn alt', 'Read'); a.href = 'privacy.html'; a.target = '_blank'; a.rel = 'noopener'; return a; } } ] },
+    { t: 'Privacy notice', w: 'privacy policy data', el: () => { const a = h('a', 'btn alt', 'Read'); a.href = 'privacy.html'; a.target = '_blank'; a.rel = 'noopener'; return a; } } ] },
 ];
 const acct = (): Group[] => [
   { n: 'You', rows: [
