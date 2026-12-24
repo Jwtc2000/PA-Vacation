@@ -2,7 +2,7 @@
 import { REGION } from '../core/region';
 import { SEA, FAR_HAZE, FAR_SEA, grow } from '../regions/pa/sea';
 import * as THREE from 'three';
-import { Relief, type ReliefInfo, type Terrain, type WorldMeta } from './types';
+import { type ReliefInfo, type Terrain, type WorldMeta } from './types';
 import { PHOTO, PHOTOS } from './materials';
 import { FAR_LAND, FAR_ROOF, FAR_SNOW, LOW } from '../regions/pa/snow';
 import type { Sky } from './sky';
@@ -45,7 +45,7 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.x
     };
     this.bounds = [X0, Z0, X1, Z1]; const R = j.rn, hs = R.s / 2 - 400; grid((i, k) => [Math.sin(k / A * 6.283185) * j.rad[i], Math.cos(k / A * 6.283185) * j.rad[i]], (i, k) => H[i * A + k] / 8, NR, A, true, (x, z) => Math.abs(x - R.x) < hs && Math.abs(z - R.z) < hs || x > X0 + 250 && x < X1 - 250 && z > Z0 + 250 && z < Z1 - 250, false);
     { const C = 40, I = Math.round((Z1 - Z0) / C) + 1, K = Math.round((X1 - X0) / C) + 1; grid((i, k) => [X0 + k * C, Z0 + i * C], (i, k) => T.at(Math.min(X1 - .5, X0 + k * C), Math.min(Z1 - .5, Z0 + i * C)), I, K, false, () => false, true, true); } // the mapped city
-    const o = NR * A; grid((i, k) => [R.x + (k / (R.n - 1) - .5) * R.s, R.z + (i / (R.n - 1) - .5) * R.s], (i, k) => { const y = H[o + i * R.n + k] / 8; return Relief.lift(y); }, R.n, R.n, false, () => false, true);
+    const o = NR * A; grid((i, k) => [R.x + (k / (R.n - 1) - .5) * R.s, R.z + (i / (R.n - 1) - .5) * R.s], (i, k) => { const y = H[o + i * R.n + k] / 8; return T.far.rise(y, R.x + (k / (R.n - 1) - .5) * R.s, R.z + (i / (R.n - 1) - .5) * R.s); }, R.n, R.n, false, (x, z) => x > X0 + 250 && x < X1 - 250 && z > Z0 + 250 && z < Z1 - 250 /* the mapped country above has its true height; the lifted mountain would hang over it */, true);
     { const M = 1000, S = Far.MASK, m = new Uint8Array(M * M), at = (x: number, z: number) => T.at(x, z), sm = REGION.seaNear ? new Uint8Array(M * M) : null;
       for (let a = 0; a < M; a++) for (let b = 0; b < M; b++) { const x = ((b + .5) / M - .5) * S, z = ((a + .5) / M - .5) * S; m[a * M + b] = !sea(x, z) && (near(x, z) || at(x, z) < lake + 1.7) ? 255 : 0; if (sm) sm[a * M + b] = sea(x, z) && at(x, z) < lake + 1.7 ? 255 : 0; }
       this.mask = new THREE.DataTexture(m, M, M, THREE.RedFormat); this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; this.mask.needsUpdate = true; if (sm) { const t = this.seaMask = new THREE.DataTexture(grow(sm, M), M, M, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; } }

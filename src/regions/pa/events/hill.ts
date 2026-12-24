@@ -8,6 +8,7 @@ const dx = (END[0] - TOP[0]) / LONG, dz = (END[1] - TOP[1]) / LONG;
 export const onRun = (x: number, z: number) => { const a = x - TOP[0], b = z - TOP[1]; return { s: a * dx + b * dz, l: a * dz - b * dx }; };
 export const spot = (s: number, l = 0): [number, number] => [TOP[0] + dx * s + dz * l, TOP[1] + dz * s - dx * l];
 export const onHill = (x: number, z: number) => { const q = onRun(x, z); return q.s > -14 && q.s < LONG + 34 && Math.abs(q.l) < WIDE + 3; };
+/** The hill and the ground around the rack and the snowmen, where nobody parks. */ export const atHill = (x: number, z: number) => { const q = onRun(x, z); return q.s > -18 && q.s < LONG + 34 && Math.abs(q.l) < WIDE + 3; };
 /** Gates, by how far down and how far to the side their middle is; half their width. */
 export const GATES: [number, number][] = [[24, 4], [44, -4], [64, 3], [102, -2], [123, 1], [156, 3]], GATE = 2.8;
 /** Snow ramps to jump from: down, side, length, half width, height. */

@@ -1,0 +1,83 @@
+# The look, sound and voice of Strait Up: Port Angeles
+
+The name says where the game goes: from the Strait, straight up to Hurricane Ridge. Everything here follows from that line.
+
+## Name
+
+- **Strait Up: Port Angeles** in full the first time, **Strait Up** after that. Never "UW Simulator", and never its logo ([rule 3](../../CONTRIBUTING-PA.md)).
+- The repository is still `PA-Vacation`.
+- Wherever the game is introduced, say that it is a spin-off of UW Simulator by Ryan Panda.
+
+To change the name: `src/pa/brand.ts`, the title in `index.html`, `public/assets/pa/site.webmanifest`, and the words in `tools/pa/make_wordmark.py`.
+
+## Logo
+
+Five lines. The lowest is the water, each one above it rises a little more, and the top one is a peak in snow. The sun is the only warm thing in it.
+
+| Use | File |
+|---|---|
+| Name and mark, dark or light page | `brand/logo-on-dark.svg`, `brand/logo-on-light.svg` |
+| Mark alone, 48 px and up | `brand/mark.svg`, `brand/mark-1024.png` |
+| Mark alone, smaller | `brand/mark-small.svg` (three thicker lines) |
+| One colour: stamps, stickers | `brand/mark-one-colour.svg` |
+| Link previews, 1280 by 640 | `brand/social.png` |
+
+"Up" always sits higher than "Strait" and is always the warm colour. Don't put the mark on a busy photo without its dark tile. It is drawn once, in `src/pa/logo.ts`; `node tools/pa/make_brand.mjs` makes every file from it.
+
+## Colours
+
+In `src/pa/palette.ts`, and as variables in `src/pa/theme.css`.
+
+| Name | Colour | For |
+|---|---|---|
+| Ink | `#0b2530` | Text, dark panels, the loading screen |
+| Sea | `#11596b` | Buttons, links, sliders |
+| Tide | `#2f8f97` | Second water colour, in pictures |
+| Fog | `#a9d3d6` | Quiet text on dark |
+| Snow | `#eef3ef` | Pages |
+| Fir | `#6fae8d`, `#2c6a4c` on light | Things that are fine |
+| Sockeye | `#ff8a66` | The one loud colour: what matters now. One thing per screen |
+| Beacon | `#a63a22` | Stop, delete, and "Up" on a light page |
+
+Sockeye is for dark backgrounds and for fills with ink on top. It is too pale for text on snow; use Beacon.
+
+## Lettering
+
+- **National Park** for names and headings. It is drawn after the routed wooden signs at park entrances, which is the kind of sign this town has at the end of the road.
+- **Figtree** for everything you read or press.
+- **Bricolage Grotesque**, the original game's heading face, stays on the campus and on a few shop signs.
+
+The campus keeps the original game's look. `src/pa/recolor.ts` turns the colours in upstream's stylesheets into variables at build time, so its files are not edited and updates still merge.
+
+## Pictures and 3D
+
+- **True shape, soft light, few props.** Streets, hills and building shapes are measured, so nothing is squashed or exaggerated to look cute. The jokes are in the words, not in the shapes.
+- **Colour comes from weather.** Wet greens, slate blues, grey light, and then a short warm evening. If a scene has no warm spot, add a lit window, a buoy or a sign, not a filter.
+- **Lines rise.** Ridge lines and water lines are the only ornament. They are under the name of every page and on the phone's first page. No badges, seals, anchors in circles or city, park, tribal or school marks. Coast Salish designs belong to the people who make them, so they are never imitated.
+- **Signs are flat:** one colour, one small white picture, one line of lettering.
+
+## Sound
+
+- **Title:** Chill Wave stays, wide and unhurried, to go with the slow glide over the harbour.
+- **In town:** porch and pier music. Acoustic guitar, banjo, accordion, upright bass, brushed drums; reverb guitar for driving. 70 to 110 beats a minute, or up to 170 for surf.
+- **Up the ridge:** less and less. Single guitar or piano notes, then wind.
+- **At sea:** a low foghorn and a bell buoy before any melody.
+- **Not here:** trailer drums, loud synths, sea shanties played straight, or flute-and-drum "nature" music that borrows from Native music.
+- Songs are listed in `src/pa/music.ts`. Only CC0 or CC BY, with the author in the credits.
+
+## Voice
+
+Dry, kind and short, like a neighbour who has seen this weather before. The town is never the butt of the joke; the rain, the gulls and the player are. Buttons say what they do and are never funny.
+
+## Made-up names
+
+Names have to stay invented ([rule 14](../../CONTRIBUTING-PA.md)). Check a new one against real businesses in Clallam County first.
+
+| What | Change it in |
+|---|---|
+| Buses, car lot, phone shop, photo app and music app | `OURS` in `src/pa/brands.ts` |
+| Shop signs: name, colour, lettering, picture | `SHOPS` in `src/pa/brands.ts` |
+| Posts on the photo app | `FEED_PA` in `src/pa/brands.ts` |
+| Police | `src/regions/police.ts` |
+
+Every other shop sign keeps the plain name the map tools gave it (`public/data-pa/pois.json`). To brand one, add a line to `SHOPS` with that name on the left.

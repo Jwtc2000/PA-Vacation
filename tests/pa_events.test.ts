@@ -3,11 +3,12 @@ import fs from 'fs';
 import { EVENTS, moment, ridgeSnow, secondMonday, shift, SHOW, showAt, SNOWLINE, span, when } from '../src/regions/pa/events/calendar';
 import { BARGE, program, WATCH } from '../src/regions/pa/events/fireworks';
 import { ARCH, GIANT, NET, POT, prize, STAGE, TANK, TENTS, under } from '../src/regions/pa/events/festival';
-import { DOWN, GATE, GATES, lift, LONG, onHill, onRun, RAMPS, spot, TOP, WIDE } from '../src/regions/pa/events/hill';
+import { atHill, DOWN, GATE, GATES, lift, LONG, onHill, onRun, RAMPS, spot, TOP, WIDE } from '../src/regions/pa/events/hill';
 import { plan, Reach, siteAt, SITES, swim, worth } from '../src/regions/pa/events/salmon';
 import { slide, type Body } from '../src/regions/pa/events/sled';
 import { days } from '../src/regions/pa/events';
 import { along } from '../src/regions/pa/fleet/sailing';
+import { layLots } from '../src/regions/pa/ridgelots';
 import type { Stream } from '../src/world/streams';
 import { ground, LAKE, NAV, seg, street, wall } from './pa_ground';
 const chunk = (f: string) => { const p = `public/data-pa/c/${f}.json`; return (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {}) as { t?: number[]; p?: [string, number, number][] }; };
@@ -71,3 +72,5 @@ export function theHillCanBeSledded() {
   ok(aim.got === GATES.length && aim.t < 40 && aim.t > 12, `steering: ${JSON.stringify(aim)}`); ok(easy.got === GATES.length, `steering gently: ${JSON.stringify(easy)}`); ok(aim.top > 9 && aim.top < 24, `top speed ${aim.top}`); ok(aim.air > .2 && aim.air < 6, `in the air ${aim.air} s`); ok(hold.s >= LONG - 8 || hold.t >= 90 && hold.s > 60, `holding on: ${JSON.stringify(hold)}`);
   const b: Body = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 12, yaw: 0, air: false }; for (let i = 0; i < 200; i++) slide(b, .02, 0, -1, () => 0); ok(Math.hypot(b.vx, b.vz) < .05 && b.z < 20, `brake: ${b.z}`); return `${aim.t.toFixed(1)} s, ${(aim.top * 2.237).toFixed(0)} mph, ${aim.air.toFixed(1)} s in the air`;
 }
+/** The ridge's parked cars and benches leave the start of the hill free. */
+export function nobodyParksOnTheHill() { const w = JSON.parse(fs.readFileSync('public/data-pa/roads_wide.json', 'utf8')) as { a: { p: number[] }[]; ridge: { e: number }; e: [unknown, unknown, number[]][] }, L = layLots(w.a.map(a => a.p), w.e.slice(w.ridge.e).map(e => e[2]), () => 0), [x, z] = spot(-10, -8); ok(atHill(x, z) && L.stalls.some(s => s.car), 'nothing to test'); ok(!L.stalls.some(s => s.car && atHill(s.x, s.z)) && !L.props.some(p => atHill(p[1], p[2])), 'something is in the way'); return `${L.stalls.filter(s => atHill(s.x, s.z)).length} stalls kept free`; }
