@@ -86,6 +86,9 @@ await test('one address cannot make more campuses than its share, and seats are 
 });
 await test('an idle player loses the seat only when someone waits', { idleMs: 200, softCap: 2, hardCap: 2, maxServers: 1 }, async ({ join }) => { const a = await join(), b = await join(); await wait(1300); assert.ok(a.s.connected); const ping = setInterval(() => b.s.emit('m', state(Math.random(), 1, 1)), 60), bye = next(a.s, 'bye'), c = await join(); assert.equal(c.r.err, 'queue'); const seat = next(c.s, 'seat'); assert.equal((await bye).why, 'idle'); assert.ok((await seat).ok); clearInterval(ping); });
 await test('names, chat and looks are cleaned', {}, async () => { assert.equal(cleanName('  Dubs  W '), 'Dubs W'); assert.match(cleanName('fuckface'), /^Dawg \d+$/); assert.match(cleanName(''), /^Dawg/); assert.equal(cleanChat('this exam is fucking hard'), 'this exam is fucking hard'); assert.ok(cleanChat('you faggot').includes('*')); assert.deepEqual(cleanLook({ shape: 'x', outfit: 1e9, tint: 'url(x)', h: 50 }), { shape: 'f0', outfit: 40, hair: 0, skin: 0, h: 1.1 }); });
+await test('older bodies, hats, beards and glasses reach other players, and nothing made up does', {}, async ({ join }) => {
+  const a = await join({ look: { shape: 'm2', outfit: 4, hair: 1, skin: 2, h: 1, hat: '#c4532b', x: ['beard', 'cap'] } }), b = await join(), want = { shape: 'm2', outfit: 4, hair: 1, skin: 2, h: 1, hat: '#c4532b', x: ['cap', 'beard'] }; assert.deepEqual(cleanLook({ ...want, hat: 'red', x: ['cap', 'cap', '__proto__', { a: 1 }, 'beard'] }), { shape: 'm2', outfit: 4, hair: 1, skin: 2, h: 1, x: ['cap', 'beard'] }); assert.equal(cleanLook({ x: 'cap' }).x, undefined); assert.equal(cleanLook({ x: ['crown'] }).x, undefined);
+  assert.deepEqual(b.r.members.find(m => m.pid === a.r.pid).look, want); const heard = next(b.s, 'look'); a.s.emit('look', { look: { ...want, shape: 'f2', x: ['bucket', 'glasses'] } }); assert.deepEqual((await heard).look, { ...want, shape: 'f2', x: ['bucket', 'glasses'] }); });
 await test('two players race the loop and only scooters count', { moveCheck: false }, async ({ join, S }) => { const a = await join(), b = await join(), seen = []; b.s.on('race', r => seen.push(r)); a.s.emit('race', { op: 'join' }); await wait(60); b.s.emit('race', { op: 'join' }); await wait(120); assert.deepEqual(seen.at(-1).racers.map(r => r.slot), [0, 1]); const race = [...S.lobby.all.values()][0].race; race.startAt = Date.now(); await wait(400); assert.equal(seen.at(-1).phase, 'run');
   const go = async (who, g, mode) => { const p = state(g.x, 0, g.z); p[16] = mode; who.s.emit('m', p); await wait(110); }, gate = pid => seen.at(-1).racers.find(r => r.id === pid).gate;
   await go(a, GATES[0], 0); assert.equal(gate(a.r.pid), 0, 'on foot'); await go(a, GATES[5], 2); assert.equal(gate(a.r.pid), 0, 'short cut'); for (const g of GATES) await go(a, g, 2); assert.equal(gate(a.r.pid), GATES.length); assert.ok(seen.at(-1).racers[0].time > 0); assert.equal(seen.at(-1).phase, 'run', 'waits for the second rider'); b.s.emit('race', { op: 'quit' }); await wait(200); assert.equal(seen.at(-1).phase, 'over'); });
@@ -129,7 +132,9 @@ await test('a UW Royale match keeps its own campus and only opens the vault for 
   assert.equal(a.r.mode, 'royale'); assert.equal(a.r.code, b.r.code); assert.notEqual(a.r.code, h.r.code); assert.notEqual((await join()).r.code, a.r.code, 'plain play stays out of the match');
   await wait(900); assert.equal(seen.at(-1).phase, 'run'); const R = S.lobby.all.get(a.r.code).roy, v = R.plan.vault, code = R.plan.code, claim = () => ask(a.s, 'roy', { op: 'claim', code }), at = async (x, z) => { a.s.emit('m', state(x, 40, z)); await wait(120); };
   await at(v.x, v.z); assert.equal((await claim()).ok, false, 'no stones yet');
-  for (const n of [1, 2, 3]) await ask(a.s, 'roy', { op: 'step', n });
+  const mine = () => seen.at(-1).players.find(p => p.id === a.r.pid);
+  for (const n of [1, 2, 3]) await ask(a.s, 'roy', { op: 'step', n }); assert.equal(mine().step, 0, 'stones cannot be ticked off from the vault, away from the stone');
+  for (const n of [1, 2, 3]) { const st = R.plan.stones[n - 1]; await at(st.x, st.z); await ask(a.s, 'roy', { op: 'step', n }); } assert.equal(mine().step, 3, 'each stone counts once the player is standing on it');
   await at(v.x + 60, v.z); assert.equal((await claim()).ok, false, 'too far'); await at(v.x + 1, v.z); assert.equal((await ask(a.s, 'roy', { op: 'claim', code: code.map(n => n % 9 + 1) })).ok, false, 'wrong numbers');
   assert.equal((await claim()).ok, true); await wait(80); assert.equal(seen.at(-1).phase, 'over'); assert.equal(seen.at(-1).winner.id, a.r.pid);
   assert.notEqual((await join({ mode: 'royale' })).r.code, a.r.code, 'a finished match takes nobody new');
@@ -188,6 +193,11 @@ await test('flying is refused outside flying modes', {}, async ({ join, S }) => 
     const hover = stand(10, 0); hover.writeFloatLE(floor(10, 0) + 20, 4); hover[17] = 0; const T = Date.now(); let fixed = false; a.s.on('fix', () => { fixed = true; }); a.s.emit('tp', { x: 10, y: 0, z: 0 });
     while (Date.now() - T < 1200 && !fixed) { a.s.emit('m', hover); await wait(90); } assert.ok(fixed, 'hovering without coming down');
   } finally { RULES.hoverMs = keep; }
+});
+await test('a player cannot stand underground', {}, async ({ join, S }) => {
+  const a = await join(); a.s.emit('m', stand(0, 0)); await wait(120); assert.ok(Math.abs(seat(S, a.r).state.readFloatLE(4) - (floor(0, 0) + 1)) < .5, 'on the ground to start');
+  const under = stand(0, 0); under.writeFloatLE(floor(0, 0) - 19, 4); const fix = next(a.s, 'fix'); a.s.emit('m', under); await fix;
+  assert.ok(seat(S, a.r).state.readFloatLE(4) > floor(0, 0) - 1, 'the underground position was refused and the player stayed on the surface');
 });
 await test('a player who keeps cheating is removed', {}, async ({ join }) => { const a = await join(); a.s.emit('m', stand(0, 0)); await wait(80); const bye = next(a.s, 'bye'); for (let i = 0; i < RULES.strikes + 2; i++) a.s.emit('m', stand(i % 2 ? 900 : -900, 0)); assert.equal((await bye).why, 'cheat'); });
 await test('private codes are six letters, wrong guesses are slowed, but a correct code still works', {}, async ({ join, dial }) => {

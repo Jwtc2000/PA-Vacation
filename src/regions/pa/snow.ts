@@ -1,9 +1,12 @@
 /** Snow in Port Angeles: when it falls, how it settles, and what it looks like.
  *  It snows when the weather station says so (live.ts), and all day on Christmas Day by the clock in Port Angeles, whatever the station says and for everyone online alike.
- *  One number, U.uSnow (0 bare to 1 covered), whitens the ground, roofs, trees, grass and parked cars. The campus compiles none of this into its shaders. */
+ *  One number, U.uSnow (0 bare to 1 covered), whitens the ground, roofs, trees, grass and parked cars. The campus compiles none of this into its shaders.
+ *  In the park's winter season the mountains are white above the snow line (events/calendar.ts) whatever falls in town: U.uSnow then goes by how high the camera is, and the far view, which shows all heights at once, by the height of the land. */
 import * as THREE from 'three';
+import { G } from '../../core/ctx';
 import { REGION, type Region } from '../../core/region';
 import { realClock } from '../live';
+import { ridgeSnow, SNOWLINE, soloMs, when } from './events/calendar';
 import { ROOFED, shelter } from './shelter';
 import { localClock } from './transit';
 
@@ -26,7 +29,11 @@ const ON = !!REGION.live, WHITE = 'vec3(.74,.79,.87)';
 /** Snow on the aerial photographs: open land turns white, forest stays dark between white crowns. */
 export const FAR_SNOW = ON ? `${ROOFED}uniform float uSnow;float snowOn(vec3 ph){return uSnow*mix(.34,.9,smoothstep(.05,.2,dot(ph,vec3(.3,.5,.2))));}` : '';
 /** far.ts, land: c is the photograph's colour. */
-export const FAR_LAND = ON ? `if(uSnow>.004)c=mix(c,${WHITE},snowOn(c)*smoothstep(.45,.7,N.y));` : '';
+export const FAR_LAND = ON ? `float sU=max(uSnow,${when('snow', soloMs()).on ? `smoothstep(${SNOWLINE.map(n => n.toFixed(1)).join()},w.y+(n(w.xz*.006)-.5)*220.)` : '0.'});if(sU>.004)c=mix(c,${WHITE},sU*mix(.34,.9,smoothstep(.05,.2,dot(c,vec3(.3,.5,.2))))*smoothstep(.45,.7,N.y));` : '';
+/** The cover down in town, which is what the far view shows below the snow line. */
+export const LOW: THREE.IUniform<number> = { value: 0 };
+/** Winter snow on the ground at a height, for this moment. */
+export const highSnow = (y: number) => ON ? ridgeSnow(G.net?.on ? G.net.now() : soloMs(), y) : 0;
 /** far.ts, buildings: a is the roof's colour. */
 export const FAR_ROOF = ON ? `a=mix(a,${WHITE},uSnow*.92*smoothstep(.45,.75,N.y));` : '';
 /** materials.ts, ground: after the puddles. Lawns go white first; streets stay part bare, wet and dark where they are driven on, and paint still shows through. */

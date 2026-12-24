@@ -3,8 +3,8 @@ import { REGION } from '../core/region';
 import { SEA, FAR_HAZE, FAR_SEA, grow } from '../regions/pa/sea';
 import * as THREE from 'three';
 import { type ReliefInfo, type Terrain, type WorldMeta } from './types';
-import { PHOTO, PHOTOS, U } from './materials';
-import { FAR_LAND, FAR_ROOF, FAR_SNOW } from '../regions/pa/snow';
+import { PHOTO, PHOTOS } from './materials';
+import { FAR_LAND, FAR_ROOF, FAR_SNOW, LOW } from '../regions/pa/snow';
 import type { Sky } from './sky';
 import { MEADOW } from '../regions/pa/meadow';
 import { evening } from '../regions/pa/dusk';
@@ -25,7 +25,7 @@ function houseGeo() {
 export class Far {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 3, 190000);
   /** 1: no haze at all, so that the mountain stands out. */ clear = 0;
-  u = { haze: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, ambC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, hz: { value: 2e-5 }, night: { value: 0 }, wet: { value: 0 }, view: { value: 900 }, t: { value: 0 }, ...PHOTOS, ...SEA, uSnow: U.uSnow };
+  u = { haze: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, ambC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, hz: { value: 2e-5 }, night: { value: 0 }, wet: { value: 0 }, view: { value: 900 }, t: { value: 0 }, ...PHOTOS, ...SEA, uSnow: LOW };
   /** Where the near water sheet may show: 1 = water or land drawn in detail, 0 = land that only exists in this distant view. */
   mask!: THREE.DataTexture; /** Where the sea's sheet may show, for regions with seaNear: low ground that is sea. */ seaMask?: THREE.DataTexture; private homes: { m: THREE.Mesh; g: THREE.InstancedBufferGeometry; n: number; x: number; z: number; r: number }[] = []; static MASK = 15000;
   async init(meta: WorldMeta, T: Terrain, j: Info, near: (x: number, z: number) => boolean) {

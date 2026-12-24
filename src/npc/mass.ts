@@ -3,6 +3,7 @@ import { pass } from '../game/front/keep';
 import { onLawn } from '../chess/cast';
 import { REGION } from '../core/region';
 import { APART, FULL } from '../regions/pa/walks';
+import { CLOTH } from '../regions/pa/people';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { G, angDiff, damp, lerp } from '../core/ctx';
@@ -33,6 +34,7 @@ const LOOPS: [string, number][] = [['Walk_Loop', 24], ['Walk_Formal_Loop', 24], 
 export const TOPS = ['#ffffff', '#4b2e83', '#b7a57a', '#8fa3b8', '#c94f4f', '#3f5f4a', '#22262b', '#e3d3b4', '#6f8fc9', '#d98a4a', '#9a86c9', '#5b6672', '#cfd8e0', '#7c3f52', '#2f4f7a', '#e8e0ff', '#2f7bea'];
 /** Index of the Mongoose blue. Once Bob has his five recruits, one student in ten wears it. */
 export const MONG = TOPS.length - 1; const shade = () => G.s?.firsts.includes('bob:') && Math.random() < .1 ? MONG : (Math.random() * MONG) | 0;
+if (!REGION.uw) TOPS.splice(0, MONG, ...CLOTH, ...CLOTH.slice(0, MONG - CLOTH.length)); // the town dresses in cloth colours, not the campus ones
 export interface Agent { v: number; clip: number; ph: number; sp: number; x: number; y: number; z: number; yaw: number; act: 'walk' | 'jog' | 'stand' | 'sit' | 'ride'; e: number; d: 1 | -1; s: number; off: number; vel: number; until: number; tint: number; h: number; ride?: 'bike' | 'scooter'; roll: number; seat?: string; hid: boolean; far: number; on: boolean; grp?: number }
 interface Var { look: Look; hi: THREE.InstancedMesh; lo: THREE.InstancedMesh; /** Past 24 m. */ far: THREE.InstancedMesh; /** Stands in for all three in the shadow map. */ sh: THREE.InstancedMesh; shape: string }
 /** Skirts and suits do not jog or cycle. */
