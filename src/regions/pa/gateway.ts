@@ -22,11 +22,12 @@ function lettering() {
   const c = document.createElement('canvas'); c.width = 192; c.height = 1024; const g = c.getContext('2d')!; g.fillStyle = '#d9dcda'; g.fillRect(0, 0, 192, 1024); g.fillStyle = '#23282a'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '700 50px Georgia, "Times New Roman", serif'; [...'DOWNTOWN'].forEach((q, i) => g.fillText(q, 58, 130 + i * 48)); g.font = '700 72px Georgia, "Times New Roman", serif'; [...'PORT ANGELES'].forEach((q, i) => g.fillText(q, 124, 196 + i * 66)); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
+/** What cars and people bump into: one post over all three legs, since the gaps between them are too narrow to use, and one for each bollard. */
+export const solids = (T: Pick<Terrain, 'at'>): NonNullable<Landmark['posts']> => [[GATE.x, T.at(GATE.x, GATE.z) + TALL - .3, GATE.z, 7.3, .85], ...BOLLARDS.map(([X, Z]): [number, number, number, number, number] => [X, T.at(X, Z) + TALL - .3, Z, 1.4, .15])];
 export function buildGateway(T: Terrain): Landmark {
   const { x, z } = GATE, gy = T.at(x, z) + TALL, obj = new THREE.Group(), body = new THREE.Group(), col = new Col(), k = tower(); body.position.set(x, gy, z); body.rotation.y = -Math.PI / 2; obj.add(body);
   const steel = new THREE.Mesh(k.geo(), kitMat()); steel.castShadow = steel.receiveShadow = true; body.add(steel); const w = .58, h = 3.35, sign = new THREE.MeshStandardMaterial({ map: lettering(), roughness: .6 }), sg = new THREE.PlaneGeometry(w, h);
   for (let i = 0; i < 3; i++) { const a = i * 2.0944 + Math.PI / 3, m = new THREE.Mesh(sg, sign); m.position.set(Math.sin(a) * w * .2887, 4.5, Math.cos(a) * w * .2887); m.rotation.y = a; m.castShadow = m.receiveShadow = true; body.add(m); }
-  for (let i = 0; i < 3; i++) { const a = i * 2.0944 + body.rotation.y; col.box(x + Math.sin(a) * .7, gy - .3, z + Math.cos(a) * .7, .2, 7, .2, 1, 0); }
-  const b = new Kit(); for (const [X, Z] of BOLLARDS) { const y = T.at(X, Z) + TALL; b.cyl(.15, .15, 1.1, { p: [X - x, y - gy + .5, Z - z], c: STEEL, m: .3, g: .6 }, 18); b.cyl(.13, .15, .04, { p: [X - x, y - gy + 1.07, Z - z], c: STEEL, m: .3, g: .6 }, 18); b.tor(.152, .012, { p: [X - x, y - gy + .92, Z - z], r: [Math.PI / 2, 0, 0], c: DARK }); col.box(X, y - .3, Z, .28, 1.4, .28, 1, 0); }
-  const m = new THREE.Mesh(b.geo(), steel.material); m.position.set(x, gy, z); m.castShadow = m.receiveShadow = true; obj.add(m); return { name: 'Downtown gateway', x, z, r: 6, obj, col, far: 700 };
+  const b = new Kit(); for (const [X, Z] of BOLLARDS) { const y = T.at(X, Z) + TALL; b.cyl(.15, .15, 1.1, { p: [X - x, y - gy + .5, Z - z], c: STEEL, m: .3, g: .6 }, 18); b.cyl(.13, .15, .04, { p: [X - x, y - gy + 1.07, Z - z], c: STEEL, m: .3, g: .6 }, 18); b.tor(.152, .012, { p: [X - x, y - gy + .92, Z - z], r: [Math.PI / 2, 0, 0], c: DARK }); }
+  const m = new THREE.Mesh(b.geo(), steel.material); m.position.set(x, gy, z); m.castShadow = m.receiveShadow = true; obj.add(m); return { name: 'Downtown gateway', x, z, r: 6, obj, col, far: 700, posts: solids(T) };
 }

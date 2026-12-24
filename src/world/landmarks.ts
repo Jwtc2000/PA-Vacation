@@ -11,7 +11,7 @@ const P = (l: typeof LAYERS[number]) => PLAIN + layer(l);
 const GRANITE: V3 = [168, 164, 156], BRICK: V3 = [186, 138, 104];
 /** OSM-derived building ids replaced entirely by a model here. */
 export const REPLACED = [4377, SAE_ID];
-export interface Landmark { name: string; x: number; z: number; r: number; obj: THREE.Object3D; col: Col; far: number }
+export interface Landmark { name: string; x: number; z: number; r: number; obj: THREE.Object3D; col: Col; far: number; /** Upright solid posts: x, foot, z, height, radius. Thin things a truck may lean on belong here: the shell in `col` is hollow and can be pushed through. */ posts?: [number, number, number, number, number][] }
 
 export function archMesh(g: Geo, mat: THREE.Material, shadow = true) {
   const o = g.out(), b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3)); b.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2)); b.setAttribute('aA', new THREE.BufferAttribute(o.a, 4)); b.setAttribute('aF', new THREE.BufferAttribute(o.f, 2)); b.setAttribute('aC', new THREE.BufferAttribute(o.col, 4, true)); b.setIndex(new THREE.BufferAttribute(o.idx, 1)); b.computeBoundingSphere();
