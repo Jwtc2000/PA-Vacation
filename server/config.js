@@ -31,6 +31,8 @@ export const config = {
   moveCheck: process.env.MOVE_CHECK !== 'false',
   /** Proximity voice is closed unless explicitly enabled after relay-only TURN is configured. */
   voiceEnabled: process.env.VOICE_ENABLED === 'true',
+  /** PA-Vacation: the map the bare address opens (server/regions.js). Empty is the game's own default. */
+  homeRegion: process.env.HOME_REGION || '',
   /** PA-Vacation: player accounts (server/accounts.js). Off without the SUPABASE_ settings. */
   accounts: accountSettings(),
 };
