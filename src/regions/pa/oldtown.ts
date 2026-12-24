@@ -21,15 +21,16 @@ export function frontOf(b: BData, s: { x: number; z: number; nx: number; nz: num
 }
 
 /** White stucco with a tower fin over the doors, a wedge of a marquee with a letter board on either side, and film posters on dark tile. */
-export function theater(b: BData, s: { x: number; z: number; nx: number; nz: number; i: number }, g: Geo, col: Col | null, ground: (x: number, z: number) => number) {
+export function theater(b: BData, s: { x: number; z: number; nx: number; nz: number; i: number }, g: Geo, col: Col | null, ground: (x: number, z: number) => number, /** Half the width and the height of the way in (stores/plans.ts), with nothing drawn across it. */ open?: { half: number; top: number }) {
   const f = frontOf(b, s); if (!f) return; const { ux, uz, nx, nz, L } = f, H = L / 2, top = b.g + b.e + .8, y = ground(f.x + nx, f.z + nz) + .05;
   const at = (a: number, o: number, h: number): V3 => [f.x + ux * a + nx * o, y + h, f.z + uz * a + nz * o], box = (a: number, o: number, h: number, w: number, t: number, d: number) => { const p = at(a, o, h); g.box(p[0], p[1], p[2], w, t, d, ux, uz, true); };
   /** A lit surface: an empty cell of the sign sheet, which glows at night as signs do. */ const lit = (c: V3) => g.set(SIGN, c, 20, 20, BOARD_AT - 1, 0);
   const up = top - y, LOW = 3.3, white: V3 = [226, 223, 214], pink: V3 = [206, 150, 158], blue: V3 = [46, 72, 122];
   g.set(P('plaster'), white); box(0, .16, LOW, L, up - LOW, .32); g.set(P('plaster'), [212, 209, 200]); box(0, .4, LOW, 2.5, up - LOW + 1.9, .8); box(0, .62, up + 1.5, 3.1, .5, 1.25); g.set(P('plaster'), [38, 38, 40]); for (const a of [-.8, 0, .8]) box(a, 1.255, up + 1.62, .5, .26, .03);
   g.set(P('plaster'), pink); for (const e of [-1, 1]) { box(e * (H - 1.55), .335, up - .75, 2.4, .1, .03); box(e * (H - 2.75), .335, up - 1.75, .1, 1.1, .03); box(e * 2.75, .335, up - 1.75, 2.6, .1, .03); }
-  // a dark entry with four pairs of glass doors
-  g.set(P('panel'), [44, 20, 24]); box(0, .06, -.3, L - 6.2, LOW + .3, .12); for (const k of [-1.5, -.5, .5, 1.5]) { const w = Math.min(1.75, (L - 6.6) / 4 - .1), p = at(k * (w + .12) - w / 2, .125, 0), q = at(k * (w + .12) + w / 2, .125, 0); g.set(GLASS, [150, 122, 70], w, 2.35, 1); g.wall(p[0], p[2], q[0], q[2], y, y + 2.35, nx, nz, y); }
+  // a dark entry with four pairs of glass doors; the two in the middle are real ones, hung by stores/build.ts
+  g.set(P('panel'), [44, 20, 24]); if (open) { const w = L / 2 - 3.1 - open.half; for (const e of [-1, 1]) box(e * (open.half + w / 2), .06, -.3, w, LOW + .3, .12); box(0, .06, open.top, open.half * 2, LOW - open.top, .12); } else box(0, .06, -.3, L - 6.2, LOW + .3, .12);
+  for (const k of [-1.5, -.5, .5, 1.5]) { if (open && Math.abs(k) < 1) continue; const w = Math.min(1.75, (L - 6.6) / 4 - .1), p = at(k * (w + .12) - w / 2, .125, 0), q = at(k * (w + .12) + w / 2, .125, 0); g.set(GLASS, [150, 122, 70], w, 2.35, 1); g.wall(p[0], p[2], q[0], q[2], y, y + 2.35, nx, nz, y); }
   // dark tile either side of the doors, with two posters in a lit case on each
   for (const e of [-1, 1]) { const a = e * (H - 1.65); g.set(P('panel'), [70, 22, 26]); box(a, .12, -.3, 3.1, LOW + .3, .24); g.set(P('metal'), blue); box(a, .27, .95, 2.35, 1.75, .06); [0, 1].forEach(k => { const c: V3 = ([[196, 92, 40], [44, 104, 122], [168, 40, 48], [210, 176, 92]] as V3[])[k + (e > 0 ? 2 : 0)]; lit(c); box(a + (k - .5) * 1.12, .31, 1.05, .98, 1.55, .03); g.set(P('plaster'), [24, 24, 30]); box(a + (k - .5) * 1.12, .33, 1.2, .62, .55, .02); box(a + (k - .5) * 1.12, .33, 2.28, .8, .1, .02); }); }
   // the marquee, narrow at the ends and deepest over the doors

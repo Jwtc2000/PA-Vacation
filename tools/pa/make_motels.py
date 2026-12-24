@@ -23,7 +23,7 @@ def gate(b, q):
 
 
 def main():
-    J = json.load(open('tools/regions/pa-motels.json', encoding='utf8')); M, F = ({int(k): v for k, v in J[q].items()} for q in ('motels', 'flats')); U = json.load(open('public/data-pa/uses.json', encoding='utf8')); homes = set(U['apartments']) - set(M); gone = {int(k) for k in J['gone']}; lots = [Polygon(ring(p)).buffer(0) for p in J['gone'].values()]
+    J = json.load(open('tools/regions/pa-motels.json', encoding='utf8')); M, F = ({int(k): v for k, v in J[q].items()} for q in ('motels', 'flats')); U = json.load(open('public/data-pa/uses.json', encoding='utf8')); homes = (set(U['apartments']) | set(F)) - set(M); gone = {int(k) for k in J['gone']}; lots = [Polygon(ring(p)).buffer(0) for p in J['gone'].values()]
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; strips = []
     for c in C.values():
         for b in c.get('b', []):
@@ -32,9 +32,11 @@ def main():
         for b in c.get('b', []):
             b.pop('mo', None); m = M.get(b['i']) or F.get(b['i'])
             if b['i'] in F: b.update(s='panel', c=m['c']); b.pop('bk', None)
+            if m and 'door' in m:      # the way in, where photos show it: the middle of that edge
+                p = ring(b['p']); u, v = p[m['door']], p[(m['door'] + 1) % len(p)]; L = math.dist(u, v); t = 1 if sum(i[0] * j[1] - j[0] * i[1] for i, j in zip(p, p[1:] + p[:1])) > 0 else -1; b['en'] = [[round((u[0] + v[0]) / 2, 3), round((u[1] + v[1]) / 2, 3), round((v[1] - u[1]) / L * t, 3), round(-(v[0] - u[0]) / L * t, 3), 1]]
             if b['i'] in homes and b['s'] == 'panel':      # the other apartment houses: siding, white window frames and an eave, no office wall
                 m = m or {'t': ('#e4e2da', '#d8d6ce', '#6b655c')[b['i'] % 3], 'd': '#5b5148', 'rail': ('bars', 'slats')[b['i'] % 2], 'rc': '#4b4d50', 'walls': [], 'ends': {}}; rise = b['e'] - (b['gm'] - b['g']) / 2
-                b.update(f=max(1, m['walls'][0]['n'] if m['walls'] else round((rise - .3) / 2.9)), mo={'flat': 1, **{k: m[k] for k in ('t', 'd', 'rail', 'rc', 'walls', 'ends')}}); n['apartment houses'] += 1; strips += [walls(b, w) for w in m['walls']]; continue
+                b.update(f=max(1, m['walls'][0]['n'] if m['walls'] else round((rise - .3) / 2.9)), mo={'flat': 1, **{k: m[k] for k in ('t', 'd', 'rail', 'rc', 'walls', 'ends')}, **({'cs': m['cs']} if 'cs' in m else {})}); n['apartment houses'] += 1; strips += [walls(b, w) for w in m['walls']]; continue
             if not m: continue
             assert all(w['e'] < len(b['p']) // 2 for w in m['walls']), b['i']
             b.update(s='panel', c=m['c'], f=m['n'], mo={'t': m['t'], 'd': m['d'], 'rail': m['rail'], 'rc': m['rc'], 'walls': m['walls'], 'ends': m['ends'], **{k: m[k] for k in ('gate', 'band', 'pan') if k in m}}); b.pop('bk', None); n['motels'] += 1; strips += [walls(b, w) for w in m['walls']] + ([gate(b, m['gate'])] if 'gate' in m else [])

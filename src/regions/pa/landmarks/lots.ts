@@ -15,6 +15,13 @@ export const LOTS = {
   students: lot(7313, 1390, 1890, -.075, -.997, 107.15),
   hall: lot(126, 1320, 1890, .156, -.988, 107.2),
 } satisfies Record<string, Lot>;
+/** Wall corners of the landmarks people can walk into, from left to right as seen from outside: the rooms inside (stores/plans.ts) have to fit in them. */
+export const SHELLS: Record<'library' | 'sealife', [number, number][]> = {
+  library: [[-50, 7.9], [-35.4, 7.9], [-35.4, 1.9], [-10.3, 1.9], [-10.3, 19.9], [.4, 19.9], [.4, 24.6], [2.6, 24.6], [8, 24.6], [10, 24.6], [10, 21.2], [16.6, 21.2], [16.6, 23.9], [22.4, 23.9], [22.4, 21.2], [28.4, 21.2], [28.4, 9], [31.4, 9], [31.4, 4.4], [28.4, 4.4], [28.4, -5.2], [31.4, -5.2], [31.4, -9.9], [28.4, -9.9], [28.4, -22.3], [24.5, -22.3], [24.5, -26.4], [18.5, -26.4], [18.5, -22.9], [15.3, -22.9], [8.9, -34], [1.2, -29.6], [-1.4, -29.6], [-1.4, -32.6], [-9.2, -32.6], [-9.2, -29.8], [-12.8, -29.8], [-12.8, -27.5], [-15, -27.5], [-15, -20.4], [-35.4, -20.4], [-35.4, -31.8], [-50, -31.8]],
+  sealife: [[-20.9, -3.65], [-14.3, 3.15], [-11.1, 3.15], [-4.85, 9.3], [23.75, 9.3], [16.9, 2.6], [13.75, 2.6], [7.3, -3.65]],
+};
+/** The way in to each: the middle of the opening along x, the wall it is in, half its width and its height. The models leave it open; stores/build.ts hangs the doors. */
+export const WAYS = { library: { x: -5.3, z: -32.6, half: 1.1, top: 2.2 }, sealife: { x: 9, z: 8.2, half: 1.1, top: 2.2 } };
 export const REPLACED_PA = Object.values(LOTS).map(l => l.id);
 /** Paving under steps and in front of doors, as x0, z0, x1, z1, so that no grass grows through it. */
 const PAVED: [Lot, number, number, number, number][] = [[LOTS.federal, -15.6, -.4, 15.6, 4], [LOTS.carnegie, -2.6, -.4, 2.6, 3], [LOTS.carnegie, -1.75, 3, 1.75, 16.5], [LOTS.firehouse, -6.4, -.9, 6.9, 15.5], [LOTS.church, -5.4, 24.5, 7.4, 30.5], [LOTS.sealife, -5, 7.5, 24, 13], [LOTS.library, -11, -39.5, 1.5, -32.4], [LOTS.students, 20, -20.5, 32.5, 24]];

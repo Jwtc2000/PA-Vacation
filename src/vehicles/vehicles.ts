@@ -21,6 +21,7 @@ import { CARS, DRIVING, PAINT, PARKED, SECRET, WIRE, loadVehicles, rideMesh } fr
 import { JOKES, SEAT } from './jokes';
 import { trails } from './trail';
 import { Shove, type Loose, type Parked } from '../regions/pa/shove';
+import { ease, under } from '../regions/pa/slick';
 import { Mix, kindOf } from '../regions/pa/traffic';
 import { hauls } from '../regions/pa/fleet/mix';
 import { addWalks } from '../regions/pa/walks';
@@ -305,7 +306,7 @@ export class Vehicles {
   private rank(c: Car) { return c.s < 9 ? 0 : Math.round((this.car.e[c.e].l - c.s) * 2) / 2 + 1; }
   private trafficUpdate(dt: number) {
     this.busAt = (G.transit?.buses ?? []).map((_, i) => Array.from({ length: 9 }, (_, j) => { const b = G.transit.pose(i, G.transit.clock + j * .5, { p: new THREE.Vector3(), yaw: 0, pitch: 0, stop: -1, s: 0 }); return { x: b.p.x, y: b.p.y, z: b.p.z, yaw: b.yaw, l: 6.3, w: 1.4 }; }));
-    if (this.rules) this.rules.slow = schoolHours(G.s.day, G.s.hour); this.spawnT -= dt; if (this.spawnT < 0) { this.spawnT = .25; this.spawn(false); } const P = this.cur?.pos ?? G.player.p, o = { x: 0, z: 0, dx: 0, dz: 0 } as { x: number; z: number; dx: number; dz: number; y?: number }; const peds = G.crowd.positions, strewn = this.shove && [...this.shove.strewn, ...this.taking!.blocking];
+    if (this.rules) { this.rules.slow = schoolHours(G.s.day, G.s.hour); this.rules.ease = ease(under(G.player.p.x, G.player.p.z)); } this.spawnT -= dt; if (this.spawnT < 0) { this.spawnT = .25; this.spawn(false); } const P = this.cur?.pos ?? G.player.p, o = { x: 0, z: 0, dx: 0, dz: 0 } as { x: number; z: number; dx: number; dz: number; y?: number }; const peds = G.crowd.positions, strewn = this.shove && [...this.shove.strewn, ...this.taking!.blocking];
     for (let i = this.traffic.length - 1; i >= 0; i--) {
       const c = this.traffic[i], E = this.car.e[c.e], far = Math.hypot(c.p.x - P.x, c.p.z - P.z); if (far > 270 || !c.next && c.s > E.l - 2 || this.closed?.(c.p.x, c.p.z) || this.shove?.lost(c)) { this.rmCar(c); this.traffic.splice(i, 1); continue; } if (c.loose) continue; // sliding or getting back: shove.ts moves it
       const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), len = CARS[c.type].len / 2; let gap = this.rules ? 110 : 60; const see = this.rules ? Math.max(34, c.v * 3) : 34, look = (x: number, z: number, w: number, pad: number) => { const dx = x - c.p.x, dz = z - c.p.z, a = dx * fx + dz * fz, b = Math.abs(dx * fz - dz * fx); if (a > 0 && a < see && b < w) gap = Math.min(gap, a - len - pad); };

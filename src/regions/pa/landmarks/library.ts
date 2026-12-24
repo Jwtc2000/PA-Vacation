@@ -5,7 +5,7 @@ import type * as THREE from 'three';
 import type { V3 } from '../../../world/geo';
 import type { Terrain } from '../../../world/types';
 import { BR, mat, Q, Site, type Hole, type P2 } from './build';
-import { LOTS } from './lots';
+import { LOTS, SHELLS, WAYS } from './lots';
 
 /** Heights over the floor: the eaves, the great ridge, and the ridge of the east wing. */
 export const Y = { eave: 4.1, ridge: 8.9, east: 7.65 };
@@ -13,7 +13,7 @@ const E = Y.eave, P = .433, GREEN = '#2f4a4b', SOFFIT = '#a39d88', CONC = '#a3a1
 /** The great roof: its eaves, its ridge along z, and where its two gables stand. */
 const M = { x0: -11.35, x1: 10.85, z0: -19.6, z1: 20.9, r: -.25, g0: -14, g1: 16 };
 /** The wall corners, from left to right as seen from outside, starting with the front of the east wing. */
-export const CORNERS: P2[] = [[-50, 7.9], [-35.4, 7.9], [-35.4, 1.9], [-10.3, 1.9], [-10.3, 19.9], [.4, 19.9], [.4, 24.6], [2.6, 24.6], [8, 24.6], [10, 24.6], [10, 21.2], [16.6, 21.2], [16.6, 23.9], [22.4, 23.9], [22.4, 21.2], [28.4, 21.2], [28.4, 9], [31.4, 9], [31.4, 4.4], [28.4, 4.4], [28.4, -5.2], [31.4, -5.2], [31.4, -9.9], [28.4, -9.9], [28.4, -22.3], [24.5, -22.3], [24.5, -26.4], [18.5, -26.4], [18.5, -22.9], [15.3, -22.9], [8.9, -34], [1.2, -29.6], [-1.4, -29.6], [-1.4, -32.6], [-9.2, -32.6], [-9.2, -29.8], [-12.8, -29.8], [-12.8, -27.5], [-15, -27.5], [-15, -20.4], [-35.4, -20.4], [-35.4, -31.8], [-50, -31.8]];
+export const CORNERS: P2[] = SHELLS.library;
 /** The long slope over the way in comes down lower than the other eaves. */
 const low = (x: number) => 6.3 - .42 * Math.abs(x + 6.6);
 
@@ -25,8 +25,9 @@ export function library(T: { at(x: number, z: number): number }) {
   CORNERS.forEach((a, i) => {
     const b = CORNERS[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), S0 = s.side((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0])), slant = i >= 35 && i <= 38, ha = slant ? low(a[0]) - .12 : 3.8, hb = slant ? low(b[0]) - .12 : 3.8, holes: Hole[] = [], y1 = Math.min(ha, hb) < 3 ? 2.1 : 2.65;
     if (!blind.has(i) && L > 1.9) { const c = Math.max(1, Math.round(L / 6.4)), w = Math.min(4.8, L / c - 1.5); for (let j = 0; j < c; j++) holes.push({ t: -L / 2 + L * (j + .5) / c, y0: .45, y1, w }); }
-    S0.wall(BR, BRICK, -L / 2, L / 2, foot, [[L / 2, hb], [-L / 2, ha]], holes, .16); holes.forEach(h => { pane(S0, h); S0.p(h.t, h.y0 - .05, .03, h.w + .12, .1, .14, CONC); }); if (i !== 33) S0.p(0, (foot + .12) / 2, .02, L, .12 - foot, .08, CONC, 0, { g: .95 });
-    const c = S0.W(0, foot, -.1), d = s.D((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); s.col.box(c[0], c[1], c[2], L, Math.min(ha, hb) - foot, .22, d[0], d[2]);
+    const door = i === 33 ? WAYS.library : null; if (door) holes.push({ t: 0, y0: 0, y1: door.top, w: door.half * 2 });
+    S0.wall(BR, BRICK, -L / 2, L / 2, foot, [[L / 2, hb], [-L / 2, ha]], holes, .16); if (door) holes.length = 0; holes.forEach(h => { pane(S0, h); S0.p(h.t, h.y0 - .05, .03, h.w + .12, .1, .14, CONC); }); if (i !== 33) S0.p(0, (foot + .12) / 2, .02, L, .12 - foot, .08, CONC, 0, { g: .95 });
+    const c = S0.W(0, foot, -.1), d = s.D((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); if (!door) s.col.box(c[0], c[1], c[2], L, Math.min(ha, hb) - foot, .22, d[0], d[2]); else { const w = L / 2 - door.half; for (const q of [-1, 1]) { const o = S0.W(q * (L - w) / 2, foot, -.1); s.col.box(o[0], o[1], o[2], w, Math.min(ha, hb) - foot, .22, d[0], d[2]); } const o = S0.W(0, door.top, -.1); s.col.box(o[0], o[1], o[2], 2 * door.half, Math.min(ha, hb) - door.top, .22, d[0], d[2]); }
     const e = CORNERS[(i + 2) % n], turn = (b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0]); if (turn < 0 && i !== 6 && i !== 7) s.k.box(.62, Math.min(hb, 3.8) - foot, .62, { p: [b[0], (Math.min(hb, 3.8) + foot) / 2, b[1]], r: [0, S0.a, 0], c: CONC, g: .95 });
   });
   // ---- roofs
@@ -60,7 +61,7 @@ export function library(T: { at(x: number, z: number): number }) {
     s.side(r, zf + .5, Math.PI).cut([[-5.1, 3], [3.4, 3], [3.4, low(r - 3.4) - .1], [0, t - .1], [-5.1, low(r + 5.1) - .1]], -.1, .1, PANEL); s.side(r, zf, Math.PI).cut([[-5.25, low(r + 5.25) - .34], [0, t - .34], [3.5, low(r - 3.5) - .34], [3.5, low(r - 3.5) + .03], [0, t + .03], [-5.25, low(r + 5.25) + .03]], -.1, .14, GREEN);
     const c = -4.8, half = 5.25, y = 5.55, z0 = -36.9, S0 = s.side(c, z0, Math.PI); for (const q of [-1, 1]) { s.slope(R, METAL, [[c + q * half, y - half * P, z0], [c + q * half, y - half * P, -31], [c, y, -31], [c, y, z0]]); s.face([[c + q * half, y - half * P - .2, z0], [c + q * half, y - half * P - .2, -31.5], [c, y - .2, -31.5], [c, y - .2, z0]], SOFFIT); s.st(c + q * (half - .05), y - half * P - .32, -34.2, .12, .34, 5.4, GREEN, .6); s.st(c + q * 3.9, -.4, -36.2, .62, 3.95, .62, CONC, .95); s.hit(c + q * 3.9, 0, -36.2, .62, 3.6, .62); } rake(c, z0, Math.PI, half, y, P); S0.p(0, 3.55, -.7, 7.8, .3, .3, GREEN);
     S0.cut([[-2.9, 3.7], [2.9, 3.7], [0, 4.95]], -.75, .05, PANEL); s.pic(c, 3.55, z0 + .53, Math.PI, 4.6, .26, 1024, (g, w, h) => { g.fillStyle = GREEN; g.fillRect(0, 0, w, h); g.fillStyle = WHITE; g.font = `600 ${h * .8}px Georgia, "Times New Roman", serif`; g.fillText('PUBLIC LIBRARY', w / 2, h * .54, w * .95); }, .1);
-    const D = s.side(-5.3, -32.6, Math.PI), bar = (u: number, y0: number, w: number, h: number) => D.p(u, y0, .06, w, h, .1, FRAME, 0, { g: .5 }); D.p(0, 1.5, .02, 6.6, 3, .04, GLASS, 0, { g: .06, m: .1, e: 3 }); for (let i = 0; i <= 6; i++) bar(-3.3 + i * 1.1, 1.5, .08, 3); for (const q of [.06, 2.2, 2.97]) bar(0, q, 6.6, .1); for (const q of [-1, 1]) D.p(q * .12, 1.05, .14, .04, .5, .05, '#8d9092', 0, { m: .8, g: .3 }); for (const q of [-4.4, 3.4]) { s.st(c + q * .9, 0, -35.2 + (q > 0 ? .5 : 0), 1.7, .45, .5, '#8a6a4a', .8); } }
+    const D = s.side(-5.3, -32.6, Math.PI), bar = (u: number, y0: number, w: number, h: number) => D.p(u, y0, .06, w, h, .1, FRAME, 0, { g: .5 }); const G = { g: .06, m: .1, e: 3 }; for (const q of [-1, 1]) { D.p(q * 2.2, 1.5, .02, 2.2, 3, .04, GLASS, 0, G); bar(q * 2.2, .06, 2.2, .1); } D.p(0, 2.6, .02, 2.2, .8, .04, GLASS, 0, G); for (let i = 0; i <= 6; i++) i === 3 ? bar(0, 2.6, .08, .8) : bar(-3.3 + i * 1.1, 1.5, .08, 3); for (const q of [2.24, 2.97]) bar(0, q, 6.6, .1); /* the two bays in the middle are the way in (stores/plans.ts) */ for (const q of [-4.4, 3.4]) { s.st(c + q * .9, 0, -35.2 + (q > 0 ? .5 : 0), 1.7, .45, .5, '#8a6a4a', .8); } }
   // ---- downspouts on the boulevard side
   for (const [x, z] of [[-49.4, 8.35], [-10.75, 19.4], [-10.75, 6], [.75, 25.05], [9.6, 25.05]]) { const g = s.at(x, z); s.st(x, g, z, .13, 3.3 - g, .13, GREEN, .5); s.k.box(.13, .13, 1.1, { p: [x, 3.55, z + .35], r: [-.5, 0, 0], c: GREEN, g: .5 }); }
   // ---- shrubs under the windows, as in the photo

@@ -13,11 +13,12 @@ export interface MoreSettings {
   /** Clicks and chimes of menus. */ uiSnd: number; mono: boolean; /** Quiet while the game is in the background. */ bgMute: boolean; titleMusic: boolean; /** Files of the songs that are never played. */ songsOff: string[];
   /** Controller buttons that differ from the usual ones. -1: none. */ pads: Partial<Record<Action, number>>; padSens: number; touchSens: number; /** How far a stick moves before it counts. */ dead: number; /** One press of Sprint keeps running. */ sprintTap: boolean; touch: TouchPrefs;
   /** Less motion in menus and in the camera. */ calm: boolean; /** Solid boxes behind text over the world. */ solid: boolean; /** How much longer messages stay. */ linger: number;
+  /** Rain and snow make cars slide (src/regions/pa/slick.ts). */ slick: boolean;
   /** Help for the skateboard (src/skate/contracts/settings.ts). */ skate: AccessibilityConfig;
 }
 const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; /* no screen: tests */ } };
 /** A new copy every time, so that changing a list never changes the defaults. A computer set to reduce motion starts calm. */
-export const more = (calm = still()): MoreSettings => ({ ao: true, fpsCap: 0, cool: false, showFps: false, bright: 1, hudMap: true, hudStats: true, hudHints: true, clock24: false, uiSnd: .8, mono: false, bgMute: false, titleMusic: true, songsOff: [], pads: {}, padSens: 1, touchSens: 1, dead: .16, sprintTap: false, touch: { size: 1, alpha: 1, lefty: false, at: {} }, calm, solid: false, linger: 1, skate: newAccess() });
+export const more = (calm = still()): MoreSettings => ({ ao: true, fpsCap: 0, cool: false, showFps: false, bright: 1, hudMap: true, hudStats: true, hudHints: true, clock24: false, uiSnd: .8, mono: false, bgMute: false, titleMusic: true, songsOff: [], pads: {}, padSens: 1, touchSens: 1, dead: .16, sprintTap: false, touch: { size: 1, alpha: 1, lefty: false, at: {} }, calm, solid: false, linger: 1, slick: true, skate: newAccess() });
 
 type Bag = Record<string, unknown>;
 const plain = (v: unknown): v is Bag => !!v && typeof v === 'object' && !Array.isArray(v);

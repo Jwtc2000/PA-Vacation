@@ -9,6 +9,7 @@ import { CARS, PAINT } from '../../vehicles/models';
 import { skids } from '../../vehicles/skid';
 import { push, type Box } from '../../vehicles/hit';
 import type { Ride } from '../../vehicles/vehicles';
+import { loose, under } from './slick';
 import { collide, slide, strike, weight, type Body } from './crash';
 
 export interface Parked { x: number; y: number; z: number; rot: number; type: string; color: number; gone?: boolean; own?: string; col?: RAPIER.Collider; /** Drawn by the bus models (commandeer.ts), not with the parked cars. */ seen?: boolean }
@@ -28,7 +29,7 @@ interface Moved { c: Parked; x: number; y: number; z: number; rot: number; key: 
 const MOST = 14, PAUSE = 1.6, KEEP = 30, FAR = 60, keyOf = (x: number, z: number) => Math.floor(x / 128) + '_' + Math.floor(z / 128);
 
 export class Shove {
-  private loose: Loose[] = []; private moved: Moved[] = []; private n = 0; private quiet = 0; private ride?: Ride; private side = 0; private spin = 0;
+  private loose: Loose[] = []; private moved: Moved[] = []; private n = 0; private quiet = 0; private ride?: Ride; /** How fast the player's car goes sideways: thrown by a blow, or sliding on a slick road (slick.ts, which also lets the tyres catch it). */ side = 0; private spin = 0;
   constructor(private h: Host) {}
   /** Cars pushed out of their spaces, for traffic to stop behind. */
   get strewn(): readonly { x: number; z: number }[] { return [...this.loose.filter(b => b.park), ...this.moved.filter(m => !m.c.gone).map(m => m.c)]; }
@@ -49,10 +50,12 @@ export class Shove {
     // whatever still overlaps is moved out: the pushed car if it has room, otherwise the player's
     for (const q of L) { const p = push(q.b ?? q.o, own); if (!p) continue; const k = q.b ? this.nudge(q.b, p.x, p.z) : 0; out.x -= p.x * (1 - k); out.z -= p.z * (1 - k); }
     if (hit) { r.speed = own.vx * f.x + own.vz * f.z; this.side = clamp(own.vx * f.z - own.vz * f.x, -9, 9); this.spin = clamp(own.spin - turn, -2.6, 2.6); }
-    r.yaw += this.spin * dt; out.x += f.z * this.side * dt; out.z -= f.x * this.side * dt; this.side *= 1 - damp(5, dt); this.spin *= 1 - damp(4.5, dt);
+    r.yaw += this.spin * dt; out.x += f.z * this.side * dt; out.z -= f.x * this.side * dt; this.spin *= 1 - damp(4.5, dt);
     if (hard > 1.5) { this.bang(hx, me.y, hz, hard, true); G.player.shake = Math.max(G.player.shake, Math.min(.6, hard / 25)); }
     return { go: at, out, slip: Math.hypot(out.x, out.z) };
   }
+  /** The player's car slid sideways into a wall that pushed it back by this much. */
+  scrape(back: number) { const v = Math.abs(this.side); if (v < 1 || back * this.side >= 0) return; this.side *= -.2; if (v > 1.5) { this.bang(G.player.p.x, G.player.p.y, G.player.p.z, v, true); G.player.shake = Math.max(G.player.shake, Math.min(.4, v / 25)); } }
   private bang(x: number, y: number, z: number, v: number, mine = false) {
     if (this.quiet > 0 && !mine || this.quiet > .1) return; this.quiet = .25; const P = G.player.p, d = mine ? 0 : Math.hypot(x - P.x, z - P.z); if (d < 70) G.snd.crash(clamp(v / 15, .12, 1) * (1 - d / 70));
     const k = clamp((v - 3) / 22, 0, .7); if (k > 0) { G.veh.smash.burst(x, y + .6, z, new THREE.Vector3(), v * .6, k); if (v > 6) G.crowd.scare(x, z, 6, 0); }
@@ -96,8 +99,8 @@ export class Shove {
   update(dt: number) {
     this.quiet -= dt;
     for (const b of [...this.loose]) {
-      if (!this.loose.includes(b)) continue; const n = Math.max(1, Math.ceil(dt * 60)); let done = false; const speed = Math.hypot(b.vx, b.vz);
-      if (b.back) this.drive(b, dt); else { for (let i = 0; i < n; i++) { this.walls(b, dt / n); done = slide(b, dt / n); if (!done) this.others(b); } if (b.car) { b.still = done ? b.still + dt : 0; if (b.still > PAUSE) { b.back = 1e-3; this.h.nearest(b.car); } } }
+      if (!this.loose.includes(b)) continue; const n = Math.max(1, Math.ceil(dt * 60)); let done = false; const k = loose(under(b.x, b.z)) /* knocked cars slide further on snow */, speed = Math.hypot(b.vx, b.vz);
+      if (b.back) this.drive(b, dt); else { for (let i = 0; i < n; i++) { this.walls(b, dt / n); done = slide(b, dt / n, k); if (!done) this.others(b); } if (b.car) { b.still = done ? b.still + dt : 0; if (b.still > PAUSE) { b.back = 1e-3; this.h.nearest(b.car); } } }
       if (!this.loose.includes(b)) continue; const across = Math.abs(b.vx * Math.cos(b.yaw) - b.vz * Math.sin(b.yaw));
       for (const e of [1, -1]) if (across > 1.2 || !b.back && speed > 5) skids.wheels(b.id + e, b.x + Math.sin(b.yaw) * b.l * .62 * e, b.y, b.z + Math.cos(b.yaw) * b.l * .62 * e, b.yaw + Math.PI / 2); else skids.lift(b.id + e);
       this.place(b, dt); if (done && b.park && Math.abs(b.tilt) + Math.abs(b.lean) < .03) this.rest(b);
