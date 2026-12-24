@@ -22,6 +22,11 @@ export const when = (): When => ({ month: month(), night: G.world.sky.night > .4
 const use = () => G.input.label('use');
 interface Line { s: Spot; at: THREE.Vector3; st: 'fly' | 'wait' | 'bite' | 'reel' | 'show' | 'rest'; t: number; f?: Fish; lb: number; q?: Fight; from: THREE.Vector3; to: THREE.Vector3; tug: boolean; /** Online: the server has been asked what is biting. */ asked?: boolean }
 
+/** Crabs out of a pot, into the catch: also from a boat (boats/pots.ts). s: where the pot was. */
+export function landed(L: ReturnType<typeof haul>, s: string) {
+  const t = T(); for (const { f, lb } of L) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + lb) * 10) / 10; if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } did('fish', L.length); G.econ.xp(4 * L.length, { t: 'haul', s }); G.snd.ui('good'); const n = (id: string) => L.filter(q => q.f.id === id).length, w = [[n('dungeness'), 'Dungeness'], [n('redrock'), 'red rock']].filter(q => q[0]).map(q => q.join(' ')).join(' and '), day = today();
+    G.ui.banner(`${L.length} ${L.length > 1 ? 'crabs' : 'crab'}`, `${w}. Worth ${usd(Math.round(L.reduce((a, q) => a + q.lb * price(q.f.id, day), 0)))} at the pier today.`, true); G.ui.redial('trade'); void G.game.save();
+}
 class Fishing implements Thing {
   line: Line | null = null; private rod?: THREE.Mesh; private rodK = -1; private bob?: THREE.Mesh; private cord?: THREE.Line; private prize?: THREE.Mesh; private box?: HTMLElement; private bar?: HTMLElement; private way?: HTMLElement; private words?: HTMLElement; private head?: HTMLElement; private floats = new Map<string, THREE.Mesh>(); private look = 0; private said = false;
   init() {
@@ -67,9 +72,7 @@ class Fishing implements Thing {
   // ---------------- crab pots
   private sink(s: Spot) { const t = T(); if (t.out.length >= t.pots || !G.econ.spend(POT.bait, 'Crab bait', { t: 'sink', s: s.id })) return; t.out.push({ at: s.id, t: nowMs() }); G.snd.ui('splash'); G.player.person.once('Interact', undefined, 1.8); G.ui.toast(`Pot down at ${s.n}. Give it an hour or two; it fills even while you are away.`, 'note', 'Crabbing'); this.look = 0; void G.game.save(); }
   private haul(s: Spot) {
-    const t = T(), now = nowMs(), mine = t.out.filter(o => o.at === s.id), up = mine.filter(o => now - o.t >= POT.least * 6e4); if (!up.length) { G.ui.toast('Too soon. The crabs have not even smelled it yet.', 'note'); return; } const L = up.flatMap(o => haul((now - o.t) / 6e4, Math.floor(o.t / 1000))); t.out = t.out.filter(o => !up.includes(o));
-    for (const { f, lb } of L) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + lb) * 10) / 10; if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } did('fish', L.length); G.econ.xp(4 * L.length, { t: 'haul', s: s.id }); G.snd.ui('good'); const n = (id: string) => L.filter(q => q.f.id === id).length, w = [[n('dungeness'), 'Dungeness'], [n('redrock'), 'red rock']].filter(q => q[0]).map(q => q.join(' ')).join(' and '), day = today();
-    G.ui.banner(`${L.length} ${L.length > 1 ? 'crabs' : 'crab'}`, `${w}. Worth ${usd(Math.round(L.reduce((a, q) => a + q.lb * price(q.f.id, day), 0)))} at the pier today.`, true); G.ui.redial('trade'); this.look = 0; void G.game.save();
+    const t = T(), now = nowMs(), mine = t.out.filter(o => o.at === s.id), up = mine.filter(o => now - o.t >= POT.least * 6e4); if (!up.length) { G.ui.toast('Too soon. The crabs have not even smelled it yet.', 'note'); return; } const L = up.flatMap(o => haul((now - o.t) / 6e4, Math.floor(o.t / 1000))); t.out = t.out.filter(o => !up.includes(o)); landed(L, s.id); this.look = 0;
   }
   /** Where a pot's buoy floats, on the water off its spot. */
   private float(s: Spot, i: number): [number, number] { let d = 7; while (d < 40 && G.world.T.at(s.x + Math.sin(s.yaw) * d, s.z + Math.cos(s.yaw) * d) > this.water() - .5) d += 2; const o = -3 - i * 1.6; return [s.x + Math.sin(s.yaw) * d + Math.cos(s.yaw) * o, s.z + Math.cos(s.yaw) * d - Math.sin(s.yaw) * o]; }

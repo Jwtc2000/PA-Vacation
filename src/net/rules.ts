@@ -2,7 +2,7 @@
  *  nothing else, into server/rules.gen.js, because the server cannot read TypeScript. A test fails when that file is out of date. */
 export { START_MONEY, XP, PAY, SHOP, RESPRAY, levelOf } from '../game/econ.data';
 export { PETS } from '../game/pets';
-export { kind, bite, weigh, price, haul, makes, hooked, SPOTS, RODS, POT } from '../regions/pa/trade/sea';
+export { kind, bite, weigh, price, haul, makes, hooked, SPOTS, RODS, POT, SEA_POT, holds, potPlace } from '../regions/pa/trade/sea';
 export { sell, over, FEE, STAY, TEND } from '../regions/pa/trade/shop';
 export { mend } from '../regions/pa/trade/save';
 export { HOMES, PIECES, fits, frame } from '../regions/pa/trade/rooms';

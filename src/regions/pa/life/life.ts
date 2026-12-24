@@ -32,7 +32,7 @@ class Meter {
   private x = 0; private z = 0; private how = ''; private pals = 0; private shot: [number, number] | null = null;
   private way(): 'foot' | 'ride' | 'drive' | '' {
     const P = G.player, v = G.veh.cur; if (G.game.scene || P.noclip || G.ss.flying) return '';
-    if (v) return v.kind === 'car' ? 'drive' : 'ride'; return P.mode === 'foot' && P.ground && !P.crouch.on ? 'foot' : '';
+    if (v) return v.kind === 'car' ? 'drive' : v.kind === 'boat' ? '' : 'ride'; return P.mode === 'foot' && P.ground && !P.crouch.on ? 'foot' : '';
   }
   update(dt: number) {
     const p = G.player.p, how = this.way(), d = Math.hypot(p.x - this.x, p.z - this.z); this.x = p.x; this.z = p.z;
