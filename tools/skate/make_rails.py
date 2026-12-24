@@ -196,13 +196,14 @@ def walls(c, G):
             ux, uz = (bx - ax) / L, (bz - az) / L; n = math.ceil(L / 2.4); s = L / n; H = [min(G.at(ax + ux * s * k, az + uz * s * k), G.at(ax + ux * s * (k + 1), az + uz * s * (k + 1))) + top for k in range(n)]
             wet = wet or any(G.at(ax + ux * s * k - uz * o, az + uz * s * k + ux * o) < G.lake + .6 for k in range(n + 1) for o in (-6, 6))
             for k in range(n):      # where the ground on one end comes up to the top there is nothing to ride
-                a, b = ((ax + ux * s * j, H[k], az + uz * s * j) for j in (k, k + 1)); show = H[k] - max(G.at(a[0], a[2]), G.at(b[0], b[2])) > .25
+                a, b = ((ax + ux * s * j, H[k], az + uz * s * j) for j in (k, k + 1)); show = H[k] - max(G.at(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t) for t in (0, .25, .5, .75, 1)) > .25
                 if not show: run.append(None); continue
                 if run and run[-1]: a = run.pop(); a = (a[0], (a[1] + H[k]) / 2, a[2]) if abs(a[1] - H[k]) <= .4 else a
                 run += [a, b]
         cut = [[]]
         for p in run:
             if p is None: cut.append([]); continue
+            if p[1] - G.at(p[0], p[2]) < .22: cut.append([]); continue      # the middle way can come down to the ground too
             if cut[-1] and abs(p[1] - cut[-1][-1][1]) > .4: cut.append([])
             cut[-1].append(p)
         for P in cut:

@@ -18,11 +18,13 @@ const SHOWN = ['money', 'xp', 'wallet', 'firsts', 'owned', 'worn', 'carPaint', '
 export const OURS = /^(sk|td|bf|gt):|^(homes|shop|catch\$|fished|jigsaws)$/;
 const NEAR = 8, MAX = 1e9, SAVE_MS = 10000, DAY_CASH = 'cash';
 
+/** The townspeople who have a name (src/regions/pa/folk/cast.ts). */
+const FOLK = ['hazel', 'bram', 'mabel', 'desmond', 'ines', 'winslow', 'greta', 'rufus', 'yolanda', 'clement', 'bea', 'otto', 'priscilla', 'hollis', 'vera', 'teo', 'simone', 'percy', 'noreen', 'jasper'];
 /** The most that one report of something only the browser saw may bring. cash, xp: each time. day: times a day. cashDay: the same for money alone. gap: seconds between two. once: only ever once. in: the source has a name after the colon, one of these. */
 export const EARN = {
-  caper: { cash: 250, once: true }, hush: { cash: 60, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
+  caper: { cash: 250, once: true }, hush: { cash: 60, once: true }, light: { cash: 500, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
   whole: { cash: 600, once: true, in: ['hikes', 'animals', 'views', 'orcas', 'pools'] }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, crow: { cash: 1, day: 60, gap: 40 },
-  guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
+  guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK, if: (b, id) => (b._.folk?.[id] ?? 0) >= 4 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
 };
 /** The same for things paid from the tables of first and later times (XP and PAY in econ.data.ts). What is not here belongs to the campus and pays nothing. */
 const REWARD = { place: { day: 80 }, trick: { day: 400 }, race: { day: 30, gap: 40 }, raceWin: { day: 30, gap: 40 }, job: { day: 60, gap: 15 }, chessWin: { day: 8, gap: 60 }, chessDraw: { day: 8, gap: 60 }, chessLoss: { day: 8, gap: 30 }, mogWin: { day: 8, gap: 60 }, mogLoss: { day: 8, gap: 30 }, help: { day: 10, gap: 20 } };
@@ -158,19 +160,19 @@ const ANY = {
     if (k === 'place') { if (!one) return; if (!id.startsWith('store-')) { const P = spots(c.region); if (P && !P.get(id)?.some(p => near(m, p.x, p.z, 60))) return no('far'); } else if (b.firsts.filter(f => f.startsWith('place:store-')).length > 40) return no('no'); }
     if (k === 'trick' && one && b.firsts.filter(f => f.startsWith('trick:')).length >= 120) return no('no');
     if (k === 'race' || k === 'raceWin') { const r = R.RACES.find(e => 'trial:' + e.id === id), p = r?.via.at(-1); if (!r || !near(m, p[0], p[1], r.cut[1] + 80) || since(m, 'race') < 1200) return no('far'); }
-    if (k === 'job') { const g = id.replace(/^pa:/, ''); if (b._.job === g) b._.job = ''; else if (!one || g !== 'caper' && !EARN.tale.in.some(t => g === 'tale:' + t)) return no('no'); }
+    if (k === 'job') { const g = id.replace(/^pa:/, ''); if (b._.job === g) b._.job = ''; else if (!one || g !== 'caper' && g !== 'light' && !EARN.tale.in.some(t => g === 'tale:' + t)) return no('no'); }
     if (!may(b, k === 'raceWin' ? 'race' : k, q, now)) return no('slow'); if (k === 'raceWin') b._.won = id.slice(6); first(b, key); const i = one ? 0 : 1; cash(b, R.PAY[k]?.[i] ?? 0, d.w || k, now); xp(b, R.XP[k][i]);
   },
   earn(b, m, d, now, c) {
     const s = text(d.s, 80), i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), id = i < 0 ? '' : s.slice(i + 1), money = d.d !== undefined; if (money ? !int(d.d, 1, MAX) : !int(d.x, 1, MAX)) return no('bad'); const take = n => { if (money) cash(b, Math.min(d.d, n), d.w, now); else xp(b, Math.min(d.x, n)); };
     if (k === 'gull' && money) { const n = b._.gull ?? 0; b._.gull = 0; return n ? take(n) : no('no'); }
-    if (k === 'gig') { const g = R.GIGS.find(q => q.id === id), km = since(m, 'gig') / 1000; if (!g || !money || km < .05 || !may(b, 'gig', { day: 60, gap: 20 }, now)) return no('far'); b._.job = id; return take(Math.round(1.6 * (g.each * (id === 'beach' ? 10 : 6) + g.km * Math.min(km * 1.3 + .3, 14)))); }
+    if (k === 'gig') { const g = R.GIGS.find(q => q.id === id), km = since(m, 'gig') / 1000; if (!g || !money) return no('no'); const due = c.crews?.wage(m.pid, id) ?? 0; /* done with others: the server kept count itself */ if (!due && km < .05 || !may(b, 'gig', { day: 60, gap: 20 }, now)) return no('far'); b._.job = id; if (due) return take(due); return take(Math.round(1.6 * (g.each * (id === 'beach' ? 10 : 6) + g.km * Math.min(km * 1.3 + .3, 14)))); }
     if (k === 'race') { if (!money || b._.won !== id) return no('no'); b._.won = ''; return take(120); }
     if (k === 'guide') {
       const h = R.HIKES.find(q => q.n === id), f = money ? 'guide$' : 'guide'; if (h) { let n = Infinity; const p = at(m); if (p) for (let j = 0; j < h.p.length; j += 2) n = Math.min(n, Math.hypot(h.p[j] - p[0], h.p[j + 1] - p[1])); if (n > 80) return no('far'); const one = may(b, `${f}:${id}`, { once: true }, now); if (!one && !may(b, `${f}:${id}`, { day: 1 }, now)) return no('slow'); take(money ? one ? R.hikePay(h) : Math.round(R.hikePay(h) / 4) : one ? 40 : 10); }
       else { const left = 900 - (b._.n[DAY_CASH] ?? 0); if (money && left <= 0 || !may(b, f, EARN.guide, now)) return no('slow'); const n = money ? Math.min(EARN.guide.cash, left) : EARN.guide.xp; if (money) b._.n[DAY_CASH] = (b._.n[DAY_CASH] ?? 0) + Math.min(d.d, n); take(n); } if (!money) did(b, 'wild', 1, now); return;
     }
-    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b)) return no('no'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max);
+    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b, id)) return no('no'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max); if (k === 'folk') give(b._.folk ??= {}, id, 1); // a present comes only after talks on four days
   },
   /** Things worth nothing by themselves. */
   note(b, m, d) {
