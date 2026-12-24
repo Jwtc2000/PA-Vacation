@@ -7,11 +7,11 @@ import { hash, inPoly, pts } from '../../world/types';
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
 export interface Door { x: number; z: number; /** Along the wall and out of it. */ ux: number; uz: number; nx: number; nz: number; /** How much wall it has to itself. */ room: number }
-const HOMES = new Set(['house']), HALLS = new Set(['panel', 'brick', 'brickmod', 'stone', 'brickold', 'concrete']);
+const HALLS = new Set(['store', 'panel', 'brick', 'brickmod', 'stone', 'brickold', 'concrete']);
 
 /** The place for the door: on the wall the map data names, beside the windows of a house, or in place of one on a larger building. */
 export function doorOf(b: BData): Door | null {
-  const e = b.en?.find(q => q[4]) ?? b.en?.[0], home = HOMES.has(b.s); if (!e || b.bg || !home && !HALLS.has(b.s)) return null; const q = pts(b.p); let best: Door | null = null, near = .4;
+  const e = b.en?.find(q => q[4]) ?? b.en?.[0], home = b.s === 'house'; if (!e || b.bg || !home && !HALLS.has(b.s)) return null; const q = pts(b.p); let best: Door | null = null, near = .4;
   for (let i = 0; i < q.length; i++) {
     const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < (home ? 4 : 3)) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = Math.min(L, Math.max(0, (e[0] - ax) * ux + (e[1] - az) * uz)), d = Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]); if (d >= near || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
     const n = Math.max(1, bays(STYLES[b.s], L)), w = L / n; let at: number;
