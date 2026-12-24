@@ -5,7 +5,7 @@ import { toss } from './toss.js';
 import { cleanRegion } from './regions.js';
 import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanPose, cleanState, cleanToken, isObj } from './validate.js';
 
-export function registerSockets(io, lobby, cfg, social) {
+export function registerSockets(io, lobby, cfg, social, accounts) {
   // perIp: open connections. dials: how fast one address opens new ones. guesses: wrong campus codes, per address and for everyone together.
   const perIp = new Map(), dials = new Map(), guesses = new Map(), allGuesses = new Bucket(2, 40), per = (map, ip, mk) => { let b = map.get(ip); if (!b) map.set(ip, b = mk()); return b; };
   const sweep = setInterval(() => { for (const m of [dials, guesses]) for (const [k, b] of m) if (b.idle) m.delete(k); }, 5 * 60000); sweep.unref?.();
@@ -22,7 +22,7 @@ export function registerSockets(io, lobby, cfg, social) {
     on('ping2', 'ask', () => ({ ok: true, now: Date.now() }));
     const seat = d => {
       // Each map has its own campuses (server/regions.js): a seat, a quick join or a code only ever leads to a campus on the player's map.
-      const o = isObj(d) ? d : {}, region = cleanRegion(o.region), t = cleanToken(o.token), back = t && lobby.find(t); if (back && back.campus.region === region && !o.make && (!o.code || cleanCode(o.code) === back.campus.code) && (o.code || (o.mode === 'royale') === (back.campus.mode === 'royale'))) { if (s.data.member && s.data.member !== back.member) lobby.leave(s); lobby.dequeue(s); const m = back.member; back.campus.seat(m, s); if (o.name) m.name = cleanName(o.name); if (o.look) m.look = cleanLook(o.look); back.campus.emit('look', { pid: m.pid, name: m.name, look: m.look }, s); return lobby.welcome(back.campus, back.member); }
+      const o = isObj(d) ? d : {}, no = accounts?.gate(s, o); if (no) return { ok: false, err: no }; const region = cleanRegion(o.region), t = cleanToken(o.token), back = t && lobby.find(t); if (back && back.campus.region === region && !o.make && (!o.code || cleanCode(o.code) === back.campus.code) && (o.code || (o.mode === 'royale') === (back.campus.mode === 'royale'))) { if (s.data.member && s.data.member !== back.member) lobby.leave(s); lobby.dequeue(s); const m = back.member; back.campus.seat(m, s); if (o.name) m.name = cleanName(o.name); if (o.look) m.look = cleanLook(o.look); back.campus.emit('look', { pid: m.pid, name: m.name, look: m.look }, s); return lobby.welcome(back.campus, back.member); }
       // A newcomer cannot get past the player limit by making a campus, using a code or starting a Royale.
       if (lobby.full && !me() && !back && (o.make || o.code || o.mode === 'royale')) return { ok: false, err: 'packed' };
       const name = cleanName(o.name), look = cleanLook(o.look); let c; if (o.make) { c = lobby.create(o.make === 'open', 'hang', region); if (!c) return { ok: false, err: 'max' }; } else if (o.code) { const g = per(guesses, s.data.ip, () => new Bucket(1 / 20, 8)); if (!g.can() || !allGuesses.can()) return { ok: false, err: 'slow' }; c = lobby.all.get(cleanCode(o.code)); if (!c) { g.take(); allGuesses.take(); return { ok: false, err: 'none' }; } if (c.region !== region) return { ok: false, err: 'region' }; if (c === here()) return lobby.welcome(c, me()); if (c.size >= c.cap) return { ok: false, err: 'full' }; } else if (o.mode === 'royale') { c = lobby.royale(region); if (!c) return { ok: false, err: 'max' }; }
@@ -89,4 +89,4 @@ export function registerSockets(io, lobby, cfg, social) {
   });
 }
 /** Finishes a new seat: who sits there (for blocks and friends), that they passed the age question, and whether they want swearing hidden. Also for a seat that came up in the waiting line (lobby.js drain). */
-export function settle(s, social) { const m = s.data.member; if (!m) return; m.key = s.data.key; m.adult = !!s.data.adult; m.strict = !!s.data.strict; void social.arrive(m, s.data.campus).catch(e => console.error('arrive', e)); }
+export function settle(s, social) { const m = s.data.member; if (!m) return; m.key = s.data.key; m.adult = !!(s.data.adult || s.data.account?.adult); m.strict = !!s.data.strict; void social.arrive(m, s.data.campus).catch(e => console.error('arrive', e)); }

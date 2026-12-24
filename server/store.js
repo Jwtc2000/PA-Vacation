@@ -1,6 +1,6 @@
 // What is remembered about people between visits: friends, blocks, reports and closed accounts. Kept in memory, and in a JSON file when one is named (SOCIAL_FILE).
 // Everything is filed under a key: 'u:' and an account id, or 'b:' and a hash for a browser without one (keyOf in social.js). Every method may return a promise in another
-// store: social.js awaits them all, so a database can take this class's place (createServer({ store })).
+// store: social.js awaits them all, so a database can take this class's place (accounts.js store()). Where a method says no it returns false; anything else is a yes.
 import fs from 'node:fs';
 
 const DAY = 86400000;

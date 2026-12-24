@@ -1,4 +1,5 @@
 // Settings read from the environment. README lists all of them.
+import { accountSettings } from './accounts.js';
 const int = (v, d) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) ? n : d; };
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const env = process.env.NODE_ENV || 'development';
@@ -38,4 +39,6 @@ export const config = {
   shutMs: int(process.env.SHUT_MS, 24 * 3600000),
   /** Proximity voice is closed unless explicitly enabled after relay-only TURN is configured. */
   voiceEnabled: process.env.VOICE_ENABLED === 'true',
+  /** PA-Vacation: player accounts (server/accounts.js). Off without the SUPABASE_ settings. */
+  accounts: accountSettings(),
 };

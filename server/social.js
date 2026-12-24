@@ -16,12 +16,16 @@ export class Social {
   /** Who a member is on file. An account id comes from the accounts (member.uid) when there are any. */
   static key(m) { return m.uid ? 'u:' + m.uid : m.key ?? null; }
 
+  /** The same for a connection without a seat. */
+  static of(s) { return s.data.account ? 'u:' + s.data.account.id : s.data.key ?? null; }
+
   // ---------------- the door
   /** Why this browser may not play online, or ''. d is what it sent to join. */
   async refuse(s, d) {
-    if (this.cfg.ageGate !== false && d?.adult !== true) return 'age'; s.data.key ??= browserKey(d?.bid);
+    if (this.cfg.ageGate !== false && d?.adult !== true && !s.data.account?.adult) return 'age'; s.data.key ??= browserKey(d?.bid);
     const t = this.shut.get(s.data.ip)?.till; if (t > Date.now()) return 'closed'; if (t) this.shut.delete(s.data.ip);
-    return s.data.key && await this.store.closed(s.data.key) ? 'closed' : '';
+    // When the store cannot be reached the door stays open, as it does for accounts: one outage should not shut everybody out.
+    try { for (const k of [s.data.key, Social.of(s)]) if (k && await this.store.closed(k)) return 'closed'; } catch (e) { console.error('closed', e.message); } return '';
   }
   /** Somebody took a seat: fetches whom they have blocked, so nothing passes between them from the first moment on. */
   async arrive(m, c) {
@@ -43,8 +47,8 @@ export class Social {
 
   // ---------------- requests
   async handle(s, d) {
-    if (!isObj(d)) return { ok: false }; const m = s.data.member, c = s.data.campus, me = m ? Social.key(m) : s.data.key;
-    if (d.op === 'hello') { s.data.key ??= browserKey(d.bid); return s.data.key ? this.list(s.data.key, d.region) : { ok: false }; }
+    if (!isObj(d)) return { ok: false }; const m = s.data.member, c = s.data.campus, me = m ? Social.key(m) : Social.of(s);
+    if (d.op === 'hello') { s.data.key ??= browserKey(d.bid); const k = Social.of(s); return k ? this.list(k, d.region) : { ok: false }; }
     if (d.op === 'prefs') { if (m) m.strict = d.strict === true; return { ok: !!m }; }
     if (!me) return { ok: false, err: 'who' }; if (d.op === 'list') { const r = await this.list(me, c?.region ?? d.region); if (m) r.hide = [...c.members.values()].filter(o => o !== m && m.no?.has(Social.key(o))).map(o => o.pid); return r; }
     if (typeof d.ref === 'string') {
@@ -54,11 +58,11 @@ export class Social {
     const o = c && typeof d.pid === 'string' ? c.members.get(d.pid) : null, you = o && Social.key(o); if (!m || !o || o === m) return { ok: false, err: 'gone' };
     if (d.op === 'report') { if (!WHY.includes(d.why)) return { ok: false }; const id = `${me}>${you ?? o.pid}>${d.why}`, now = Date.now(); if (now - (this.sent.get(id) ?? -Infinity) < 10 * 60000) return { ok: true }; this.sent.set(id, now); await this.file(c, o, m, d.why, line(d.note, 300)); return { ok: true }; }
     if (!you || you === me) return { ok: false, err: 'who' };
-    if (d.op === 'block') { if (!await this.store.block(me, { key: you, name: o.name })) return { ok: false, err: 'full' }; await this.store.unfriend({ key: me }, { key: you }); for (const [q, k] of this.seated()) if (Social.key(q) === me) { (q.no ??= new Set()).add(you); for (const w of k.members.values()) if (Social.key(w) === you) this.hide(k, q, w, true); } this.asks.delete(`${you}>${me}`); return { ok: true }; }
+    if (d.op === 'block') { if (await this.store.block(me, { key: you, name: o.name }) === false) return { ok: false, err: 'full' }; await this.store.unfriend({ key: me }, { key: you }); for (const [q, k] of this.seated()) if (Social.key(q) === me) { (q.no ??= new Set()).add(you); for (const w of k.members.values()) if (Social.key(w) === you) this.hide(k, q, w, true); } this.asks.delete(`${you}>${me}`); return { ok: true }; }
     if (d.op === 'unblock') { await this.free(me, you); return { ok: true }; }
     if (d.op === 'friend') {
       if (m.no?.has(you)) return { ok: false, err: 'blocked' }; if ((await this.store.friends(me)).some(q => q.key === you)) return { ok: true, friends: true };
-      const now = Date.now(), back = `${you}>${me}`, mine = `${me}>${you}`; if (this.asks.get(back) > now) { this.asks.delete(back); if (!await this.store.befriend({ key: me, name: m.name }, { key: you, name: o.name })) return { ok: false, err: 'full' }; o.socket?.emit('social', { op: 'friends', name: m.name }); return { ok: true, friends: true }; }
+      const now = Date.now(), back = `${you}>${me}`, mine = `${me}>${you}`; if (this.asks.get(back) > now) { this.asks.delete(back); if (await this.store.befriend({ key: me, name: m.name }, { key: you, name: o.name }) === false) return { ok: false, err: 'full' }; o.socket?.emit('social', { op: 'friends', name: m.name }); return { ok: true, friends: true }; }
       // Somebody who blocked the asker never hears of it, and the asker is not told why there is no answer.
       if (!(this.asks.get(mine) > now)) { this.asks.set(mine, now + ASK_MS); if (!this.apart(m, o)) o.socket?.emit('social', { op: 'ask', pid: m.pid, name: m.name }); } return { ok: true, friends: false };
     }
@@ -83,7 +87,7 @@ export class Social {
   }
   /** Closes an account, or a browser that has none, and puts whoever is using it out now. A browser can forget its secret, so for those the address stays shut for a while too. */
   async close(key, why) {
-    await this.store.close(key, why); for (const q of [...this.lobby.queue]) if (q.socket.data.key === key) { q.socket.emit('bye', { why: 'closed' }); q.socket.disconnect(true); }
+    await this.store.close(key, why); for (const q of [...this.lobby.queue]) if (Social.of(q.socket) === key) { q.socket.emit('bye', { why: 'closed' }); q.socket.disconnect(true); }
     for (const [m, c] of [...this.seated()]) if (Social.key(m) === key) { const s = m.socket; if (key.startsWith('b:') && s?.data.ip && this.cfg.shutMs) this.shut.set(s.data.ip, { till: Date.now() + this.cfg.shutMs, key }); c.remove(m); s?.emit('bye', { why: 'closed' }); s?.disconnect(true); }
   }
   /** Lets an account back in, and the address it was put out from. */
@@ -105,7 +109,7 @@ export function ownerRoutes(app, social, cfg, json) {
   const run = f => async (q, r) => { try { const a = await f(q.body ?? {}); r.status(a ? 200 : 404).json(a || { error: 'No such report' }); } catch (e) { console.error('owner', e); r.status(500).json({ error: 'Server error' }); } };
   const one = async id => (await social.store.reports()).find(q => q.id === id);
   app.get('/owner/reports', run(async () => ({ reports: await social.store.reports() })));
-  app.post('/owner/close', run(async b => { const q = await one(b.id); if (!q?.who) return null; const why = WHY.includes(b.why) ? b.why : q.why; await social.close(q.who, why); await social.store.settle(q.id, `closed: ${why}`); return { ok: true, name: q.name, why }; }));
-  app.post('/owner/reopen', run(async b => { const q = await one(b.id); if (!q?.who) return null; await social.reopen(q.who); await social.store.settle(q.id, 'reopened'); return { ok: true, name: q.name }; }));
-  app.post('/owner/dismiss', run(async b => await social.store.settle(b.id, 'dismissed') ? { ok: true } : null));
+  app.post('/owner/close', run(async b => { const q = await one(b.id); if (!q?.who) return null; const why = WHY.includes(b.why) ? b.why : q.why; await social.close(q.who, why); await social.store.settle(q.id, `closed: ${why}`); return { ok: true, name: q.name, why, key: q.who }; }));
+  app.post('/owner/reopen', run(async b => { const q = await one(b.id), k = q?.who ?? (typeof b.id === 'string' && /^[ub]:[\w-]{1,80}$/.test(b.id) ? b.id : null); if (!k) return null; /* the accounts database lists open reports only, so a key is taken as well */ await social.reopen(k); if (q) await social.store.settle(q.id, 'reopened'); return { ok: true, name: q?.name ?? k }; }));
+  app.post('/owner/dismiss', run(async b => { if (!await one(b.id)) return null; await social.store.settle(b.id, 'dismissed'); return { ok: true }; }));
 }
