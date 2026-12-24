@@ -9,6 +9,7 @@ import { atFront } from '../game/front/keep';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
 import { isRamp } from '../regions/pa/fleet/ramps';
+import { beach } from '../regions/pa/shore/beach';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
 export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[] }
@@ -241,6 +242,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number) {
   const t1 = new Uint8Array(n * n * 4), t2 = new Uint8Array(N * N * 4), t3 = new Uint8Array(n * n * 4);
   for (let i = 0; i < n * n; i++) { const k = i * 4; t1[k] = da[k]; t1[k + 1] = da[k + 1]; t1[k + 2] = da[k + 2]; t1[k + 3] = db[k]; t3[k] = dp[k]; t3[k + 1] = dp[k + 1]; t3[k + 2] = dp[k + 2]; t3[k + 3] = dl[((i / n >> 1) * N + ((i % n) >> 1)) * 4]; }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = (j * N + i) * 4, u = (Math.min(n - 1, j * 2) * n + Math.min(n - 1, i * 2)) * 4; t2[k] = db[u + 1]; t2[k + 1] = db[u + 2]; t2[k + 2] = dao[k]; t2[k + 3] = 255; }
+  if (R.realSea) beach(t1, t2, n, N, cx, cz, T, W.lake); // PA-Vacation: the ground by the sea is shingle, not lawn
   return { t1, t2, t3 };
 }
 
