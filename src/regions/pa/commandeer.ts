@@ -9,6 +9,7 @@ import { push } from '../../vehicles/hit';
 import { along, type NavGraph } from '../../vehicles/vehicles';
 import type { Npc } from '../../npc/crowd';
 import type { Moving, Parked } from './shove';
+import { under } from './decks';
 import type { Pose } from '../../vehicles/citybus';
 import type { Ride } from '../../vehicles/vehicles';
 
@@ -88,7 +89,7 @@ export class Commandeer {
   /** Taken city buses keep the detailed model that traffic's buses have near the player (vehicles/citybus.ts): the one being driven, and those left standing. */
   buses(r: Ride | undefined, roll: number): Pose[] {
     const o: Pose[] = []; if (r?.type === 'bus') { const m = this.mine ??= { p: r.group.position, yaw: 0, pitch: 0, roll: 0 }; m.p = r.group.position; m.yaw = r.yaw; m.pitch = r.group.rotation.x; m.roll = roll; o.push(m); } else this.mine = undefined;
-    for (const q of this.left) if (q.c.type === 'bus' && !q.c.gone) { const m = q.pose ??= { p: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, empty: true }, s = Math.sin(q.c.rot) * 4, k = Math.cos(q.c.rot) * 4, T = G.world.T; m.p.set(q.c.x, q.c.y, q.c.z); m.yaw = q.c.rot; m.pitch = Math.atan2(T.at(q.c.x - s, q.c.z - k) - T.at(q.c.x + s, q.c.z + k), 8); o.push(m); } return o;
+    for (const q of this.left) if (q.c.type === 'bus' && !q.c.gone) { const m = q.pose ??= { p: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0, empty: true }, s = Math.sin(q.c.rot) * 4, k = Math.cos(q.c.rot) * 4; m.p.set(q.c.x, q.c.y, q.c.z); m.yaw = q.c.rot; m.pitch = Math.atan2(under(q.c.x - s, q.c.z - k, q.c.y) - under(q.c.x + s, q.c.z + k, q.c.y), 8); o.push(m); } return o;
   }
   /** Hides the plain model of every bus that was drawn in detail. */
   drawn(took: Set<Pose>, r: Ride | undefined) {

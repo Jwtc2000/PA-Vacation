@@ -10,6 +10,12 @@ from shapely.strtree import STRtree
 OUT, CH = 'public/data-pa', 128; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); MAIN = ('pri', 'sec', 'ter'); n = collections.Counter(); pairs = lambda p: list(zip(p[::2], p[1::2]))
 
 
+def beside(e, o):
+    """Puts the lane by the kerb o metres right of the middle and leaves out the lanes that no longer fit next to it (as in paint_lanes.py)."""
+    e['ln'] = o
+    for q in ('lf',) if e.get('o') else ('lf', 'lb'): e[q] = [v for v in e.get(q, []) if v < o - 2.6] + [o]
+
+
 def main():
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + '/c/*.json'))}; V = list(C.values()); D = json.load(open('data/raw-pa/city.json', encoding='utf8')); nav = json.load(open(OUT + '/nav.json', encoding='utf8'))
     for c in V: c.pop('cr', None); c.pop('ti', None)
@@ -43,10 +49,10 @@ def main():
     for e in nav['car']['e']:      # cars pass an island on their own side
         l = LineString(pairs(e['p'])); own = [g for g in G if l.buffer(e['w'] / 2).intersects(g) and l.distance(g) < .5]
         side = min((l.distance(g) for g in G), default=99)      # a one-way street that runs along an island: its cars stay nearer its own middle
-        if e.get('o') and e['c'] != 'ser' and side > 1.4 and side - 1.4 < e.get('ln', e['w'] / 4): e['ln'] = round(side - 1.4, 2); n['one-way streets beside an island'] += 1; print('   ', e.get('n'), 'island', round(side, 1), 'm off, cars at', e['ln'])
+        if e.get('o') and e['c'] != 'ser' and side > 1.4 and side - 1.4 < e.get('ln', e['w'] / 4): beside(e, round(side - 1.4, 2)); n['one-way streets beside an island'] += 1; print('   ', e.get('n'), 'island', round(side, 1), 'm off, cars at', e['ln'])
         if not own or e['c'] == 'ser' or e['l'] > 260: continue
         far = max((l.distance(Point(q)) for g in own for q in g.intersection(l.buffer(6, cap_style='flat')).convex_hull.exterior.coords), default=0); want = round(min(far + 1.25, e['w'] / 2 - 1.1), 2)
-        if far and want > e.get('ln', 0): e['ln'] = want; n['streets where cars keep clear of an island'] += 1; print('   ', e.get('n'), 'width', e['w'], 'island reaches', round(far, 1), 'cars at', want, 'length', e['l'])
+        if far and want > e.get('ln', 0): beside(e, want); n['streets where cars keep clear of an island'] += 1; print('   ', e.get('n'), 'width', e['w'], 'island reaches', round(far, 1), 'cars at', want, 'length', e['l'])
     for f, c in [*C.items(), (OUT + '/nav.json', nav)]:
         s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
         if s != open(f, encoding='utf8').read(): open(f, 'w', encoding='utf8').write(s); n['files written'] += 1
