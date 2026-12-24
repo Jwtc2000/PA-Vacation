@@ -1,6 +1,8 @@
 /** Port Angeles's evergreens: a Douglas fir with open, level boughs and a western red cedar, broad, dense and drooping, down to the ground. Street photos show
  *  both dark and hard to see through, so a dark core stands inside the boughs. Trees of unit height; the needles are pictures from the pine model. */
 import * as THREE from 'three';
+import { U } from '../../world/materials';
+import { dust } from './snow';
 import { type ChunkData, Rng } from '../../world/types';
 
 export interface Conifer { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry; cr: number }
@@ -17,7 +19,7 @@ export function conifer(S: Shape): Conifer {
     for (let j = 0; j + 1 < rows.length; j++) for (let i = 0; i < n; i++) { const a = k + j * (n + 1) + i, b = a + n + 1; W[3].push(a, a + 1, b, a + 1, b + 1, b); }
   };
   ring(9, [[.024, -.02], [.017, .06], [.013, .3], [.002, .99]], 1, 0, 0);
-  const core: [number, number][] = [[.012, S.foot + .015]]; for (let j = 0; j <= 7; j++) { const t = j / 7; core.push([edge(t * .93) * S.core * (1 - t * .55), S.foot + .035 + t * (.88 - S.foot)]); } core.push([.002, .975]); ring(9, core, 3, .8, .16);
+  const core: [number, number][] = [[.012, S.foot + .015]]; for (let j = 0; j <= 7; j++) { const t = j / 7; core.push([edge(t * .93) * S.core * (1 - t * .8), S.foot + .035 + t * (.88 - S.foot)]); } core.push([.002, .975]); ring(9, core, 3, .8, .16);
   /** One spray from p along d, `side` lying across it. */
   const spray = (p: THREE.Vector3, d: THREE.Vector3, side: THREE.Vector3, l: number, w: number, small = 0) => {
     const [u0, u1, v0, v1] = SPRAY[small], k = L[0].length / 3, flip = R.n() < .5, up = new V().crossVectors(side, d); if (up.y < 0) up.negate();
@@ -48,6 +50,10 @@ export function needles(t: THREE.Texture): THREE.Texture {
 /** Needles seen edge-on against the sun would shine like frost. */
 export function matte(m: THREE.Material) {
   const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.3;material.specularF90=0.;'); }; m.customProgramCacheKey = () => 'needles';
+}
+/** With snow on the boughs the dark inside of a tree greys too, or it shows as black holes. */
+export function frost(m: THREE.Material) {
+  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); dust(s, U.uSnow, .5, -1.6, -1.1, true); }; m.customProgramCacheKey = () => 'heartwood';
 }
 /** Tints of the needles: the fir a dark grey green, the cedar more olive. */
 export const NEEDLES = [new THREE.Color(.3, .3, .34), new THREE.Color(.42, .375, .3)];
