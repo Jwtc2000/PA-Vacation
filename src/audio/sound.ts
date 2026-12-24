@@ -57,6 +57,8 @@ export class Sound {
     if (s === 'land') this.smp('land', Math.min(1.2, v)); else if (s === 'jump') this.smp('cloth', .6 * v); else { if (snow) this.smp('step_snow', v * (s === 'hard' ? .6 : 1)); if (!snow || s === 'hard') this.smp('step_' + (this.buf['step_' + s] ? s : 'concrete'), v * (.8 + Math.random() * .3) * (snow ? .5 : 1)); } if (wet && !snow) this.smp('step_wet', .6 * v);
   }
   ui(n: string) { this.smp('ui_' + n, 1, this.bus.ui, 1, .01); }
+  /** Port Angeles's events: a recording at volume v, played at rate and starting after `at` seconds. */
+  event(n: string, v: number, rate = 1, at = 0) { this.smp(n, v, undefined, rate, .08, at); }
   crash(v: number) { this.smp('crash', v); }
   /** Siddarth: falling from the sky, landing, taking off, rushing past, eye beams, a car leaving the ground. */
   hero(n: 'fall' | 'boom' | 'launch' | 'whoosh' | 'laser' | 'creak') {

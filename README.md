@@ -70,7 +70,7 @@ UW Simulator did this for the University of Washington campus. Strait Up keeps t
 </tr>
 </table>
 
-Port Angeles has 20 postcards to find, five odd jobs, three street races and four missions, all listed on your phone. Three of the missions are built on [real local history](docs/pa-history.md): the hill washed into downtown in 1914, the flood of 1863, and the return of the Elwha River. You can also fish and crab at six real spots, sell the catch on City Pier, run your own table at the market there, and rent and furnish a home downtown. The original campus is still included, with its own jobs, races, football and missions.
+Port Angeles has 20 postcards to find, five odd jobs, three street races and four missions, all listed on your phone. Three of the missions are built on [real local history](docs/pa-history.md): the hill washed into downtown in 1914, the flood of 1863, and the return of the Elwha River. You can also fish and crab at six real spots, sell the catch on City Pier, run your own table at the market there, and rent and furnish a home downtown. The year has its own events too: a Crab Festival in early October, fireworks over the harbor on the Fourth of July, salmon in the creeks from October, and sledding at Hurricane Ridge from the end of November to March. The original campus is still included, with its own jobs, races, football and missions.
 
 ## Quick start
 
