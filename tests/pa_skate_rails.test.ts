@@ -25,11 +25,12 @@ export function everyRailCanBeRidden() {
     if (p.length > 6) { const g = openRail(d)!; for (let i = 0; i <= 40; i++) { const v = g.curve.getPoint(i / 40), w = toLine(p, [v.x, v.y, v.z], d.closed); ok(w < .1, `${d.id} swings ${w.toFixed(2)} m wide of its edge`); } }
   } return Object.entries(n).map(([k, v]) => `${v} ${k}`).join(', ');
 }
-/** Curbs lie on the curb the game draws: 14 cm up, at the edge of a street, with the street on the side they are ridden from, and not across a driveway. */
+/** Curbs lie on the curb the game draws: 14 cm up, at the edge of a street or round a lawn in a parking lot, with the street on the side they are ridden from, and not across a driveway. */
 export function curbsLieOnTheStreet() {
   let n = 0, low = 0, off = 0, back = 0, drive = 0; for (const t of TOWNS) rails(t).forEach((d, i) => {
     if (d.kind !== 'curb' || i % 4) return; const g = openRail(d)!, L = g.length; for (let s = .5; s < L; s += 6) {
       const p = g.curve.getPointAt(s / L), v = g.curve.getTangentAt(s / L), c = t.chunk(p.x, p.z); n++; if (Math.abs(p.y - t.ground(p.x, p.z) - .14) > .08) low++; let best = 9; const near = [-14, 0, 14].flatMap(a => [-14, 0, 14].map(b => t.chunk(p.x + a, p.z + b))); for (const r of new Set(near.flatMap(c => c?.r ?? []))) for (let j = 0; j + 3 < r.p.length; j += 2) { const [ax, az, bx, bz] = r.p.slice(j, j + 4), dx = bx - ax, dz = bz - az, u = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.abs(Math.hypot(p.x - ax - dx * u, p.z - az - dz * u) - r.w / 2 - .08)); }
+      if (best > .25) for (const c of new Set(near)) for (const q of c?.ck ?? []) for (let j = 0; j + 3 < q.length; j += 2) { const [ax, az, bx, bz] = q.slice(j, j + 4), dx = bx - ax, dz = bz - az, u = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(p.x - ax - dx * u, p.z - az - dz * u)); }
       if (best > .25) off++; if (v.z * d.out![0] - v.x * d.out![2] < .3) back++; if (c?.a?.some(a => a.dw && inPoly(p.x + v.z * -.7, p.z + v.x * .7, a.p) && inPoly(p.x + v.z * -1.4 + v.x, p.z + v.x * 1.4 + v.z, a.p) && inPoly(p.x + v.z * -1.4 - v.x, p.z + v.x * 1.4 - v.z, a.p))) drive++;
     } }); ok(n > 10000, `only ${n} places`); for (const [k, v] of Object.entries({ 'at the wrong height': low, 'away from a street': off, 'facing the wrong way': back, 'across a driveway': drive })) ok(v < n * .005, `${v} of ${n} places are ${k}: run ${TOOL}`); return `${n} places, ${low} low, ${off} off, ${back} back, ${drive} drive`;
 }
