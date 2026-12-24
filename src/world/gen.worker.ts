@@ -1,4 +1,5 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
+import { TEMPLE, underSteps } from '../regions/pa/temple_lot';
 import { POOL } from '../regions/pa/lamps';
 import { ramps } from '../regions/pa/ramps';
 import { divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
@@ -406,8 +407,9 @@ async function open(cx: number, cz: number): Promise<ChunkData> {
 async function gen(q: GenReq): Promise<GenRes> {
   const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); dress(d, q.cx, q.cz); }
   for (const r of d.r ?? []) if (r.k === 'C' && !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) r.k = 'A';
+  if (R.id === 'pa' && d.b?.some(b => b.i === TEMPLE.id)) (d.a ??= []).push(underSteps());
   const n = q.wild && !d.r!.length ? 8 : q.near ? 768 : 192;
-  const roads = d.r?.length ?? 0; if (!R.uw) for (const b of d.b ?? []) { const p = walkOf(b, d, q.cx * CH, q.cz * CH, CH); if (p) (d.r ??= []).push({ k: 'C', c: 'foo', w: 1.1, p } as RData); } // front walks: only painted, not part of the map
+  const roads = d.r?.length ?? 0; if (!R.uw) for (const b of d.b ?? []) { if (q.skip.includes(b.i)) continue; const p = walkOf(b, d, q.cx * CH, q.cz * CH, CH); if (p) (d.r ??= []).push({ k: 'C', c: 'foo', w: 1.1, p } as RData); } // front walks: only painted, not part of the map
   const m = masks(q.cx, q.cz, d, n, await around?.(q.cx, q.cz)), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];
   const soil = (x: number, z: number, r: number) => { const at = (u: number, v: number) => { const i = Math.floor((u - q.cx * CH) * (n - 2) / CH) + 1, j = Math.floor((v - q.cz * CH) * (n - 2) / CH) + 1; if (i < 0 || j < 0 || i >= n || j >= n) return false; const k = (j * n + i) * 4; return m.t1[k] < 70 && m.t1[k + 1] < 70 && m.t1[k + 2] < 70; }; for (let i = 0; i < 12; i++) if (!at(x + Math.cos(i * .524) * r, z + Math.sin(i * .524) * r)) return false; return at(x, z); };
   if (d.r) d.r.length = roads; ROADS = d.r ?? []; BUILT = (d.b ?? []).map(b => b.p); SIGNS = [...q.signs, ...doorSigns(W, d.b)];
