@@ -11,6 +11,7 @@ import { CRAGS } from '../regions/pa/crags';
 import { LAYERS, STYLES, SID } from './spec';
 import { ground, texName } from '../regions/pa/surfaces';
 import { HOUSE_WALL, HOUSE_WINDOW } from '../regions/pa/houses';
+import { SHOP, SHOP_DOOR, SHOP_PANE, SHOP_ROOM } from '../regions/pa/oldtown';
 import { FAR_SNOW, GROUND_SNOW, ROOF_SNOW } from '../regions/pa/snow';
 
 /** Shared uniforms. */
@@ -98,7 +99,7 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
  float h=h21(vec2(id,3.7));vec3 w=mix(vec3(.72,.68,.6),mix(vec3(.5,.56,.6),vec3(.62,.45,.36),h),.55);
  vec3 c=k==t.z?w*(.75+.25*step(.45,fract(q.x*.7+h))*step(q.y,1.9)):k==t.x?w*.8:(d.y>0.?vec3(.85)*(1.+2.*step(.35,fract(q.x*.5))*step(abs(fract(q.z*.45)-.5),.12)):vec3(.3,.25,.2));
  if(k==t.z&&q.y<1.1+h*.5&&h21(vec2(floor(q.x*1.1),id))>.45)c*=.35;return c*(1.-.1*q.z);}
-`).replace('#include <map_fragment>', `
+${SHOP}`).replace('#include <map_fragment>', `
 {
  vec3 N=normalize(vWN);vec3 dpx=dFdx(vWP),dpy=dFdy(vWP);vec2 dux=dFdx(vU),duy=dFdy(vU);float det=dux.x*duy.y-duy.x*dux.y;det=abs(det)<1e-12?1e-12:det;
  vec3 Tg=normalize((dpx*duy.y-dpy*dux.y)/det+vec3(1e-9)),Bg=normalize((dpy*dux.x-dpx*duy.x)/det+vec3(1e-9));
@@ -133,8 +134,8 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
     else{
      vec2 m=vec2((q.x/w+.5)*b.x,(q.y-sill)/h*b.y);vec2 e=abs(fract(m+.5)-.5)*vec2(w/b.x,h/b.y);float fr=min(min(e.x,e.y),-dq);float th=.035;float fm=(1.-smoothstep(th,th+aa,fr))*(1.-farK);
      float lit=step(1.-mix(.04,.5,uNight),h21(vec2(id*13.,vA.w*7.)));float blind=step(.62,h21(vec2(id,8.)))*step(sill+h*(1.-h21(vec2(id,5.))*.8),q.y);
-     vec3 r=room(q,vt,bw,fh,id*97.);vec3 tone=mix(vec3(1.,.76,.46),vec3(.86,.93,1.),step(.6,h21(vec2(vA.w,id))));r=mix(r,vec3(.62,.6,.55)*(.8+.2*step(.5,fract(q.y*14.))),blind);
-     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),frame,fm);wr=mix(.07,.6,fm);glass=fm<.5;}
+     vec3 r=room(q,vt,bw,fh,id*97.);vec3 tone=mix(vec3(1.,.76,.46),vec3(.86,.93,1.),step(.6,h21(vec2(vA.w,id))));r=mix(r,vec3(.62,.6,.55)*(.8+.2*step(.5,fract(q.y*14.))),blind);${SHOP_ROOM}
+     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),frame,fm);wr=mix(.07,.6,fm);glass=fm<.5;${SHOP_PANE}}
     base=mix(base,wc,inw);gEmis+=we*inw;gRough=mix(gRough,wr,inw);texAmt*=1.-inw;bump*=1.-inw;
    }else{ao*=mix(1.,.82+.18*smoothstep(0.,.35,d),b.z*2.);}
   }
@@ -142,7 +143,7 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
  }else if(sid==90){
   float w=vA.x,h=vA.y,x=vU.x,y=vU.y,leaf=w>1.5?w*.5:w;float lx=w>1.5?abs(x-w*.5):x;vec2 e=vec2(min(lx,leaf-lx),min(y,h-y));float fr=min(e.x,e.y);texAmt=0.;gRough=.45;
   float g=vA.w>1.5?step(.05,fr):vA.w>.5?step(.13,fr)*step(.28,y)*(1.-step(h-.55,y)*step(y,h-.47)):step(.18,e.x)*step(1.25,y)*step(y,h-.25);
-  if(g>.5){vec3 vt=vec3(dot(vd,Tg),dot(vd,Bg),-dot(vd,N));vec3 r=room(vec2(x-w*.5,y),vt,max(w,3.2),3.2,vA.x*7.+floor(vWP.x));base=vec3(.015);gRough=.06;gEmis=r*mix(vA.w>2.5?vec3(.34,.29,.22):vec3(.10,.09,.08),vec3(1.,.8,.55)*.9,uNight);}
+  if(g>.5){vec3 vt=vec3(dot(vd,Tg),dot(vd,Bg),-dot(vd,N));${SHOP_DOOR}base=vec3(.015);gRough=.06;gEmis=r*mix(vA.w>2.5?vec3(.34,.29,.22):vec3(.10,.09,.08),vec3(1.,.8,.55)*.9,uNight);}
   else if(vA.w<1.5){float hd=step(abs(y-1.02),.16)*step(abs(lx-(w>1.5?.09:leaf-.1)),.018);base=mix(base*(.9+.1*step(.02,abs(fr-.1))),vec3(.6),hd);gRough=mix(.45,.25,hd);}
  }else if(sid==92){vec2 cell=vec2(mod(vA.w,${this.signCols}.),floor(vA.w/${this.signCols}.));vec2 uvS=(cell+vec2(vU.x/vA.x,1.-vU.y/vA.y))/vec2(${this.signCols}.,${this.signRows}.);float t=textureGrad(uSign,vec2(uvS.x,1.-uvS.y),dFdx(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.),dFdy(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.)).r;
   base=mix(base,FG[clamp(int(vF.x+.5),0,11)],t);gEmis=base*(.06+uNight*.9);gRough=.4;texAmt=0.;}
