@@ -20,7 +20,14 @@ n = collections.Counter(); live = lambda q: (q['t'].get('Status') or q['t'].get(
 def main():
     M = json.load(open(OUT + '/world.json', encoding='utf8')); H = np.fromfile(OUT + '/terrain.bin', '<u2').reshape(M['h'], M['w'])
     ground = lambda x, z: float(H[min(max(int((z - M['z0']) / M['cell']), 0), M['h'] - 1), min(max(int((x - M['x0']) / M['cell']), 0), M['w'] - 1)]) * M['hs'] + M['hmin']
-    D = json.load(open('data/raw-pa/city.json', encoding='utf8')); P = []; B = {}; tar = []
+    out = M['outer']; HO = np.fromfile(OUT + '/outer.bin', '<u2').reshape(out['h'], out['w']); fine = ground
+    def ground(x, z):      # the districts of join_districts.py lie outside the town's own ground
+        if M['x0'] < x < M['x0'] + M['w'] * M['cell'] and M['z0'] < z < M['z0'] + M['h'] * M['cell']: return fine(x, z)
+        return float(HO[min(max(int((z - out['z0']) / out['cell']), 0), out['h'] - 1), min(max(int((x - out['x0']) / out['cell']), 0), out['w'] - 1)]) * out['hs'] + out['hmin']
+    D = json.load(open('data/raw-pa/city.json', encoding='utf8'))
+    for f in sorted(glob.glob('data/raw-pa-*/city.json')):
+        for k, l in json.load(open(f, encoding='utf8')).items(): seen = {json.dumps(q) for q in D[k]}; D[k] += [q for q in l if json.dumps(q) not in seen]
+    P = []; B = {}; tar = []
     for f in sorted(glob.glob(OUT + '/c/*.json')):
         c = json.load(open(f, encoding='utf8')); P += [(p[1], p[2], p[3], p[0] == 'polelamp') for p in c.get('p', []) if p[0] in ('pole', 'polelamp')]
         for b in c.get('b', []): B[b['i']] = b

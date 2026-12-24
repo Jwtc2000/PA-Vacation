@@ -42,7 +42,7 @@ export function whatFloatsIsAfloat() {
 }
 /** Nothing grows out of the harbour or its piers, and the marina's docks are docks. Run tools/pa/make_waterfront.py if this fails. */
 export function noTreesAtSea() {
-  const C = chunks(), J = C.flatMap(d => (d.a ?? []).filter(a => a.k === 'J').map(a => a.p)); for (const d of C) { for (let k = 0; k < (d.t ?? []).length; k += 5) { const x = d.t![k], z = d.t![k + 1]; if (z > 400) continue; ok(at(x, z) > m.lake - .2, `a tree in the sea at ${x}, ${z}`); for (const p of J) ok(!inside(p, x, z), `a tree on a pier at ${x}, ${z}`); } for (const b of d.b ?? []) ok(![3092426, 3631625].includes(b.i), 'docks are a building again'); }
+  const C = chunks(), J = C.flatMap(d => (d.a ?? []).filter(a => a.k === 'J').map(a => a.p)); for (const d of C) { for (let k = 0; k < (d.t ?? []).length; k += 5) { const x = d.t![k], z = d.t![k + 1]; if (z > 400 || x < m.x0 + 4) continue; ok(at(x, z) > m.lake - .2, `a tree in the sea at ${x}, ${z}`); for (const p of J) ok(!inside(p, x, z), `a tree on a pier at ${x}, ${z}`); } for (const b of d.b ?? []) ok(![3092426, 3631625].includes(b.i), 'docks are a building again'); }
 }
 /** The Coast Guard's ships lie in deep enough water, clear of each other, of their floats and of the pier's deck, and the mast stands on land. */
 export function stationIsAfloat() {

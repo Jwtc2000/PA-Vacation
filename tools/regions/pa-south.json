@@ -1,0 +1,17 @@
+{
+ "name": "Lawson Airpark and Monroe Road, south of Port Angeles",
+ "joins": "pa",
+ "bbox": [-123.404281, 48.075583, -123.385574, 48.098679],
+ "origin": [467940, 5329540],
+ "outlines": null,
+ "lidar": {"kind": "copc", "dataset": "2017 USGS Lidar: Olympic Peninsula, WA (area C3)", "base": "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9072/", "index": "minmax_2017_USGS_lidar_Olympic_WA_m9072.csv", "flown": 2017},
+ "lidar_shift": [0.9, 0.45],
+ "dem": {"kind": "usgs1m", "base": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WA_Olympic_Peninsula_C3_2017/TIFF/", "name": "USGS_1m_x{x}y{y}_WA_Olympic_Peninsula_C3_2017.tif", "also": [{"base": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/WA_Olympic_Peninsula_Lidar_2017_B17/TIFF/", "name": "USGS_1M_10_x{x}y{y}_WA_Olympic_Peninsula_Lidar_2017_B17.tif"}]},
+ "out": "data/cache/pa-south",
+ "play": {"lonlat": [[-123.403741, 48.098257], [-123.386281, 48.098317], [-123.386114, 48.076005], [-123.403566, 48.075945]]},
+ "campus": null,
+ "water_below": 1.2,
+ "sea_level": -60,
+ "road_as": {"trunk": "primary", "trunk_link": "primary_link", "tertiary_link": "unclassified"},
+ "bridge_pin_within": 0.6
+}

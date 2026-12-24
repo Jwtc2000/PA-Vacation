@@ -4,6 +4,7 @@
 import type { Terrain, WorldMeta } from '../../../world/types';
 import type { Geo, Col } from '../../../world/geo';
 import type { StoreId } from './names';
+import { LOTS, place, SHELLS, WAYS } from '../landmarks/lots';
 
 export interface Plan {
   id: StoreId; /** The building's number in the map data. */ b: number;
@@ -13,7 +14,13 @@ export interface Plan {
   /** Colours of the front and the sign. */ paint: string; ink: string;
   /** What this building's sign is called in the map data, where it stands for this store and takes its new name. */ was?: string;
   /** How far past the opening the shopfronts painted on the wall make way for it, where 3 m is not enough. */ clear?: number;
+  /** Corners of the box above that are not part of the room: u from and to, v from and to. */ out?: [number, number, number, number][];
+  /** The building has a doorway of its own here (a landmark, the movie house), so only the doors are hung in it. */ bare?: boolean; /** Height of the opening, where it is not up to the ceiling. */ head?: number;
+  /** The walls of a hand-made landmark, which stands in for the map's building. */ shell?: number[];
+  /** How far round the room the ground is brought down to the floor, where the usual 4.3 m would dig a pit into the slope next door. */ reach?: number;
 }
+/** The wall and door of a landmark's way in, and the landmark's outline, in game metres. */
+const way = (k: keyof typeof WAYS): Pick<Plan, 'b' | 'wall' | 'at' | 'door' | 'head' | 'bare' | 'shell'> => { const l = LOTS[k], w = WAYS[k], s = k === 'library' ? -1 : 1, [a, b] = [-3, 3].map(e => place(l, w.x + e * s, w.z)); return { b: l.id, wall: [a[0], a[1], b[0], b[1]], at: 3, door: w.half * 2, head: w.top, bare: true, shell: SHELLS[k].flatMap(([x, z]) => place(l, x, z)) }; };
 export const PLANS: Plan[] = [
   { id: 'grocery', b: 74, wall: [-318.2, 236.85, -355.58, 213.6], at: 20.3, left: 19, right: 21, deep: 34, door: 6, high: 4.6, paint: '#a8322c', ink: '#ffffff' },
   { id: 'natural', b: 22, wall: [-384.04, -130.2, -367.12, -158.05], at: 16, left: 15, right: 15.5, deep: 24, door: 5, high: 4.4, paint: '#4d6b3c', ink: '#f6edcf', was: 'Ridge Market', clear: 5.5 },
@@ -23,6 +30,10 @@ export const PLANS: Plan[] = [
   { id: 'bigbox', b: 1369, wall: [2338.56, 1407.93, 2139.66, 1405.01], at: 102, left: 29, right: 29, deep: 38, door: 6.4, high: 5.4, paint: '#28409a', ink: '#ffffff' },
   { id: 'tools', b: 1369, wall: [2338.56, 1407.93, 2139.66, 1405.01], at: 28.7, left: 12, right: 12, deep: 24, door: 5, high: 4.8, paint: '#22262b', ink: '#ffb02e', was: 'Alder Yarn & Fabric' },
   { id: 'cafe', b: 498, wall: [-244.03, -90.26, -283.85, -114.65], at: 40.4, left: 6, right: 5.4, deep: 11, door: 3.6, high: 3.7, paint: '#33475c', ink: '#f2e3c2', was: 'Cormorant Espresso' },
+  { id: 'diner', b: 423, wall: [-37.68, -96.85, -50.24, -104.46], at: 7.3, left: 6.9, right: 6.9, deep: 16, door: 3.6, high: 3.6, paint: '#1f6c7a', ink: '#ffe9b8', was: 'Rain Barrel Diner', clear: 5.5 },
+  { id: 'theater', b: 246, wall: [-97.15, .63, -108.81, -6.68], at: 6.88, left: 6.4, right: 6.4, deep: 37, door: 3.6, high: 5.6, paint: '#2e487a', ink: '#ffffff', out: [[4.1, 6.4, 9.4, 37]], bare: true, head: 2.35, reach: 2.8 },
+  { id: 'library', ...way('library'), left: 17.8, right: 9.2, deep: 34, high: 3.7, paint: '#2f4a4b', ink: '#dfe0da', out: [[-17.8, -3.6, 0, 5.4], [3.6, 9.2, 0, 5.4]] },
+  { id: 'sealife', ...way('sealife'), left: 23.2, right: 7.4, deep: 11.5, high: 3.15, paint: '#24494d', ink: '#d9b25a', out: [[-23.2, -14.5, 0, 5.3], [1.5, 7.4, 5.3, 11.5], [-1.9, 1.5, 8.4, 11.5]] },
 ];
 /** Thickness of the front wall: the room's own front wall stands this far in. */
 export const SKIN = .3;
@@ -35,16 +46,24 @@ export const toLocal = (f: Frame, x: number, z: number): [number, number] => { c
 /** Yaw (0 looks along +z) of somebody who looks along (u, v). */
 export const yawOf = (f: Frame, u: number, v: number) => Math.atan2(f.ux * u + f.vx * v, f.uz * u + f.vz * v);
 /** Metres inside the room's outline, negative outside. */
-export const within = (p: Plan, u: number, v: number) => Math.min(u + p.left, p.right - u, v, p.deep - v);
+export const within = (p: Plan, u: number, v: number) => Math.min(u + p.left, p.right - u, v, p.deep - v, ...(p.out ?? []).map(([a, b, c, d]) => Math.max(a - u, u - b, c - v, v - d)));
+/** The room cut into strips from the door to the back, each as wide as the room is there. */
+export function strips(p: Plan): { a: number; b: number; v0: number; v1: number }[] { const c = [...new Set([0, p.deep, ...(p.out ?? []).flatMap(o => [o[2], o[3]])])].sort((x, y) => x - y); return c.slice(1).map((v1, i) => { const v0 = c[i], m = (v0 + v1) / 2, h = (p.out ?? []).filter(o => o[2] < m && o[3] > m); let a = -p.left, b = p.right; for (const _ of h) for (const o of h) { if (o[0] <= a && o[1] > a) a = o[1]; if (o[1] >= b && o[0] < b) b = o[0]; } return { a, b, v0, v1 }; }); }
+/** The room's walls: which way each looks (0 toward the door, 1 right, 2 away from it, 3 left), where it stands and from where to where it runs. The one with the door is whole here. */
+export function roomWalls(p: Plan): { r: 0 | 1 | 2 | 3; at: number; a: number; b: number }[] {
+  const O = p.out ?? [], L: { r: 0 | 1 | 2 | 3; at: number; a: number; b: number }[] = [{ r: 0, at: p.deep, a: -p.left, b: p.right }, { r: 1, at: -p.left, a: 0, b: p.deep }, { r: 3, at: p.right, a: 0, b: p.deep }, { r: 2, at: 0, a: -p.left, b: p.right }];
+  for (const [a, b, c, d] of O) { if (c > 0) L.push({ r: 0, at: c, a, b }); if (d < p.deep) L.push({ r: 2, at: d, a, b }); if (a > -p.left) L.push({ r: 3, at: a, a: c, b: d }); if (b < p.right) L.push({ r: 1, at: b, a: c, b: d }); }
+  return L.flatMap(w => { let s = [[w.a, w.b]]; const in_ = w.at + (w.r === 1 || w.r === 2 ? .01 : -.01); for (const [a, b, c, d] of O) { const [x0, x1, y0, y1] = w.r % 2 ? [a, b, c, d] : [c, d, a, b]; if (in_ > x0 && in_ < x1) s = s.flatMap(([e, f]) => [[e, Math.min(f, y0)], [Math.max(e, y1), f]]).filter(([e, f]) => f - e > .01); } return s.map(([a, b]) => ({ ...w, a, b })); });
+}
 /** Height of the opening under a ceiling this far above the floor. */
-export const doorH = (ceil: number) => Math.min(2.9, ceil - .4);
+export const doorH = (ceil: number, p?: Plan) => p?.head ?? Math.min(2.9, ceil - .4);
 
 /** Levels the ground under every store to the height of its doorstep, in the height grid itself, so the drawn ground, the ground people stand on and the crowd all agree.
  *  Ground outside the building is only ever lowered, and only right beside the room. Notes the floor heights in the map's details, which the workers get. */
 export function levelStores(T: Terrain, feet: Map<number, number[]>) {
-  const m = T.m, c = m.cell, REACH = 4.3, step = PLANS.map(p => { const f = frame(p); return Math.round((T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2) - m.hmin) / m.hs); }), floors = step.map(h => m.hmin + m.hs * h);
+  const m = T.m, c = m.cell, step = PLANS.map(p => { const f = frame(p); return Math.round((T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2) - m.hmin) / m.hs); }), floors = step.map(h => m.hmin + m.hs * h);
   PLANS.forEach((p, k) => {
-    const f = frame(p), foot = feet.get(p.b), h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
+    const f = frame(p), foot = p.shell ?? feet.get(p.b), REACH = p.reach ?? 4.3, h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
     const i0 = Math.floor((Math.min(...xs) - 6 - m.x0) / c), i1 = Math.ceil((Math.max(...xs) + 6 - m.x0) / c), j0 = Math.floor((Math.min(...zs) - 6 - m.z0) / c), j1 = Math.ceil((Math.max(...zs) + 6 - m.z0) / c);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const x = m.x0 + (i + .5) * c, z = m.z0 + (j + .5) * c, [u, v] = toLocal(f, x, z); if (within(p, u, v) < -REACH) continue; const n = j * m.w + i;
@@ -60,11 +79,11 @@ export interface Gap { s: number; e: number; lo: number; hi: number }
 export function gaps(W: WorldMeta, b: { i: number; g: number; e: number }, ax: number, az: number, bx: number, bz: number): Gap[] {
   if (!W.stores) return []; const o: Gap[] = [];
   PLANS.forEach((p, k) => { if (p.b !== b.i) return; const [x, z, X, Z] = p.wall, near = (a: number, c: number, d: number, e: number) => Math.abs(a - d) < .1 && Math.abs(c - e) < .1, same = near(x, z, ax, az) && near(X, Z, bx, bz), back = near(x, z, bx, bz) && near(X, Z, ax, az); if (!same && !back) return;
-    const L = Math.hypot(bx - ax, bz - az), t = same ? p.at : L - p.at, lo = W.stores![k]; o.push({ s: t - p.door / 2, e: t + p.door / 2, lo, hi: lo + doorH(ceilOf(p, lo, b)) }); });
+    const L = Math.hypot(bx - ax, bz - az), t = same ? p.at : L - p.at, lo = W.stores![k]; o.push({ s: t - p.door / 2, e: t + p.door / 2, lo, hi: lo + doorH(ceilOf(p, lo, b), p) }); });
   return o.sort((a, c) => a.s - c.s);
 }
 /** Height of the ceiling over the floor: under the building's own roof. */
-export const ceilOf = (p: Plan, floor: number, b: { g: number; e: number }) => Math.min(p.high, b.g + b.e - floor - .25);
+export const ceilOf = (p: Plan, floor: number, b: { g: number; e: number }) => p.shell ? p.high : Math.min(p.high, b.g + b.e - floor - .25);
 
 /** A wall with its doorways left open, painted as if it were whole (the windows are drawn by distance along the wall). */
 export function openWall(g: Geo, G: Gap[], ax: number, az: number, bx: number, bz: number, y0: number, y1: number, nx: number, nz: number, base: number) {

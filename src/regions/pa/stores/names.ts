@@ -1,6 +1,7 @@
 /** What the stores you can walk into are called. This is the one place to rename them: the signs outside, the signs inside, the map and the menus all read it.
  *  All of them are made up. Keep it that way: no real store's name, logo or slogan (CONTRIBUTING-PA.md rule 14). */
-export type StoreId = 'grocery' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe';
+import { SHOPS } from '../../../pa/brands';
+export type StoreId = 'grocery' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife';
 export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ name: string; /** Under it. */ line: string }> = {
   grocery: { name: 'Probablysafe', line: 'Food. Almost certainly.' },
   natural: { name: 'Granola Acres', line: 'Natural foods & strong opinions' },
@@ -10,6 +11,10 @@ export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ na
   bigbox: { name: 'Wall-to-Wall', line: 'So much store' },
   tools: { name: 'Good Enough Tools', line: 'It only has to work once' },
   cafe: { name: 'The Daily Drizzle', line: 'Coffee for the weather we have' },
+  diner: { name: SHOPS['Rain Barrel Diner'].n, line: 'Breakfast until the fog lifts' },
+  theater: { name: 'Geoduck Theater', line: 'One screen. Three short films. Popcorn.' },
+  library: { name: 'Public Library', line: 'Quiet, mostly' },
+  sealife: { name: 'Marine Life Center', line: 'Touch gently. They were here first.' },
 };
 /** The coffee counter inside the grocery store. */
 export const KIOSK = 'Bean There';

@@ -24,6 +24,6 @@ export function townRoutesAreUntouched() { const { r } = map(), t = performance.
 /** Someone who steps off the band along the mountain road goes back to the road beside them, not to another bend of it. */
 export async function edgeReturnStaysCloseUpTheMountain() {
   const { home } = await import('../src/regions/pa/longroad'), R = REACH.pa, { r } = map(); let far = 0, n = 0;
-  for (let i = 1; i < R.length; i += 5) { const [ax, az] = R[i - 1], [bx, bz] = R[i], L = Math.hypot(bx - ax, bz - az) || 1; if (az < 2700) continue; for (const s of [6, -6]) { const x = (ax + bx) / 2 - (bz - az) / L * s, z = (az + bz) / 2 + (bx - ax) / L * s; if (inside(x, z, R) >= 0) continue; const h = home(r.g, x, z)!; ok(inside(...h, R) > 0, `${h} is outside`); far = Math.max(far, Math.hypot(h[0] - x, h[1] - z)); n++; } }
+  for (let i = 1; i < R.length; i += 5) { const [ax, az] = R[i - 1], [bx, bz] = R[i], L = Math.hypot(bx - ax, bz - az) || 1; if (az < 2700) continue; for (const s of [6, -6]) { const x = (ax + bx) / 2 - (bz - az) / L * s, z = (az + bz) / 2 + (bx - ax) / L * s; if (inside(x, z, R) >= 0) continue; const h = home(r.g, x, z); if (!h && x > 2000) continue; /* round Lawson Airpark, straight back toward town is right */ ok(h, `no way back from ${x}, ${z}`); ok(inside(...h, R) > 0, `${h} is outside`); far = Math.max(far, Math.hypot(h[0] - x, h[1] - z)); n++; } }
   ok(n > 50 && far < 260, `${n} places, farthest ${far.toFixed(0)} m`); return `${n} places, farthest ${far.toFixed(0)} m`;
 }

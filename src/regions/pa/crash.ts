@@ -33,8 +33,8 @@ export function collide(a: Body, b: Body): Blow | null { const p = push(a, b); i
 
 /** How hard the tyres of a car nobody is steering hold on, m/s²: with the wheels (someone's foot or the handbrake is on), across them, and against spinning (radians/s²). */
 export const HOLD = { along: 4.5, across: 8, turn: 4 };
-/** Lets a knocked car slide for a moment. Returns true once it has come to rest. */
-export function slide(b: Body, dt: number) {
-  const s = Math.sin(b.yaw), c = Math.cos(b.yaw), less = (v: number, by: number) => Math.sign(v) * Math.max(0, Math.abs(v) - by * dt), a = less(b.vx * s + b.vz * c, HOLD.along), o = less(b.vx * c - b.vz * s, HOLD.across);
+/** Lets a knocked car slide for a moment. k is how much of the hold a slick road leaves. Returns true once it has come to rest. */
+export function slide(b: Body, dt: number, k = 1) {
+  const s = Math.sin(b.yaw), c = Math.cos(b.yaw), less = (v: number, by: number) => Math.sign(v) * Math.max(0, Math.abs(v) - by * k * dt), a = less(b.vx * s + b.vz * c, HOLD.along), o = less(b.vx * c - b.vz * s, HOLD.across);
   b.vx = a * s + o * c; b.vz = a * c - o * s; b.spin = less(b.spin * Math.exp(-.8 * dt), HOLD.turn); b.x += b.vx * dt; b.z += b.vz * dt; b.yaw += b.spin * dt; return !a && !o && !b.spin;
 }
