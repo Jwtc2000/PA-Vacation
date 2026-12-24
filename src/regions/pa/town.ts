@@ -1,0 +1,19 @@
+/** Things to do in Port Angeles. Each one (places.ts, and any added later) is a small object listed here. The campus's own extras (src/game/extras.ts) are switched off
+ *  outside the campus, and src/regions/campus.ts puts this in their place, so the game sets it up, asks it for prompts and updates it where it would have asked them. */
+import type { Prompt } from '../../game/game';
+import { REGION } from '../../core/region';
+import { places } from './places';
+import { work } from './work';
+
+/** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
+export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
+export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
+export const THINGS: Thing[] = [work, places];
+
+export const town = {
+  init() { for (const t of THINGS) void t.init?.(); },
+  prompts(L: Prompt[]) { for (const t of THINGS) t.prompts?.(L); },
+  update(dt: number) { for (const t of THINGS) t.update?.(dt); },
+};
+/** Everything to draw on the minimap and the full map (src/ui/map.ts). Empty everywhere else. */
+export const townMarks = (): Mark[] => REGION.id !== 'pa' ? [] : THINGS.flatMap(t => t.marks?.() ?? []);
