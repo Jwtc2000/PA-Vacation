@@ -9,7 +9,7 @@ import type { UI } from './ui';
 import { invite } from './social';
 import { btn, h, paged, seg } from './dom';
 import { news } from './news';
-import { FOOTER, HEADING, HIDE_UW, PA_TERRAIN, ROOMS, UW } from '../pa/brand';
+import { FOOTER, HEADING, HIDE_UW, PA_TERRAIN, ROOMS, TITLE, UW } from '../pa/brand';
 import { WORDS } from '../regions/words';
 import { REGION } from '../core/region';
 import { moreActions } from '../controls/more';
@@ -35,7 +35,7 @@ export async function title(ui: UI): Promise<void> {
     /* The title music starts with the first click or key press, since browsers only allow sound after one. */
     const wake = () => { G.snd.start(); G.snd.theme(); }; addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
     let poll = 0; const done = () => { clearInterval(poll); removeEventListener('pointerdown', wake); removeEventListener('keydown', wake); G.snd.theme(false); ui.closeAll(); if (!G.net.on) G.net.rest(); ok(); }, sure = (f: () => void) => { if (made) f(); else character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); f(); }); };
-    const m = ui.modal('title', undefined, { esc: () => { } }); m.className = 'title'; const t = h('h1'), n = h('nav'), st = h('p', 'stl'); t.innerHTML = HEADING; st.setAttribute('role', 'status'); m.append(t, st, n);
+    const m = ui.modal('title', undefined, { esc: () => { } }); m.className = TITLE; const t = h('h1'), n = h('nav'), st = h('p', 'stl'); t.innerHTML = HEADING; st.setAttribute('role', 'status'); m.append(t, st, n);
     let busy = false; const go = async (w: Want) => { if (busy) return; busy = true; st.textContent = 'Joining…'; const e = await ui.soc.join(w); busy = false; if (!e) { done(); return; } if (e !== 'left') { st.textContent = e === 'off' ? 'Server unreachable' : why(e); G.snd.ui('fail'); } else st.textContent = ''; };
     const bt = (a: string, f: () => void, s = '') => { const b = btn(a, () => { G.snd.start(); G.snd.ui('click'); f(); }, ''); if (s) b.append(h('small', '', s)); n.append(b); return b; }; const main = link ? bt(`Join ${link}`, () => sure(() => void go({ code: link }))) : bt('Play', () => sure(() => void go({}))); if (link) bt('Play anywhere', () => sure(() => void go({})));
     bt(ROOMS, () => sure(() => ui.soc.campuses(() => done()))); const roy = bt('UW Royale', () => { }); roy.disabled = true; roy.classList.add('soon'); roy.append(h('span', 'soonb', 'Coming soon')); if (HIDE_UW) roy.remove(); bt('Play alone', () => sure(done)); bt('Character', () => character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); })); accountButton(ui, bt); bt('Settings', () => settings(ui)); bt('Credits', () => credits(ui)); if (!REGION.uw) bt(UW.label, () => void window.open(UW.url, '_blank', 'noopener'), 'Opens a new window'); m.append(...HIDE_UW ? [] : [news()], h('footer', '', FOOTER)); main.focus();
