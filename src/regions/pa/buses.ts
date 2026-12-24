@@ -8,6 +8,7 @@ import { REGION } from '../../core/region';
 import { CG, grp } from '../../world/world';
 import { busMaker, LEN, WID, type BusView } from '../../vehicles/busmodel';
 import { Riding } from './rider';
+import { along } from './decks';
 import { busesAt, departures, LANE, LIVERY, loadTransit, pointAt, queue, rightOf, stopName, touches, type Bus, type Drawn, type TransitData } from './transit';
 
 /** Buses are drawn within SHOW metres of the player, at most POOL at once; boards are drawn and kept up to date within BOARD metres. */
@@ -40,7 +41,7 @@ export class RealBuses {
     if (!s) return null; s.key = b.key; s.off = b.off ?? 0; s.s = b.s; s.open = b.at >= 0 ? 1 : 0; s.v.sign(b.sign); s.v.g.visible = true; s.body.setEnabled(true); return s;
   }
   private place(s: Seat, b: Bus, far: number, dt: number) {
-    const at0 = b.s, v = s.v, T = G.world.T, c = pointAt(b.pat, at0) ?? b /* the path itself: b.x, b.z are already moved into the lane */, f = pointAt(b.pat, at0 + LEN * .4) ?? c, k = pointAt(b.pat, at0 - LEN * .4) ?? c, yf = T.at(f.x, f.z), yk = T.at(k.x, k.z), yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw; s.bus = b;
+    const at0 = b.s, v = s.v, c = pointAt(b.pat, at0) ?? b /* the path itself: b.x, b.z are already moved into the lane */, f = pointAt(b.pat, at0 + LEN * .4) ?? c, k = pointAt(b.pat, at0 - LEN * .4) ?? c, yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw, yf = along(f.x, f.z, yaw), yk = along(k.x, k.z, yaw); s.bus = b;
     const want = b.off ?? 0; s.off += THREE.MathUtils.clamp(want - s.off, -1.2 * dt, 1.2 * dt); const at = rightOf((f.x + k.x) / 2, (f.z + k.z) / 2, yaw, LANE + s.off); v.g.position.set(at.x, (yf + yk) / 2, at.z); v.g.rotation.set(-Math.atan2(yf - yk, LEN * .8), yaw, 0, 'YXZ'); s.body.setNextKinematicTranslation(v.g.position); s.body.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(v.g.rotation));
     const moved = at0 - s.s; s.s = at0; if (Math.abs(moved) < 20) s.roll += moved / .48; if (far > 150) return; v.inside.visible = far < 110;
     s.open = THREE.MathUtils.clamp(s.open + (b.at >= 0 && b.leaves > 2 ? dt : -dt) / 1.1, 0, 1); v.doors(s.open); for (const w of v.wheels) w.rotation.x = s.roll * (w.parent!.userData.flip as number);

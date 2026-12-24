@@ -21,7 +21,7 @@ export const loungeSolids = (): Solid[] => [{ p: [TABLE.x, PAX + TABLE.top / 2, 
 function furniture() {
   const k = new Kit(), wood: PO = { c: '#8a5a34', g: .5 }, dark: PO = { c: '#4b3323', g: .6 }, T = TABLE;
   k.rbox(T.w, .06, T.d, .02, { p: [T.x, PAX + T.top - .03, T.z], ...wood }); k.box(T.w - .16, .08, T.d - .16, { p: [T.x, PAX + T.top - .1, T.z], ...dark }); for (const x of [-1, 1]) for (const z of [-1, 1]) k.box(.08, T.top - .08, .08, { p: [T.x + x * (T.w / 2 - .12), PAX + (T.top - .08) / 2, T.z + z * (T.d / 2 - .12)], ...dark });
-  k.box(3.6, .012, 3.7, { p: [T.x, PAX + .012, T.z], c: '#27584f', g: .95 }); k.box(3.3, .013, 3.4, { p: [T.x, PAX + .0135, T.z], c: '#c9a45c', g: .95 }); k.box(3.2, .014, 3.3, { p: [T.x, PAX + .0145, T.z], c: '#27584f', g: .95 }); // a rug
+  k.box(3.6, .012, 3.7, { p: [T.x, PAX + .012, T.z], c: '#27584f', g: .95 }); k.box(3.3, .013, 3.4, { p: [T.x, PAX + .0175, T.z], c: '#c9a45c', g: .95 }); k.box(3.2, .014, 3.3, { p: [T.x, PAX + .023, T.z], c: '#27584f', g: .95 }); // a rug
   // the chairs are drawn with the rest of the boat's seats (boat.ts)
   for (const z of [-1, 1]) k.box(.07, 1.95, .07, { p: [NOTICE.x, PAX + .97, NOTICE.z + z * .98], ...dark }); k.box(.05, 1.18, 1.96, { p: [NOTICE.x, PAX + 1.32, NOTICE.z], ...dark }); for (const z of [-1, 1]) k.box(.5, .05, .08, { p: [NOTICE.x, PAX + .03, NOTICE.z + z * .98], ...dark });
   return lit(k.geo(), () => .5);
