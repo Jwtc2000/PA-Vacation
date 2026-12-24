@@ -24,7 +24,7 @@ const FOLK = ['hazel', 'bram', 'mabel', 'desmond', 'ines', 'winslow', 'greta', '
 export const EARN = {
   caper: { cash: 250, once: true }, hush: { cash: 60, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
   whole: { cash: 600, once: true, in: ['hikes', 'animals', 'views', 'orcas', 'pools'] }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, crow: { cash: 1, day: 60, gap: 40 },
-  guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
+  guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK, if: (b, id) => (b._.folk?.[id] ?? 0) >= 4 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
 };
 /** The same for things paid from the tables of first and later times (XP and PAY in econ.data.ts). What is not here belongs to the campus and pays nothing. */
 const REWARD = { place: { day: 80 }, trick: { day: 400 }, race: { day: 30, gap: 40 }, raceWin: { day: 30, gap: 40 }, job: { day: 60, gap: 15 }, chessWin: { day: 8, gap: 60 }, chessDraw: { day: 8, gap: 60 }, chessLoss: { day: 8, gap: 30 }, mogWin: { day: 8, gap: 60 }, mogLoss: { day: 8, gap: 30 }, help: { day: 10, gap: 20 } };
@@ -170,7 +170,7 @@ const ANY = {
       const h = R.HIKES.find(q => q.n === id), f = money ? 'guide$' : 'guide'; if (h) { let n = Infinity; const p = at(m); if (p) for (let j = 0; j < h.p.length; j += 2) n = Math.min(n, Math.hypot(h.p[j] - p[0], h.p[j + 1] - p[1])); if (n > 80) return no('far'); const one = may(b, `${f}:${id}`, { once: true }, now); if (!one && !may(b, `${f}:${id}`, { day: 1 }, now)) return no('slow'); take(money ? one ? R.hikePay(h) : Math.round(R.hikePay(h) / 4) : one ? 40 : 10); }
       else { const left = 900 - (b._.n[DAY_CASH] ?? 0); if (money && left <= 0 || !may(b, f, EARN.guide, now)) return no('slow'); const n = money ? Math.min(EARN.guide.cash, left) : EARN.guide.xp; if (money) b._.n[DAY_CASH] = (b._.n[DAY_CASH] ?? 0) + Math.min(d.d, n); take(n); } if (!money) did(b, 'wild', 1, now); return;
     }
-    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b)) return no('no'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max);
+    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b, id)) return no('no'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max); if (k === 'folk') give(b._.folk ??= {}, id, 1); // a present comes only after talks on four days
   },
   /** Things worth nothing by themselves. */
   note(b, m, d) {
