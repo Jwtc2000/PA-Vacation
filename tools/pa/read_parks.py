@@ -12,6 +12,7 @@ R = json.load(open('tools/regions/pa.json')); L, (OX, OZ) = R['lidar'], R['origi
 SEEDS = {
     'shaneEast': (-2336, -686, 26, 'D', 1.6), 'shaneWest': (-2470, -648, 28, 'D', 1.6), 'shanePlay': (-2316, -620, 24, 'D', 1), 'elks': (-1638, 717, 26, 'D', 1.6), 'civic': (812, 822, 40, 'D', 1),
     'crownPlay': (-3151, -1517, 12, 'D', .5), 'kielPlay': (-964, 998, 14, 'D', .5), 'rainsPlay': (553, 1291, 14, 'D', .5), 'oakPlay': (-590, 264, 14, 'D', .5), 'pierPlay': (99.5, -163, 12, 'D', .8), 'willsonCourt': (-1246, 101, 16, 'A', .5),
+    'lincolnNW': (-3690, 220, 26, 'D', 1), 'lincolnNE': (-3650, 230, 22, 'D', 2.2), 'lincolnSW': (-3712, 263, 34, 'D', 1), 'lincolnSE': (-3648, 272, 34, 'D', 1), 'lincolnWest': (-3570, 315, 28, 'D', 1), 'lincolnEast': (-3522, 328, 28, 'D', 1),
 }
 
 
