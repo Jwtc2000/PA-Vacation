@@ -31,5 +31,7 @@ export const TOWER = { x: -1928, z: -1190, yaw: .52, w: 8.5, l: 14, deck: 3.96, 
 export const ARM = { a: [-1922, -1195.5, 27], b: [-1895, -1181, 17.5] } as const;
 /** The barge that lies along the wharf's outside, deck height above the water. */
 export const BARGE = { x: -1922.5, z: -1220, yaw: 1.088, L: 74, B: 16.5, deck: 2.9 } as const;
+/** Another at the old mill's pier, where the lidar and the photograph both have one. */
+export const BARGE2 = { x: -2279, z: -2003, yaw: .402, L: 70, B: 14.5, deck: 2.6 } as const;
 /** The port's log stackers, where they stand between two loads: x, z and the way they face. */
 export const STACKERS: [number, number, number][] = [[-2289, -1590, 2.6], [-2148, -1230, -.9], [-2030, -1096, 1.1]];
