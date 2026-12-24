@@ -52,9 +52,9 @@ def along(l, s):
 def way(l):
     """The OpenStreetMap way a piece of street came from, and whether it runs the other way."""
     x, y, dx, dy = along(l, l.length / 2); best = None
-    for j in WT.query(Point(x, y).buffer(3)):
+    for j in WT.query(Point(x, y).buffer(7.5)):     # centre_streets.py has moved the streets off OpenStreetMap's lines
         g = W[j]; d = g.distance(Point(x, y)); _, _, a, b = along(g, g.project(Point(x, y))); c = dx * a + dy * b
-        if abs(c) > .97 and d < 3 and (best is None or d < best[0]): best = (d, j, c < 0)
+        if abs(c) > .97 and d < 7.5 and (best is None or d < best[0]): best = (d, j, c < 0)
     return best and (S['ways'][best[1]]['t'], best[2])
 
 
