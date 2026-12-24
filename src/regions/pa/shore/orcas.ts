@@ -16,6 +16,8 @@ export const PODS: Pod[] = [
   { way: [[-1300, -2700], [-700, -2800], [0, -2850], [700, -2845], [1400, -2800], [2000, -2740], [2350, -2790], [1950, -2930], [1200, -3010], [300, -3050], [-600, -3000], [-1250, -2860]], size: [7.6, 6.3, 6, 5.6, 3.6], every: 1 },
   { way: [[330, -640], [700, -640], [1100, -800], [1350, -1100], [1200, -1450], [800, -1650], [250, -1300], [-150, -1150], [-300, -850], [0, -700]], size: [7.4, 6], every: 2 },
 ];
+/** Anything else that sends a pod down: true while it should stay there (a motor boat, boats/company.ts). */
+export const SCARES: ((pod: number) => boolean)[] = [];
 /** Metres a second; seconds from one long dive to the next; the breaths between, each this long. */
 export const SPEED = 2.8, CYCLE = 50, BREATHS = [2, 11, 20], RISE = 3.6, LEAP = 3;
 const LAPS = PODS.map(p => { const c = new THREE.CatmullRomCurve3(p.way.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal'); c.arcLengthDivisions = 600; return { c, l: c.getLength() }; });
@@ -57,7 +59,7 @@ class Orcas {
     if (REGION.id !== 'pa') return; const c = G.cam.position; if (c.z > 700) { if (this.body?.visible) { this.body.visible = false; this.air!.clear(); this.air!.done(); this.foam!.clear(); this.foam!.done(); } return; } if (!this.asked) { this.asked = true; void this.load().catch(e => console.warn('orcas', e)); } const b = this.body; if (!b) return;
     const t = G.transit.clock, lake = G.world.meta.lake, now = localClock(t * 1000, REGION.live?.tz ?? 'America/Los_Angeles'), ship = shipAt(now.sec, +now.ymd.slice(4)); this.beat.value += dt * 3.4; this.air!.clear(); this.foam!.clear(); this.list.length = 0; let n = 0;
     for (const [k, p] of PODS.entries()) for (let i = 0; i < p.size.length; i++) {
-      const w = whaleAt(k, i, t); if (!w) continue; if (!i) { const near = !!ship && !ship.docked && Math.hypot(ship.x - w.x, ship.z - w.z) < 260; this.hide[k] += ((near ? 1 : 0) - this.hide[k]) * (1 - Math.exp(-.8 * dt)); } const d = Math.hypot(w.x - c.x, w.z - c.z); if (d > SEEN) continue; if (this.hide[k] > .05) { w.y -= this.hide[k] * 5; w.blow = w.splash = 99; }
+      const w = whaleAt(k, i, t); if (!w) continue; if (!i) { const near = !!ship && !ship.docked && Math.hypot(ship.x - w.x, ship.z - w.z) < 260 || SCARES.some(f => f(k)); this.hide[k] += ((near ? 1 : 0) - this.hide[k]) * (1 - Math.exp(-.8 * dt)); } const d = Math.hypot(w.x - c.x, w.z - c.z); if (d > SEEN) continue; if (this.hide[k] > .05) { w.y -= this.hide[k] * 5; w.blow = w.splash = 99; }
       this.list.push(w); const s = w.size / 7; E.set(-w.pitch, w.yaw, w.roll); Q.setFromEuler(E); if (w.y > -3.3 && w.y > -3.2 * s - .2) b.setMatrixAt(n++, M.compose(P.set(w.x, lake + w.y, w.z), Q, S.setScalar(s)));
       const fx = Math.sin(w.yaw), fz = Math.cos(w.yaw), id = k * 16 + i, seed = hash(id, Math.floor((t - w.blow) / 4)); HEAD.set(w.x + fx * 2.2 * s - fx * SPEED * w.blow, lake, w.z + fz * 2.2 * s - fz * SPEED * w.blow);
       if (w.blow < 9) { this.air!.add(HEAD.x, lake + .35, HEAD.z, 2.4 * s, 3.6 * s, w.blow, 2.6, seed); this.foam!.add(HEAD.x - fx * 2, lake + .06, HEAD.z - fz * 2, (5 + w.blow * .8) * s, 0, w.blow, 7, seed); }

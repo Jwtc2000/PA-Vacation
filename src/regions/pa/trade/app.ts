@@ -13,6 +13,7 @@ import { FLOOR_N, FLOORS, HOMES, PIECES, WALL_N, WALLS } from './rooms';
 import { T } from './save';
 import { FEE, IDS, mood, rate, shelve, STAY } from './shop';
 import { ALL, chances, kind, lbs, POT, price, RODS, SPOTS, wanted } from './sea';
+import { potPlace } from '../boats/float';
 
 const TABS: [string, string][] = [['catch', 'Catch'], ['shop', 'Shop'], ['home', 'Home']];
 const far = (x: number, z: number) => miles(Math.hypot(x - G.player.p.x, z - G.player.p.z)), clock = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: REGION.live?.tz });
@@ -29,7 +30,7 @@ export function harborApp(t: Tools, b: HTMLElement) {
 function catchTab(t: Tools, b: HTMLElement) {
   const s = T(), d = today(), w = kind(wanted(d))!, now = nowMs(), F = Object.entries(s.fish), W = when(), li = (a: string, c: string, act?: [string, () => void]) => wrap(t.li(null, a, c, act)); b.append(h('p', 'dt', `${w.n} pays best today: ${usd(price(w.id, d))} a pound.`)); const R: HTMLElement[] = [];
   R.push(li(F.length ? `Your catch: ${usd(Math.round(worth()))}` : 'No catch yet', F.length ? F.map(([id, q]) => `${q.n} ${kind(id)!.n.toLowerCase()}, ${lbs(q.lb)}`).join('. ') + '. Sell it to Oona on City Pier.' : 'Fish at any of the spots below. Rods are free to borrow.', map(t, BUYER[0], BUYER[1], 'Fish buyer, City Pier')));
-  for (const o of s.out) { const p = SPOTS.find(q => q.id === o.at)!, m = Math.floor((now - o.t) / 6e4); R.push(li(`Crab pot, ${p.n}`, m < POT.least ? `Just went in. Give it ${POT.least - m} more min.` : `Down ${m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`}. Ready to haul.`, map(t, p.x, p.z, p.n))); }
+  for (const o of s.out) { const sea = potPlace(o.at), p = SPOTS.find(q => q.id === o.at) ?? (sea && { n: 'dropped from a boat', x: sea[0], z: sea[1] }); if (!p) continue; const m = Math.floor((now - o.t) / 6e4); R.push(li(`Crab pot, ${p.n}`, m < POT.least ? `Just went in. Give it ${POT.least - m} more min.` : `Down ${m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`}. Ready to haul.`, map(t, p.x, p.z, p.n))); }
   for (const p of [...SPOTS].sort((a, c) => Math.hypot(a.x - G.player.p.x, a.z - G.player.p.z) - Math.hypot(c.x - G.player.p.x, c.z - G.player.p.z))) R.push(li(p.n, `${far(p.x, p.z)} away. Biting now: ${chances(p.w, W, s.rod).filter(q => q[0].usd).sort((a, c) => c[1] - a[1]).slice(0, 3).map(q => q[0].n.toLowerCase()).join(', ')}.`, map(t, p.x, p.z, p.n)));
   R.push(li(RODS[s.rod].n, `${s.rod < RODS.length - 1 ? `Next: ${RODS[s.rod + 1].n.toLowerCase()}, ${usd(RODS[s.rod + 1].usd)}. ` : 'The best there is. '}Crab pots: ${s.pots} of ${POT.own}, ${usd(POT.usd)} each. Both at Pier Supply.`, map(t, TABLES[0][0], TABLES[0][1], 'Pier Supply')));
   const best = ALL.filter(f => s.best[f.id]); R.push(li(`Logbook: ${best.length} of ${ALL.length} kinds`, best.length ? best.map(f => `${f.n} ${lbs(s.best[f.id])}`).join(', ') + '.' : 'Your biggest of each kind goes here.')); t.list(b, R);

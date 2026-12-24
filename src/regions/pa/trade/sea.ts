@@ -54,8 +54,8 @@ export const price = (id: string, day: number) => { const i = ALL.findIndex(f =>
 // ---------------- crab pots
 export const POT = { usd: 45, bait: 4, own: 3, /** Minutes before anything has found it. */ least: 10, /** Crabs it holds. */ full: 6 };
 /** What is in a pot after so many minutes. It fills quickly at first; past four hours it is as full as it gets. seed: the pot's own luck, so looking twice changes nothing. */
-export function haul(min: number, seed: number): { f: Fish; lb: number }[] {
-  if (min < POT.least) return []; const most = POT.full * (.6 + .4 * roll(seed, 1)), n = Math.max(1, Math.round(most * (1 - Math.exp(-min / 75)))); return Array.from({ length: n }, (_, i) => { const f = CRABS[roll(seed, 10 + i) < .62 ? 0 : 1]; return { f, lb: weigh(f, roll(seed, 30 + i)) }; });
+export function haul(min: number, seed: number, full = POT.full): { f: Fish; lb: number }[] {
+  if (min < POT.least) return []; const most = full * (.6 + .4 * roll(seed, 1)), n = Math.max(1, Math.round(most * (1 - Math.exp(-min / 75)))); return Array.from({ length: n }, (_, i) => { const f = CRABS[roll(seed, 10 + i) < .62 ? 0 : 1]; return { f, lb: weigh(f, roll(seed, 30 + i)) }; });
 }
 /** Pieces of goods the smokehouse makes out of so many pounds of a catch, and which. */
 export const makes = (id: string, lb: number): [GoodId, number] | null => { const g = kind(id)?.make; return g ? [g, Math.floor(lb * (g === 'smoked' ? 1 : .85))] : null; };
