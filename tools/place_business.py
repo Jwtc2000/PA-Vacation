@@ -11,7 +11,7 @@ import geo
 from refine_buildings import OUT, AT_HOME, finish, nearest_wall, poly
 from trades import CIVIC, LAST, fuel, name, trade
 
-FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); STALL, DEEP, AISLE = 2.65, 5.2, 5.6; ROOM = 588   # signs the sheet holds (materials.ts), less a few
+FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); STALL, DEEP, AISLE = 2.65, 5.2, 5.6; ROOM = 836   # signs the sheet holds (materials.ts), less a few
 line = lambda p: LineString(list(zip(p[::2], p[1::2]))); flat = lambda c: [round(float(v), 2) for q in c for v in q[:2]]; n = collections.Counter()
 at = lambda x, z: '%s/c/%d_%d.json' % (OUT, math.floor(x / CH), math.floor(z / CH)); parts = lambda g: [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and not q.is_empty]
 
