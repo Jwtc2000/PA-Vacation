@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+node_modules
+dist
+dist-next
+data
+archive
+docs
+tests
+tools
+!tools/build.mjs
+supabase
+jenkins
+brand
+hosting
