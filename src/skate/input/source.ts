@@ -1,7 +1,7 @@
 /** Turns what src/core/input.ts knows into one InputFrame a step, the same from every device. */
 import type { Action, Input } from '../../core/input';
 import { BUFFERING, BUTTONS, bit, type InputFrame, type InputSource, type SkateButton, type Way } from '../contracts';
-import { LAYOUT, PAD_ACTION } from './layout';
+import { LAYOUT, padActions } from './layout';
 import { Pair, type Press } from './pair';
 
 /** How far the stick leans before it picks a way. */
@@ -43,8 +43,8 @@ export class SkateInput implements InputSource {
     const bump = this.bumpers.read([this.pad(l), this.pad(r)], this.n), stick = this.sticks.read([this.pad(ls), this.pad(rs)], this.n);
     [pad.spinL, pad.spinR] = bump.one; pad.dismount = bump.both; pad.focus = stick.both;
     for (const b of BUTTONS) if (key[b].hit) I.consume(LAYOUT[b].key);
-    for (const i of used) { const q = PAD_ACTION.get(i); if (q && I.taps.has(i) && !this.theirs(q)) I.consume(q); }
-    { const q = PAD_ACTION.get(rs); if (q && stick.one[1].hit) I.press(q); } // the right stick pressed alone still changes the camera
+    for (const i of used) if (I.taps.has(i)) for (const q of padActions(I, i)) if (!this.theirs(q)) I.consume(q);
+    if (stick.one[1].hit) for (const q of padActions(I, rs)) I.press(q); // the right stick pressed alone still changes the camera
     for (const b of BUTTONS) { const P = [key[b], pad[b], b === 'spinL' ? swipe[0] : b === 'spinR' ? swipe[1] : OFF]; this.edge(b, P.some(p => p.hit), P.some(p => p.held)); }
     this.seen();
   }
@@ -52,11 +52,11 @@ export class SkateInput implements InputSource {
   private isDown(a: Action) { return this.input.down.has(this.input.keys[a]); }
   /** The key, or the button on the screen that stands in for it. The controller button of the same action is a skate button of its own, so its presses are left out here. */
   private key(a: Action): Press {
-    const I = this.input, held = this.isDown(a), byPad = [...I.taps].some(i => PAD_ACTION.get(i) === a);
+    const I = this.input, held = this.isDown(a), byPad = [...I.taps].some(i => padActions(I, i).includes(a));
     return { held, hit: I.pressed(a) && !this.theirs(a) && (!byPad || (held && !this.keys.has(a))) };
   }
   /** A press something else has already taken does not count. */
-  private pad(i: number): Press { const I = this.input, q = PAD_ACTION.get(i); return { held: I.padHeld(i), hit: I.taps.has(i) && (!q || (I.pressed(q) && !this.theirs(q))) }; }
+  private pad(i: number): Press { const I = this.input, q = I.taps.has(i) ? padActions(I, i) : []; return { held: I.padHeld(i), hit: I.taps.has(i) && q.every(a => I.pressed(a) && !this.theirs(a)) }; }
   private swipe(): [Press, Press] {
     const I = this.input, was = this.spin; if (!this.air || I.mode !== 'touch') { this.drag = 0; this.spin = ''; return [OFF, OFF]; }
     if (this.n >= this.spinEnd) this.spin = ''; this.drag += I.mx; I.mx = 0;
