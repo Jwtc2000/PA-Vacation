@@ -26,6 +26,7 @@ import { roadsigns } from '../regions/pa/roadsigns';
 import { polesigns } from '../regions/pa/polesigns';
 import { flags } from '../regions/pa/flags';
 import { buildGateway } from '../regions/pa/gateway';
+import { keepClear } from '../regions/pa/conifers';
 import { withBoard } from '../regions/pa/oldtown';
 import { covers } from '../regions/pa/covers';
 import { ZONE, inside } from './bounds';
@@ -106,7 +107,7 @@ export class World {
     }
     const c: Chunk = { key: k, cx: q.cx, cz: q.cz, near: q.near, group: g, arch, ground, tex, bodies: [], data: q.data, ranges: q.ranges, res: q, hiddenB: [] }; g.matrixAutoUpdate = false; g.updateMatrix(); g.traverse(o => { if (o !== g) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.scene.add(g); this.chunks.set(k, c);
     for (const b of q.data.b ?? []) this.bmeta.set(b.i, b);
-    const tr = q.data.t ?? [], it = new Float32Array(tr.length / 5 * 7); for (let i = 0, j = 0; i < tr.length; i += 5, j += 7) it.set([tr[i], this.T.at(tr[i], tr[i + 1]) - .05, tr[i + 1], tr[i + 2] > 38 ? 38 + (tr[i + 2] - 38) * .25 : tr[i + 2], tr[i + 3], tr[i + 4], (hash(tr[i] * 10 | 0, tr[i + 1] * 10 | 0) * 97) | 0], j); this.trees.items.set(k, it);
+    const tr = q.data.t ?? [], it = new Float32Array(tr.length / 5 * 7); for (let i = 0, j = 0; i < tr.length; i += 5, j += 7) it.set([tr[i], this.T.at(tr[i], tr[i + 1]) - .05, tr[i + 1], tr[i + 2] > 38 ? 38 + (tr[i + 2] - 38) * .25 : tr[i + 2], tr[i + 3], tr[i + 4], (hash(tr[i] * 10 | 0, tr[i + 1] * 10 | 0) * 97) | 0], j); if (REGION.live) keepClear(it, q.data.r); this.trees.items.set(k, it);
     const by: Record<string, number[]> = {}; for (const p of q.data.p ?? []) if (this.pools[p[0]]) { const s = this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2]))) ? 0 : p[0] === 'bench' || p[0] === 'signal' || p[0] === 'nameplate' || p[0] === 'signpost' ? 1 : .97 + hash(p[1] | 0, p[2] | 0) * .06; (by[p[0]] ??= []).push(p[1], this.T.at(p[1], p[2]), p[2], p[3], s, 1, 1, 1); } for (const n in this.pools) if (by[n]) this.pools[n].items.set(k, new Float32Array(by[n])); else this.pools[n].items.delete(k);
     for (let t = 0; t < 5; t++) { const a: number[] = []; for (let i = 0; i < q.scatter.length; i += 5) if (q.scatter[i] === t) a.push(q.scatter[i + 1], this.T.at(q.scatter[i + 1], q.scatter[i + 2]) - .04, q.scatter[i + 2], q.scatter[i + 4], q.scatter[i + 3], 1, 1, 1); if (a.length) this.scatter[t].items.set(k, new Float32Array(a)); else this.scatter[t].items.delete(k); }
     if (q.near) { this.collide(c); } this.onChunk?.(c, q.near);
