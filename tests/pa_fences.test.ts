@@ -1,0 +1,19 @@
+// Back-yard fences in Port Angeles (tools/pa/make_fences.py, src/regions/pa/fences.ts).
+import fs from 'fs';
+import { yardFence } from '../src/regions/pa/fences';
+import { Col, Geo } from '../src/world/geo';
+import { inPoly, type ChunkData } from '../src/world/types';
+const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
+const D = 'public/data-pa/c/', C = fs.readdirSync(D).map(f => JSON.parse(fs.readFileSync(D + f, 'utf8')) as ChunkData), K = ['board', 'link', 'picket'];
+const mids = (d: ChunkData) => (d.w ?? []).filter(w => K.includes(w.k)).flatMap(w => { const o: [number, number][] = []; for (let i = 0; i + 3 < w.p.length; i += 2) for (const t of [.05, .5, .95]) o.push([w.p[i] + (w.p[i + 2] - w.p[i]) * t, w.p[i + 1] + (w.p[i + 3] - w.p[i + 1]) * t]); return o; });
+const near = (x: number, z: number, p: number[]) => { let m = 1e9; for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], t = Math.min(1, Math.max(0, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t)); } return m; };
+
+/** No fence stands on a street, an alley, a driveway or a path, or runs through a building. */
+export function fencesKeepClear() {
+  let n = 0; for (const d of C) for (const [x, z] of mids(d)) { n++; const at = `${x.toFixed(0)}, ${z.toFixed(0)}`; for (const r of d.r ?? []) ok(near(x, z, r.p) > r.w / 2, `fence on a road at ${at}`); for (const b of d.b ?? []) ok(!inPoly(x, z, b.p), `fence through building ${b.i} at ${at}`); for (const a of d.a ?? []) if (a.dw) ok(!inPoly(x, z, a.p), `fence across a driveway at ${at}`); }
+  ok(n > 10000, `only ${n} places with a fence`); return `${n} places looked at`;
+}
+/** Each kind is drawn and stops people, and far away it costs a fraction. */
+export function fencesAreSolidAndCheap() {
+  for (const k of K as ('board' | 'link' | 'picket')[]) { const near = new Geo(0, 0), far = new Geo(0, 0), col = new Col(); yardFence(k, near, col, true, 5, 5, 1, 0, 2.4, 1.5, 0, 3); yardFence(k, far, null, false, 5, 5, 1, 0, 2.4, 1.5, 0, 3); ok(near.idx.length > 0 && col.i.length > 0, `${k}: nothing there`); ok(far.idx.length <= 36, `${k}: ${far.idx.length / 3} triangles far away`); }
+}

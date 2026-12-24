@@ -107,6 +107,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_boxes.py` then stands the green transformer boxes (`padbox`, `padbox3` props) where the city's transformers are not on a pole.
 
+`python tools/pa/make_fences.py` puts fences round the back yards, on the lot lines in `parcels.json`. Which yards have one and of which kind is made up.
+
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
 the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
 
