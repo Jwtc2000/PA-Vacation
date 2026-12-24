@@ -22,13 +22,13 @@ Checked, production build unless noted:
 - The waiting line on a two seat server: shown on screen, then seated automatically when a seat came free.
 - Losing the server: "Reconnecting" is shown and play goes on; after a restart both players were put back on the same campus. With no server at all the title says so and Play alone works.
 - A player whose tab is in the background stays in the world and is marked as away.
-- Voice with generated tones between two tabs on one computer: full close by, quieter with distance, silent past 100 feet, reconnecting on return, and the detour through the server.
+- Voice through the server, with a test tone as the microphone, between two browsers on one computer: full close by, quieter with distance, silent past 100 feet, muting, and coming back after a dropped line.
 - The phone: all apps fit without scrolling at 1920x1080 and 1280x720.
 - Overlaps: scripted scans of stairs, trees, props, parked cars and footpaths against buildings came back clean after `tools/clear_overlaps.py`.
 - A clean copy installed, built and started with the commands in `render.yaml`.
 
 Not checked:
-- Voice with real microphones, between different networks, and with a TURN server. Connections that cannot go direct use the detour through the server, which was only tried on one computer.
+- Voice with real microphones and between different networks, and how it sounds on a slow or lossy connection.
 - A real host. `render.yaml` has not been run on Render.
 - Firefox, Safari, phones and controllers.
 

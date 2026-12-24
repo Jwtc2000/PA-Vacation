@@ -562,5 +562,15 @@
   "used": [
    "menu music"
   ]
+ },
+ {
+  "file": "File:Crunchy Snow Walking Sound Effect - Human Sounds.opus",
+  "author": "Free Sounds Library",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Crunchy_Snow_Walking_Sound_Effect_-_Human_Sounds.opus",
+  "used": [
+   "step_snow"
+  ]
  }
 ]
