@@ -9,6 +9,7 @@ import type { Prompt } from '../../game/game';
 import { fmt } from '../../game/trials';
 import { h, miles } from '../../ui/dom';
 import { CG, grp } from '../../world/world';
+import { ease, under } from './slick';
 import type { Mark, Thing } from './town';
 
 type P2 = [number, number];
@@ -94,7 +95,7 @@ class Races implements Thing {
   }
   /** A rival follows the road at its own pace, a little quicker when far behind you and slower when far ahead, and moves over for you and for anything standing in the road. */
   private drive(b: Bot, R: Run, mine: number, left: number, t: number, dt: number) {
-    const w = R.c.w, gap = R.s - b.s, want = left > 0 ? 0 : b.done ? Math.max(0, (w.L + 26 - b.s) * .7) : R.c.v[clamp(Math.floor(b.s / STEP), 0, R.c.v.length - 1)] * b.r.k * (1 + clamp(gap / 400, -.14, .1)); b.v = left > 0 ? 0 : lerp(b.v, want, damp(3, dt)); b.s += b.v * dt;
+    const w = R.c.w, gap = R.s - b.s, want = left > 0 ? 0 : b.done ? Math.max(0, (w.L + 26 - b.s) * .7) : R.c.v[clamp(Math.floor(b.s / STEP), 0, R.c.v.length - 1)] * b.r.k * ease(under(...w.at(b.s))) * (1 + clamp(gap / 400, -.14, .1)); b.v = left > 0 ? 0 : lerp(b.v, want, damp(3, dt)); b.s += b.v * dt;
     if (!b.done && b.s >= w.L) { b.done = t; G.ui.toast(b.r.win, 'note', b.r.n); } if (gap > 4 && gap < 12 && b.said < t && t > 8) { b.said = t + 60; G.ui.toast(b.r.pass, 'note', b.r.n); }
     if (Math.abs(gap) < 9 && Math.abs(mine - b.side) < 2.6) b.side += (mine > 0 ? -1 : 1) * 3 * dt; if (Math.abs(gap) < 200) dodge(w, b, dt);
     b.side = clamp(b.side, -4, 4); stand(w, b, dt);

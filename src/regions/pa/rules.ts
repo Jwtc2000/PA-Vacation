@@ -21,7 +21,7 @@ export function schoolHours(day: number, hour: number) {
 }
 
 export class Rules {
-  private school: Set<number>; private stops = new Map<number, number>(); private bans = new Set<string>(); private signed = new Set<number>(); /** School zones are in force. */ slow = false;
+  private school: Set<number>; private stops = new Map<number, number>(); private bans = new Set<string>(); private signed = new Set<number>(); /** School zones are in force. */ slow = false; /** How fast people drive for the weather, as a share of the usual (slick.ts). */ ease = 1;
   constructor(readonly d: RuleData, private E: readonly Street[], private N: readonly number[]) {
     this.school = new Set(d.school); for (const [e, s, m] of d.stop) { this.stops.set(this.key(e, s), m); this.signed.add(this.node(e, s)); } for (const b of d.ban) this.bans.add(b.join());
   }
@@ -30,7 +30,7 @@ export class Rules {
   /** Metres a second. */
   limit(e: number) { return MPH * Math.min(this.d.speed[e] ?? (['pri', 'mot'].includes(this.E[e].c) ? 45 : 35) /* the roads out of town, a guess */, this.slow && this.school.has(e) ? SCHOOL : 99); }
   /** How fast a car goes now on its way to the limit: down to a lower one gently, not at once. */
-  pace(c: Ruled, dt: number) { const l = this.limit(c.e) * (c.zeal ?? 1); return c.v > l ? Math.max(l, c.v - 1.8 * dt) : l; }
+  pace(c: Ruled, dt: number) { const l = this.limit(c.e) * (c.zeal ?? 1) * this.ease; return c.v > l ? Math.max(l, c.v - 1.8 * dt) : l; }
   /** Is this turn allowed? */
   may(e: number, d: Way, to: number) { return !this.bans.has(`${e},${d},${to}`); }
   /** True on a street that runs on past a corner where others have to stop. */
