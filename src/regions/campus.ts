@@ -55,7 +55,7 @@ export function offCampus() {
   // cars are sold at Jerimiah's lot, once his errand is done (off above); Port Angeles has its own car lot on East First Street in their place
   if (REGION.id === 'pa') Object.assign(Errands.prototype, { init: carLot, prompts: carPrompts });
   // and its own things to do, in place of the campus events
-  if (REGION.id === 'pa') { Object.assign(Extras.prototype, town); townApps(); }
+  if (REGION.id === 'pa') { Object.assign(Extras.prototype, town); Object.assign(Trials.prototype, { prompts: town.prompts }); townApps(); } // from the driver's seat the game asks only the time trials for prompts
   // the shop's Husky mascot suit (the campus's own mascot), and the level-up notes for campus jobs, errands and time trials, which are all off here
   const suit = SHOP.findIndex(i => i.id === 'suit-husky'); if (suit >= 0) SHOP.splice(suit, 1); UNLOCKS.length = 0;
   // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
