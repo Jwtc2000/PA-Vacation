@@ -1211,6 +1211,182 @@
   "changes": "levelled, converted to an 88 kbps MP3"
  },
  {
+  "id": "One Eyed Ghost",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_Crypts_1935/Its_A_Gosh_Darn_Crypts_Party/The_Crypts_-_01_-_One_Eyed_Ghostmp3",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Crypts!"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Salish Sea (electric)",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Legally_Blind/Legally_Blind/01_-_Salish_Sea_electric",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Legally Blind"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Killer Rabbit",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Zombie_Dandies/Dandys_Little_Monsters/The_Zombie_Dandies_-_Dandys_Little_Monsters_-_03_Killer_Rabbit",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Zombie Dandies"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Marie Curie",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_Crypts_1935/Discover_Science/The_Crypts_-_02_-_Marie_Curie",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Crypts!"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Cibo Non Bombe",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Deiezione_HC/Demo_2015/Deiezione_HC_-_04_-_Cibo_Non_Bombe",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Deiezione HC"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Love Dream",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_Zombie_Dandies/Lo-Fi_Heroes/The_Zombie_Dandies_-_Lo-Fi_Heroes_-_02_Love_Dream",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Zombie Dandies"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Fascination",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_Zombie_Dandies/Lo-Fi_Heroes/The_Zombie_Dandies_-_Lo-Fi_Heroes_-_06_Fascination",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Zombie Dandies"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Thanks For The Memories",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Deemed_Unsuitable/Thanks_For_The_Memories/Deemed_Unsuitable_-_01_-_Thanks_For_The_Memories",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Deemed Unsuitable"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Think Mcfly",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Scans_Nom/Vol_I_Self_Obsessed_Cover/Sans_Nom_-_Vol_I_-_Self_Obsessed_-_02_Think_Mcfly",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "authors": [
+   "Sans Nom"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "With These Flames",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_One_They_Fear/Silence_Is_Consent_EP/The_One_They_Fear_-_Silence_Is_Consent_EP_-_02_With_These_Flames",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The One They Fear"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "The Dawn",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_One_They_Fear/Silence_Is_Consent_EP/The_One_They_Fear_-_Silence_Is_Consent_EP_-_04_The_Dawn",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The One They Fear"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Run Away",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_New_Valleys/Middle_of_Nowhere/01_Run_Away",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The New Valleys"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Stars Collide",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Josh_Woodward/Breadcrumbs/JoshWoodward-Breadcrumbs-06-StarsCollide",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "authors": [
+   "Josh Woodward"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Carry On",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_New_Valleys/Middle_of_Nowhere/05_Carry_On",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The New Valleys"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Be Yourself",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Kaos_Steve/Believe_In_Yourself/Kaos_Steve_-_Be_Yourself_Prod_Dalen_Beats",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kaos Steve"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Dancing With Lightning",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Kellee_Maize/The_5th_Element/01_Dancing_With_Lightning",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kellee Maize"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
   "id": "Chess Pieces Move (Far)",
   "use": "sound chess_place, chess_setup",
   "source": "https://freesound.org/people/JJTaynos/sounds/733932/",
