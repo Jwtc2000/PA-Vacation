@@ -7,6 +7,7 @@ import { Geo, Col, rgb, type V3, type GeoOut } from './geo';
 import { STYLES, SID, LAYERS, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
+import { pierFoot } from '../regions/pa/shopfronts';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
 import { isRamp } from '../regions/pa/fleet/ramps';
@@ -72,6 +73,7 @@ function rollups(b: BData, g: Geo, y0: number, wall: ReturnType<typeof roomy>) {
     g.set(GLASS, [40, 44, 48], 1.05, .42, 2); for (const e of [-1, 0, 1]) { const X = x + ux * e * w / 3.2 + nx * .15, Z = z + uz * e * w / 3.2 + nz * .15; g.wall(X - ux * .45, Z - uz * .45, X + ux * .45, Z + uz * .45, y + 1.45, y + 1.87, nx, nz, y + 1.45); }
   }
 }
+const pier = (x: number, z: number, nx: number, nz: number, foot: number) => R.uw ? foot : pierFoot(SIGNS, x, z, nx, nz, foot, (a, c) => T.at(a, c));
 function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), c = rgb(b.c), trim = rgb(st.trim), rc = rgb(b.rc);
   const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : .75) : 0, foot = b.g - 1.6;
@@ -108,8 +110,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
         const n = bays(sw, L);
         if (n && bs !== 'brickold' && L > 5) for (let k = 0; k <= n; k++) { // buttresses between bays
           const t = at(k / n, .38), hgt = (roofY - y) * (bs === 'gothic' ? .86 : .97), px = ax + (bx - ax) * t, pz = az + (bz - az) * t; if (k % 2 && L / n < 3) continue;
-          g.set(P(bs === 'gothic' ? 'brick' : 'stone'), bs === 'gothic' ? c : trim); g.box(px + nx * .2, foot, pz + nz * .2, .62, hgt * .55 + y - foot, .52, ux, uz);
-          g.box(px + nx * .12, y + hgt * .55, pz + nz * .12, .52, hgt * .45, .32, ux, uz); g.set(P('concrete'), trim); g.box(px + nx * .22, y + hgt * .55, pz + nz * .22, .74, .16, .6, ux, uz); g.box(px + nx * .14, y + hgt, pz + nz * .14, .62, .18, .42, ux, uz);
+          g.set(P(bs === 'gothic' ? 'brick' : 'stone'), bs === 'gothic' ? c : trim); const lo = pier(px, pz, nx, nz, foot), mid = Math.max(lo, y + hgt * .55); if (mid > y + hgt - .5) continue; if (mid > lo) g.box(px + nx * .2, lo, pz + nz * .2, .62, mid - lo, .52, ux, uz);
+          g.box(px + nx * .12, mid, pz + nz * .12, .52, y + hgt - mid, .32, ux, uz); g.set(P('concrete'), trim); g.box(px + nx * .22, mid, pz + nz * .22, .74, .16, .6, ux, uz); g.box(px + nx * .14, y + hgt, pz + nz * .14, .62, .18, .42, ux, uz);
         }
       } else if (bs === 'tudor') { line(y + fh - .16, .22, .1, trim); line(roofY - .3, .34, .18, trim); line(lo, Math.max(.2, y + .5 - lo), .1, shade(trim, .86)); }
       else if (bs === 'roman') { line(roofY - .95, .6, .06, trim); line(roofY - .35, .4, .3, shade(trim, .55)); line(lo, Math.max(.2, y + .7 - lo), .14, trim); }
@@ -117,11 +119,11 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       else if (bs === 'slats') { line(roofY + parapet - .25, .25, .1, [40, 39, 38]); line(y + fh - .3, .42, .12, [44, 43, 42]); }
       else if (bs === 'pier') line(roofY + parapet - .5, .5, .12, trim);
       else if (bs === 'brick' || bs === 'brickmod' || bs === 'store') { line(roofY + parapet - .34, .34, .14, trim); if (nf > 1) line(y + fh - .18, .2, .07, trim); if (bs === 'store' && !hole && L > 5 && onStreet(mx + nx * 9, mz + nz * 9) && !(R.uw && hasFront(b.i, nx, nz))) canopies(b, g, col, ax, az, ux, uz, nx, nz, L); }
-      else if (bs === 'concrete') { line(roofY - .2, parapet + .2, .24, shade(c, 1.04)); const n = bays(sw, L); if (n > 1 && L > 9) for (let k = 0; k <= n; k += 2) { g.set(P('concrete'), shade(c, .97)); const t = at(k / n, .24); g.box(ax + (bx - ax) * t + nx * .22, foot, az + (bz - az) * t + nz * .22, .42, roofY - foot, .44, ux, uz); } }
+      else if (bs === 'concrete') { line(roofY - .2, parapet + .2, .24, shade(c, 1.04)); const n = bays(sw, L); if (n > 1 && L > 9) for (let k = 0; k <= n; k += 2) { g.set(P('concrete'), shade(c, .97)); const t = at(k / n, .24), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, lo = pier(X, Z, nx, nz, foot); if (lo < roofY) g.box(X + nx * .22, lo, Z + nz * .22, .42, roofY - lo, .44, ux, uz); } }
       else if (bs === 'blank') { // plain brick with a bay of tall concrete fins, as on Meany Hall
         line(roofY - .2, .3, .12, trim); if (L > 22) for (let k = 0; k < 7; k++) { const t = .5 + (k - 3) * 2.6 / L; g.set(P('concrete'), shade(trim, 1.1)); g.box(ax + (bx - ax) * t + nx * .55, foot, az + (bz - az) * t + nz * .55, .3, roofY - foot - 1.2, 1.1, ux, uz); }
       } else if (bs === 'ribbon' || bs === 'ribbonc' || bs === 'precast') for (let f = 1; f <= floors; f++) line(y + f * fh - .2, .34, .14, f === floors ? trim : shade(trim, .94));
-      else if (bs === 'arcade') { line(roofY - 1, 1, .5, trim); const n = bays(sw, L); if (n > 1 && L > 7) for (let k = 0; k <= n; k++) { g.set(P('brick'), c); const t = at(k / n, .28); g.box(ax + (bx - ax) * t + nx * .28, foot, az + (bz - az) * t + nz * .28, .5, roofY - foot - 1, .56, ux, uz); } }
+      else if (bs === 'arcade') { line(roofY - 1, 1, .5, trim); const n = bays(sw, L); if (n > 1 && L > 7) for (let k = 0; k <= n; k++) { g.set(P('brick'), c); const t = at(k / n, .28), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, lo = pier(X, Z, nx, nz, foot); if (lo < roofY - 1) g.box(X + nx * .28, lo, Z + nz * .28, .5, roofY - lo - 1, .56, ux, uz); } }
       else if (bs === 'timber') for (let f = 1; f <= floors; f++) line(y + f * fh - .1, .12, .06, shade(trim, .8));
       else if (bs === 'glass' || bs === 'darkglass') { for (let f = 1; f <= floors; f++) line(y + f * fh - .16, .22, .1, shade(trim, .9)); }
       else if (bs === 'fins') { // pale sunshades standing off a glass wall
