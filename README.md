@@ -86,7 +86,7 @@ npm start
 
 Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=` you start in Edmonds and take the ferry there; `?region=uw` opens the UW campus.
 
-**First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone, `N` opens the map. An Xbox controller works too (USB or Bluetooth), and phones and tablets get on-screen controls. All the buttons are in the [guidebook](docs/GUIDEBOOK.md#controls).
+**First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone (start typing there to search apps, places and songs), `N` opens the map. An Xbox controller works too (USB or Bluetooth), and phones and tablets get on-screen controls. All the buttons are in the [guidebook](docs/GUIDEBOOK.md#controls).
 
 ### Working on the code
 
