@@ -572,5 +572,35 @@
   "used": [
    "step_snow"
   ]
+ },
+ {
+  "file": "Cattails",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100743",
+  "used": [
+   "music"
+  ]
+ },
+ {
+  "file": "Clear Air",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100626",
+  "used": [
+   "music"
+  ]
+ },
+ {
+  "file": "Surf Shimmy",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700018",
+  "used": [
+   "music"
+  ]
  }
 ]

@@ -1,3 +1,4 @@
+import type { Shop } from '../pa/brands';
 import { STYLES } from './spec';
 import type { Patch, PatchInfo } from '../regions/pa/ridge';
 
@@ -8,19 +9,22 @@ export interface RData { k: string; c: string; w: number; p: number[]; x?: numbe
 export interface AData { k: string; p: number[]; /** A driveway (tools/pa/make_drives.py). */ dw?: number; h?: number[][]; sp?: string; fr?: number[] }
 export type Prop = [string, number, number, number, string?];
 export interface ChunkData { b?: BData[]; r?: RData[]; a?: AData[]; t?: number[]; p?: Prop[]; v?: /** x, z, heading, and 1 where the car stands in a painted stall. */ [number, number, number, number?][]; w?: { k: string; h: number; p: number[] }[]; /** Rows of painted parking stalls: middle of the first stall, heading of a car in it, how many, side by side to its left. */ l?: [number, number, number, number][]; s?: { p: number[]; w: number }[]; d?: { p: number[]; w: number; c: string; k: string }[] }
-export interface Poi { n: string; k: string; b: number; x: number; z: number; nx: number; nz: number; uw: number }
+export interface Poi { n: string; k: string; b: number; x: number; z: number; nx: number; nz: number; uw: number; /** PA-Vacation: a branded shop's sign (src/pa/brands.ts). */ look?: Shop }
 export interface RegEntry { i: number; name: string; named: boolean; ref?: string; aliases: string[]; x: number; z: number; area: number; height: number; floors: number; kind?: string; use?: string; built?: string; entrances: { x: number; z: number; main: number; source: string }[] }
 
 export interface Grid { x0: number; z0: number; w: number; h: number; cell: number; hmin: number; hs: number }
 export interface ReliefInfo { A: number; rad: number[]; rn: { x: number; z: number; n: number; s: number } }
 /** Surveyed heights from the edge of the city to the Olympics and past Rainier: rings around the campus, and a finer square over the mountain. */
 export class Relief {
-  constructor(public j: ReliefInfo, public d: Int32Array) { }
+  /** `map`: the country mapped at its true height. */
+  constructor(public j: ReliefInfo, public d: Int32Array, private map?: Grid) { }
   /** The upper mountain stands a quarter taller than survey height, because a game camera makes it look smaller than the eye does. */
   static lift(y: number) { return y + Math.max(0, y - 1200) * .25; }
+  /** The same at a place: at the edge of the mapped country it is still survey height, or the mountain would start there as a torn wall, and over the next 5 km it grows to its full lift. */
+  rise(y: number, x: number, z: number) { const g = this.map; if (!g || y <= 1200) return Relief.lift(y); const d = Math.hypot(Math.max(g.x0 - x, x - g.x0 - g.w * g.cell, 0), Math.max(g.z0 - z, z - g.z0 - g.h * g.cell, 0)), k = Math.min(1, d / 5000); return y + (Relief.lift(y) - y) * k * k * (3 - 2 * k); }
   at(x: number, z: number): number {
     const { A, rad, rn } = this.j, d = this.d, N = rad.length, q = rn.s / 2, e = Math.min(q - Math.abs(x - rn.x), q - Math.abs(z - rn.z)); let y = 0, k = 0;
-    if (e > 0) { const n = rn.n, u = (x - rn.x + q) / rn.s * (n - 1), v = (z - rn.z + q) / rn.s * (n - 1), i = Math.min(n - 2, u | 0), j = Math.min(n - 2, v | 0), a = u - i, b = v - j, o = N * A + j * n + i; y = Relief.lift(((d[o] * (1 - a) + d[o + 1] * a) * (1 - b) + (d[o + n] * (1 - a) + d[o + n + 1] * a) * b) / 8); k = Math.min(1, Math.max(0, (e - 400) / 400)); if (k === 1) return y; }
+    if (e > 0) { const n = rn.n, u = (x - rn.x + q) / rn.s * (n - 1), v = (z - rn.z + q) / rn.s * (n - 1), i = Math.min(n - 2, u | 0), j = Math.min(n - 2, v | 0), a = u - i, b = v - j, o = N * A + j * n + i; y = this.rise(((d[o] * (1 - a) + d[o + 1] * a) * (1 - b) + (d[o + n] * (1 - a) + d[o + n + 1] * a) * b) / 8, x, z); k = Math.min(1, Math.max(0, (e - 400) / 400)); if (k === 1) return y; }
     const r = Math.hypot(x, z); let lo = 0, hi = N - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (rad[m] <= r) lo = m; else hi = m; } const f = Math.min(1, (r - rad[lo]) / (rad[hi] - rad[lo])), t = ((Math.atan2(x, z) / 6.283185307 + 1) % 1) * A, t0 = (t | 0) % A, t1 = (t0 + 1) % A, g = t - (t | 0), w = (i: number) => (d[i * A + t0] * (1 - g) + d[i * A + t1] * g) / 8;
     return (w(lo) * (1 - f) + w(hi) * f) * (1 - k) + y * k;
   }
