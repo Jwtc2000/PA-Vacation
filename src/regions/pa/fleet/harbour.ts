@@ -106,5 +106,5 @@ export class Harbour {
   }
 }
 let it: Harbour | null = null;
-/** Off the water nothing is built: the harbour appears the first time the player is within 2.5 km of the ferry berth or the marina, which in town is at once. */
-export const harbour = { update(dt: number) { if (REGION.id !== 'pa') return; if (!it) { const p = G.player.p; if (Math.hypot(p.x - BERTH.x, p.z - BERTH.z) > 2500 && Math.hypot(p.x + 1650, p.z + 830) > 2500) return; it = new Harbour(); } it.update(dt); }, get on() { return it; } };
+/** Off the water nothing is built: the harbour appears the first time the player is within 2.5 km of the ferry berth, the marina or the Coast Guard's piers, which in town is at once. */
+export const harbour = { update(dt: number) { if (REGION.id !== 'pa') return; if (!it) { const p = G.player.p; if (Math.hypot(p.x - BERTH.x, p.z - BERTH.z) > 2500 && Math.hypot(p.x + 1650, p.z + 830) > 2500 && Math.hypot(p.x - 1285, p.z + 2360) > 2500) return; it = new Harbour(); } it.update(dt); }, get on() { return it; } };
