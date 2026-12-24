@@ -6,6 +6,7 @@ import { buildCarnegie } from './carnegie';
 import { buildChurch } from './church';
 import { buildFederal } from './federal';
 import { buildFirehouse } from './firehouse';
+import { buildLibrary } from './library';
 import { buildSeaLife } from './sealife';
 
-export const raise = (T: Terrain, arch: THREE.Material): Landmark[] => [buildFederal, buildCarnegie, buildFirehouse, buildChurch, buildSeaLife].map(f => f(T, arch));
+export const raise = (T: Terrain, arch: THREE.Material): Landmark[] => [buildFederal, buildCarnegie, buildFirehouse, buildChurch, buildSeaLife, buildLibrary].map(f => f(T, arch));
