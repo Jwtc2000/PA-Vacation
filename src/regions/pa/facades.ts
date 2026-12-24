@@ -1,0 +1,74 @@
+/** Walls of Port Angeles drawn piece by piece as street photos show them: bands of brick, stone and boards, every window and door at its place, planters, balconies, bay windows, sloped roof skirts.
+ *  The pieces were measured on straightened photos (tools/pa/photo_walls.py) and are in the map data (BData.fa, by edge of the outline). Such a wall gets nothing generic: no made-up windows, no shop front. */
+import { type Col, type Geo, rgb, type V3 } from '../../world/geo';
+import { GLASS, layer, PLAIN } from '../../world/spec';
+import type { BData } from '../../world/types';
+
+/** One piece: its kind, from where to where along the edge (metres from its start), from which to which height above the ground there, its colour, and what its kind needs.
+ *  P a panel: material, how far out. W a window: panes across, panes up, glass colour, how far out. D a door: 1 for a glass one. B a box: material, from how far out, to how far out.
+ *  R a railing: how far out. L a bar from (a, lo) to (b, hi): thickness, how far out. M a sloped skirt of roof, lo to hi: how far out below, start and end of its top.
+ *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below; windows and boxes after it stand on it until the next F or -.
+ *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones.
+ *  S where the shop's sign goes: how far out. */
+export type Piece = [kind: string, a: number, b: number, lo: number, hi: number, c: string, ...more: (number | string)[]];
+export const drawn = (b: BData, i: number) => !!b.fa?.[i];
+
+type Mat = Parameters<typeof layer>[0];
+const P = (l: string) => PLAIN + layer(l as Mat), UV: [number, number, number, number, number, number, number, number] = [0, 0, 1, 0, 1, 1, 0, 1];
+/** The wall from (ax, az) to (bx, bz), outward (nx, nz); low: foot of the building.  */
+export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boolean, ax: number, az: number, bx: number, bz: number, nx: number, nz: number, low: number, ground: (x: number, z: number) => number) {
+  const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, base = baseOf(ax, az, bx, bz, nx, nz, ground), top = b.g + b.e - base, any = (k: number) => { const s = Math.sin(k * 127.1 + b.i * 3.7 + i) * 43758.5453; return s - Math.floor(s); };
+  let f: [number, number, number, number] | null = null; const lean = (a: number) => f ? f[1] + (a - f[0]) * (f[3] - f[1]) / (f[2] - f[0]) : 0;
+  const at = (a: number, h: number, o: number): V3 => { const q = o + lean(a); return [ax + ux * a + nx * q, h <= -9 ? low : base + h, az + uz * a + nz * q]; };
+  /** Outward of a face that goes w along the wall and d away from it. */
+  const normal = (w: number, d: number): V3 => { const l = Math.hypot(w, d); return [(nx * w - ux * d) / l, 0, (nz * w - uz * d) / l]; };
+  for (const [k, a, c, lo, hi, tone, ...m] of b.fa![i]) {
+    if (k === '-') { f = null; continue; }
+    if (k === 'F') { f = null; const [o0, o1, cap] = m as [number, number, string], w = c - a; f = [a, o0, c, o1]; const n = normal(w, o1 - o0); g.set(P('stucco'), rgb(tone)); const [p, q, r, s] = [at(a, lo, 0), at(c, lo, 0), at(c, hi, 0), at(a, hi, 0)]; g.quad(p, q, r, s, n, [0, 0, w, 0, w, hi - lo, 0, hi - lo]); col?.quad(p, q, r, s); f = null; const wl = (h: number) => [at(a, h, 0), at(c, h, 0)]; g.set(P('plaster'), rgb(cap)); { const [x, y] = wl(lo); g.quad(p, q, y, x, [0, -1, 0], UV); } { const [x, y] = wl(hi); g.quad(s, r, y, x, [0, 1, 0], UV); } f = [a, o0, c, o1]; continue; }
+    const n = f ? normal(f[2] - f[0], f[3] - f[1]) : [nx, 0, nz] as V3, fc = rgb(tone);
+    const pane = (a: number, c: number, lo: number, hi: number, o: number) => g.quad(at(a, lo, o), at(c, lo, o), at(c, hi, o), at(a, hi, o), n, [0, lo < 0 ? 0 : lo, c - a, lo < 0 ? 0 : lo, c - a, hi, 0, hi]);
+    const box = (a: number, c: number, lo: number, hi: number, o0: number, o1: number, hard = false) => { const w = Math.hypot(c - a, lean(c) - lean(a)), [x, y, z] = at((a + c) / 2, lo, (o0 + o1) / 2), dx = (at(c, 0, 0)[0] - at(a, 0, 0)[0]) / w, dz = (at(c, 0, 0)[2] - at(a, 0, 0)[2]) / w; g.box(x, y, z, w, base + hi - y, o1 - o0, dx, dz, lo > .5); if (hard) col?.box(x, y, z, w, base + hi - y, o1 - o0, dx, dz); };
+    if (k === 'P') { g.set(P(m[0] as string ?? 'stucco'), fc); pane(a, c, lo <= 0 ? -9 : lo, Math.min(hi, top + .1), m[1] as number ?? .03); }
+    else if (k === 'W') {
+      const [nw = 1, nh = 1, tint = '#4a5258', o = .05] = m as [number, number, string, number], t = .07; g.set(P('plaster'), fc); box(a, c, lo, hi, o - .04, o); if (near) box(a - .06, c + .06, lo - .07, lo, o - .04, o + .07);
+      const w = (c - a - t * (nw + 1)) / nw, h = (hi - lo - t * (nh + 1)) / nh; for (let x = 0; x < (near ? nw : 1); x++) for (let y = 0; y < (near ? nh : 1); y++) { const p = near ? a + t + x * (w + t) : a + t, q = near ? p + w : c - t, r = near ? lo + t + y * (h + t) : lo + t, s = near ? r + h : hi - t; g.set(GLASS, rgb(tint), q - p, s - r, 1.7); const y0 = r, shut = parseInt((tint as string).slice(1, 3), 16) > 140; if (shut) g.set(P('plaster'), rgb(tint)); /* curtains drawn */ g.quad(at(p, r, o + .012), at(q, r, o + .012), at(q, s, o + .012), at(p, s, o + .012), n, [0, r - y0, q - p, r - y0, q - p, s - y0, 0, s - y0]); }
+    } else if (k === 'D') {
+      g.set(P('plaster'), [226, 222, 212]); box(a - .08, c + .08, lo, hi + .08, 0, .05); g.set(P('plaster'), fc); box(a, c, lo, hi, .03, .08);
+      if (m[0]) { g.set(GLASS, [58, 64, 68], c - a - .24, hi - lo - .4, 1.7); g.quad(at(a + .12, lo + .26, .09), at(c - .12, lo + .26, .09), at(c - .12, hi - .14, .09), at(a + .12, hi - .14, .09), n, [0, 0, c - a - .24, 0, c - a - .24, hi - lo - .4, 0, hi - lo - .4]); }
+      if (near) { g.set(P('metal'), [184, 182, 174]); box(c - .16, c - .1, lo + 1, lo + 1.12, .08, .13); }
+    } else if (k === 'B') { const [mat = 'plaster', o0 = 0, o1 = .1] = m as [string, number, number]; g.set(P(mat), fc); box(a, c, lo <= 0 ? -9 : lo, hi, o0, o1, o1 > .3 && lo < 5); }
+    else if (k === 'E') { g.set(P('plaster'), fc); box(a, c, top + lo, top + hi, 0, m[0] as number); }
+    else if (k === 'H') { const [o0, o1] = m as [number, number], j = Math.max(1, Math.round((c - a) / .45)), s = (c - a) / j; for (let x = 0; x < j; x++) { const r = any(x), t = .8 + .4 * any(x + 50), p = a + (x + .5) * s; g.set(P('carpet'), fc.map(v => v * t) as V3); const h = (hi - lo) * (.7 + .45 * r), w = s * .68, d = (o1 - o0) * (.42 + .16 * any(x + 99)), N = near ? 7 : 4;
+      const ring = (k: number, y: number) => Array.from({ length: N }, (_, q) => { const e = q / N * 6.283 + r * 6; return at(p + Math.cos(e) * w * k, lo + h * y, (o0 + o1) / 2 + Math.sin(e) * d * k); }), R = [ring(.9, -.15), ring(1.05, .5), ring(.6, .9)], m = at(p, lo + h, (o0 + o1) / 2);
+      for (let q = 0; q < N; q++) { const z = (q + 1) % N, [cx, , cz] = m; for (let l = 0; l < 2; l++) { const A = R[l][q], B = R[l][z], v = [(A[0] + B[0]) / 2 - cx, (A[2] + B[2]) / 2 - cz], u = Math.hypot(v[0], v[1]) || 1; g.quad(A, B, R[l + 1][z], R[l + 1][q], l ? [v[0] / u * .6, .8, v[1] / u * .6] : [v[0] / u, .1, v[1] / u], [0, 0, .5, 0, .5, .4, 0, .4]); } g.tri(R[2][q], R[2][z], m, [0, 1, 0], [0, 0, .4, 0, .2, .3]); } } }
+    else if (k === 'T') {
+      if (!near) { g.set(P('concrete'), fc); pane(a, c, lo <= 0 ? -9 : lo, hi, .05); continue; }
+      let y = lo - (lo <= 0 ? .4 : 0), n0 = 0; while (y < hi - .02) { const h = Math.min(hi - y, .07 + .1 * any(n0 + 7)); let x = a; while (x < c - .02) { n0++; const w = Math.min(c - x, .25 + .6 * any(n0)), t = .55 + .7 * any(n0 + 31), warm = any(n0 + 77); g.set(P('concrete'), [fc[0] * t * (1 + .12 * warm), fc[1] * t, fc[2] * t * (1.05 - .2 * warm)]); pane(x + .012, x + w - .012, y + .01, y + h - .01, .045 + .05 * any(n0 + 5)); x += w; } y += h; }
+    }
+    else if (k === 'L') { const [t = .1, o = .06] = m as [number, number]; g.set(P('plaster'), fc); g.beam(at(a, lo, o), at(c, hi, o), t); }
+    else if (k === 'R') {
+      const o = m[0] as number; g.set(P('plaster'), fc); box(a, c, hi - .06, hi, o - .05, o); box(a, c, lo + .06, lo + .11, o - .04, o); for (const e of [a, c]) if (o > .3) { box(e - .025, e + .025, hi - .06, hi, 0, o); box(e - .025, e + .025, lo + .06, lo + .11, 0, o); }
+      if (near) { const j = Math.max(1, Math.round((c - a) / .15)); for (let x = 0; x <= j; x++) { const p = a + (c - a) * x / j; box(p - .014, p + .014, lo, hi, o - .04, o - .012); } }
+      if (col) { const w = (p: V3, q: V3) => col.wall(p[0], p[2], q[0], q[2], base + lo, base + hi); w(at(a, 0, o), at(c, 0, o)); w(at(a, 0, 0), at(a, 0, o)); w(at(c, 0, 0), at(c, 0, o)); }
+    } else if (k === 'M') {
+      const [o, p, q] = m as [number, number, number], A = at(a, lo, o), B = at(c, lo, o), C = at(q, hi, .05), D = at(p, hi, .05), r = Math.hypot(hi - lo, o), t: V3 = [nx * (hi - lo) / r, o / r, nz * (hi - lo) / r]; g.set(P('plaster'), fc); g.quad(A, B, C, D, t, [0, 0, c - a, 0, q - a, r, p - a, r]); col?.quad(A, B, C, D);
+      const e0 = at(a, lo, 0), e1 = at(c, lo, 0); for (const [s, x, y, z] of [[-1, A, D, e0], [1, B, C, e1]] as [number, V3, V3, V3][]) g.tri(x, y, z, [ux * s, 0, uz * s], [0, 0, 1, 0, 1, 1]); g.quad(D, C, at(q, hi, -2), at(p, hi, -2), [0, 1, 0], UV); g.quad(at(q, lo, -2), at(p, lo, -2), at(p, hi, -2), at(q, hi, -2), [-nx, 0, -nz], UV); g.set(P('plaster'), rgb(tone).map(v => v * .55) as V3); g.quad(A, B, e1, e0, [0, -1, 0], UV);
+      if (near) { g.set(P('plaster'), fc.map(v => v * .8) as V3); const j = Math.round((c - a) / .42); for (let x = 0; x <= j; x++) { const s = x / j, y = a + (c - a) * s, z = p + (q - p) * s; g.beam(at(y, lo, o), at(z, hi, .05), .035); } }
+    } else if (k === 'G') {
+      const [r, d, roof] = m as [number, number, string], y = lo + .02, o = .45, A = at(a, y, .04), B = at(c, y, .04), R = at(r, hi, .04), a1 = at(a, y, -d), b1 = at(c, y, -d), r1 = at(r, hi, -d); g.set(P('stucco'), fc); g.tri(A, B, R, [nx, 0, nz], [a, 0, c, 0, r, hi - lo]); g.tri(a1, b1, r1, [-nx, 0, -nz], [a, 0, c, 0, r, hi - lo]);
+      const e = (p: number, h: number, q: number) => at(p, h, q); g.set(P('shingle'), rgb(roof)); for (const [p, s] of [[a, -1], [c, 1]]) { const w = Math.abs(r - p), l = Math.hypot(w, hi - y), t: V3 = [ux * s * (hi - y) / l, w / l, uz * s * (hi - y) / l], q = p + s * .5, h = y - .5 * (hi - y) / w; g.quad(e(q, h + .14, o), e(r, hi + .14, o), e(r, hi + .14, -d), e(q, h + .14, -d), t, [0, 0, l, 0, l, d, 0, d]); g.quad(e(q, h, o), e(r, hi, o), e(r, hi, -d), e(q, h, -d), [-t[0], -t[1], -t[2]], UV); col?.quad(e(q, h + .14, o), e(r, hi + .14, o), e(r, hi + .14, -d), e(q, h + .14, -d)); }
+      g.set(P('plaster'), rgb(m[3] as string ?? '#e6e0d2')); for (const [p, s] of [[a, -1], [c, 1]]) { const w = Math.abs(r - p), q = p + s * .5; g.beam(e(q, y - .5 * (hi - y) / w, o), e(r, hi, o), .26); }
+    }
+  }
+}
+/** Where the photo has the shop's sign on this wall, if it has one: the middle, half the width, foot and top. */
+export function boardAt(b: BData, s: { x: number; z: number; nx: number; nz: number }, ground: (x: number, z: number) => number): { on: boolean; x?: number; z?: number; w?: number; y0?: number; y1?: number } {
+  const n = b.p.length / 2; for (const e of Object.keys(b.fa ?? {})) {
+    const i = +e, [ax, az, bx, bz] = [b.p[i * 2], b.p[i * 2 + 1], b.p[(i + 1) % n * 2], b.p[(i + 1) % n * 2 + 1]], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, t = (s.x - ax) * ux + (s.z - az) * uz;
+    if (Math.abs((s.x - ax) * s.nx + (s.z - az) * s.nz) > .5 || Math.abs(ux * s.nx + uz * s.nz) > .1 || t < -.5 || t > L + .5) continue;
+    const q = b.fa![i].find(k => k[0] === 'S'); if (!q) return { on: true }; const y = baseOf(ax, az, bx, bz, s.nx, s.nz, ground), a = (q[1] + q[2]) / 2, o = q[6] as number; return { on: true, x: ax + ux * a + s.nx * o, z: az + uz * a + s.nz * o, w: (q[2] - q[1]) / 2, y0: y + q[3], y1: y + q[4] };
+  }
+  return { on: false };
+}
+/** Heights are from the ground a step out from the wall, its middle value along it. */
+function baseOf(ax: number, az: number, bx: number, bz: number, nx: number, nz: number, ground: (x: number, z: number) => number) { return Array.from({ length: 9 }, (_, k) => ground(ax + (bx - ax) * (k + .5) / 9 + nx, az + (bz - az) * (k + .5) / 9 + nz)).sort((p, q) => p - q)[4]; }
