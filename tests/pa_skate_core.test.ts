@@ -3,6 +3,8 @@ import * as C from '../src/skate/contracts';
 import { Clock, TRICK_IDS, between, makeRider } from '../src/skate/core';
 import { lipAt } from '../src/skate/core/ramps';
 import { makeRules } from '../server/skate/score.js';
+import { HALF, park } from '../src/skate/lab/park';
+import { MeshSpace } from '../src/skate/space';
 import { box, floor, makeSpace, ramp, stubRules } from './pa_skate_shapes';
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); };
 type B = C.SkateButton; type Space = C.SkateSpace;
@@ -107,6 +109,20 @@ export function theScoringTakesEverything() {
     const r = makeRider(yard(), rules, { stats: C.newStats(seed), access, goofy: seed % 2 === 0 }), f = noise(seed + 100); for (let t = 1; t <= 7200; t++) { const i = f(t); if (r.state.k === 'OffBoardLocomotion' && t - r.state.since === 60) i.hit |= C.bit('dismount'); if (t % 600 === 1) { const n = (t - 1) / 600; r.place([n % 5 * 5 - 10, 0, n % 2 ? 6 : -9], n % 2 ? 0 : Math.PI); } if (t % 600 < 330) { i.x *= .1; i.y = 1; if (t % 600 < 200) i.down = i.hit = i.up = 0; } for (const e of r.step(i)) { events++; if (e.k === 'land') banked += r.combo.total; } }
   } ok(events > 500 && banked > 1000, `${events} events, ${banked} points`); return `${events} events, ${banked} points`;
 }
+/** Random riding all over the test park, starting in front of each ramp in turn: never out of it, under it, inside anything or hung in the air, and every ramp gets ridden. */
+export function ridesTheWholePark() {
+  const P = park(), S = new MeshSpace(P.solids); S.put('lab', P.set); const ridden = new Set<string>(), R = P.set.ramps;
+  const buried = (p: C.Vec3) => { let n = 0, at = p; const d: C.Vec3 = [.0123, 1, .0217]; for (let i = 0; i < 60; i++) { const h = S.ray(at, d, 50); if (!h) break; n += S.side(h.point, d); at = [h.point[0] + d[0] * 1e-4, h.point[1] + 1e-4, h.point[2] + d[2] * 1e-4]; } return n > 0; };
+  for (let seed = 1; seed <= 12; seed++) {
+    const access = { ...C.newAccess(), perfectBalance: seed % 2 === 0 }, r = makeRider(S, makeRules(access), { stats: C.newStats(seed % 11), access, goofy: false }), f = noise(seed); let was = r.state;
+    for (let t = 1; t <= 7200; t++) {
+      if (t % 900 === 1) { const d = R[(seed * 8 + (t - 1) / 900) % R.length], L = d.lip, m = Math.floor(L.length / 6) * 3, mid = L.length > 6 ? [L[m], L[m + 1], L[m + 2]] : [0, 1, 2].map(a => (L[a] + L[a + 3]) / 2), from: C.Vec3 = [mid[0] + d.out[0] * 6.5, 6, mid[2] + d.out[2] * 6.5]; r.place(S.ray(from, [0, -1, 0], 9)!.point, Math.atan2(-d.out[0], -d.out[2])); was = r.state; }
+      const i = f(t); if (was.k === 'OffBoardLocomotion' && t - was.since === 60) i.hit |= C.bit('dismount'); if (t % 900 < 250) { i.x = 0; i.y = 1; if (t % 900 < 100) i.down = i.hit = i.up = 0; } r.step(i); const s = r.state, at = `seed ${seed} step ${t} ${was.k} at ${was.pos} > ${JSON.stringify(s)}`;
+      ok(C.may(was.k, s.k), `not allowed: ${at}`); ok(Math.abs(s.pos[0]) < HALF.x + .1 && Math.abs(s.pos[2]) < HALF.z + .1 && s.pos[1] > -.03, `out: ${at}`); ok(Math.hypot(...s.pos.map((v, a) => v - was.pos[a])) < 1.3, `jumped: ${at}`); ok(s.k !== 'Airborne' || t - s.since < 480, `hung: ${at}`);
+      if (t % 8 === 0 && s.k !== 'LipStall') ok(!buried([s.pos[0] + s.up[0] * .12, s.pos[1] + s.up[1] * .12, s.pos[2] + s.up[2] * .12]), `inside something: ${at}`); if ('ramp' in s && s.ramp) ridden.add(s.ramp); was = s;
+    }
+  } ok(ridden.size === R.length, `never rode ${R.map(d => d.id).filter(i => !ridden.has(i))}`); return `${ridden.size} ramps`;
+}
 const railAt = (x: number, o: Partial<C.RailData> = {}) => makeSpace([floor()], [{ id: 'r', kind: 'rail', p: [x, .4, 30, x, .4, 45], ...o }]);
 /** Rolls beside a rail, ollies and asks for a grind. early is steps before the pop is let go. */
 function toRail(b: Rig, x: number, o: { at?: number; drift?: number; way?: C.Way; back?: boolean; press?: number; prep?: (b: Rig) => void } = {}) {
@@ -198,6 +214,8 @@ export function fallsAreShort() {
   const go = (o: Partial<C.AccessibilityConfig>, mash: B | null) => { const b = roll(board(plain(), { access: o }), [0, 0, 0], 8); b.r.tell({ k: 'bail' }); ok(b.k === 'Bailed', 'a car did nothing'); let n = 0; b.run(600, () => { n++; if (mash && n % 10 === 5) b.tap(mash); return b.k !== 'Bailed'; }); ok(b.k === 'GroundedRiding' && Math.abs(b.pos[1]) < 1e-3, b.k); b.run(5); ok(b.k === 'GroundedRiding', 'a press leaked'); return [n, b.tricks()] as const; };
   const [slow] = go({}, null), [quick] = go({}, 'flip'), [now] = go({ instantRecovery: true }, null), [, steam] = go({}, 'grab'); ok(quick < slow / 2 && now < 5, `${slow} ${quick} ${now}`); ok(steam.split('steam').length === 7 && steam.endsWith('land'), steam);
 }
+/** A fallen rider slides to a stop against a low curb instead of into it. */
+export function fallsStopAtCurbs() { const b = roll(board(makeSpace([floor(), box([-5, 0, 14], [5, .15, 30])])), [0, 0, 0], 7); b.run(900, () => b.pos[2] > 12); b.r.tell({ k: 'bail' }); b.run(120); ok(b.k === 'Bailed' && b.pos[2] < 14 && b.pos[2] > 13, `${b.pos}`); }
 /** Getting off hands back to walking and closes the combo. Getting on starts clean. */
 export function gettingOffIsTidy() { const b = roll(board(plain()), [0, 0, 0], 8); b.tap('flat', 'd'); b.run(10); b.tap('dismount'); ok(b.k === 'OffBoardLocomotion' && b.r.combo.status === 'banked', `${b.k} ${b.r.combo.status}`); b.run(30); b.tap('dismount'); ok(b.k === 'GroundedRiding', b.k); b.r.place([5, 0, 5], 1); ok(b.r.combo.status === 'none' && b.pos[0] === 5, 'place'); }
 /** A named gap counts once when crossed off the ground, and not when rolled. */

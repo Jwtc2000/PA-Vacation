@@ -352,7 +352,7 @@ class Board implements Rider {
     else { this.vel = add(this.vel, UP, -13.5 * STEP); this.creep(UP); }
   }
   /** Slides without going through anything. */
-  private creep(n: Vec3) { const c = add(this.pos, n, .35), d = mul(this.vel, STEP), H = len(d) > 1e-5 ? this.space.ball(c, add(c, d), .2) : null; if (H && -dot(this.vel, H.normal) > 0) { this.vel = add(this.vel, H.normal, -dot(this.vel, H.normal)); const e = mul(this.vel, STEP); if (this.space.ball(c, add(c, e), .2)) { this.vel = H.normal[1] > .3 ? [0, 0, 0] : [0, Math.min(0, this.vel[1]), 0]; return; } this.pos = add(this.pos, e); } else this.pos = add(this.pos, d); }
+  private creep(n: Vec3) { const c = add(this.pos, n, .22), d = mul(this.vel, STEP), H = len(d) > 1e-5 ? this.space.ball(c, add(c, d), .2) : null; if (H && -dot(this.vel, H.normal) > 0) { this.vel = add(this.vel, H.normal, -dot(this.vel, H.normal)); const e = mul(this.vel, STEP); if (this.space.ball(c, add(c, e), .2)) { this.vel = H.normal[1] > .3 ? [0, 0, 0] : [0, Math.min(0, this.vel[1]), 0]; return; } this.pos = add(this.pos, e); } else this.pos = add(this.pos, d); }
 
   /** The state as others see it: plain numbers, a new object each step. */
   private save() {
