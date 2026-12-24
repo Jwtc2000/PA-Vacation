@@ -208,3 +208,5 @@ python tools/grade_roads.py
 
 `clear_terminal.py` takes the dock, its buildings and the names of real businesses out of the map, because the game models the terminal itself
 (`src/regions/edmonds`), and writes `rails.json` for the railway and its level crossings. It is safe to repeat.
+
+`python tools/pa/split_courthouse.py` (after land_use.py) takes the 1914 courthouse off the plain building the map has there; `src/regions/pa/courthouse.ts` draws it.
