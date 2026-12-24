@@ -38,14 +38,14 @@ export function motelWall(b: BData, i: number, g: Geo, col: Col | null, near: bo
   // ---- the walk along the ground, level with the doors, wherever the ground is not far off it
   const parts = Math.max(1, Math.round(L / 4)), S = L / parts; g.set(P('concrete'), [170, 167, 160]);
   for (let k = 0; k < parts; k++) { const a = (k + .5) * S, y = Math.min(feet(a - S / 2, 1.2), feet(a, 1.2), feet(a + S / 2, 1.2)); if (y0 - y < .02 || y0 - y > 1.6) continue; box(a, DEEP / 2 - .05, y - .15, S, y0 - y + .13, DEEP - .1, false); const [x, z] = at(a, DEEP / 2 - .05); col?.box(x, y - .15, z, S, y0 - y + .13, DEEP - .1, ux, uz); }
+  const decks = w.k - 1, steps = Math.max(8, Math.round(fh / .185)), run = steps * .27, land = 1.4, dir = w.st ? -1 : 1, from = w.st ? L - .5 : .5, fits = decks > 0 && w.st !== undefined && L > (run + land) * decks + 1.2, along = (f: number) => from + dir * f * (run + land), mid = DEEP + STAIR / 2 + .03, open: [number, number, number][] = [];
   // ---- decks, eave and posts
-  const decks = w.k - 1, eave = last ? 0 : 1; g.set(P('plaster'), trim);
+  const eave = last ? 0 : 1; g.set(P('plaster'), trim);
   for (let f = 1; f <= decks; f++) { box(L / 2, DEEP / 2, floorAt(f) - .2, L, .2, DEEP); const [x, z] = at(L / 2, DEEP / 2); col?.box(x, floorAt(f) - .2, z, L, .2, DEEP, ux, uz); }
   if (eave) { box(L / 2, DEEP / 2 + .1, roof - .24, L + .2, .3, DEEP + .3); }
-  if (decks || eave) { const k = Math.max(1, Math.round(L / (bay * 2))), t = w.over ? .16 : .11; for (let j = 0; j <= k; j++) { const a = Math.min(L - .08, Math.max(.08, L * j / k)), y = feet(a, DEEP - .1) - .1, up = eave ? roof - .2 : floorAt(w.k); if (up - y < 1.2 || say.some(s => Math.abs(s - a) < 1.5) && !decks) continue; g.set(P('plaster'), trim); box(a, DEEP - .1, y, t, up - y, t, false); const [x, z] = at(a, DEEP - .1); col?.box(x, y, z, t, up - y, t, ux, uz); } }
+  if (decks || eave) { const k = Math.max(1, Math.round(L / (bay * 2))), t = w.over ? .16 : .11; for (let j = 0; j <= k; j++) { let a = Math.min(L - .08, Math.max(.08, L * j / k)); if (fits) for (let f = 0; f < decks; f++) { const p = along(f) + dir * run, q = p + dir * land, lo = Math.min(p, q), hi = Math.max(p, q); if (a > lo - .1 && a < hi + .1) a = a - lo < hi - a ? lo - .1 : hi + .1; } /* not in the way at the top of the stairs */ const y = feet(a, DEEP - .1) - .1, up = eave ? roof - .2 : floorAt(w.k); if (up - y < 1.2 || say.some(s => Math.abs(s - a) < 1.5) && !decks) continue; g.set(P('plaster'), trim); box(a, DEEP - .1, y, t, up - y, t, false); const [x, z] = at(a, DEEP - .1); col?.box(x, y, z, t, up - y, t, ux, uz); } }
   if (!decks) return;
   // ---- stairs up to the first deck, and on from there, along the outer edge
-  const steps = Math.max(8, Math.round(fh / .185)), run = steps * .27, land = 1.4, dir = w.st ? -1 : 1, from = w.st ? L - .5 : .5, fits = w.st !== undefined && L > (run + land) * decks + 1.2, along = (f: number) => from + dir * f * (run + land), mid = DEEP + STAIR / 2 + .03, open: [number, number, number][] = [];
   if (fits) for (let f = 0; f < decks; f++) {
     const s = along(f), foot = f ? floorAt(f) : feet(s, mid) + .02, up = floorAt(f + 1), e = s + dir * run, rise = (up - foot) / steps; if (up - foot < 1.6 || up - foot > run * 1.2) continue; open.push([f + 1, e, e + dir * land]);
     g.set(P('concrete'), dim(trim, 1.05)); for (let k = 0; k < steps; k++) box(s + dir * (k + .5) * .27, mid, foot + (k + 1) * rise - .07, .3, .07, STAIR);
