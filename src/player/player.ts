@@ -73,7 +73,10 @@ export class Player {
   unsink() { const ty = G.world.T.at(this.p.x, this.p.z); if (ty <= G.world.meta.lake - .5 || this.p.y >= ty - .02 || this.p.y < ty - 4) return; const q = { x: this.p.x, y: ty + .02 + FOOT, z: this.p.z }; this.p.y = ty + .02; this.body.setTranslation(q, true); this.body.setNextKinematicTranslation(q); this.ground = true; }
   /** Slides the capsule by a desired motion; shared with boards, bikes and scooters. */
   move(d: THREE.Vector3) {
-    this.cc.computeColliderMovement(this.col, d, undefined, grp(CG.CHAR, this.filter)); const m = this.cc.computedMovement(), t = this.body.translation(), n = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }; if (this.cc.computedGrounded()) { const g = G.world.T.at(n.x, n.z) + FOOT; if (n.y < g && n.y > g - .4) n.y = g; } /* the solver lets a resting capsule creep into the terrain mesh */ this.body.setNextKinematicTranslation(n); this.body.setTranslation(n, false); this.p.set(n.x, n.y - FOOT, n.z); this.ground = this.cc.computedGrounded();
+    const cc = this.cc, F = grp(CG.CHAR, this.filter), far = Math.hypot(d.x, d.z); cc.computeColliderMovement(this.col, d, undefined, F); let m = cc.computedMovement();
+    // On exactly level ground far from the map's middle the solver now and then answers that nothing moved, though all it touched was the floor. Without the push down it moves.
+    if (d.y < 0 && far > .002 && Math.hypot(m.x, m.z) < far * .1) { let floor = true; for (let i = 0; i < cc.numComputedCollisions(); i++) if (Math.abs(cc.computedCollision(i)?.normal1.y ?? 1) < .9) floor = false; if (floor) { cc.computeColliderMovement(this.col, { x: d.x, y: 0, z: d.z }, undefined, F); m = cc.computedMovement(); } }
+    const t = this.body.translation(), n = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }; if (this.cc.computedGrounded()) { const g = G.world.T.at(n.x, n.z) + FOOT; if (n.y < g && n.y > g - .4) n.y = g; } /* the solver lets a resting capsule creep into the terrain mesh */ this.body.setNextKinematicTranslation(n); this.body.setTranslation(n, false); this.p.set(n.x, n.y - FOOT, n.z); this.ground = this.cc.computedGrounded();
     return { x: m.x, y: m.y, z: m.z, hits: this.cc.numComputedCollisions() };
   }
   update(dt: number) {
