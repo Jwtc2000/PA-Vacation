@@ -45,9 +45,9 @@ Sockeye is for dark backgrounds and for fills with ink on top. It is too pale fo
 
 - **National Park** for names and headings. It is drawn after the routed wooden signs at park entrances, which is the kind of sign this town has at the end of the road.
 - **Figtree** for everything you read or press.
-- **Bricolage Grotesque**, the original game's heading face, stays on the campus and on a few shop signs.
+- **Bricolage Grotesque**, the original game's heading face, stays on a few shop signs.
 
-The campus keeps the original game's look. `src/pa/recolor.ts` turns the colours in upstream's stylesheets into variables at build time, so its files are not edited and updates still merge.
+The original's campus is not in this game. `src/pa/recolor.ts` turns the colours in upstream's stylesheets into variables at build time, so its files are not edited and updates still merge. `src/pa/reword.ts` does the same for lines of upstream's text that only make sense on its campus.
 
 ## Pictures and 3D
 

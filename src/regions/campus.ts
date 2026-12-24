@@ -36,6 +36,8 @@ import { Kart } from '../game/kart';
 import { Pets } from '../game/pets';
 import { Pals } from '../pals/pals';
 import { setup } from './pa/life/life';
+import { ACTIONS } from '../core/input';
+import { moveTables } from './games';
 import { skills, skillsPage } from './pa/life/skills';
 import { daily, todayPage } from './pa/life/today';
 
@@ -55,7 +57,11 @@ export function offCampus() {
   // Zoke Jogger and the Tumbling, the side missions (Gubby's cups by the fountain, the Rainier viewfinder), the Undead's dance and the wet-brick fall on Red Square
   off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Undead, 'init', 'prompts'); off(Slip, 'update');
   // the race items and ramps (races and trials are off above), the Pets ’R’ Ours stall (a pet bought in the shop app still follows you), Husk and Bob, who stroll the Quad and Red Square
-  off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init');
+  off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init', 'call');
+  // out of the list of controls, though still there for upstream's help texts to look up: the keys for the campus's races and missions and for calling Husk and Bob; R only named Royale's Husky Sense, and is also a trick on the skateboard
+  for (const a of ['race', 'mission', 'pals'] as const) Object.defineProperty(ACTIONS, a, { enumerable: false }); (ACTIONS as Record<string, string>).sense = 'Board trick';
+  // challenges between players: the chess tables come off the Quad (the mog ring moves in games.ts)
+  moveTables();
   // cars are sold at Jerimiah's lot, once his errand is done (off above); Port Angeles has its own car lot on East First Street in their place
   if (REGION.id === 'pa') Object.assign(Errands.prototype, { init: carLot, prompts: carPrompts });
   // and its own things to do, in place of the campus events
@@ -71,6 +77,7 @@ export function offCampus() {
 }
 /* Left on outside the campus:
  * - The player's own pet (Pets.init, Pets.out): a crow or corgi bought in the shop app still follows them. Only its stall is gone.
- * - The chess tables on the Quad (chess/lawn.ts): online chess between two players seats them there. Nobody sits at them unless invited.
- * - UW Royale: nothing to switch off here. Its only way in, the title button, is left off the title screen outside the campus (src/pa/brand.ts HIDE_UW).
- * - Online play (mog battles, races, football, missions started by others) follows the server, which does not yet know regions. */
+ * - Chess and mog battles between two players, at places of our own (games.ts). Nobody sits at the tables unless invited.
+ * - UW Royale: nothing to switch off here. Its only way in, the title button, is left off the title screen (src/pa/brand.ts HIDE_UW), and the server has no room for it.
+ * - Races, football, kitchens, pizza runs, haircuts and missions started by other players: the server does not run them on our maps (server/regions.js offMap).
+ * The campus itself cannot be opened: src/core/region.ts sends its address to Edmonds, and the build leaves its map out (vite.config.ts). */

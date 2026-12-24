@@ -2,7 +2,7 @@
 import { ACTS } from './pals.js';
 import { cleanBeam, cleanMission } from './mission.js';
 import { toss } from './toss.js';
-import { cleanRegion } from './regions.js';
+import { cleanRegion, offMap } from './regions.js';
 import { handle as ferry, holding } from './ferry.js';
 import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanPose, cleanState, cleanToken, isObj } from './validate.js';
 
@@ -19,16 +19,17 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
     const all = new Bucket(150, 400); s.use((_p, next) => { if (all.take()) next(); });
     const B = { tp: new Bucket(.25, 4), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), social: new Bucket(1, 12), look: new Bucket(.3, 4), voice: new Bucket(2, 12), vc: new Bucket(18, 24), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10), ferry: new Bucket(3, 10), ferryh: new Bucket(12, 24) };
     /** Wraps a handler: rate limit, no exceptions out, and an answer when the browser asked for one. */
-    const on = (ev, bucket, fn) => s.on(ev, (...a) => { const ack = typeof a.at(-1) === 'function' ? a.pop() : null; if (!B[bucket].take()) return ack?.({ ok: false, err: 'slow' }); const no = e => { console.error(ev, e); ack?.({ ok: false, err: 'server' }); }; try { const r = fn(a[0]); if (r instanceof Promise) r.then(q => ack?.(q ?? { ok: true }), no); else ack?.(r ?? { ok: true }); } catch (e) { no(e); } });
+    const on = (ev, bucket, fn) => s.on(ev, (...a) => { const ack = typeof a.at(-1) === 'function' ? a.pop() : null; if (!B[bucket].take()) return ack?.({ ok: false, err: 'slow' }); if (offMap(ev, s.data.campus)) return ack?.({ ok: false, err: 'map' }); const no = e => { console.error(ev, e); ack?.({ ok: false, err: 'server' }); }; try { const r = fn(a[0]); if (r instanceof Promise) r.then(q => ack?.(q ?? { ok: true }), no); else ack?.(r ?? { ok: true }); } catch (e) { no(e); } });
     const me = () => s.data.member, here = () => s.data.campus;
 
-    on('servers', 'ask', d => ({ ok: true, list: lobby.list(cleanRegion(d?.region)), ...lobby.stats() }));
+    on('servers', 'ask', d => ({ ok: true, list: lobby.list(cleanRegion(d?.region, cfg.campus)), ...lobby.stats() }));
     on('ping2', 'ask', () => ({ ok: true, now: Date.now() }));
     const seat = d => {
       // Each map has its own campuses (server/regions.js): a seat, a quick join or a code only ever leads to a campus on the player's map.
-      const o = isObj(d) ? d : {}, no = accounts?.gate(s, o); if (no) return { ok: false, err: no }; const region = cleanRegion(o.region), t = cleanToken(o.token), back = t && lobby.find(t); if (back && back.campus.region === region && !o.make && (!o.code || cleanCode(o.code) === back.campus.code) && (o.code || (o.mode === 'royale') === (back.campus.mode === 'royale'))) { if (s.data.member && s.data.member !== back.member) lobby.leave(s); lobby.dequeue(s); const m = back.member; back.campus.seat(m, s); if (o.name) m.name = back.campus.uniqueName(cleanName(o.name), m); if (o.look) m.look = cleanLook(o.look); back.campus.emit('look', { pid: m.pid, name: m.name, look: m.look }, s); return lobby.welcome(back.campus, back.member); }
+      const o = isObj(d) ? d : {}, no = accounts?.gate(s, o); if (no) return { ok: false, err: no }; const region = cleanRegion(o.region, cfg.campus), t = cleanToken(o.token), back = t && lobby.find(t); if (back && back.campus.region === region && !o.make && (!o.code || cleanCode(o.code) === back.campus.code) && (o.code || (o.mode === 'royale') === (back.campus.mode === 'royale'))) { if (s.data.member && s.data.member !== back.member) lobby.leave(s); lobby.dequeue(s); const m = back.member; back.campus.seat(m, s); if (o.name) m.name = back.campus.uniqueName(cleanName(o.name), m); if (o.look) m.look = cleanLook(o.look); back.campus.emit('look', { pid: m.pid, name: m.name, look: m.look }, s); return lobby.welcome(back.campus, back.member); }
       // A newcomer cannot get past the player limit by making a campus, using a code or starting a Royale.
       if (lobby.full && !me() && !back && (o.make || o.code || o.mode === 'royale')) return { ok: false, err: 'packed' };
+      if (o.mode === 'royale' && region !== 'uw') return { ok: false, err: 'none' }; /* Royale is played on the campus */
       const name = cleanName(o.name), look = cleanLook(o.look); let c; if (o.make) { c = lobby.create(o.make === 'open', 'hang', region, s.data.ip); if (!c) return { ok: false, err: 'max' }; } else if (o.code) { const code = cleanCode(o.code); c = code && lobby.all.get(code); if (!c) { const g = per(guesses, s.data.ip, () => new Bucket(1 / 20, 8)); if (!g.take() || !allGuesses.take()) return { ok: false, err: 'slow' }; return { ok: false, err: 'none' }; } if (c.region !== region) return { ok: false, err: 'region' }; if (c === here()) return lobby.welcome(c, me()); if (c.size >= c.cap) return { ok: false, err: 'full' }; } else if (o.mode === 'royale') { c = lobby.royale(region); if (!c) return { ok: false, err: 'max' }; }
       if (me()) lobby.leave(s); lobby.dequeue(s); if (back) back.campus.remove(back.member); if (!c) { c = lobby.queue.length ? null : lobby.auto(region); if (!c) return { ok: false, err: 'queue', pos: lobby.enqueue(s, name, look, region) }; } return lobby.welcome(c, c.add(s, name, look));
     };
