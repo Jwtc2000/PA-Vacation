@@ -1,0 +1,29 @@
+# PA-Vacation on one small Linux server (docs/pa/HOSTING.md): the game, and Caddy in front of it for HTTPS.
+# Rooms live in the game's memory, so never run two copies of it.
+services:
+  game:
+    image: ghcr.io/jwtc2000/pa-vacation:live
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: "3000"
+      TRUST_PROXY: "1" # Caddy, which drops any forwarded address a browser makes up
+    mem_limit: 700m
+    stop_grace_period: 10s
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [game]
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE: ${SITE:?set SITE in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certs:/data
+    logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+volumes:
+  certs:
