@@ -25,6 +25,11 @@ export class Ground {
       this.d = u16('terrain.bin'); this.o = u16('outer.bin');
     } catch { this.m = null; }
   }
+  /** Metres of water over the bottom, 0 on land, or null where nothing is known. */
+  depth(x, z) {
+    const m = this.m; if (!m || m.lake == null) return null; const y = inside(m, x, z) ? sample(m, this.d, x, z) : m.outer && inside(m.outer, x, z) ? sample(m.outer, this.o, x, z) : null;
+    return y === null ? null : Math.max(0, m.lake - y);
+  }
   /** Height of the ground (or the lake surface) in metres, or null where nothing is known. */
   at(x, z) {
     const m = this.m; if (!m) return null;
