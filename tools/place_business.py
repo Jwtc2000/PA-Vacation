@@ -51,7 +51,6 @@ def main():
     for c in C.values():
         c.pop('l', None)
         if 'a' in c: c['a'] = [a for a in c['a'] if 'cb' not in a]
-        if 'p' in c: c['p'] = [p for p in c['p'] if p[0] != 'gassign']
     roads = {(r['c'], tuple(r['p'])): r for c in C.values() for r in c.get('r', [])}; car = [(line(r['p']), r['w'] / 2, r) for r in roads.values() if r['c'] not in FOOT]; TR = STRtree([q[0] for q in car])
     street = [q for q in car if q[2]['c'] != 'ser']; TS = STRtree([q[0] for q in street]); tar = Near([l.buffer(w, cap_style='flat') for l, w, _ in street]); L = [q[0] for q in street]
     B = [b for c in C.values() for b in c.get('b', [])]; P = [poly(b) for b in B]; T = STRtree(P); PL = [q for q in V['places'] if PLAY.contains(Point(q['p']))]
@@ -123,23 +122,6 @@ def main():
                 for i in range(k):
                     a, b = x + fz * STALL * i, z - fx * STALL * i; h = hsh('%.1f,%.1f' % (a, b))
                     if h % 100 < full and at(a, b) in C: C[at(a, b)].setdefault('v', []).append([round(a, 2), round(b, 2), round(rot + (math.pi if h // 100 % 4 == 0 and full < 90 else 0), 2), 1]); n['cars in stalls'] += 1
-
-    print('%.0f s' % (time.time() - t0))
-    # ---- the price sign, by the street
-    things = STRtree([Point(p) for p in trees])
-    for k, j in stand:
-        best = None
-        for l, w, _ in (street[i] for i in TS.query(P[k].buffer(45))):
-            c = P[k].centroid; m = l.project(c)
-            for s in np.arange(m - 26, m + 26, 2.):
-                if not 4 < s < l.length - 4: continue
-                p, q = l.interpolate(s - .5), l.interpolate(s + .5); d = math.dist(p.coords[0], q.coords[0]) or 1; u = ((q.x - p.x) / d, (q.y - p.y) / d); o = l.interpolate(s); sd = 1 if -(c.x - o.x) * u[1] + (c.y - o.y) * u[0] > 0 else -1
-                for off in (2.6, 3.6, 4.8):
-                    a = Point(o.x - u[1] * sd * (w + off), o.y + u[0] * sd * (w + off))
-                    if any(car[i][0].distance(a) < car[i][1] + 1.3 for i in TR.query(a.buffer(12))) or any(P[i].distance(a) < 2 for i in T.query(a.buffer(3))) or len(things.query(a.buffer(1.6), predicate='intersects')): continue
-                    v = P[k].distance(a) + off + 8 * (street[0][2]['c'] == 'res'); v += 0 if best is None else 0
-                    if best is None or v < best[0]: best = (v, a.x, a.y, math.atan2(u[0], u[1]))
-        if best and at(best[1], best[2]) in C: C[at(best[1], best[2])].setdefault('p', []).append(['gassign', round(best[1], 2), round(best[2], 2), round(best[3], 2)]); n['price sign'] += 1
 
     print('%.0f s' % (time.time() - t0))
     # ---- signs: every listing with a shopfront, the trade in its name
