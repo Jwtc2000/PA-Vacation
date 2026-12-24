@@ -31,13 +31,15 @@ const PA: Region = { id: 'pa', name: 'Port Angeles', data: 'data-pa/', uw: false
 const EDMONDS: Region = { id: 'edmonds', name: 'Edmonds', data: 'data-edmonds/', uw: false, spawn: [59.6, 85.4, -1.968], title: [-70, 20], orbit: [230, 62, 14, 1.1], photoA: [0, 0], peak: [-55805, 4661.3], sea: () => true, seaNear: () => true, realSea: true, zone: [[-764, 1046], [-779, -843], [1279, -859], [1294, 1030]], center: [250, 100], webp: false, roadRoutes: true, live: { lat: 47.8129, lon: -122.3846, tz: 'America/Los_Angeles', station: 'KPAE' },
   stops: [{ x: 59.6, z: 85.4, n: 'Ferry terminal' }, { x: 540, z: 208, n: 'Centennial Plaza' }, { x: -272, z: 338, n: 'Fishing pier' }] };
 const all: Record<string, Region> = { uw: UW, pa: PA, edmonds: EDMONDS };
-/** Every region, for the build (vite.config.ts). */
-export const REGIONS: readonly Region[] = Object.values(all);
+/** Every region in the game, for the build (vite.config.ts), which leaves the campus's map out. */
+export const REGIONS: readonly Region[] = [PA, EDMONDS];
 /** Workers have no page address, so the page hands them its region id. */
 export const regionOf = (id: string | null | undefined): Region => all[id ?? ''] ?? UW;
-/** The map an address without `?region=` opens: PA-Vacation starts at the Edmonds ferry. To open on the campus again, make this 'uw'. */
+/** The map an address without `?region=` opens: PA-Vacation starts at the Edmonds ferry. The original game's campus is not part of this one: its row above only serves upstream's own tests, which run without a page. */
 export const HOME = 'edmonds';
-export const REGION: Region = regionOf(typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('region') ?? HOME);
+/** The region a page address asks for. Anything that is not a region of this game, the campus included, opens HOME. */
+export const pageRegion = (search: string): Region => { const id = new URLSearchParams(search).get('region'); return REGIONS.find(r => r.id === id) ?? all[HOME]; };
+export const REGION: Region = typeof location === 'undefined' ? UW : pageRegion(location.search ?? '');
 /** The save slot of a region's player. The campus keeps the slot saves have always used; each other region has its own, so progress in one never shows up in another. */
 export const slotOf = (id: string) => id === 'uw' ? 'me' : 'region:' + id;
 /** A slot that belongs to one of the other regions. */

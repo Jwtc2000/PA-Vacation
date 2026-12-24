@@ -10,6 +10,8 @@ const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); }, b = (x: n
 export function listMovesAndWraps() { const L = [b(0, 0), b(0, 40), b(0, 80)]; ok(towards(L[0], L, 0, 1) === 1, 'down'); ok(towards(L[2], L, 0, -1) === 1, 'up'); ok(towards(L[2], L, 0, 1) === 0, 'did not come round'); ok(towards(L[1], L, 1, 0) === -1, 'moved sideways in a column'); }
 /** In two columns, down stays in the column even when the other one has something nearer. */
 export function columnsStayInLine() { const L = [b(0, 0), b(200, 0), b(200, 35), b(0, 90)]; ok(towards(L[0], L, 0, 1) === 3, 'left its column'); ok(towards(L[0], L, 1, 0) === 1, 'did not go across'); }
+/** Sideways goes to the next box on the same line, not to a wide one just above that is nearer. */
+export function sidewaysStaysOnItsLine() { const L = [b(0, 0, 310, 44), b(0, 56, 150, 80), b(160, 56, 150, 80)]; ok(towards(L[1], L, 1, 0) === 2, 'left its line'); ok(towards(L[1], L, 0, -1) === 0, 'up'); }
 /** The stick rests in the middle, is full at its edge, and runs well past it. */
 export function stickTilts() { ok(tilt(3, 0).x === 0, 'no dead spot'); const f = tilt(0, -52); ok(Math.abs(f.y + 1) < 1e-9 && !f.run, 'edge is not full tilt'); const r = tilt(0, -200); ok(Math.abs(r.y + 1) < 1e-9 && r.run, 'no run'); ok(tilt(0, 0).x === 0, 'NaN at rest'); }
 /** A car always has both pedals and a way out; on foot, grabbing is only offered when there is something to grab. */

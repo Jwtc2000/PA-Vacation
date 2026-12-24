@@ -70,7 +70,7 @@ UW Simulator did this for the University of Washington campus. Strait Up keeps t
 </tr>
 </table>
 
-Port Angeles has 20 postcards to find, five odd jobs, three street races and four missions, all listed on your phone. Three of the missions are built on [real local history](docs/pa-history.md): the hill washed into downtown in 1914, the flood of 1863, and the return of the Elwha River. You can also fish and crab at six real spots, sell the catch on City Pier, run your own table at the market there, and rent and furnish a home downtown. The year has its own events too: a Crab Festival in early October, fireworks over the harbor on the Fourth of July, salmon in the creeks from October, and sledding at Hurricane Ridge from the end of November to March. The original campus is still included, with its own jobs, races, football and missions.
+Port Angeles has 20 postcards to find, five odd jobs, three street races and four missions, all listed on your phone. Three of the missions are built on [real local history](docs/pa-history.md): the hill washed into downtown in 1914, the flood of 1863, and the return of the Elwha River. You can also fish and crab at six real spots, sell the catch on City Pier, run your own table at the market there, and rent and furnish a home downtown. The year has its own events too: a Crab Festival in early October, fireworks over the harbor on the Fourth of July, salmon in the creeks from October, and sledding at Hurricane Ridge from the end of November to March. The original game's campus and its activities are not part of this one. More to do in town is [where you come in](#help-us-build-port-angeles).
 
 ## Quick start
 
@@ -84,9 +84,9 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=` you start in Edmonds and take the ferry there; `?region=uw` opens the UW campus.
+Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=` you start in Edmonds and take the ferry there.
 
-**First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone, `N` opens the map. An Xbox controller works too (USB or Bluetooth), and phones and tablets get on-screen controls. All the buttons are in the [guidebook](docs/GUIDEBOOK.md#controls).
+**First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone (start typing there to search apps, places and songs), `N` opens the map. An Xbox controller works too (USB or Bluetooth), and phones and tablets get on-screen controls. All the buttons are in the [guidebook](docs/GUIDEBOOK.md#controls).
 
 ### Working on the code
 
@@ -164,7 +164,7 @@ Some links in the guides and issue forms still lead to the original project. For
 | Server | Node.js, [Express](https://expressjs.com), [Socket.IO](https://socket.io) |
 | Port Angeles | [OpenStreetMap](https://www.openstreetmap.org/copyright), USGS lidar, elevation and imagery, processed by Python scripts in `tools/` |
 
-- **One region at a time.** The game loads the campus or Port Angeles, never both, and streams the world in small chunks around you.
+- **One region at a time.** The game loads Edmonds or Port Angeles, never both, and streams the world in small chunks around you.
 - **Heights are measured.** Terrain and roofs in town come from a 2017 USGS lidar survey. The upper part of the ridge road uses coarser USGS elevation data.
 - **Port Angeles has its own folders.** Its code is in `src/regions/pa` and `src/pa`, its map in `public/data-pa`, and its settings in [tools/regions](tools/regions/README.md), which also explains how to rebuild the map.
 
@@ -178,7 +178,7 @@ If something Strait Up adds turns out to be useful to the original game, it may 
 
 ## Credits
 
-**Strait Up would not exist without [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator).** The game engine, multiplayer server, campus, characters, jobs, missions and map pipeline all come from that project.
+**Strait Up would not exist without [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator).** The game engine, multiplayer server, characters and map pipeline all come from that project.
 
 - UW Simulator was made by [Ryan Panda](https://github.com/TheAgencyMGE) with help from [Arya Gummadi](https://github.com/bulkypanda), [m00grin](https://github.com/m00grin) and [other contributors](https://github.com/TheAgencyMGE/uw-simulator/graphs/contributors).
 - Strait Up is maintained by [Jwtc2000](https://github.com/Jwtc2000).
