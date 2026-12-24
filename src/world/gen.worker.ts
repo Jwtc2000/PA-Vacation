@@ -18,6 +18,7 @@ import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
 import { cleared, paths } from '../regions/pa/nature/ground';
 import { isRamp } from '../regions/pa/fleet/ramps';
+import { bridgeLines, handrail, kerbs } from '../regions/pa/bridgework';
 import { beach } from '../regions/pa/shore/beach';
 import { layLots, lotsIn, type Lots } from '../regions/pa/ridgelots';
 import { atDoor, doorSigns, gaps, openCol, openWall } from '../regions/pa/stores/plans';
@@ -314,9 +315,9 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
       if (rd) { // lanes, kerbs and pavements on road bridges
         const mot = b.c === 'mot', pv = !mot && b.w >= 14 ? 2.2 : 0, half = hw - pv, mix = (s: number, u: number, y: number): V3 => { const A = e(i, s, y), B = e(i + 1, s, y); return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u]; };
         const strip = (s: number, w: number, c: V3, on = 0, gap = 0) => { g.set(P('plaster'), c); if (!on) { g.quad(mix(s - w, 0, .03), mix(s - w, 1, .03), mix(s + w, 1, .03), mix(s + w, 0, .03), [0, 1, 0], [0, 0, L, 0, L, w, 0, w]); return; } for (let u = 0; u < L; u += on + gap) { const a = u / L, z = Math.min(1, (u + on) / L); g.quad(mix(s - w, a, .03), mix(s - w, z, .03), mix(s + w, z, .03), mix(s + w, a, .03), [0, 1, 0], [0, 0, on, 0, on, w, 0, w]); } };
-        const Y: V3 = [196, 148, 40], W: V3 = [206, 206, 200], two = !mot && b.w > 9; if (two) { strip(-.19, .05, Y); strip(.19, .05, Y); } const ln = Math.max(1, Math.round((two ? half : half * 2) / 3.5)); for (let k = 1; k < ln; k++) for (const s of two ? [1, -1] : [1]) strip(two ? s * half * k / ln : -half + half * 2 * k / ln, .065, W, 3, 6);
+        const Y: V3 = [196, 148, 40], W: V3 = [206, 206, 200], two = !mot && b.w > 9; if (b.lm) bridgeLines(b.lm, strip, Y, W); else { if (two) { strip(-.19, .05, Y); strip(.19, .05, Y); } const ln = Math.max(1, Math.round((two ? half : half * 2) / 3.5)); for (let k = 1; k < ln; k++) for (const s of two ? [1, -1] : [1]) strip(two ? s * half * k / ln : -half + half * 2 * k / ln, .065, W, 3, 6); }
         if (mot) { strip(-half + .5, .06, Y); strip(half - .5, .06, W); }
-        if (pv) for (const s of [1, -1]) { g.set(P('concrete'), [176, 173, 166]); const a = s * half, c = s * (hw - .25); g.quad(e(i, Math.min(a, c), .16), e(i + 1, Math.min(a, c), .16), e(i + 1, Math.max(a, c), .16), e(i, Math.max(a, c), .16), [0, 1, 0], [0, 0, L, 0, L, pv, 0, pv]); g.quad(e(i, a, 0), e(i + 1, a, 0), e(i + 1, a, .16), e(i, a, .16), [-nrm[i][0] * s, 0, -nrm[i][1] * s], [0, 0, L, 0, L, .16, 0, .16]); }
+        if (pv) for (const s of [1, -1]) { g.set(P('concrete'), [176, 173, 166]); const a = s * half, c = s * (hw - .25), [k0, k1] = R.uw ? [.16, .16] : kerbs(i, n) /* PA-Vacation: its ends come down to the street, and it is solid (src/regions/pa/decks.ts) */, top = [e(i, Math.min(a, c), k0), e(i + 1, Math.min(a, c), k1), e(i + 1, Math.max(a, c), k1), e(i, Math.max(a, c), k0)] as const; g.quad(...top, [0, 1, 0], [0, 0, L, 0, L, pv, 0, pv]); if (!R.uw) { col?.quad(...top); if (near) handrail(g, e(i, s * (hw - .125)), e(i + 1, s * (hw - .125)), L, i === 0); g.set(P('concrete'), [176, 173, 166]); } g.quad(e(i, a, 0), e(i + 1, a, 0), e(i + 1, a, k1), e(i, a, k0), [-nrm[i][0] * s, 0, -nrm[i][1] * s], [0, 0, L, 0, L, .16, 0, .16]); }
         g.set(P('concrete'), CONC);
       }
       for (const s of [1, -1]) {

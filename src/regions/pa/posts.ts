@@ -39,10 +39,10 @@ class Posts {
   list: Post[] = []; private geo = new Map<string, THREE.BufferGeometry>();
   /** Breaks any post the car is about to reach this step. go is the distance it will move along f (negative in reverse), v its speed. Returns the share of its speed the car keeps. */
   ram(me: Box, f: THREE.Vector3, go: number, v: number) {
-    if (REGION.uw || Math.abs(v) < BREAK) return 1; const W = G.world, s = Math.sign(v), reach = Math.abs(go) + .4; let keep = 1;
+    if (REGION.uw || Math.abs(v) < BREAK) return 1; const s = Math.sign(v), reach = Math.abs(go) + .4; let keep = 1;
     for (let n = 0; n < 4; n++) {
       const p = this.ahead(me, f, s, reach); if (!p) break; const k = shear(p.n, f.x, f.z, v * keep), yaw = this.yaw(p); this.loosen(p, yaw, k.v, k.w); keep *= k.keep;
-      G.snd.crash(clamp(.3 + Math.abs(v) / 40 + POSTS[p.n].m / 300, 0, 1)); G.player.shake = Math.max(G.player.shake, Math.min(.35, Math.abs(v) / 60)); G.veh.smash.burst(p.x, W.T.at(p.x, p.z) + .4, p.z, f, Math.abs(v), .35);
+      G.snd.crash(clamp(.3 + Math.abs(v) / 40 + POSTS[p.n].m / 300, 0, 1)); G.player.shake = Math.max(G.player.shake, Math.min(.35, Math.abs(v) / 60)); G.veh.smash.burst(p.x, this.foot(p) + .4, p.z, f, Math.abs(v), .35);
     }
     return keep;
   }
@@ -52,11 +52,14 @@ class Posts {
     for (const n in POSTS) for (const c of [0, -.7, .7]) { const p = W.loose(x + f.z * me.w * c, me.y, z - f.x * me.w * c, l + .1, { [n]: 1 }); if (p && inside({ ...me, x, z, l, w: me.w + POSTS[n].r + .08 }, p.x, p.z)) return p; }
     return null;
   }
-  private yaw(p: { n: string; x: number; z: number; key: string }) { return G.world.chunks.get(p.key)?.data.p?.find(o => o[0] === p.n && Math.abs(o[1] - p.x) < .05 && Math.abs(o[2] - p.z) < .05)?.[3] ?? 0; }
+  private data(p: { n: string; x: number; z: number; key: string }) { return G.world.chunks.get(p.key)?.data.p?.find(o => o[0] === p.n && Math.abs(o[1] - p.x) < .05 && Math.abs(o[2] - p.z) < .05); }
+  private yaw(p: { n: string; x: number; z: number; key: string }) { return this.data(p)?.[3] ?? 0; }
+  /** The ground at its foot, or the bridge it stands on. */
+  private foot(p: { n: string; x: number; z: number; key: string }) { return this.data(p)?.[5] ?? G.world.T.at(p.x, p.z); }
   /** The post's own model with its light out. */
   private dark(kind: string) { let g = this.geo.get(kind); if (!g) { g = G.world.propMeshes(kind)[0].geometry.clone(); const k = g.getAttribute('aK'); for (let i = 0; i < k.count; i++) k.setZ(i, 0); this.geo.set(kind, g); } return g; }
   loosen(p: { n: string; x: number; z: number; key: string }, yaw: number, vel: RAPIER.Vector3 | { x: number; y: number; z: number }, spin: { x: number; y: number; z: number }) {
-    const R = G.R, W = G.world, k = POSTS[p.n], mid = k.h / 2, y = W.T.at(p.x, p.z) + .06; W.hide(p, true);
+    const R = G.R, W = G.world, k = POSTS[p.n], mid = k.h / 2, y = this.foot(p) + .06; W.hide(p, true);
     const mesh = new THREE.InstancedMesh(this.dark(p.n), W.propMeshes(p.n)[0].material, 1); mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.setColorAt(0, W.hue(p)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.position.y = -mid; const g = new THREE.Group(); g.add(mesh); G.scene.add(g);
     q.setFromAxisAngle(UP, yaw); const rb = G.phys.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, y + mid, p.z).setRotation(q).setLinvel(vel.x, vel.y, vel.z).setAngvel(spin).setCcdEnabled(true).setLinearDamping(.12).setAngularDamping(.6));
     const add = (d: RAPIER.ColliderDesc, m: number) => G.phys.createCollider(d.setMass(m).setFriction(.8).setRestitution(.12).setCollisionGroups(grp(LOOSE, ALL)), rb), cols = [add(R.ColliderDesc.capsule(mid - k.r, k.r), k.m * (k.arm ? .85 : 1))];
