@@ -5,6 +5,7 @@ import { h } from '../ui/dom';
 import type { UI } from '../ui/ui';
 import { fly } from '../creative/fly';
 import { moreActions } from './more';
+import { arrange } from '../settings/touch';
 
 /** How far the stick moves, in CSS pixels, and how far past that a drag means running. */
 const REACH = 52, RUN = 1.5, /** Fingers move less than mice. */ LOOK = 2.6;
@@ -35,13 +36,13 @@ export class Touch {
     const top = h('div', 'ttop'), t = (n: string, f: () => void) => { const k = h('button', '', n); k.type = 'button'; k.tabIndex = -1; k.onclick = f; top.append(k); return k; }, tap = (a: Action) => () => G.input.press(a);
     t('Menu', tap('cancel')); t('Phone', tap('phone')); t('View', tap('cam')); t('•••', () => moreActions(ui)).ariaLabel = 'More actions'; el.append(top);
     el.onpointerdown = e => {
-      if ((e.target as HTMLElement).closest('button')) return; e.preventDefault(); el.setPointerCapture(e.pointerId); const left = e.clientX < innerWidth * .42 && e.clientY > innerHeight * .3;
+      if ((e.target as HTMLElement).closest('button')) return; e.preventDefault(); el.setPointerCapture(e.pointerId); const left = (G.set.touch.lefty ? innerWidth - e.clientX : e.clientX) < innerWidth * .42 && e.clientY > innerHeight * .3;
       if (left && !this.move && !this.ui.photoMode) { this.move = { id: e.pointerId, x: e.clientX, y: e.clientY }; base.style.left = `${e.clientX}px`; base.style.top = `${e.clientY}px`; base.classList.add('on'); this.steer(0, 0); }
       else { this.looks.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp }); this.gap = 0; }
     };
     el.onpointermove = e => {
       if (this.move?.id === e.pointerId) { this.steer(e.clientX - this.move.x, e.clientY - this.move.y); return; } const l = this.looks.get(e.pointerId); if (!l) return; const dx = e.clientX - l.x, dy = e.clientY - l.y; l.x = e.clientX; l.y = e.clientY;
-      if (this.looks.size === 1) { G.input.mx += dx * LOOK; G.input.my += dy * LOOK; return; }
+      if (this.looks.size === 1) { const k = LOOK * G.set.touchSens / G.set.sens; /* the finger has a speed of its own, not the mouse's */ G.input.mx += dx * k; G.input.my += dy * k; return; }
       const [a, b] = [...this.looks.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (this.gap && Math.abs(d - this.gap) > 14) { G.input.wheel -= Math.sign(d - this.gap); this.gap = d; } else if (!this.gap) this.gap = d; // two fingers bring the camera nearer or further
     };
     el.onpointerup = el.onpointercancel = e => { if (this.move?.id === e.pointerId) { this.rest(); return; } this.looks.delete(e.pointerId); this.gap = 0; };
@@ -63,6 +64,6 @@ export class Touch {
     const I = G.input, touch = I.mode === 'touch', ui = this.ui, on = touch && G.playing && !ui.window && !ui.hidden && !G.game?.scene && !G.chess?.on && !G.mog?.on && !G.foot?.on;
     if (on !== this.shown) { this.shown = on; this.el.hidden = !on; if (!on) this.drop(); } this.turn.hidden = !(touch && G.playing && innerHeight > innerWidth && innerWidth < 600); if (!on) return;
     const P = G.player, pr = G.game.prompts, W = buttons({ mode: P.mode, kind: G.veh.cur?.kind, use: pr.some(p => p.key !== 'ride'), ride: pr.some(p => p.key === 'ride'), sab: G.carry.prompt(), held: !!G.carry.kind, low: P.crouch?.want, fly: fly.on, photo: ui.photoMode });
-    for (const [a, k] of this.b) { const t = W[a]; if (k.hidden !== !t) { k.hidden = !t; if (!t) this.free(a); } if (t && k.textContent !== t) k.textContent = t; } this.base.hidden = ui.photoMode;
+    for (const [a, k] of this.b) { const t = W[a]; if (k.hidden !== !t) { k.hidden = !t; if (!t) this.free(a); } if (t && k.textContent !== t) k.textContent = t; } this.base.hidden = ui.photoMode; arrange(this.el, this.b, W, G.veh.cur?.kind);
   }
 }

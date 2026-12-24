@@ -26,7 +26,7 @@ export class PadMenus {
   }
   private go(el: HTMLElement, e?: HTMLElement | null) { if (!e) return; e.focus({ preventScroll: true }); this.last.set(el, { e, b: box(e) }); }
   update(dt: number) {
-    const I = G.input, m = this.ui.window; if (!m || !I.pad.on || I.capture) return; if (this.seen !== m) { this.seen = m; this.wait = .38; /* the press that opened the window does not also move in it */ } const el = m.el, own = GAMES.has(m.kind), map = !!m.pad; m.pad?.(dt); if (this.ui.window !== m) { I.hush(); return; }
+    const I = G.input, m = this.ui.window; if (!m || !I.pad.on || I.capture || I.captureBtn) return; if (this.seen !== m) { this.seen = m; this.wait = .38; /* the press that opened the window does not also move in it */ } const el = m.el, own = GAMES.has(m.kind), map = !!m.pad; m.pad?.(dt); if (this.ui.window !== m) { I.hush(); return; }
     const sx = own || map ? 0 : I.pad.x, sy = own || map ? 0 : I.pad.y, dx = (I.padHeld(15) ? 1 : 0) - (I.padHeld(14) ? 1 : 0) || (Math.abs(sx) > .55 && Math.abs(sx) > Math.abs(sy) ? Math.sign(sx) : 0), dy = dx ? 0 : (I.padHeld(13) ? 1 : 0) - (I.padHeld(12) ? 1 : 0) || (Math.abs(sy) > .55 ? Math.sign(sy) : 0);
     if (!dx && !dy) this.wait = 0; else if (this.wait <= 0 || (this.wait -= dt) <= 0) { this.wait = this.wait === 0 ? .38 : .11; this.move(el, dx, dy); }
     if (I.taps.size) I.hush(); /* first, since a button may press an action for the game itself */
@@ -37,7 +37,8 @@ export class PadMenus {
   private move(el: HTMLElement, dx: number, dy: number) {
     const L = this.all(el), a = this.at(el, L); if (!a) { this.go(el, L[0]); return; }
     if (dx && a instanceof HTMLInputElement && a.type === 'range') { if (dx > 0) a.stepUp(); else a.stepDown(); a.dispatchEvent(new Event('input', { bubbles: true })); this.go(el, a); return; }
-    this.go(el, L[towards(box(a), L.map(box), dx, dy)] ?? a);
+    const s = dy ? a.closest('.spane') : null, I = s ? L.filter(q => s.contains(q)) : [], to = I[towards(box(a), I.map(box), dx, dy)]; if (to && (box(to).y - box(a).y) * dy > 2) { this.go(el, to); return; } // in a list that scrolls, every row comes before what is under the list
+    const O = s ? L.filter(q => q === a || !s.contains(q)) : L; this.go(el, O[towards(box(a), O.map(box), dx, dy)] ?? a);
   }
   /** The next tab, or the next page of a list that has pages. */
   private tab(el: HTMLElement, d: number) {
