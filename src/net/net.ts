@@ -15,6 +15,8 @@ import type { PalState } from '../../server/pals.js';
 import type { MissionOp, MissionState } from '../../server/mission.js';
 import type { RoyaleState, Sab } from '../../server/royale.js';
 import { WORDS } from '../regions/words';
+import { answer, secret } from '../social/me';
+import { friends } from '../social/friends';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
 interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; ice: RTCIceServer[]; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
@@ -23,7 +25,7 @@ export interface Row { code: string; n: number; max: number }
 export interface Want { code?: string; make?: 'open' | 'private'; mode?: 'royale' }
 /** Where the server lives. Empty means the same place the page came from. */
 const HOST = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? '', KEY = 'uwsim.seat';
-const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.' };
+const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.', age: 'Online play is not available to you. You can still play alone.', closed: 'This account can no longer play online.' };
 export const why = (e: string) => WHY[e] ?? WHY.server;
 
 export class Net {
@@ -45,9 +47,15 @@ export class Net {
   async servers(): Promise<{ list: Row[]; players: number } | null> { if (!await this.dial()) return null; const r = await this.ask<{ ok: true; list: Row[]; players: number }>('servers', { region: REGION.id }); return r.ok ? r : null; }
   /** Asks for a seat. Resolves to null once seated, or to the reason why not. While in line, wait(position) is called and the promise stays open until a seat comes up. */
   async join(name: string, look: Look, want: Want = {}, wait?: (pos: number) => void): Promise<string | null> {
-    if (!await this.dial()) return 'off'; const r = await this.ask<Seat>('join', { name, look, ...want, region: REGION.id, token: this.saved(want) }); if (r.ok) { this.seat(r); return null; } if (r.err !== 'queue') return r.err; if (this.on) this.drop();
+    if (!await this.dial()) return 'off'; const r = await this.ask<Seat>('join', { name, look, ...want, ...this.papers(), region: REGION.id, token: this.saved(want) }); if (r.ok) { this.seat(r); return null; } if (r.err !== 'queue') return r.err; if (this.on) this.drop();
     this.queue = r.pos ?? 1; this.onQueue = wait; wait?.(this.queue); return new Promise(ok => { this.waiting = s => { this.waiting = undefined; this.queue = 0; this.seat(s); ok(null); }; this.giveUp = () => { this.waiting = undefined; this.queue = 0; this.sock?.emit('leave'); ok('left'); }; });
   }
+  /** What the server's door asks to see (server/social.js). */
+  private papers() { return { adult: answer() === 'yes', bid: secret(), strict: G.set.mild }; }
+  /** Friends, blocks and reports. */
+  async social(d: Record<string, unknown>): Promise<{ ok: boolean; err?: string; friends?: unknown }> { return this.on ? this.ask<{ ok: boolean; err?: string }>('social', d) : { ok: false, err: 'off' }; }
+  /** The friends list before a seat is taken. */
+  async hello(): Promise<{ ok: boolean }> { return await this.dial() ? this.ask<{ ok: boolean }>('social', { op: 'hello', bid: secret(), region: REGION.id }) : { ok: false }; }
   /** Leaves for good and carries on alone. */
   leave() { this.sock?.emit('leave'); this.drop(); this.forget(); this.sock?.disconnect(); }
   /** Hangs up when no seat is held, so someone playing alone does not keep a line open. */
@@ -56,7 +64,7 @@ export class Net {
   private forget() { this.token = ''; try { sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } }
   private seat(s: Seat) {
     const moved = this.code !== s.code || this.pid !== s.pid; if (moved) { G.others?.clear(); G.voice?.reset(); } Object.assign(this, { on: true, lost: false, pid: s.pid, code: s.code, open: s.open, max: s.max, name: s.name, voice: !!s.voice, ice: s.voice ? s.ice : [], token: s.token, every: 1 / s.tick, last: '' }); this.sync(s.now, 0); try { sessionStorage.setItem(KEY, JSON.stringify({ t: s.token, c: s.code })); } catch { /* storage blocked: a reload gets a new seat */ }
-    this.members = new Map(s.members.map(m => [m.pid, m])); G.others?.sync(); this.snap(s.snap); this.held = { race: s.race, runs: s.pizza, foot: s.foot, kits: s.kits }; this.caughtUp(); this.barber = s.barber ?? []; G.barber?.sync({ ch: this.barber }); this.pals = s.pals ?? null; G.pals?.sync(this.pals); this.mis = s.mis ?? null; G.mission?.sync(this.mis); this.mode = s.mode ?? 'hang'; this.roy = s.roy ?? null; if (G.royale) { if (this.mode === 'royale' && !G.royale.on && G.playing) G.royale.begin('online'); else G.royale.sync(this.roy); } G.ui?.netChanged(); if (G.playing) G.game.weather();
+    this.members = new Map(s.members.map(m => [m.pid, m])); G.others?.sync(); this.snap(s.snap); this.held = { race: s.race, runs: s.pizza, foot: s.foot, kits: s.kits }; this.caughtUp(); this.barber = s.barber ?? []; G.barber?.sync({ ch: this.barber }); this.pals = s.pals ?? null; G.pals?.sync(this.pals); this.mis = s.mis ?? null; G.mission?.sync(this.mis); this.mode = s.mode ?? 'hang'; this.roy = s.roy ?? null; if (G.royale) { if (this.mode === 'royale' && !G.royale.on && G.playing) G.royale.begin('online'); else G.royale.sync(this.roy); } G.ui?.netChanged(); if (G.playing) G.game.weather(); friends.seated();
   }
   /** Gives the game the state it may have missed while loading. */
   caughtUp() { const h = this.held; if (!this.on) return; if (h.race) G.race?.sync(h.race); G.pizza?.sync({ runs: h.runs ?? [] }); G.foot?.sync({ g: h.foot ?? null }); G.kitchen?.reset(h.kits ?? []); }
@@ -65,17 +73,17 @@ export class Net {
   private wire(s: Socket) {
     s.on('disconnect', () => { if (this.waiting) this.giveUp(); if (!this.on) return; this.lost = true; G.duel?.lost(); G.ui?.toast('Connection lost. Getting your seat back…', 'warn'); G.ui?.netChanged(); });
     s.on('connect', async () => {
-      if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, region: REGION.id, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
+      if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, ...this.papers(), region: REGION.id, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
       if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
     });
     s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number }) => { if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x, p.y, p.z); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
-    s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
+    s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'closed' ? WHY.closed : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
     s.on('in', (m: Info) => { const was = this.members.get(m.pid); this.members.set(m.pid, m); G.others?.sync(); if (!was) G.ui?.say(null, `${m.name} is here.`); G.ui?.netChanged(); });
     s.on('off', (d: { pid: string }) => { const m = this.members.get(d.pid); if (m) { m.on = false; G.others?.sync(); G.voice?.gone(d.pid); G.ui?.netChanged(); } });
     s.on('out', (d: { pid: string }) => { const m = this.members.get(d.pid); this.members.delete(d.pid); G.others?.sync(); G.voice?.gone(d.pid); if (m) G.ui?.say(null, `${m.name} left.`); G.ui?.netChanged(); });
     s.on('look', (d: { pid: string; look: Look; name?: string }) => { const m = this.members.get(d.pid); if (m) { m.look = d.look; m.name = d.name ?? m.name; G.others?.relook(m); } });
     s.on('chat', (d: { pid: string; t: string }) => { const m = this.members.get(d.pid); if (!m || G.others?.blocked.has(d.pid)) return; G.ui?.say(m, d.t); G.others?.bubble(d.pid, d.t); });
-    s.on('toss', (d: TossMsg) => G.carry?.recv(d)); s.on('foot', (d: FootMsg) => { this.held.foot = d.g; G.foot?.sync(d); }); s.on('fs', (d: ArrayBuffer) => G.foot?.snap(d)); s.on('kit', (d: KitchenView) => G.kitchen?.sync(d)); s.on('kits', (d: KitchenRow[]) => { this.held.kits = d; if (G.kitchen) G.kitchen.rows = d; }); s.on('kitp', (d: { p: string; m: number[] }) => G.kitchen?.moved(d)); s.on('barber', (d: BarberMsg) => { this.barber = d.ch; G.barber?.sync(d); }); s.on('snip', (d: { i: number; d: ArrayBuffer }) => G.barber?.snips(d)); s.on('pizza', (d: PizzaMsg) => { this.held.runs = d.runs; G.pizza?.sync(d); }); s.on('race', (d: RaceState) => { this.held.race = d; G.race?.sync(d); }); s.on('pals', (d: PalState) => { this.pals = d; G.pals?.sync(d); }); s.on('mis', (d: MissionState) => { this.mis = d; G.mission?.sync(d); }); s.on('misb', (d: { from: string; b: [number, number, number] | null }) => G.mission?.beamOf(d.from, d.b)); s.on('palp', (d: number[]) => G.pals?.recv(d)); s.on('pala', (d: { from: string; a: string }) => G.pals?.acted(d.a, d.from)); s.on('duel', (d: { op: string; id: string }) => G.duel?.recv(d));
+    s.on('social', (d: Parameters<typeof friends.recv>[0]) => friends.recv(d)); s.on('toss', (d: TossMsg) => G.carry?.recv(d)); s.on('foot', (d: FootMsg) => { this.held.foot = d.g; G.foot?.sync(d); }); s.on('fs', (d: ArrayBuffer) => G.foot?.snap(d)); s.on('kit', (d: KitchenView) => G.kitchen?.sync(d)); s.on('kits', (d: KitchenRow[]) => { this.held.kits = d; if (G.kitchen) G.kitchen.rows = d; }); s.on('kitp', (d: { p: string; m: number[] }) => G.kitchen?.moved(d)); s.on('barber', (d: BarberMsg) => { this.barber = d.ch; G.barber?.sync(d); }); s.on('snip', (d: { i: number; d: ArrayBuffer }) => G.barber?.snips(d)); s.on('pizza', (d: PizzaMsg) => { this.held.runs = d.runs; G.pizza?.sync(d); }); s.on('race', (d: RaceState) => { this.held.race = d; G.race?.sync(d); }); s.on('pals', (d: PalState) => { this.pals = d; G.pals?.sync(d); }); s.on('mis', (d: MissionState) => { this.mis = d; G.mission?.sync(d); }); s.on('misb', (d: { from: string; b: [number, number, number] | null }) => G.mission?.beamOf(d.from, d.b)); s.on('palp', (d: number[]) => G.pals?.recv(d)); s.on('pala', (d: { from: string; a: string }) => G.pals?.acted(d.a, d.from)); s.on('duel', (d: { op: string; id: string }) => G.duel?.recv(d));
     s.on('roy', (d: RoyaleState) => { this.roy = d; G.royale?.sync(d); }); s.on('sab', (d: { from: string; k: Sab; to: string | null; x: number; z: number }) => G.royale?.onSab(d));
     s.on('pz', (d: { from: string; b: ArrayBuffer }) => G.others?.map.get(d.from)?.puppet.feed(d.b)); s.on('s', (b: ArrayBuffer) => this.snap(b)); s.on('rtc', (d: { from: string; d: Record<string, unknown> }) => void G.voice?.signal(d.from, d.d)); s.on('vr', (d: { from: string; b: ArrayBuffer }) => G.voice?.relay(d.from, d.b));
   }
