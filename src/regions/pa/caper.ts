@@ -5,10 +5,10 @@ import * as THREE from 'three';
 import { G, clamp, damp, lerp } from '../../core/ctx';
 import { usd } from '../../game/econ';
 import type { Prompt } from '../../game/game';
-import { manifest, type Look } from '../../npc/chars';
 import { h, miles } from '../../ui/dom';
 import { dodge, pace, races, RACES, route, stand, type Driver, type Race, type Way } from './races';
 import type { Mark, Thing } from './town';
+import { wear } from './wear';
 import { work } from './work';
 
 export const NAME = 'The Golden Crab Pot';
@@ -35,7 +35,6 @@ export class Tail {
   }
 }
 
-const wear = (l: Omit<Look, 'outfit'>, outfit: string): Look => ({ ...l, outfit: Math.max(0, manifest?.shapes[l.shape]?.findIndex(o => o.name === outfit) ?? 0) });
 const nettie = () => wear({ shape: 'f2', hair: -1, x: ['beanie', 'under'], hat: '#c8472f', skin: 1, hairTint: '#d3d1cc', h: .97 }, 'Cable Sweater'), walt = () => wear({ shape: 'm2', hair: -1, x: ['cap', 'under', 'beard'], hat: '#1f2c40', skin: 0, hairTint: '#a9a9ac', h: 1 }, 'Flannel Shirt');
 
 /** Where the story stands: not begun, looking for clues, following the pickup, talking to Walt, bringing it home, done. */
