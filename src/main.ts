@@ -139,6 +139,7 @@ async function start() {
     // (renderer.compileAsync over the whole scene was tried and made it worse: it builds variants for things never drawn, and a later frame waits for all of them.)
     // The students who are not out yet stand 40 m under the player for those frames too, so their shaders are ready when they walk up.
     const wait = G.crowd.list.filter(n => !n.p.root.visible), was = wait.map(n => n.p.root.position.clone()); for (const n of wait) { n.p.root.position.set(G.player.p.x, G.player.p.y - 40, G.player.p.z); n.p.root.visible = true; }
+    if (!REGION.uw) G.veh.smash.warm(); /* PA-Vacation: the dust of a first crash, too */
     for (let i = 0; i < 3; i++) { last = performance.now() - 1000 / 30; frame(performance.now()); await new Promise(ok => setTimeout(ok, 0)); } if (G.ss.hero && !G.ss.on) G.ss.hero.visible = false;
     wait.forEach((n, i) => { if (!n.on) { n.p.root.visible = false; n.p.root.position.copy(was[i]); } }); G.net.flush(readState()); G.ui.show(true); G.ui.netChanged(); if (G.net.on) G.ui.banner(`${WORDS.One} ${G.net.code}`, G.ui.soc.here()); G.input.enabled = true; l.done(); if (ROY.want === 'practice') G.royale.begin('practice'); else if (!s.onboard) { s.onboard = 1; onboard(); } ROY.want = '';
   } catch (e) { console.error(e); l.fail(`Could not load ${REGION.name}: ${e instanceof Error ? e.message : e}`); }

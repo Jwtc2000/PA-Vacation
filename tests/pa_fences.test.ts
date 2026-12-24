@@ -1,6 +1,6 @@
 // Back-yard fences in Port Angeles (tools/pa/make_fences.py, src/regions/pa/fences.ts).
 import fs from 'fs';
-import { GIVE, touched } from '../src/regions/pa/fencecrash';
+import { GIVE, gives, touched } from '../src/regions/pa/fencecrash';
 import { PANEL, yardFence } from '../src/regions/pa/fences';
 import { Geo } from '../src/world/geo';
 import { inPoly, type ChunkData } from '../src/world/types';
@@ -23,4 +23,8 @@ export function carsTouchWhatTheyHit() {
   const f: number[] = [], g = new Geo(); for (let i = 0; i < 6; i++) yardFence('board', g, f, true, i * 2.4, 5, 1, 0, 2.4, 1.8, 0, 1); for (let i = 0; i < 6; i++) yardFence('board', g, f, true, -5, i * 2.4, 0, 1, 2.4, 1.8, 0, 1);
   const hit = (x: number, z: number, yaw: number) => touched(f, { x, y: .3, z, yaw, l: 2.2, w: .9 }).map(i => i / PANEL).join();
   ok(hit(4.8, 3.2, 0) === '2', `head on: ${hit(4.8, 3.2, 0)}`); ok(hit(6, 3.2, 0) === '2,3', `between two: ${hit(6, 3.2, 0)}`); ok(hit(4.8, 0, 0) === '', 'too far away'); ok(hit(-3.2, 2.4, Math.PI / 2) === '7', `sideways: ${hit(-3.2, 2.4, Math.PI / 2)}`); ok(GIVE.link.v > GIVE.board.v && GIVE.board.v > GIVE.picket.v, 'order');
+}
+/** A slow car is stopped by a whole fence, but one that is already breaking through is not caught by the length beside the gap. */
+export function breakingThroughGoesOn() {
+  ok(!gives('link', 5, 1e9) && gives('link', 5, .2), 'chain link beside the gap'); ok(!gives('board', 3, 1e9) && gives('board', 3, .2), 'boards beside the gap'); ok(!gives('picket', 1, .2) && !gives('board', 4, 2), 'a crawl never breaks one');
 }
