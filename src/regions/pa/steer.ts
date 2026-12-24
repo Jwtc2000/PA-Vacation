@@ -29,8 +29,10 @@ export function lanesOf(E: NavEdge, d: Way, oneWayLanes = true): number[] {
   const own = d > 0 ? E.lf : E.lb; if (own?.length) return own; if (E.ln !== undefined) return [E.ln];
   const pk = E.pk ?? 0, main = ['pri', 'sec', 'ter', 'mot'].includes(E.c), la = E.la ?? 2;
   if (E.o) { const w = E.w - 2 * pk, n = oneWayLanes ? Math.max(1, main && la * 2.6 < w ? la : Math.min(la, Math.round(w / 3.9))) : 1; return Array.from({ length: n }, (_, i) => -w / 2 + w * (i + .5) / n); }
-  const half = E.w / 2 - pk, n = main && E.w > 6 ? Math.max(1, Math.floor(la / 2)) : 1; return n > 1 ? Array.from({ length: n }, (_, i) => half * (i + .5) / n) : [Math.min(E.w / 4, 3)];
+  const half = E.w / 2 - pk, n = main && E.w > 6 ? Math.max(1, Math.floor(la / 2)) : 1; return n > 1 ? Array.from({ length: n }, (_, i) => half * (i + .5) / n) : [oneWayLanes && (E.c === 'res' || E.c === 'unc') ? quietLane(E.w) : Math.min(E.w / 4, 3)];
 }
+/** On a quiet street people drive nearer the middle, past the cars at the curb. tools/pa/park_cars.py counts on this. */
+export const quietLane = (w: number) => w < 7.5 ? w / 4 : Math.min(1.75, Math.max(1.25, w / 2 - 3.3));
 
 export class Steer {
   private tables = new Map<string, Line>(); private turns = new Map<string, Turn>(); private lanes = new Map<number, number[]>();

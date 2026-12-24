@@ -3,6 +3,7 @@
  *  Kept in the save's stats: bf:day, bf:bits (which were picked up today) and bf:n: + id (how many of each). */
 import * as THREE from 'three';
 import { G } from '../../../core/ctx';
+import { book } from '../../../net/book';
 import { usd } from '../../../game/econ';
 import type { Prompt } from '../../../game/game';
 import { h, miles } from '../../../ui/dom';
@@ -88,8 +89,8 @@ class Finds implements Thing {
   prompts(L: Prompt[]) { if (G.veh.cur) return; const p = G.player.p; for (const f of this.list) { const d = Math.hypot(f.x - p.x, f.z - p.z), o = this.out.get(f.i); if (o && d < REACH && Math.abs(p.y - o.g.position.y) < 3) L.push({ label: `Pick up: ${o.k.n}`, go: () => this.take(f), d: d * .3 }); } }
   take(f: Find) {
     if (taken(f.i)) return; const o = this.out.get(f.i), k = o?.k ?? kind(this.day, f.i, level('beach')), first = !have(k); put('bits', st('bits') | 1 << f.i); put('n:' + k.id, have(k) + 1); if (o) { free(o.g); this.out.delete(f.i); }
-    G.snd.ui('found'); G.econ.money(PAY[k.r], k.n); G.econ.xp(XP[k.r] * (first ? 2 : 1)); did('find', 1); const n = kinds();
-    if (first) { G.ui.banner(k.n, `${k.t}\n${RARE[k.r] ? RARE[k.r] + ' · ' : ''}${n} of ${KINDS.length} kinds found · +${usd(PAY[k.r])}`, true); if (n === KINDS.length) { G.econ.money(SET, 'Every kind of beach find'); G.ui.banner('The whole beach', `You have found one of everything. +${usd(SET)}`); } }
+    G.snd.ui('found'); void book.act({ t: 'find', i: f.i }); G.econ.money(PAY[k.r], k.n, false); G.econ.xp(XP[k.r] * (first ? 2 : 1), false); did('find', 1); const n = kinds();
+    if (first) { G.ui.banner(k.n, `${k.t}\n${RARE[k.r] ? RARE[k.r] + ' · ' : ''}${n} of ${KINDS.length} kinds found · +${usd(PAY[k.r])}`, true); if (n === KINDS.length) { G.econ.money(SET, 'Every kind of beach find', false); G.ui.banner('The whole beach', `You have found one of everything. +${usd(SET)}`); } }
     else G.ui.toast(`${k.n}, your ${have(k)}${nth(have(k))} · +${usd(PAY[k.r])}`); G.ui.redial('today'); void G.game.save();
   }
 }

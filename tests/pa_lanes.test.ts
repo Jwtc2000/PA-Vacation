@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BIKE, DASH, DOUBLE, EDGE, TURN_L, TURN_R, YELLOW, cutsLines, paintLines, paintMarks } from '../src/regions/pa/lanes';
+import { BIKE, DASH, DOTS, DOUBLE, EDGE, TURN_L, TURN_R, WHITE_DOTS, YELLOW, cutsLines, paintLines, paintMarks } from '../src/regions/pa/lanes';
 import type { ChunkData, RData } from '../src/world/types';
 
 const DIR = 'public/data-pa/c/', chunks = readdirSync(DIR).map(f => JSON.parse(readFileSync(DIR + f, 'utf8')) as ChunkData), roads = new Map<string, RData>(), marks = new Map<string, NonNullable<ChunkData['mk']>[number]>();
@@ -11,8 +11,15 @@ export function linesStayOnTheirStreet() {
   assert.ok(lined.length > 400); for (const r of lined) { assert.equal(r.lm!.length % 2, 0); for (const o of offs(r)) assert.ok(Math.abs(o) <= r.w / 2 + .01, `${o} on a street ${r.w} wide`); const s = offs(r).sort((a, b) => a - b); for (let i = 1; i < s.length; i++) assert.ok(s[i] - s[i - 1] > 1, `lines ${s} too close together`); }
 }
 export function streetsReadRight() {
-  for (const r of lined) { const k = kinds(r); if (r.o) assert.ok(!k.some(q => q === DOUBLE || q === TURN_L || q === TURN_R), 'no centre line on a one-way street'); else { assert.ok(!k.includes(YELLOW)); assert.ok(k.includes(DOUBLE) !== k.includes(TURN_L), 'one middle'); } assert.equal(k.includes(TURN_L), k.includes(TURN_R)); assert.ok(k.every(q => q >= DASH && q <= TURN_R)); }
+  for (const r of lined) { const k = kinds(r); if (r.o) assert.ok(!k.some(q => q === DOUBLE || q === DOTS || q === TURN_L || q === TURN_R), 'no centre line on a one-way street'); else { assert.ok(!k.includes(YELLOW)); assert.equal(k.filter(q => q === DOUBLE || q === TURN_L || q === DOTS).length, 1, 'one middle'); } assert.equal(k.includes(TURN_L), k.includes(TURN_R)); assert.ok(k.every(q => q >= DASH && q <= WHITE_DOTS)); }
   const first = lined.find(r => r.c === 'sec' && Math.hypot(r.p[0] + 204.3, r.p[1] + 79.4) < 3)!; assert.equal(first.w, 15.5); assert.equal(kinds(first).filter(k => k === BIKE).length, 2); assert.equal(kinds(first).filter(k => k === EDGE).length, 2); assert.ok(first.o);
+}
+/** Street photos show rows of small raised markers here, not paint: tools/pa/raised_markers.py is due when this fails. */
+export function raisedMarkersWherePhotosShowThem() {
+  const at = (c: string, x: number, z: number) => [...roads.values()].filter(r => r.c === c && r.p.some((v, i) => !(i % 2) && Math.hypot(v - x, r.p[i + 1] - z) < 2) && r.lm);
+  for (const [c, x, z] of [['sec', -756.8, -365.9], ['res', -1063.2, 650.6], ['ter', -2933.5, 226.3], ['res', -3166.8, -247.3]] as const) assert.ok(at(c, x, z).some(r => kinds(r).includes(DOTS)), `${x}, ${z}`);
+  assert.ok(at('sec', -500.2, -389.7).some(r => kinds(r).includes(WHITE_DOTS)));
+  const s = canvas(); paintLines(s.p, [0, 0, 10, 0], [DOTS, 0, WHITE_DOTS, 2], q => q); assert.deepEqual(s.strokes.map(q => q.c), ['#ff0', '#f00']); assert.ok(s.strokes.every(q => q.d[0] < .3 && q.d[1] > 5), 'dots far apart');
 }
 export function carsKeepBetweenTheLines() {
   const nav = JSON.parse(readFileSync('public/data-pa/nav.json', 'utf8')).car.e as { ln?: number; w: number; o?: number }[], e = nav.filter(q => q.ln !== undefined); assert.ok(e.length > 200);

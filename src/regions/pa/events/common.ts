@@ -24,7 +24,7 @@ export const worthNow = (id: EventId, ms: number, cash: number, xp: number) => {
 /** Pays, and says what was paid ('' for nothing). */
 export function pay(id: EventId, cash0: number, xp0: number, why: string) {
   const { on, cash, xp } = worthNow(id, eventMs(), cash0, xp0);
-  if (trying()) return cash ? ' · No pay while looking at another day' : ''; if (cash) G.econ.money(cash, why); if (xp) G.econ.xp(xp); void G.game.save(); return cash ? ` · +${usd(cash)}${on ? ' in season' : ''}` : '';
+  if (trying()) return cash ? ' · No pay while looking at another day' : ''; if (cash) G.econ.money(cash, why, 'ev:' + id); if (xp) G.econ.xp(xp, 'ev:' + id); void G.game.save(); return cash ? ` · +${usd(cash)}${on ? ' in season' : ''}` : '';
 }
 
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];

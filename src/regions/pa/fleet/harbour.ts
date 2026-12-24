@@ -7,16 +7,18 @@ import { G } from '../../../core/ctx';
 import { REGION } from '../../../core/region';
 import { Kit, KM } from '../../../world/kit';
 import { U } from '../../../world/materials';
-import { inPoly } from '../../../world/types';
+import { hash, inPoly } from '../../../world/types';
 import { CG, grp } from '../../../world/world';
 import { localClock } from '../transit';
 import DECKS from './decks.json';
-import { DOCK_YAW, GANGWAYS, layout, piles, PIERS, SHED, SHEDS, SHIPS, type Slip } from './berths';
+import { GANGWAYS, layout, piles, PIERS, SHEDS, SHIPS, type Slip } from './berths';
 import { KINDS, logShip, tanker, tug, type Kind } from './boats';
 import { ferry, FERRY } from './ferry';
 import { pole, quad } from './hull';
 import { BERTH, shipAt } from './sailing';
 import { TOWER, tower, towerSolids } from './tower';
+import { TERMINAL } from '../works/yardplan';
+import { Works } from '../works/works';
 
 /** The floats' deck above the water; boats closer than NEAR are drawn in full and rock, out to FAR as plain shapes; colliders exist within SOLID. */
 const DECK = .5, NEAR = 160, FAR = 1500, SOLID = 260;
@@ -30,11 +32,13 @@ function docks(floats: ReturnType<typeof layout>['floats'], shore: (x: number, z
     if (main) for (let u = 6; u < l; u += 12) { const X = f.a[0] + dx / l * u, Z = f.a[1] + dz / l * u; k.box(.22, .95, .22, { p: [X, DECK + .47, Z], r: [0, yaw, 0], c: '#e6e7e2' }); k.box(.24, .12, .24, { p: [X, DECK + .9, Z], r: [0, yaw, 0], c: '#ffd9a0', e: 5 }); } }
   for (const [x, z] of piles(floats)) { k.cyl(.19, .19, 6.4, { p: [x, 1.4, z], c: '#5a4636', g: .95 }, 8); k.cyl(.02, .23, .3, { p: [x, 4.7, z], c: '#e8e9e4' }, 8); }
   for (const [a, b] of GANGWAYS) { const y0 = Math.max(shore(a[0], a[1]), DECK + .2), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), X = -dz / l * .75, Z = dx / l * .75, T = (s: number, u: number, h: number): [number, number, number] => [a[0] + dx * u + X * s, y0 + (DECK + .04 - y0) * u + h, a[1] + dz * u + Z * s]; quad(k, T(1, 0, 0), T(1, 1, 0), T(-1, 1, 0), T(-1, 0, 0), { c: '#a9afb1', g: .5, m: .4 }); quad(k, T(1, 0, -.12), T(-1, 0, -.12), T(-1, 1, -.12), T(1, 1, -.12), { c: '#70767a' }); for (const s of [1, -1]) { pole(k, T(s, 0, 1.05), T(s, 1, 1.05), .035, { c: '#c2c8ca', m: .5, g: .4 }); for (let i = 0; i <= 8; i++) { pole(k, T(s, i / 8, 0), T(s, i / 8, 1.05), .025, { c: '#c2c8ca', m: .5, g: .4 }, 4); if (i < 8) pole(k, T(s, i / 8, i % 2 ? 1.05 : 0), T(s, (i + 1) / 8, i % 2 ? 0 : 1.05), .02, { c: '#c2c8ca', m: .5, g: .4 }, 4); } } }
-  const S = SHED, E = new THREE.Euler(0, DOCK_YAW, 0); for (const [i, [x, z]] of SHEDS.entries()) { const c = ['#dfe2df', '#cdd6da', '#d9d4c6', '#e6e6e2'][i % 4], at = (px: number, py: number, pz: number): [number, number, number] => { const v = new THREE.Vector3(px, 0, pz).applyEuler(E); return [x + v.x, py, z + v.z]; }, w = S.w / 2 - .1, l = S.l / 2, r = '#d3d6d6';
-    for (const s of [1, -1]) { k.box(.12, S.h - .3, S.l, { p: at(s * w, S.h / 2 + .15, 0), r: [0, DOCK_YAW, 0], c }); k.box(1, .5, S.l, { p: at(s * (w - .5), .25, 0), r: [0, DOCK_YAW, 0], c: '#6b655c' }); } k.box(w * 2, S.h - .3, .12, { p: at(0, S.h / 2 + .15, -l), r: [0, DOCK_YAW, 0], c }); k.box(w * 2, .8, .12, { p: at(0, S.h - .4, l), r: [0, DOCK_YAW, 0], c });
+  for (const [i, S] of SHEDS.entries()) { const { x, z } = S, E = new THREE.Euler(0, S.yaw, 0), c = ['#c9cfcd', '#9fb0b8', '#c4b594', '#d5d5cf', '#8fa394', '#b9a58e'][(hash(i, 4) * 6) | 0], at = (px: number, py: number, pz: number): [number, number, number] => { const v = new THREE.Vector3(px, 0, pz).applyEuler(E); return [x + v.x, py, z + v.z]; }, w = S.w / 2 - .1, l = S.l / 2, r = '#d3d6d6';
+    for (const s of [1, -1]) { k.box(.12, S.h - .3, S.l, { p: at(s * w, S.h / 2 + .15, 0), r: [0, S.yaw, 0], c }); k.box(1, .5, S.l, { p: at(s * (w - .5), .25, 0), r: [0, S.yaw, 0], c: '#6b655c' }); } k.box(w * 2, S.h - .3, .12, { p: at(0, S.h / 2 + .15, -l), r: [0, S.yaw, 0], c }); k.box(w * 2, .8, .12, { p: at(0, S.h - .4, l), r: [0, S.yaw, 0], c });
     const T = S.h + 1.1, e = w + .3, L = l + .3; quad(k, at(e, S.h - .1, -L), at(0, T, -L), at(0, T, L), at(e, S.h - .1, L), { c: r, g: .5, m: .3 }); quad(k, at(-e, S.h - .1, L), at(0, T, L), at(0, T, -L), at(-e, S.h - .1, -L), { c: r, g: .5, m: .3 }); for (const s of [1, -1]) { const q = s * (l + .02), A = at(-w, S.h - .1, q), B = at(w, S.h - .1, q), C = at(0, T, q); s > 0 ? quad(k, A, B, C, C, { c }) : quad(k, B, A, C, C, { c }); } }
   return k.geo();
 }
+/** Railings belong on the piers people stroll on and the Coast Guard's; the log and barge wharves west of the terminals have only a low timber edge. */
+const people = (o: [number, number][]) => o[0][0] > -700;
 /** The deck of a pier on its outline, its top at 0. */
 const deck = (o: [number, number][]) => new THREE.ExtrudeGeometry(new THREE.Shape(o.map(q => new THREE.Vector2(...q))), { depth: .7, bevelEnabled: false }).rotateX(Math.PI / 2);
 /** Where a pier has an edge to fall off: not where it runs into the shore, nor where another deck carries on. In runs of about 5 m. */
@@ -68,22 +72,23 @@ void main(){float d=v.y/210.,a=abs(v.x),q=n(vec2(v.x*9.,v.y*.35-t*1.6))*.6+n(vec
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
 export class Harbour {
   private g = new THREE.Group(); private ship = ferry(); private wake = wake(); private body: RAPIER.RigidBody; private near = new Map<Kind, THREE.InstancedMesh>(); private far = new Map<Kind, THREE.InstancedMesh>(); private boats: Slip[]; private floats: ReturnType<typeof layout>['floats'];
-  private cols: { x: number; z: number; r: number; make: () => RAPIER.ColliderDesc; c?: RAPIER.Collider }[] = []; private md = 0; private at = new THREE.Vector3(); private lists = new Map<Kind, Slip[]>(); private lake: number;
+  private cols: { x: number; z: number; r: number; make: () => RAPIER.ColliderDesc; c?: RAPIER.Collider }[] = []; private md = 0; private at = new THREE.Vector3(); private lists = new Map<Kind, Slip[]>(); private lake: number; private works: Works;
   constructor() {
     const y = this.lake = G.world.meta.lake, R = G.R, T = G.world.T, L = layout(); this.boats = L.boats; this.floats = L.floats; this.g.position.y = y; G.scene.add(this.g);
     const add = (geo: THREE.BufferGeometry, x = 0, z = 0, yaw = 0) => { const m = new THREE.Mesh(geo, KM); m.position.set(x, 0, z); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; this.g.add(m); return m; };
-    add(docks(this.floats, (x, z) => T.at(x, z) - y)); const top = Math.min(4, Math.max(2.2, T.at(-1040, -688) - y)); const all = [...PIERS.map(o => ({ o, top })), ...DECKS.map(q => ({ o: Array.from({ length: q.p.length / 2 }, (_, i): [number, number] => [q.p[i * 2], q.p[i * 2 + 1]]), top: q.top - y }))]; for (const q of all) add(pier(q.o, q.top, (x, z) => T.at(x, z) - y, all.indexOf(q) >= PIERS.length)); const ty = TOWER.top - y, tw = Math.atan2(-TOWER.uz, TOWER.ux); add(tower(), TOWER.x, TOWER.z, tw).position.y = ty; add(logShip(), SHIPS.log.x, SHIPS.log.z, SHIPS.log.yaw); add(tug(), SHIPS.tug.x, SHIPS.tug.z, SHIPS.tug.yaw); add(tanker(), SHIPS.tanker.x, SHIPS.tanker.z, SHIPS.tanker.yaw).castShadow = false;
+    add(docks(this.floats, (x, z) => T.at(x, z) - y)); const top = Math.min(4, Math.max(2.2, T.at(-1040, -688) - y)); const all = [...PIERS.map(o => ({ o, top })), ...DECKS.map(q => ({ o: Array.from({ length: q.p.length / 2 }, (_, i): [number, number] => [q.p[i * 2], q.p[i * 2 + 1]]), top: q.top - y })), { o: TERMINAL.p, top: TERMINAL.top - y }]; for (const q of all) add(pier(q.o, q.top, (x, z) => T.at(x, z) - y, people(q.o))); const ty = TOWER.top - y, tw = Math.atan2(-TOWER.uz, TOWER.ux); add(tower(), TOWER.x, TOWER.z, tw).position.y = ty; add(logShip(), SHIPS.log.x, SHIPS.log.z, SHIPS.log.yaw); add(tug(), SHIPS.tug.x, SHIPS.tug.z, SHIPS.tug.yaw); add(tanker(), SHIPS.tanker.x, SHIPS.tanker.z, SHIPS.tanker.yaw).castShadow = false;
     const fx = Math.sin(BERTH.yaw), fz = Math.cos(BERTH.yaw), sl = slip(T.at(BERTH.x - fx * 72, BERTH.z - fz * 72) - y); add(sl.g, BERTH.x, BERTH.z, BERTH.yaw); this.g.add(this.ship, this.wake);
     for (const k of Object.keys(KINDS) as Kind[]) { const n = this.boats.filter(b => b.kind === k).length; if (!n) continue; for (const [m, map, sh] of [[KINDS[k].make(), this.near, true], [KINDS[k].far(), this.far, false]] as const) { const i = new THREE.InstancedMesh(m.geo(), KM, n); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = sh; i.receiveShadow = true; i.setColorAt(0, WHITE); this.g.add(i); map.set(k, i); } this.lists.set(k, []); }
     // what a player bumps into and walks on, made only near them
-    const box = (x: number, h: number, z: number, hx: number, hy: number, hz: number, yaw: number, pitch = 0) => { this.cols.push({ x, z, r: Math.max(hx, hz), make: () => R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y + h, z).setRotation(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'))).setCollisionGroups(grp(CG.BUILD, 0xffff)).setFriction(.9) }); };
+    const box = (x: number, h: number, z: number, hx: number, hy: number, hz: number, yaw: number, pitch = 0, roll = 0) => { this.cols.push({ x, z, r: Math.max(hx, hz), make: () => R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y + h, z).setRotation(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ'))).setCollisionGroups(grp(CG.BUILD, 0xffff)).setFriction(.9) }); };
     for (const f of this.floats) { const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1]; box((f.a[0] + f.b[0]) / 2, DECK - .5, (f.a[1] + f.b[1]) / 2, f.w / 2, .5, Math.hypot(dx, dz) / 2 + (f.w > 1.5 ? .4 : 0), Math.atan2(dx, dz)); }
     for (const [a, b] of GANGWAYS) { const y0 = Math.max(T.at(a[0], a[1]) - y, DECK + .2), dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); box((a[0] + b[0]) / 2, (y0 + DECK) / 2 - .1, (a[1] + b[1]) / 2, .75, .12, Math.hypot(l, y0 - DECK) / 2 + .3, Math.atan2(dx, dz), Math.atan2(y0 - DECK, l)); }
-    for (const b of this.boats) { const K = KINDS[b.kind]; box(b.x, .6, b.z, K.B * .42, .75, K.L * .44, b.yaw); } for (const [x, z] of SHEDS) box(x, 2.4, z, SHED.w / 2, 2.4, SHED.l / 2, DOCK_YAW);
+    for (const b of this.boats) { const K = KINDS[b.kind]; box(b.x, .6, b.z, K.B * .42, .75, K.L * .44, b.yaw); } for (const S of SHEDS) box(S.x, S.h / 2, S.z, S.w / 2, S.h / 2, S.l / 2, S.yaw);
     box(SHIPS.log.x, 5, SHIPS.log.z, 13.6, 9, 82, SHIPS.log.yaw); box(SHIPS.tug.x, 1.5, SHIPS.tug.z, 4.4, 2.4, 13, SHIPS.tug.yaw); box(SHIPS.tanker.x, 6, SHIPS.tanker.z, 20, 10, 112, SHIPS.tanker.yaw); box(BERTH.x + fx * sl.z, sl.y - .2, BERTH.z + fz * sl.z, 4.4, .2, sl.l / 2, BERTH.yaw, -sl.slope);
-    for (const { o, top } of all.slice(PIERS.length)) for (const e of edges(o, top, (x, z) => T.at(x, z) - y)) box(e.mx, top + .6, e.mz, .06, .6, e.l / 2, e.yaw); // a railing holds you
-    for (const b of towerSolids()) box(TOWER.x + TOWER.ux * b.u - TOWER.uz * b.v, ty + b.h, TOWER.z + TOWER.uz * b.u + TOWER.ux * b.v, b.hu, b.hh, b.hv, tw);
+    for (const { o, top } of all.filter(q => people(q.o))) for (const e of edges(o, top, (x, z) => T.at(x, z) - y)) box(e.mx, top + .6, e.mz, .06, .6, e.l / 2, e.yaw); // a railing holds you
+    for (const b of towerSolids()) box(TOWER.x + TOWER.ux * b.u - TOWER.uz * b.v, ty + b.h, TOWER.z + TOWER.uz * b.u + TOWER.ux * b.v, b.hu, b.hh, b.hv, tw, 0, b.tilt);
     for (const { o, top } of all) { const X = o.map(q => q[0]), Z = o.map(q => q[1]), x = (Math.min(...X) + Math.max(...X)) / 2, z = (Math.min(...Z) + Math.max(...Z)) / 2, g = deck(o).translate(0, y + top, 0), v = new Float32Array(g.attributes.position.array), i = Uint32Array.from({ length: v.length / 3 }, (_, j) => j); this.cols.push({ x, z, r: Math.hypot(Math.max(...X) - x, Math.max(...Z) - z), make: () => R.ColliderDesc.trimesh(v, i).setCollisionGroups(grp(CG.BUILD, 0xffff)).setFriction(.9) }); }
+    this.works = new Works((x, z) => T.at(x, z), y); this.g.add(this.works.g); for (const s of this.works.solids) box(s.x, s.y - y, s.z, s.hx, s.hy, s.hz, s.yaw, s.pitch);
     this.body = G.phys.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()); for (const [hx, hy, hz, h, z] of [[9.6, 5, 40, 4.6, -11], [6, 5, 9, 4.8, 37], [8, 2, 25, 11.4, -6], [7.4, 4, 8, 13.5, 20]]) G.phys.createCollider(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(0, h, z).setCollisionGroups(grp(CG.BUILD, 0xffff)), this.body);
   }
   update(dt: number) {
@@ -96,10 +101,11 @@ export class Harbour {
   }
   /** Three times a second: which boats are drawn how, and which colliders exist. */
   private sort(c: THREE.Vector3, p: THREE.Vector3) {
+    this.works.sort(c.x, c.z);
     for (const [k, l] of this.lists) { l.length = 0; const n = this.near.get(k)!, f = this.far.get(k)!; let j = 0; for (const b of this.boats) { if (b.kind !== k) continue; const d = Math.hypot(b.x - c.x, b.z - c.z); if (d < NEAR) { n.setColorAt(l.length, TINT[(b.tint * TINT.length) | 0]); l.push(b); } else if (d < FAR) { f.setColorAt(j, WHITE); f.setMatrixAt(j++, M.compose(P.set(b.x, 0, b.z), Q.setFromEuler(E.set(0, b.yaw, 0)), S1)); } } n.count = l.length; n.visible = l.length > 0; f.count = j; f.visible = j > 0; f.instanceMatrix.needsUpdate = true; if (n.instanceColor) n.instanceColor.needsUpdate = true; if (f.instanceColor) f.instanceColor.needsUpdate = true; }
     for (const q of this.cols) { const d = Math.hypot(q.x - p.x, q.z - p.z) - q.r; if (d < SOLID && !q.c) q.c = G.phys.createCollider(q.make()); else if (d > SOLID + 60 && q.c) { G.phys.removeCollider(q.c, false); q.c = undefined; } }
   }
 }
 let it: Harbour | null = null;
-/** Off the water nothing is built: the harbour appears the first time the player is within 2.5 km of the ferry berth or the marina, which in town is at once. */
-export const harbour = { update(dt: number) { if (REGION.id !== 'pa') return; if (!it) { const p = G.player.p; if (Math.hypot(p.x - BERTH.x, p.z - BERTH.z) > 2500 && Math.hypot(p.x + 1650, p.z + 830) > 2500) return; it = new Harbour(); } it.update(dt); }, get on() { return it; } };
+/** Off the water nothing is built: the harbour appears the first time the player is within 2.5 km of the ferry berth, the marina or the Coast Guard's piers, which in town is at once. */
+export const harbour = { update(dt: number) { if (REGION.id !== 'pa') return; if (!it) { const p = G.player.p; if (Math.hypot(p.x - BERTH.x, p.z - BERTH.z) > 2500 && Math.hypot(p.x + 1650, p.z + 830) > 2500 && Math.hypot(p.x - 1285, p.z + 2360) > 2500) return; it = new Harbour(); } it.update(dt); }, get on() { return it; } };
