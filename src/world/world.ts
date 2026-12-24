@@ -18,6 +18,7 @@ import { Sky } from './sky';
 import { streams } from './streams';
 import { initSea } from '../regions/pa/sea';
 import { strung } from '../regions/pa/wires';
+import { fences } from '../regions/pa/fencecrash';
 import { lettering, letters } from '../regions/pa/names';
 import { covers } from '../regions/pa/covers';
 import { ZONE, inside } from './bounds';
@@ -109,9 +110,10 @@ export class World {
     const t = q.data.t ?? []; for (let i = 0; i < t.length; i += 5) { const y = this.T.at(t[i], t[i + 1]), h = Math.min(3, t[i + 2] * .4); add(R.ColliderDesc.cylinder(h / 2, Math.min(.45, .1 + t[i + 2] * .014)).setTranslation(t[i], y + h / 2, t[i + 1]), CG.PROP); }
     const S: Record<string, [number, number, number]> = { gassign: [1.1, 2.8, .16], streetlamp: [.15, 4, .15], pole: [.16, 4, .16], polelamp: [.16, 4, .16], lamp: [.14, 1.9, .14], avelamp: [.16, 1.9, .16], redtable: [.5, .5, .5], aframe: [.3, .5, .25], aframe2: [.3, .5, .25], bench: [.9, .4, .28], bollard: [.12, .45, .12], bin: [.3, .55, .3], recycle: [.93, .6, .3], hydrant: [.16, .36, .16], postbox: [.28, .65, .28], padbox: [.5, .42, .42], padbox3: [.9, .8, .7], vending: [.48, .93, .4], picnic: [.92, .38, .8], signal: [.14, 3, .14], rock: [.8, .4, .7], block: [.75, .25, .3], stop: [.05, 1.2, .05], nameplate: [.05, 1.5, .05], bikerack: [1.4, .4, .3], bookcase: [.3, .8, .2], plaque: [.3, .5, .2] };
     for (const p of q.data.p ?? []) { if (this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2])))) continue; const y = this.T.at(p[1], p[2]), s = S[p[0]], o = (x: number, yy: number, z: number, h: [number, number, number]) => { const a = p[3], X = p[1] + Math.cos(a) * x + Math.sin(a) * z, Z = p[2] - Math.sin(a) * x + Math.cos(a) * z; add(R.ColliderDesc.cuboid(...h).setTranslation(X, y + yy, Z).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }), CG.PROP); }; if (s) o(0, s[1], 0, s); else if (p[0] === 'busstop') { o(0, 1.3, -.72, [1.9, 1.2, .05]); o(-1.9, 1.3, -.1, [.05, 1.2, .6]); o(0, .25, -.45, [1.2, .25, .2]); } }
+    if (q.fences) fences.add(c.key, q.fences, c.arch!, d => { add(d, CG.BUILD); return c.bodies[c.bodies.length - 1]; });
   }
   private drop(c: Chunk, full: boolean) {
-    this.scene.remove(c.group); c.ground.geometry.dispose(); (c.ground.material as THREE.Material).dispose(); c.arch?.geometry.dispose(); c.tex.forEach(t => t.dispose()); for (const b of c.bodies) this.phys.removeCollider(b, false); this.chunks.delete(c.key);
+    this.scene.remove(c.group); c.ground.geometry.dispose(); (c.ground.material as THREE.Material).dispose(); c.arch?.geometry.dispose(); c.tex.forEach(t => t.dispose()); for (const b of c.bodies) this.phys.removeCollider(b, false); this.chunks.delete(c.key); fences.gone(c.key);
     if (full) { this.trees.items.delete(c.key); for (const p of Object.values(this.pools)) p.items.delete(c.key); for (const p of this.scatter) p.items.delete(c.key); this.onDrop?.(c.key); }
   }
   private dist(cx: number, cz: number, x: number, z: number) { return Math.hypot(Math.max(cx * CH - x, 0, x - (cx + 1) * CH), Math.max(cz * CH - z, 0, z - (cz + 1) * CH)); }
