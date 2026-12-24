@@ -29,7 +29,7 @@ export class Gear {
     this.apply(OUTFIT.includes(d.slot)); if (d.slot === 'paint' && G.veh.cur?.type === 'scooter') G.veh.repaint(); void G.game.save();
   }
   /** Sprays an owned car a colour (index into PAINT). It shows at once if you are in it, otherwise when you call it. */
-  spray(id: string, n: number) { const it = SHOP.find(i => i.id === id); if (!it?.car || !this.owns(id) || (G.s.carPaint[id] ?? it.car[1]) === n || !G.econ.spend(RESPRAY, `New paint: ${it.n}`)) return false; G.s.carPaint[id] = n; if (G.veh.owned === id) G.veh.repaint(PAINT[n]); else if (G.veh.unpark(id) && !G.veh.cur) G.errands.callCar(id); G.ui.toast('Fresh paint. Do not lean on it.', 'note'); void G.game.save(); return true; }
+  spray(id: string, n: number) { const it = SHOP.find(i => i.id === id); if (!it?.car || !this.owns(id) || (G.s.carPaint[id] ?? it.car[1]) === n || !G.econ.spend(RESPRAY, `New paint: ${it.n}`, { t: 'paint', id, n })) return false; G.s.carPaint[id] = n; if (G.veh.owned === id) G.veh.repaint(PAINT[n]); else if (G.veh.unpark(id) && !G.veh.cur) G.errands.callCar(id); G.ui.toast('Fresh paint. Do not lean on it.', 'note'); void G.game.save(); return true; }
   /** A bought item is put to use at once. */
   bought(id: string) { if (SLOT[id]) this.toggle(id, true); }
   private bits() { let b = 0; for (const w of G.s.worn) if (this.owns(w)) b |= SLOT[w]?.bit ?? 0; const p = G.s.pet ? PET_N.indexOf(G.s.pet.id) : 0; return b | Math.max(0, p) << 7; }

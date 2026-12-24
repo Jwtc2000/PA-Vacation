@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, angDiff } from '../../../core/ctx';
+import { book } from '../../../net/book';
 import { CG, grp } from '../../../world/world';
 import { usd } from '../../../game/econ';
 import type { Prompt } from '../../../game/game';
@@ -21,7 +22,7 @@ class Homes implements Thing {
   in: Stay | null = null; /** Being carried: what, how far it is turned, and where it would stand. */ hold: { k: string; r: number; at: Placed; ok: boolean; g: THREE.Object3D } | null = null; private pad?: THREE.Mesh; private busy = false; private hid = new Set<string>(); private sat = -1;
   init() {
     HOMES.forEach((u, i) => { const [x, z, yaw] = u.door, s = sign([['FOR RENT', '#ffd95e'], [u.n.toUpperCase(), '#ffffff'], [`${usd(u.rent)} a week`, '#ffffff']], .9, .62, '#2f4a3a', 384), g = new THREE.Group(), p = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.5, .06), new THREE.MeshStandardMaterial({ color: '#f3efe6' })); p.position.set(0, .75, -.04); s.position.set(0, 1.2, 0); p.castShadow = true; const b = s.clone(); b.rotation.y = Math.PI; b.position.z = -.08; g.add(p, s, b); const sx = x + Math.cos(yaw) * 1.5, sz = z - Math.sin(yaw) * 1.5; g.position.set(sx, G.world.T.at(sx, sz), sz); g.rotation.y = yaw + Math.PI; g.name = 'home:' + i; G.scene.add(g); });
-    this.pad = new THREE.Mesh(new THREE.BoxGeometry(1, .015, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false })); this.pad.visible = false; G.scene.add(this.pad); online.onState = () => void this.heard();
+    this.pad = new THREE.Mesh(new THREE.BoxGeometry(1, .015, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false })); this.pad.visible = false; G.scene.add(this.pad); online.onState = () => void this.heard(); book.busy.push(() => !!this.hold); book.swapped.push(() => { if (this.hold) { drop(this.hold.g); this.hold = null; this.pad!.visible = false; } if (this.in?.own) void this.leave(); });
     // indoors the ride key moves furniture, and nobody gets a skateboard out
     const V = G.veh, near = V.nearest.bind(V), ride = V.enter.bind(V); V.nearest = () => this.in ? this.second() : near(); V.enter = (...a) => { if (!this.in) ride(...a); };
     // indoors: no rain or snow past the camera, and lamplight after dark
@@ -48,11 +49,11 @@ class Homes implements Thing {
   }
   /** Signs for a home. Anything from the old one is packed up and comes along. */
   private async rent(i: number) {
-    const t = T(), u = HOMES[i], old = t.home; if (old) { const n = await G.ui.choose(`Move out of ${HOMES[old.unit].n}?`, ['Move', 'Stay there']); if (n) return; } if (!G.econ.spend(u.rent, `A week at ${u.n}`)) return; if (old) for (const q of old.items) give(t.have, q.k, 1);
-    t.home = { unit: i, until: nowMs() + WEEK, wall: 0, floor: 0, open: false, items: [] }; if (!G.s.stats.homes) { G.econ.xp(80); give(t.have, 'bed', 1); give(t.have, 'chair', 1); } G.s.stats.homes = (G.s.stats.homes ?? 0) + 1; online.home(); void G.game.save(); await this.enter(i, ''); page.at = 'home'; G.ui.banner('Home', `${u.n} is yours for a week.${G.s.stats.homes === 1 ? ' The last tenant left a bed and a chair.' : ''} Furnish it from the Harbor app on your phone.`, true);
+    const t = T(), u = HOMES[i], old = t.home; if (old) { const n = await G.ui.choose(`Move out of ${HOMES[old.unit].n}?`, ['Move', 'Stay there']); if (n) return; } if (!G.econ.spend(u.rent, `A week at ${u.n}`, { t: 'rent', i })) return; if (old) for (const q of old.items) give(t.have, q.k, 1);
+    t.home = { unit: i, until: nowMs() + WEEK, wall: 0, floor: 0, open: false, items: [] }; if (!G.s.stats.homes) { G.econ.xp(80, false); give(t.have, 'bed', 1); give(t.have, 'chair', 1); } G.s.stats.homes = (G.s.stats.homes ?? 0) + 1; void G.game.save(); await this.enter(i, ''); page.at = 'home'; G.ui.banner('Home', `${u.n} is yours for a week.${G.s.stats.homes === 1 ? ' The last tenant left a bed and a chair.' : ''} Furnish it from the Harbor app on your phone.`, true);
   }
   /** Pays for another week, up to four ahead. */
-  pay() { const h = T().home; if (!h) return false; const u = HOMES[h.unit], now = nowMs(), from = Math.max(now, h.until); if (from + WEEK > now + AHEAD + 6e4) { G.ui.toast('You are paid up a month ahead already.', 'note'); return false; } if (!G.econ.spend(u.rent, `Rent, ${u.n}`)) return false; h.until = from + WEEK; void G.game.save(); G.ui.redial('trade'); return true; }
+  pay() { const h = T().home; if (!h) return false; const u = HOMES[h.unit], now = nowMs(), from = Math.max(now, h.until); if (from + WEEK > now + AHEAD + 6e4) { G.ui.toast('You are paid up a month ahead already.', 'note'); return false; } if (!G.econ.spend(u.rent, `Rent, ${u.n}`, { t: 'week' })) return false; h.until = from + WEEK; void G.game.save(); G.ui.redial('trade'); return true; }
   async enter(i: number, of: string) {
     if (this.busy || this.in) return; this.busy = true; try {
       const u = HOMES[i], me = T().home; let v: HomeView = { unit: i, wall: 0, floor: 0, open: false, items: [] }; if (!of && me) v = me; if (of && of !== 'tour') { const r = await online.enter(of); if (!r.ok || !r.home) { G.ui.toast('Nobody is answering.', 'note'); return; } v = r.home; } else if (!of) void online.enter(G.net.pid);
@@ -80,7 +81,7 @@ class Homes implements Thing {
   private put() { const s = this.in, h = this.hold; if (!s || !h) return; if (!h.ok) { G.snd.ui('bad'); return; } s.v.items.push({ ...h.at }); drop(h.g); this.hold = null; this.pad!.visible = false; G.snd.ui('good'); this.furnish(); this.changed(); }
   /** Puts what is in hand into storage. */
   store() { const h = this.hold; if (!h) return; drop(h.g); this.hold = null; this.pad!.visible = false; give(T().have, h.k, 1); this.changed(); }
-  buy(k: string) { const p = PIECES[k]; if (!p || p.shop || !G.econ.spend(p.usd, p.n)) return; give(T().have, k, 1); this.changed(); }
+  buy(k: string) { const p = PIECES[k]; if (!p || p.shop || !G.econ.spend(p.usd, p.n, { t: 'piece', k })) return; give(T().have, k, 1); G.ui.redial('trade'); void G.game.save(); }
   style(o: Partial<Pick<HomeView, 'wall' | 'floor' | 'open'>>) { const h = T().home; if (!h) return; Object.assign(h, o); if (this.in?.own) { this.in.v = h; if (o.open === undefined) this.repaint(); } this.changed(); }
   private sit(i: number) { const s = this.in!, q = s.v.items[i], e = PIECES[q.k], [hh, fwd] = e.sit!, [X, Z] = q.k === 'bed' ? out(s.f, q.x + Math.cos(q.r) * fwd * .9, q.z - Math.sin(q.r) * fwd * .9) : out(s.f, q.x + Math.sin(q.r) * fwd, q.z + Math.cos(q.r) * fwd); this.sat = i; G.player.sit(X, s.f.y + hh - .46, Z, s.f.yaw + q.r + (q.k === 'bed' ? Math.PI / 2 : 0)); }
   update() {

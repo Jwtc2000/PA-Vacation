@@ -2,6 +2,7 @@
  *  and other players who are there can buy from it too. */
 import * as THREE from 'three';
 import { G } from '../../../core/ctx';
+import { book } from '../../../net/book';
 import { CG, grp } from '../../../world/world';
 import { usd } from '../../../game/econ';
 import type { Prompt } from '../../../game/game';
@@ -40,13 +41,13 @@ class Pier implements Thing {
     const add = (x: number, z: number, w: number, hh: number, d: number) => { const y = G.world.T.at(x, z); G.phys.createCollider(G.R.ColliderDesc.cuboid(w / 2, hh / 2, d / 2).setTranslation(x, y + hh / 2, z).setRotation({ x: 0, y: Math.sin(FACE / 2), z: 0, w: Math.cos(FACE / 2) }).setCollisionGroups(grp(CG.PROP, 0xffff))); }; for (const [x, z] of TABLES) add(x, z, 2.2, .85, .8);
     G.crowd.setActor({ id: 'mkt-supply', name: 'Gus', look: who(0), x: SX - fx * .95, z: SZ - fz * .95, yaw: FACE, anim: 'Idle_Loop' });
     G.crowd.setActor({ id: 'mkt-buyer', name: 'Oona', look: who(3), x: BUYER[0], z: BUYER[1], yaw: Math.atan2(TABLES[4][0] - BUYER[0], TABLES[4][1] - BUYER[1]), anim: 'Idle_Loop' }); this.scale();
-    online.onSold = s => { const S = T().shop, q = S.items.find(e => e.k === s.k); if (q && q.n > 0) q.n--; S.sold++; S.all++; S.took += s.p; G.econ.money(s.p, `${GOODS[s.k].n}, sold to ${s.by}`); G.ui.toast(`${s.by} bought ${GOODS[s.k].n.toLowerCase()} from your table. +${usd(s.p)}`); G.ui.redial('trade'); void G.game.save(); };
+    online.onSold = s => { G.snd.ui('cash'); G.ui.cashPop(s.p); G.ui.toast(`${s.by} bought ${GOODS[s.k].n.toLowerCase()} from your table. +${usd(s.p)}`); G.ui.redial('trade'); };
     if (T().shop.open) this.settle(true);
   }
   /** The buyer's scale and boxes of ice. */
   private scale() { const y = G.world.T.at(...BUYER), g = new THREE.Group(), t = sign([['FRESH CATCH', '#ffd95e'], ['Bought here, daily price', '#ffffff']], 1.5, .55, '#7a2f22'), yaw = Math.atan2(TABLES[4][0] - BUYER[0], TABLES[4][1] - BUYER[1]), m = table(1, null); t.position.set(0, .56, .42); g.add(m, t); for (const [i, c] of ['#dfeaf0', '#dfeaf0', '#cfd6d8'].entries()) { const b = new THREE.Mesh(new THREE.BoxGeometry(.55, .22, .5), new THREE.MeshStandardMaterial({ color: ['#2f6f8a', '#2f6f8a', '#a9b0b2'][i], roughness: .6 })), e = new THREE.Mesh(new THREE.BoxGeometry(.48, .04, .43), new THREE.MeshStandardMaterial({ color: c, roughness: .25 })); b.position.set(-.7 + i * .7, .94, 0); e.position.set(-.7 + i * .7, 1.05, 0); b.castShadow = true; g.add(b, e); } g.position.set(BUYER[0] + Math.sin(yaw) * .95, y, BUYER[1] + Math.cos(yaw) * .95); g.rotation.y = yaw; g.name = 'market:buyer'; G.scene.add(g); G.phys.createCollider(G.R.ColliderDesc.cuboid(1.1, .5, .4).setTranslation(g.position.x, y + .5, g.position.z).setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }).setCollisionGroups(grp(CG.PROP, 0xffff))); }
   /** The tables in use: everyone's while online, the player's own alone. The player's own always shows what their save says. */
-  tables(): Table[] { const S = T().shop, me: Table[] = S.open ? [{ pid: G.net.pid, slot: online.on ? online.slot : 1, seq: 0, name: S.name, items: S.items }] : []; return [...me.filter(t => t.slot), ...online.on ? online.st.tables.filter(t => t.pid !== G.net.pid && !G.others.blocked.has(t.pid)) : []]; }
+  tables(): Table[] { const S = T().shop, me: Table[] = S.open ? [{ pid: G.net.pid, slot: online.on ? online.slot : 1, name: S.name, items: S.items }] : []; return [...me.filter(t => t.slot), ...online.on ? online.st.tables.filter(t => t.pid !== G.net.pid && !G.others.blocked.has(t.pid)) : []]; }
   private draw() {
     const L = this.tables(), far = Math.hypot(G.player.p.x - SX, G.player.p.z - SZ) > 170; for (let i = 0; i < TABLES.length; i++) {
       const t = L.find(q => q.slot === i), k = i ? t ? JSON.stringify([t.name, t.items.map(q => [q.k, q.n, q.p])]) : '' : 'own'; let e = this.meshes.get(i); if (e && e.k === k) { e.g.visible = !far; continue; } if (e) drop(e.g); const g = new THREE.Group(), [x, z] = TABLES[i]; g.add(table(i, i ? t ? t.items : null : [], !i));
@@ -57,18 +58,26 @@ class Pier implements Thing {
   }
   /** Works out what the town has bought. away: since the game was last open. */
   private settle(away = false) {
+    if (book.on) { if (!away) void this.tick(); return; } // the server works it out
     const S = T().shop, now = nowMs(), mine = this.tables().find(t => t.pid === G.net.pid), p = G.player?.p, near = !!p && !!mine && Math.hypot(p.x - TABLES[mine.slot][0], p.z - TABLES[mine.slot][1]) < 5, L = sell(S, now, today(), near && !away ? TEND : 1), n = L.reduce((a, q) => a + q.n, 0), usdSum = L.reduce((a, q) => a + q.n * q.p, 0);
     if (n) { G.econ.money(usdSum, `${nameOf(S.name)}, ${n} sold`); online.touch(); G.ui.redial('trade'); const c = mine && G.crowd.actors.find(a => a.id === 'mkt-shop' + mine.slot)?.n; if (away && n > 1) G.ui.toast(`Your table sold ${n} things. +${usd(usdSum)}`, 'note', 'While you were away'); else if (near && c) G.crowd.bark(c, pick(THANKS)); }
     if (over(S, now)) { this.close(`The market packed up for the day. ${nameOf(S.name)} sold ${S.sold} things for ${usd(S.took)}.`); return; } if (n && !S.items.some(q => q.n)) G.ui.toast('Your table has sold out. Bring more to the pier.', 'note', nameOf(S.name));
   }
+  /** Online: has the server work out what sold, every few seconds, and says so. */
+  private async tick() {
+    if (G.t < this.next) return; this.next = G.t + 8; const S = T().shop, name = nameOf(S.name), r = (await book.act({ t: 'tick' })).r; if (!r) return; const slot = online.slot;
+    if (r.n) { G.snd.ui('cash'); G.ui.cashPop(r.usd ?? 0); G.ui.redial('trade'); const p = G.player.p, c = slot && Math.hypot(p.x - TABLES[slot][0], p.z - TABLES[slot][1]) < 5 && G.crowd.actors.find(a => a.id === 'mkt-shop' + slot)?.n; if (c) G.crowd.bark(c, pick(THANKS)); if (!r.over && !T().shop.items.some(q => q.n)) G.ui.toast('Your table has sold out. Bring more to the pier.', 'note', name); }
+    if (r.over) { G.ui.toast(`The market packed up for the day. ${name} is closed.`, 'note'); G.ui.redial('trade'); }
+  }
+  private next = 0;
   update(dt: number) { online.update(dt); if ((this.t -= dt) > 0) return; this.t = 1; if (T().shop.open) this.settle(); this.draw(); }
   /** Opens the player's shop. Says why not, or ''. */
   open(): string {
-    const S = T().shop; if (S.open) return ''; if (!atPier()) return 'Come to the tables on City Pier to set up.'; if (!S.items.some(q => q.n)) return 'Put something on your table first.'; if (!G.econ.spend(FEE, 'A table at the pier market')) return 'You need the table fee.';
-    S.open = S.seen = nowMs(); S.sold = S.took = 0; for (const q of S.items) q.c = 0; online.touch(); this.t = 0; G.snd.ui('found'); G.ui.banner(nameOf(S.name), 'Open for business. It keeps selling for eight hours, even while you are away. Stand at your table to sell twice as fast.', true); if (!G.s.stats.shop) G.econ.xp(50); G.s.stats.shop = (G.s.stats.shop ?? 0) + 1; void G.game.save(); return '';
+    const S = T().shop; if (S.open) return ''; if (!atPier()) return 'Come to the tables on City Pier to set up.'; if (!S.items.some(q => q.n)) return 'Put something on your table first.'; if (!G.econ.spend(FEE, 'A table at the pier market', { t: 'open', ...online.table() })) return 'You need the table fee.';
+    S.open = S.seen = nowMs(); S.sold = S.took = 0; for (const q of S.items) q.c = 0; this.t = 0; G.snd.ui('found'); G.ui.banner(nameOf(S.name), 'Open for business. It keeps selling for eight hours, even while you are away. Stand at your table to sell twice as fast.', true); if (!G.s.stats.shop) G.econ.xp(50, false); G.s.stats.shop = (G.s.stats.shop ?? 0) + 1; void G.game.save(); return '';
   }
   /** Packs up. What is left stays on the shelf for next time. */
-  close(why = '') { const S = T().shop; if (!S.open) return; S.open = 0; online.touch(); this.t = 0; if (why) G.ui.toast(why, 'note'); G.ui.redial('trade'); void G.game.save(); }
+  close(why = '') { const S = T().shop; if (!S.open) return; S.open = 0; void book.act({ t: 'close' }); this.t = 0; if (why) G.ui.toast(why, 'note'); G.ui.redial('trade'); void G.game.save(); }
 
   prompts(L: Prompt[]) {
     const P = G.player, p = P.p; if (P.mode !== 'foot' || Math.hypot(p.x - TABLES[3][0], p.z - TABLES[3][1]) > 34) return; const at = (x: number, z: number) => Math.hypot(p.x - x, p.z - z);
@@ -81,20 +90,20 @@ class Pier implements Thing {
     const S = smoke(), O: [string, () => void][] = [[`Sell it all: ${n} for ${usd(Math.round(worth()))}`, () => this.sellAll()]]; for (const [g, q] of Object.entries(S) as [GoodId, { n: number; raw: number; ids: string[] }][]) O.push([`${g === 'smoked' ? 'Smoke the salmon' : g === 'cakes' ? 'Make crab cakes' : 'Cook chowder'} for your shop: ${q.n} (raw, ${usd(Math.round(q.raw))})`, () => this.cook(g)]);
     const i = await G.ui.choose(`Oona wants ${w.n.toLowerCase()} today`, [...O.map(o => o[0]), 'Keep it for now']); O[i]?.[1]();
   }
-  sellAll() { const t = T(), v = Math.round(worth()), n = Object.values(t.fish).reduce((a, q) => a + q.n, 0), lb = Object.values(t.fish).reduce((a, q) => a + q.lb, 0); if (!n) return; t.fish = {}; G.econ.money(Math.max(1, v), `Sold ${lbs(lb)} of catch at City Pier`); G.s.stats.catch$ = (G.s.stats.catch$ ?? 0) + v; G.ui.toast(`${n} sold, ${lbs(lb)} in all. +${usd(v)}`, '', 'Oona'); G.ui.redial('trade'); void G.game.save(); }
-  cook(g: GoodId) { const t = T(), q = smoke()[g]; if (!q) return; for (const id of q.ids) delete t.fish[id]; give(t.store, g, q.n); G.snd.ui('good'); G.ui.toast(`${q.n} × ${goodName(g).toLowerCase()} in your back room. Sell them from a table here.`, 'note', 'The smokehouse'); G.ui.redial('trade'); void G.game.save(); }
+  sellAll() { const t = T(), v = Math.round(worth()), n = Object.values(t.fish).reduce((a, q) => a + q.n, 0), lb = Object.values(t.fish).reduce((a, q) => a + q.lb, 0); if (!n) return; t.fish = {}; G.econ.money(Math.max(1, v), `Sold ${lbs(lb)} of catch at City Pier`, { t: 'sell' }); G.s.stats.catch$ = (G.s.stats.catch$ ?? 0) + v; G.ui.toast(`${n} sold, ${lbs(lb)} in all. +${usd(v)}`, '', 'Oona'); G.ui.redial('trade'); void G.game.save(); }
+  cook(g: GoodId) { const t = T(), q = smoke()[g]; if (!q) return; for (const id of q.ids) delete t.fish[id]; give(t.store, g, q.n); void book.act({ t: 'cook', g }); G.snd.ui('good'); G.ui.toast(`${q.n} × ${goodName(g).toLowerCase()} in your back room. Sell them from a table here.`, 'note', 'The smokehouse'); G.ui.redial('trade'); void G.game.save(); }
   private async supply() {
-    const t = T(), O: [string, () => void][] = [], r = RODS[t.rod + 1]; if (r) O.push([`${r.n}, ${usd(r.usd)}`, () => { if (G.econ.spend(r.usd, r.n)) { t.rod++; G.ui.toast('Bigger fish, calmer line. It is yours now at every spot.', 'note', r.n); } }]);
-    if (t.pots < POT.own) O.push([`Crab pot, ${usd(POT.usd)} (you have ${t.pots} of ${POT.own})`, () => { if (G.econ.spend(POT.usd, 'Crab pot')) { t.pots++; G.ui.toast('Drop it at any fishing spot. It fills while you do something else.', 'note', 'Crab pot'); } }]); O.push(['Crates of goods for a shop…', () => void this.crates()]);
+    const t = T(), O: [string, () => void][] = [], r = RODS[t.rod + 1]; if (r) O.push([`${r.n}, ${usd(r.usd)}`, () => { if (G.econ.spend(r.usd, r.n, { t: 'rod' })) { t.rod++; G.ui.toast('Bigger fish, calmer line. It is yours now at every spot.', 'note', r.n); } }]);
+    if (t.pots < POT.own) O.push([`Crab pot, ${usd(POT.usd)} (you have ${t.pots} of ${POT.own})`, () => { if (G.econ.spend(POT.usd, 'Crab pot', { t: 'pot' })) { t.pots++; G.ui.toast('Drop it at any fishing spot. It fills while you do something else.', 'note', 'Crab pot'); } }]); O.push(['Crates of goods for a shop…', () => void this.crates()]);
     const i = await G.ui.choose('Pier Supply', [...O.map(o => o[0]), 'Just looking']); O[i]?.[1](); if (i >= 0 && i < O.length) void G.game.save();
   }
-  private async crates() { const L = IDS.filter(k => GOODS[k].w), c = (k: GoodId) => GOODS[k].w * crate(k); for (; ;) { const i = await G.ui.choose(`Crates for your shop. You have ${usd(G.s.money)}`, [...L.map(k => `${GOODS[k].n} × ${crate(k)}, ${usd(c(k))} (sells near ${usd(GOODS[k].f)} each)`), 'Done']), k = L[i]; if (!k) return; if (!G.econ.spend(c(k), `Crate of ${GOODS[k].n.toLowerCase()}`)) return; give(T().store, k, crate(k)); void G.game.save(); } }
-  /** Buying from another player: the money goes first, and comes back if the last one was just sold. */
+  private async crates() { const L = IDS.filter(k => GOODS[k].w), c = (k: GoodId) => GOODS[k].w * crate(k); for (; ;) { const i = await G.ui.choose(`Crates for your shop. You have ${usd(G.s.money)}`, [...L.map(k => `${GOODS[k].n} × ${crate(k)}, ${usd(c(k))} (sells near ${usd(GOODS[k].f)} each)`), 'Done']), k = L[i]; if (!k) return; if (!G.econ.spend(c(k), `Crate of ${GOODS[k].n.toLowerCase()}`, { t: 'crate', k })) return; give(T().store, k, crate(k)); void G.game.save(); } }
+  /** Buying from another player. The server moves the money and the thing, or neither. */
   private async shop(pid: string) {
     if (this.busy) return; for (; ;) {
-      const t = this.tables().find(q => q.pid === pid); if (!t) { G.ui.toast('They have packed up.', 'note'); return; } const L = t.items.filter(q => q.n); if (!L.length) { G.ui.toast('Sold out.', 'note', nameOf(t.name)); return; } const i = await G.ui.choose(nameOf(t.name), [...L.map(q => `${GOODS[q.k].n}, ${usd(q.p)} (${q.n} left)`), 'Just looking']), q = L[i]; if (!q) return; if (!G.econ.spend(q.p, `${GOODS[q.k].n} from ${nameOf(t.name)}`)) return;
-      this.busy = true; const r = await online.ask({ op: 'buy', of: pid, k: q.k, p: q.p }); this.busy = false; if (!r.ok) { G.econ.money(q.p, 'Money back'); G.ui.toast(r.err === 'out' ? 'Someone was quicker.' : r.err === 'price' ? 'The price just changed.' : r.err === 'far' ? 'Step closer to the table.' : 'That did not go through. You have your money back.', 'note'); if (r.err !== 'price' && r.err !== 'out') return; continue; }
-      if (GOODS[q.k].home) { give(T().have, q.k, 1); G.ui.toast(`${GOODS[q.k].n} for your home.`, 'note'); } else { give(T().store, q.k, 1); G.ui.toast(`${GOODS[q.k].n} in your back room.`, 'note'); } void G.game.save();
+      const t = this.tables().find(q => q.pid === pid); if (!t) { G.ui.toast('They have packed up.', 'note'); return; } const L = t.items.filter(q => q.n); if (!L.length) { G.ui.toast('Sold out.', 'note', nameOf(t.name)); return; } const i = await G.ui.choose(nameOf(t.name), [...L.map(q => `${GOODS[q.k].n}, ${usd(q.p)} (${q.n} left)`), 'Just looking']), q = L[i]; if (!q) return; if (G.s.money < q.p) { G.ui.toast(`You need ${usd(q.p)}. You have ${usd(G.s.money)}.`, 'warn'); return; }
+      this.busy = true; const r = await online.ask({ op: 'buy', of: pid, k: q.k, p: q.p }); this.busy = false; if (!r.ok) { G.ui.toast(r.err === 'out' ? 'Someone was quicker.' : r.err === 'price' ? 'The price just changed.' : r.err === 'far' ? 'Step closer to the table.' : 'That did not go through. You kept your money.', 'note'); if (r.err !== 'price' && r.err !== 'out') return; continue; }
+      G.snd.ui('spend'); G.ui.cashPop(-q.p); G.ui.toast(GOODS[q.k].home ? `${GOODS[q.k].n} for your home.` : `${GOODS[q.k].n} in your back room.`, 'note');
     }
   }
   marks(): Mark[] { const S = T().shop; return [{ x: BUYER[0], z: BUYER[1], n: 'Fish buyer, City Pier', c: '#58c4e8' }, { x: SX, z: SZ, n: S.open ? `Pier market · ${nameOf(S.name)}` : 'Pier market', c: '#58c4e8' }]; }

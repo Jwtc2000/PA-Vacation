@@ -8,6 +8,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 un
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable
 systemctl enable --now docker unattended-upgrades
 mkdir -p /opt/pa-vacation
+install -d -o 1000 -g 1000 -m 700 /opt/pa-vacation/data # the game runs as user 1000 inside its container
 cp "$here/compose.yaml" "$here/Caddyfile" /opt/pa-vacation/
 [ -f /opt/pa-vacation/.env ] || install -m 600 "$here/env.example" /opt/pa-vacation/.env
 

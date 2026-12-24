@@ -2,6 +2,7 @@
  *  The card never runs out and a missed day takes nothing away: it is a reason to come back, not a punishment for staying away. One thing a day can be swapped.
  *  Kept in the save's stats: td:day, td:0 to td:2 (how far), td:done (bits), td:swap (which was swapped, from 1) and td:stamps. */
 import { G } from '../../../core/ctx';
+import { book } from '../../../net/book';
 import { REGION } from '../../../core/region';
 import { usd } from '../../../game/econ';
 import { btn, h, miles } from '../../../ui/dom';
@@ -45,26 +46,26 @@ export const stamps = () => st('stamps');
 /** Starts a new day when it is one. */
 function turn() {
   const d = today(); if (d === day) return; const was = st('day'); day = d; all = draw(d); if (was === d) return;
-  for (const k of ['0', '1', '2', 'done', 'swap']) put(k, 0); put('day', d); G.ui.redial('today');
+  for (const k of ['0', '1', '2', 'done', 'swap']) put(k, 0); put('day', d); G.ui.redial('today'); void book.act({ t: 'today' });
   const L = three().map(e => e.t).join('. ');
   if (!was) { if (!guide.on) /* Dot tells them at the end of the tour */ G.ui.toast(`${L}. The Today app on your phone keeps the list.`, 'note', 'Three things to do today'); }
   else G.ui.toast(`${d - was > 1 ? `Your card still has ${stamps() % STAMPS} of ${STAMPS} stamps. ` : ''}${L}.`, 'note', d - was > 1 ? 'Welcome back' : 'New today');
 }
 function finish(i: number) {
-  put('done', st('done') | 1 << i); const e = three()[i]; put(String(i), e.need); G.snd.ui('found'); G.econ.money(EACH.cash, `Today: ${e.t}`); G.econ.xp(EACH.xp);
+  put('done', st('done') | 1 << i); const e = three()[i]; put(String(i), e.need); G.snd.ui('found'); G.econ.money(EACH.cash, `Today: ${e.t}`, false); G.econ.xp(EACH.xp, false);
   if (st('done') === 7) {
-    put('stamps', stamps() + 1); const n = stamps() % STAMPS || STAMPS; if (n === STAMPS) G.econ.money(CARD, 'A full card of stamps');
+    put('stamps', stamps() + 1); const n = stamps() % STAMPS || STAMPS; if (n === STAMPS) G.econ.money(CARD, 'A full card of stamps', false);
     G.ui.banner('All done for today', n === STAMPS ? `Your card is full. +${usd(CARD)}` : `Stamp ${n} of ${STAMPS}`);
   } else G.ui.toast(`${e.t}. +${usd(EACH.cash)}`, '', 'Done'); G.ui.redial('today'); void G.game.save();
 }
 function add(i: number, n: number) { const e = three()[i]; if (done(i)) return; put(String(i), Math.min(e.need, st(String(i)) + n)); if (st(String(i)) >= e.need) finish(i); }
 export const canSwap = (i: number) => !done(i) && !st('swap') && !!all[3];
-export function swap(i: number) { if (!canSwap(i)) return; put('swap', i + 1); put(String(i), 0); G.ui.redial('today'); }
+export function swap(i: number) { if (!canSwap(i)) return; put('swap', i + 1); put(String(i), 0); void book.act({ t: 'swap', i }); G.ui.redial('today'); }
 
 let look = 0;
 export const daily: Part = {
   did(k, n) { if (day >= 0) three().forEach((e, i) => { if (e.k === k) add(i, n); }); },
-  update(dt) { if ((look -= dt) > 0) return; look = 1; turn(); const p = G.player.p; if (!G.game.scene) three().forEach((e, i) => { if (e.at && Math.hypot(e.at.x - p.x, e.at.z - p.z) < THERE) add(i, 1); }); },
+  update(dt) { if ((look -= dt) > 0) return; look = 1; turn(); const p = G.player.p; if (!G.game.scene) three().forEach((e, i) => { if (e.at && Math.hypot(e.at.x - p.x, e.at.z - p.z) < THERE && !done(i)) { add(i, 1); void book.act({ t: 'today' }); } }); },
 };
 
 export const todayPage: Page = {

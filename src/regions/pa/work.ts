@@ -102,7 +102,7 @@ class Work implements Thing {
   /** What the run pays: for the stops and the distance, plus a tip that shrinks with lateness and bumps. */
   pay(R: Pick<Run, 'g' | 'L' | 'km' | 't' | 'T' | 'bumps'>) { const base = Math.round(R.g.each * R.L.length + R.g.km * R.km), late = Math.max(0, R.t - R.T) / R.T; return { base, tip: Math.round(base * TIP * Math.max(0, 1 - late * 4) * .75 ** R.bumps) }; }
   private finish() {
-    const R = this.run!, { base, tip } = this.pay(R), n = 'gig:' + R.g.id; G.s.stats[n] = (G.s.stats[n] ?? 0) + 1; G.econ.money(base + tip, `${R.g.n}, ${R.g.place}`); const r = G.econ.reward('job', 'pa:' + R.g.id);
+    const R = this.run!, { base, tip } = this.pay(R), n = 'gig:' + R.g.id; G.s.stats[n] = (G.s.stats[n] ?? 0) + 1; G.econ.money(base + tip, `${R.g.n}, ${R.g.place}`, 'gig:' + R.g.id); const r = G.econ.reward('job', 'pa:' + R.g.id);
     G.ui.banner(`${R.g.n} done`, `${R.g.id === 'ride' && R.bumps ? `${R.bumps} ${R.bumps > 1 ? 'bumps' : 'bump'} on the way. ` : R.t <= R.T ? 'Right on time. ' : 'A bit late. '}${usd(base)}${tip ? ` + ${usd(tip)} tip` : ', no tip'} · +${r.xp} XP`, true); this.stop(); void G.game.save();
   }
   /** Ends the job, with nothing paid if it wasn't finished. Whoever is waiting goes once you are away. */

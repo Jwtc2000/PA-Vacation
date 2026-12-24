@@ -1,5 +1,6 @@
-/** Money and levels. Local to each player and saved with the profile; numbers come from econ.data.ts. */
+/** Money and levels. Numbers come from econ.data.ts. Alone they are local and saved with the profile. PA-Vacation: online the server keeps them, and src names what earned the money (src/net/book.ts). */
 import { G } from '../core/ctx';
+import { book, type Source } from '../net/book';
 import { LEVELS, MISSIONS, PAY, XP, levelOf, unlocksAt, type PayKind, type XpKind } from './econ.data';
 
 const NAMES: Record<string, string> = { raceWin: 'Won a race', race: 'Raced', chessWin: 'Won at chess', mogWin: 'Won a mog battle', gubby: "Gubby's 20 Cups", rainier: 'Rainier Erupts', help: 'Helped someone', husk: "Husk's ball", bob: 'The Mongooses', jerimiah: 'Jerimiah Motors' };
@@ -14,22 +15,22 @@ export class Econ {
   closed(id: string) { const m = MISSIONS[id]; return m && this.level < m.lvl ? `Needs level ${m.lvl}` : ''; }
   progress() { const l = this.level, a = LEVELS[l - 1], b = LEVELS[l] ?? a; return { lvl: l, into: G.s.xp - a, need: b - a, next: LEVELS[l] === undefined ? [] : unlocksAt(l + 1) }; }
   /** Adds (or takes, if negative) money, with a line in the wallet history. */
-  money(d: number, why: string) {
+  money(d: number, why: string, src?: Source) {
     d = Math.round(d); if (!d) return; const s = G.s; s.money += d; s.wallet.unshift({ d, why, t: Date.now() }); s.wallet.length = Math.min(40, s.wallet.length);
-    G.snd.ui(d > 0 ? 'cash' : 'spend'); G.ui.cashPop(d);
+    G.snd.ui(d > 0 ? 'cash' : 'spend'); G.ui.cashPop(d); book.paid('d', d, why, src);
   }
   /** Pays for something if there is enough money. */
-  spend(n: number, why: string) { if (G.s.money < n) { G.ui.toast(`You need ${usd(n)}. You have ${usd(G.s.money)}.`, 'warn'); return false; } this.money(-n, why); return true; }
+  spend(n: number, why: string, src?: Source) { if (G.s.money < n) { G.ui.toast(`You need ${usd(n)}. You have ${usd(G.s.money)}.`, 'warn'); return false; } this.money(-n, why, src); return true; }
   /** First time for this kind and id? Marks it done. */
   private first(k: string, id: string) { const key = k + ':' + id, s = G.s; if (s.firsts.includes(key)) return false; s.firsts.push(key); return true; }
   /** Pays the money and XP for something done. id tells repeats apart (a place name, an opponent); the first time pays the larger amount. Returns what was given. */
-  reward(k: XpKind & PayKind | XpKind, id = '', why = '') {
+  reward(k: XpKind & PayKind | XpKind, id = '', why = '', src?: false) {
     const one = this.first(k, id), x = XP[k][one ? 0 : 1], p = k in PAY ? PAY[k as PayKind][one ? 0 : 1] : 0;
-    if (p) this.money(p, why || NAMES[k] || k); this.xp(x); return { xp: x, money: p, first: one };
+    if (p) this.money(p, why || NAMES[k] || k, false); this.xp(x, false); if (src !== false) book.reward(k, id, why || NAMES[k] || k); return { xp: x, money: p, first: one };
   }
   /** Adds XP and announces a new level with what it allows. */
-  xp(n: number) {
-    if (n <= 0) return; const was = this.level; G.s.xp += n; const now = this.level; G.ui.xpPop(n);
+  xp(n: number, src?: Source) {
+    if (n <= 0) return; const was = this.level; G.s.xp += n; const now = this.level; G.ui.xpPop(n); book.paid('x', n, '', src);
     if (now > was) { const u = unlocksAt(now); G.snd.ui('found'); G.ui.banner(`Level ${now}`, u.length ? `Now allowed: ${u.join(', ')}` : 'Keep going'); }
   }
 }
