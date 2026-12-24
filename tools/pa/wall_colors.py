@@ -5,12 +5,14 @@ Run from the repo root after tools/pa/land_use.py. Safe to repeat with the same 
 import glob, json, os, re, sys
 import numpy as np
 from scipy.spatial import cKDTree
+# Read by eye where the photos were too far off for read_walls.py: The Wharf's dark boards, and the brown brick visitor center beside it.
+EYE = {224: '#272c33', 49: '#6b4a3d'}
 OWN = ('brick', 'brickmod', 'stone', 'canopy', 'firehall')
 
 def hsh(i): i = (i ^ i >> 16) * 0x45d9f3b & 0xffffffff; i = (i ^ i >> 16) * 0x45d9f3b & 0xffffffff; return i ^ i >> 16
 
 def main():
-    walls = {int(k): v for k, v in json.load(open('tools/regions/pa-walls.json')).items()}
+    walls = {int(k): v for k, v in json.load(open('tools/regions/pa-walls.json')).items()} | EYE
     made = set(re.search(r"^HOUSE = (.*)$", open('tools/refine_buildings.py', encoding='utf8').read(), re.M)[1].replace("'", ' ').replace('(', ' ').replace(')', ' ').replace(',', ' ').replace('[', ' ').replace(']', ' ').split()) | set(walls.values())
     F = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; B = [b for d in F.values() for b in d.get('b', [])]
     at = lambda b: (sum(b['p'][::2]) / len(b['p']) * 2, sum(b['p'][1::2]) / len(b['p']) * 2); seen = {}
