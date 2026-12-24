@@ -4,6 +4,7 @@ import { Rng } from './types';
 import { U } from './materials';
 import { SHADOW_ONLY, cluster, hidden, thin } from '../core/lod';
 import { loadModel, type Model } from '../core/assets';
+import { dust } from '../regions/pa/snow';
 
 const V = THREE.Vector3;
 interface TreeGeo { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry; cr: number }
@@ -58,7 +59,7 @@ export class Trees {
   static async models() { return Promise.all(['x/maple2', 'x/pine2'].map(loadModel)); }
   private types: { k: number; g: TreeGeo; /** Full model. */ mesh: THREE.InstancedMesh[]; /** Half the leaves, for the middle distance. */ mid: THREE.InstancedMesh[]; /** The same, in the shadow map only. */ sh: THREE.InstancedMesh[] }[] = []; private imp!: THREE.InstancedMesh; items = new Map<string, Float32Array>(); static MAXN = 70; static MAXI = 9000; near = 60; /** Full models up to here. */ full = 20;
   constructor(scene: THREE.Scene, r: THREE.WebGLRenderer, bark: THREE.Texture[], md: Model[]) {
-    const sway = (m: THREE.Material, amt: number) => { m.onBeforeCompile = s => { s.uniforms.uTime = U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.4;float w=position.y*position.y*${amt.toFixed(4)};transformed.x+=sin(uTime*1.1+ph+position.z*9.)*w;transformed.z+=cos(uTime*.9+ph+position.x*9.)*w;}`); if (amt > .01) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <emissivemap_fragment>', '#if NUM_DIR_LIGHTS>0\n{float bk=pow(clamp(dot(-normalize(vViewPosition),directionalLights[0].direction),0.,1.),4.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,1.1,.5)*directionalLights[0].color*bk*.16;}\n#endif'); }; };
+    const sway = (m: THREE.Material, amt: number) => { m.onBeforeCompile = s => { s.uniforms.uTime = U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.4;float w=position.y*position.y*${amt.toFixed(4)};transformed.x+=sin(uTime*1.1+ph+position.z*9.)*w;transformed.z+=cos(uTime*.9+ph+position.x*9.)*w;}`); if (amt > .01) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);').replace('#include <emissivemap_fragment>', '#if NUM_DIR_LIGHTS>0\n{float bk=pow(clamp(dot(-normalize(vViewPosition),directionalLights[0].direction),0.,1.),4.);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.15,1.1,.5)*directionalLights[0].color*bk*.16;}\n#endif'); if (amt > .01) dust(s, U.uSnow, .85, -.1, .75, true); }; };
     const seeds: [number, number][] = [[0, -1], [0, 29], [0, -1], [1, -2], [1, -2], [2, 21]], leaf = [0, 1, 2].map(leafTex);
     for (const [k, s] of seeds) {
       const f = s < 0 ? fromModel(md[-s - 1]) : null, g: TreeGeo = f ?? build(k, s), wm = new THREE.MeshStandardMaterial({ map: f?.wt ?? bark[k === 1 ? 1 : 0], roughness: .95, color: k === 2 ? '#8a7068' : k === 1 ? new THREE.Color(1.35, 1.18, 1.02) : '#b5aa9c' }), lm = new THREE.MeshStandardMaterial({ map: f?.lt ?? leaf[k], color: k === 1 && this.types.length === 3 ? '#8d9a88' : this.types.length === 2 ? '#a89a5e' : k === 0 && f ? '#86936a' : this.types.length === 4 ? '#a9b59f' : '#ffffff', alphaTest: .42, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .7 }); sway(wm, .006); sway(lm, .016);
@@ -78,7 +79,7 @@ export class Trees {
         .replace('#include <project_vertex>', 'vec4 mvPosition=viewMatrix*vec4(wc+transformed,1.);gl_Position=projectionMatrix*mvPosition;')
         .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(wc+transformed,1.);').replace('#include <defaultnormal_vertex>', 'vec3 wq=instanceMatrix[3].xyz;vec3 tq=normalize(vec3(cameraPosition.x-wq.x,.01,cameraPosition.z-wq.z));vec3 transformedNormal=normalize((viewMatrix*vec4(normalize(tq*.55+vec3(tq.z,0.,-tq.x)*position.x*1.2+vec3(0.,.3+position.y*.8,0.)),0.)).xyz);')
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=(vec2(mod(aCell,3.),floor(aCell/3.))+vec2(position.x+.5,position.y))/vec2(3.,2.);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <map_fragment>', 'vec4 tt=texture2D(map,vMapUv);tt.rgb/=max(tt.a,.3);diffuseColor=vec4(tt.rgb*(.62+.5*vQ.y),tt.a);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vQ;').replace('#include <map_fragment>', 'vec4 tt=texture2D(map,vMapUv);tt.rgb/=max(tt.a,.3);diffuseColor=vec4(tt.rgb*(.62+.5*vQ.y),tt.a);'); dust(s, U.uSnow, .7, .15, .95, true);
     };
     this.imp = new THREE.InstancedMesh(g, m, Trees.MAXI); this.imp.frustumCulled = false; this.imp.count = 0; scene.add(this.imp);
   }

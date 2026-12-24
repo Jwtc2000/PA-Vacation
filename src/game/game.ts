@@ -9,6 +9,7 @@ import type { Npc } from '../npc/crowd';
 import { Kit, KM } from '../world/kit';
 import { REGION } from '../core/region';
 import { SPRING } from '../world/sky';
+import { mustSnow, settled } from '../regions/pa/snow';
 import { livePlace, liveWeather, pollWeather, realClock, sharedSky, sunOn } from '../regions/live';
 
 export interface Prompt { label: string; go: () => void; d: number; key?: 'use' | 'ride' }
@@ -52,7 +53,7 @@ export class Game {
   private hourly() { const h = Math.floor(G.s.hour); if (h === this.lastHour) return; this.lastHour = h; emit('hour', { hour: h }); this.weather(); if (h >= 8 && h <= 21 && Math.hypot(G.player.p.x + 240, G.player.p.z - 40) < 420) G.snd.ui('bell'); }
   /** Siddarth can overrule the forecast until the next block of hours. */
   wishWeather(w: string) { this.wish = G.s.day * 6 + Math.floor(G.s.hour / 4); G.s.weather = w; G.world.sky.set(w as 'clear'); }
-  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 6 + Math.floor(s.hour / 4)) return; s.weather = (!G.net.on && livePlace(REGION, G.set.live) && liveWeather()) || forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
+  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 6 + Math.floor(s.hour / 4)) return; const ms = G.net.on ? G.net.now() : Date.now(); G.world.sky.snowed = settled(REGION, G.net.on, ms); s.weather = (mustSnow(REGION, G.net.on, ms) && 'snow') || (!G.net.on && livePlace(REGION, G.set.live) && liveWeather()) || forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
 
   // ---------------- route line
   /** Recomputes the route on the next frame. */
