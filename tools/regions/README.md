@@ -97,6 +97,8 @@ out demolished buildings, adds missing ones the lidar also shows, and redraws an
 Hydrants and fences are not placed: the city's server lists them without their shapes. Then run `refine_buildings.py`, `place_business.py` and, from the
 repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `make_far_buildings.py`. It can be run again.
 
+`python ../../tools/pa/fetch_parcels.py` (from the raw folder, `REGION=pa`) downloads what the county assessor says each piece of land is used for: outlines and use codes only. Then `python tools/pa/land_use.py` from the repository root puts that together with the city's building types and the Overture businesses, gives every building one type or more (`uses.json`), changes the looks that do not fit, and hangs signs for listed businesses that had none. Run it after `place_business.py` and before the scripts below; it can be run again.
+
 `python tools/pa/make_drives.py` from the repository root lays the driveways (areas with `dw` in the chunks) from the edges in `city.json`, moves trees out of them, and parks a car in about a third (`v` with 2 as its fourth number). Run it again after anything that moves buildings, streets or trees, and before the wires.
 
 `python tools/pa/make_signs.py` then puts a street-name sign on the corners and stop signs on the smaller streets (`nameplate` and `stop` props, and `names.json` with the lettering). It fetches the city's count of sign posts at each corner the first time.
@@ -116,7 +118,7 @@ the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
 sign and one shop with one name, gives repair shops and fire stations roll-up doors, lays the parking lots the city has drawn, and paints
 stalls in every lot with the parked cars standing in them; a car dealer's lot is full. Signs name the right trade: `trades.py` reads it from
 the kind and the words of the real name, and makes up a name that says the same (something Pizza, something Tires). Real names never reach
-the game. The sign sheet holds 590 names, so offices give way to shops.
+the game. The sign sheet holds 840 names; offices give way to shops when it is full.
 
 ## Sea and creeks
 
