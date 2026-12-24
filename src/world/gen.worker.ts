@@ -1,7 +1,7 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
 import { ramps } from '../regions/pa/ramps';
 import { divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
-import { paintLines, paintMarks } from '../regions/pa/lanes';
+import { cutsLines, paintLines, paintMarks } from '../regions/pa/lanes';
 import { lampsAround } from '../regions/pa/lamps';
 import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
@@ -259,7 +259,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
     if (pk) for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - pk)), '#f00', .1);
     if (r.mt && n < 700) { /* close by they are drawn as strips: src/regions/pa/ridgeroad.ts */ p.lineCap = 'round'; for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - .4)), '#f00', .19); p.lineCap = 'butt'; }
   }
-  const cnt = new Map<string, [number, number]>(); for (const r of rs) if (road(r) && r.sv !== 'dri' && r.sv !== 'par') for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1], o = cnt.get(k) ?? [0, 0]; cnt.set(k, [o[0] + (i === 0 || i === r.p.length - 2 ? 1 : 2), Math.max(o[1], r.w)]); }
+  const cnt = new Map<string, [number, number]>(); for (const r of rs) if (road(r) && r.sv !== 'dri' && r.sv !== 'par' && (R.uw || cutsLines(r))) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1], o = cnt.get(k) ?? [0, 0]; cnt.set(k, [o[0] + (i === 0 || i === r.p.length - 2 ? 1 : 2), Math.max(o[1], r.w)]); }
   const jn: number[][] = []; p.fillStyle = '#000'; for (const [k, [c, w]] of cnt) if (c > 2) { const [x, z] = k.split(',').map(Number); jn.push([x, z]); p.beginPath(); p.arc(x, z, w / 2 + 3, 0, 7); p.fill(); }
   const zeb: number[][] = [], zr: RData[] = []; for (const r of rs) if (r.x === 1) { /* many crossings are mapped twice, once per direction */ const e = r.p.length, m = [(r.p[0] + r.p[e - 2]) / 2, (r.p[1] + r.p[e - 1]) / 2, r.p[e - 2] - r.p[0], r.p[e - 1] - r.p[1]]; if (zeb.some(q => Math.hypot(q[0] - m[0], q[1] - m[1]) < 4.5 && Math.abs(q[2] * m[2] + q[3] * m[3]) > .8 * Math.hypot(q[2], q[3]) * Math.hypot(m[2], m[3]))) continue; zeb.push(m); zr.push(r); }
   for (const m of zeb) for (const [x, z] of jn) if (Math.hypot(m[0] - x, m[1] - z) < 24) ln([x, z, m[0], m[1]], '#000', 5); // no scraps of centre line between a crosswalk and its junction
