@@ -5,6 +5,8 @@ import type { ChunkData } from '../src/world/types';
 import { layout, SHEDS } from '../src/regions/pa/fleet/berths';
 import { LOG, Logs, sticks } from '../src/regions/pa/works/logs';
 import { BARGE, BOOMS, DECKS, DOLPHINS, STACKERS, WALLS, type XZ } from '../src/regions/pa/works/yard';
+import PIERS_ from '../src/regions/pa/fleet/decks.json';
+import { CUTTERS, MAST, station, WAYS } from '../src/regions/pa/works/station';
 import { yardworks } from '../src/regions/pa/works/yardworks';
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); }, D = 'public/data-pa/', m = JSON.parse(fs.readFileSync(D + 'world.json', 'utf8')), h = readGrid(fs.readFileSync(D + 'terrain.bin')) as Uint16Array;
 const at = (x: number, z: number) => m.hmin + h[Math.round((z - m.z0) / m.cell) * m.w + Math.round((x - m.x0) / m.cell)] * m.hs, chunks = () => fs.readdirSync(D + 'c').map(f => JSON.parse(fs.readFileSync(D + 'c/' + f, 'utf8')) as ChunkData);
@@ -35,5 +37,12 @@ export function whatFloatsIsAfloat() {
 }
 /** Nothing grows out of the harbour or its piers, and the marina's docks are docks. Run tools/pa/make_waterfront.py if this fails. */
 export function noTreesAtSea() {
-  const C = chunks(), J = C.flatMap(d => (d.a ?? []).filter(a => a.k === 'J').map(a => a.p)); for (const d of C) { for (let k = 0; k < (d.t ?? []).length; k += 5) { const x = d.t![k], z = d.t![k + 1]; if (z > 400) continue; ok(at(x, z) > m.lake - .2, `a tree in the sea at ${x}, ${z}`); for (const p of J) ok(!inside(p, x, z), `a tree on a pier at ${x}, ${z}`); } for (const b of d.b ?? []) ok(b.i !== 3092426, 'the docks are a building again'); }
+  const C = chunks(), J = C.flatMap(d => (d.a ?? []).filter(a => a.k === 'J').map(a => a.p)); for (const d of C) { for (let k = 0; k < (d.t ?? []).length; k += 5) { const x = d.t![k], z = d.t![k + 1]; if (z > 400) continue; ok(at(x, z) > m.lake - .2, `a tree in the sea at ${x}, ${z}`); for (const p of J) ok(!inside(p, x, z), `a tree on a pier at ${x}, ${z}`); } for (const b of d.b ?? []) ok(![3092426, 3631625].includes(b.i), 'docks are a building again'); }
+}
+/** The Coast Guard's ships lie in deep enough water, clear of each other, of their floats and of the pier's deck, and the mast stands on land. */
+export function stationIsAfloat() {
+  const box = (x: number, z: number, yaw: number, w: number, l: number): XZ[] => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [x + u * w / 2 * Math.cos(yaw) + v * l / 2 * Math.sin(yaw), z - u * w / 2 * Math.sin(yaw) + v * l / 2 * Math.cos(yaw)]);
+  const S = CUTTERS.map(c => box(c.x, c.z, c.yaw, c.B, c.L)), F = WAYS.map(q => corners({ a: q.a, b: q.b, w: q.w, h: 1 })), P = PIERS_.filter(d => Math.max(...d.p.filter((_, i) => !(i % 2))) > 1000).map(d => d.p);
+  for (const [i, s] of S.entries()) { for (const [x, z] of s) ok(at(x, z) < m.lake - .8, `ship ${i} is aground at ${x | 0}, ${z | 0}: ${at(x, z)}`); for (const [j, f] of F.entries()) ok(!cross(s, f), `ship ${i} on footway ${j}`); for (let j = i + 1; j < S.length; j++) ok(!cross(s, S[j]), 'two ships in one place'); for (const p of P) { for (const c of s) ok(!inside(p, ...c), `ship ${i} in a pier`); for (let k = 0; k < p.length; k += 2) ok(!inside(s.flat(), p[k], p[k + 1]), `a pier in ship ${i}`); } }
+  ok(at(MAST.x, MAST.z) > m.lake + 1, 'the mast stands in the sea'); const y = station(at, m.lake); let n = 0; for (const q of y.m) { const p = q.geometry.attributes.position; n += p.count / 3; ok([...p.array].every(Number.isFinite), 'broken numbers'); } ok(n < 40000, `${n} triangles`); return `${n} triangles`;
 }
