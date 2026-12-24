@@ -1,3 +1,4 @@
+import type { Shop } from '../pa/brands';
 import { STYLES } from './spec';
 import type { Patch, PatchInfo } from '../regions/pa/ridge';
 
@@ -8,7 +9,7 @@ export interface RData { k: string; c: string; w: number; p: number[]; x?: numbe
 export interface AData { k: string; p: number[]; /** A driveway (tools/pa/make_drives.py). */ dw?: number; h?: number[][]; sp?: string; fr?: number[] }
 export type Prop = [string, number, number, number, string?];
 export interface ChunkData { b?: BData[]; r?: RData[]; a?: AData[]; t?: number[]; p?: Prop[]; v?: /** x, z, heading, and 1 where the car stands in a painted stall. */ [number, number, number, number?][]; w?: { k: string; h: number; p: number[] }[]; /** Rows of painted parking stalls: middle of the first stall, heading of a car in it, how many, side by side to its left. */ l?: [number, number, number, number][]; s?: { p: number[]; w: number }[]; d?: { p: number[]; w: number; c: string; k: string }[] }
-export interface Poi { n: string; k: string; b: number; x: number; z: number; nx: number; nz: number; uw: number }
+export interface Poi { n: string; k: string; b: number; x: number; z: number; nx: number; nz: number; uw: number; /** PA-Vacation: a branded shop's sign (src/pa/brands.ts). */ look?: Shop }
 export interface RegEntry { i: number; name: string; named: boolean; ref?: string; aliases: string[]; x: number; z: number; area: number; height: number; floors: number; kind?: string; use?: string; built?: string; entrances: { x: number; z: number; main: number; source: string }[] }
 
 export interface Grid { x0: number; z0: number; w: number; h: number; cell: number; hmin: number; hs: number }

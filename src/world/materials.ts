@@ -1,4 +1,6 @@
 /** Ground and architecture materials. One uber-shader each keeps the whole city at about two draw calls per chunk. */
+import type { Shop } from '../pa/brands';
+import { paintSign } from '../pa/signs';
 import { RINGS, SEA } from '../regions/pa/sea';
 import { PHOTO_GRADE } from '../regions/pa/surfaces';
 import { REGION } from '../core/region';
@@ -53,7 +55,7 @@ export class Materials {
   private g!: { d: THREE.DataArrayTexture; n: THREE.DataArrayTexture }; private blank!: THREE.DataTexture;
   signs!: THREE.CanvasTexture; signCols = 10; signRows = 59;
 
-  async load(aniso: number, signText: { n: string; f: number }[]) {
+  async load(aniso: number, signText: { n: string; f: number; look?: Shop }[]) {
     const [gd, gn, wd, wn] = await Promise.all([arr(GROUND, 1024, '', true, aniso), arr(GROUND, 512, '_n', false, 4), arr(LAYERS, 512, '', true, aniso), arr(LAYERS, 256, '_n', false, 4)]);
     this.g = { d: gd.t, n: gn.t }; this.blank = new THREE.DataTexture(new Uint8Array([0, 255, 0, 0]), 1, 1); this.blank.needsUpdate = true;
     this.makeSigns(signText);
@@ -64,11 +66,11 @@ export class Materials {
     };
     this.arch = this.mkArch(uni);
   }
-  private makeSigns(txt: { n: string; f: number }[]) {
+  private makeSigns(txt: { n: string; f: number; look?: Shop }[]) {
     if (txt.length > this.signCols * this.signRows) console.warn('More signs than the sheet holds', txt.length);
     const c = document.createElement('canvas'); c.width = c.height = 4096; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 4096, 4096); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const cw = 4096 / this.signCols, ch = 4096 / this.signRows, F = ['900 42px "Arial Black",Impact', 'italic 700 46px Georgia', '700 44px "Trebuchet MS"', '600 44px "Segoe UI"', '700 42px "Courier New"', '800 46px Verdana'];
-    txt.forEach(({ n: t, f }, i) => { let h = 0; for (const q of t) h = (h * 31 + q.charCodeAt(0)) >>> 0; x.font = F[f >= 0 ? f : h % F.length]; const s = Math.min(1, (cw - 30) / x.measureText(t).width); x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); x.scale(s, Math.min(1, s * 1.25)); x.fillText(f >= 0 || h % 3 ? t : t.toUpperCase(), 0, 3, (cw - 30) / s); x.restore(); });
+    txt.forEach(({ n: t, f, look }, i) => { if (look) { x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); paintSign(x, look, cw, ch); x.restore(); return; } let h = 0; for (const q of t) h = (h * 31 + q.charCodeAt(0)) >>> 0; x.font = F[f >= 0 ? f : h % F.length]; const s = Math.min(1, (cw - 30) / x.measureText(t).width); x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); x.scale(s, Math.min(1, s * 1.25)); x.fillText(f >= 0 || h % 3 ? t : t.toUpperCase(), 0, 3, (cw - 30) / s); x.restore(); });
     this.signs = new THREE.CanvasTexture(c); this.signs.format = THREE.RedFormat; this.signs.anisotropy = 8; this.signs.onUpdate = () => { c.width = c.height = 1; };
   }
 
