@@ -2,11 +2,13 @@
  *  was turning as fast as it should turn now, lets it run on, and moves to another stretch when the two drift apart. It changes over between one firing and the next, so the beat goes on. */
 import { clamp } from '../../core/ctx';
 
-/** For each stretch, the moment of every firing in tenths of a millisecond: the first from the start of the file, the others from the one before. */
-export type Marks = number[][];
+/** The engines there are: which cars have which is in kindOf (sounds.ts). */
+export type Kind = 'car' | 'old' | 'sport' | 'v8' | 'truck';
+/** For each stretch of a recording, how many firings a turn, and the moment of each firing in tenths of a millisecond: the first from the start of the file, the others from the one before. */
+export type Marks = { o: number; t: number[] }[];
 export interface Stretch { t: number[]; rpm: number[] }
 /** Seconds and rpm at every firing. */
-export const stretches = (m: Marks): Stretch[] => m.map(q => { let a = 0; const t = q.map(d => (a += d) / 1e4), n = t.length; return { t, rpm: t.map((_, i) => { const l = Math.max(0, i - 6), r = Math.min(n - 1, i + 6); return 30 * (r - l) / (t[r] - t[l]); }) }; });
+export const stretches = (m: Marks): Stretch[] => m.map(q => { let a = 0; const t = q.t.map(d => (a += d) / 1e4), n = t.length; return { t, rpm: t.map((_, i) => { const l = Math.max(0, i - 6), r = Math.min(n - 1, i + 6); return 60 / q.o * (r - l) / (t[r] - t[l]); }) }; });
 /** Seconds that must be left of a stretch to begin there. */
 const LEFT = .35;
 /** Where to go on for this rpm: any firing recorded within an eighth of it, not near where it has just been; failing that, one of the nearest. */
