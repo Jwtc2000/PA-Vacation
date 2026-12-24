@@ -1,10 +1,12 @@
 /** The minimap and the full map: campus, the whole city around it, and the land out to Rainier. */
+import { pinch } from '../controls/pinch';
 import { REGION } from '../core/region';
 import { photoUrl } from '../world/materials';
 import { G, clamp } from '../core/ctx';
 import { CAST } from '../game/data';
 import { ZONE, inside } from '../world/bounds';
 import { teleportButton } from '../regions/teleport';
+import { townMarks } from '../regions/pa/town';
 
 import type { UI } from './ui';
 import { btn, h, miles } from './dom';
@@ -29,7 +31,7 @@ export function minimap(c: HTMLCanvasElement) {
   if (G.race.s.phase !== 'idle' || G.trials.run) { const C = G.trials.run?.c.c ?? G.race.c; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#e8c547'; g.beginPath(); C.pts.forEach(([x, z], i) => i ? g.lineTo((x - P.x) * k, (z - P.z) * k) : g.moveTo((x - P.x) * k, (z - P.z) * k)); if (C.loop) g.closePath(); g.stroke(); }
   const r = G.game.route; if (r) { g.lineJoin = 'round'; for (const [w, o] of [[11, '#1b1133'], [6, '#e8c547']] as const) { g.lineWidth = w; g.strokeStyle = o; g.beginPath(); for (const [x, z] of r.p) g.lineTo((x - P.x) * k, (z - P.z) * k); g.stroke(); } }
   const sn = Math.sin(cy), cs = Math.cos(cy), dot = (x: number, z: number, o: string, q = 8) => { const a = (x - P.x) * k, b = (z - P.z) * k, X = clamp(a * cs - b * sn, -W / 2 + 16, W / 2 - 16), Y = clamp(a * sn + b * cs, -H * .58 + 16, H * .42 - 16); g.fillStyle = o; g.strokeStyle = '#1b1133'; g.lineWidth = 3; g.beginPath(); g.arc(X * cs + Y * sn, -X * sn + Y * cs, q, 0, 7); g.fill(); g.stroke(); };
-  for (const a of G.crowd.actors) if (Math.hypot(a.x - P.x, a.z - P.z) < 110) dot(a.x, a.z, '#b79ae8', 6); for (const o of G.others.map.values()) if (o.s && Math.hypot(o.x - P.x, o.z - P.z) < 260) dot(o.x, o.z, o.talk > 0 ? '#fff' : '#e8c547', 9); const t = G.game.target; if (t) dot(t.x, t.z, '#e8c547', 11); for (const [x, z] of [...G.titan?.marks() ?? [], ...G.pals?.marks() ?? [], ...G.pizza?.marks() ?? [], ...G.barber?.marks() ?? []]) if (Math.hypot(x - P.x, z - P.z) < 110) dot(x, z, '#b79ae8', 7); for (const [x, z, n] of G.mission?.marks() ?? []) if (Math.hypot(x - P.x, z - P.z) < 260) dot(x, z, n === 'Water' ? '#7fc7e8' : '#e8c547', 8); G.royale?.mini(dot);
+  for (const a of G.crowd.actors) if (Math.hypot(a.x - P.x, a.z - P.z) < 110) dot(a.x, a.z, '#b79ae8', 6); for (const o of G.others.map.values()) if (o.s && Math.hypot(o.x - P.x, o.z - P.z) < 260) dot(o.x, o.z, o.talk > 0 ? '#fff' : '#e8c547', 9); const t = G.game.target; if (t) dot(t.x, t.z, '#e8c547', 11); for (const [x, z] of [...G.titan?.marks() ?? [], ...G.pals?.marks() ?? [], ...G.pizza?.marks() ?? [], ...G.barber?.marks() ?? []]) if (Math.hypot(x - P.x, z - P.z) < 110) dot(x, z, '#b79ae8', 7); for (const [x, z, n] of G.mission?.marks() ?? []) if (Math.hypot(x - P.x, z - P.z) < 260) dot(x, z, n === 'Water' ? '#7fc7e8' : '#e8c547', 8); for (const m of townMarks()) if (!m.done && Math.hypot(m.x - P.x, m.z - P.z) < 260) dot(m.x, m.z, m.c ?? '#9fd3e6', 8); G.royale?.mini(dot);
   g.rotate(-G.player.yaw + Math.PI); arrow(g);
 }
 
@@ -48,6 +50,7 @@ export function openMap(ui: UI, pick?: Pick) {
     for (const [x, z, n] of G.mission?.marks() ?? []) { const w = n === 'Water'; dot(x, z, w ? '#7fc7e8' : '#e8c547', 7); lab(n, X(x), Z(z) - 13, '700 13px ' + F, w ? '#bfe9ff' : '#ffe9b0'); }
     for (const [x, z, n] of G.foot?.mapMarks() ?? []) { dot(x, z, '#e8c547', 7); lab(n, X(x), Z(z) + 20, '700 13px ' + F, '#ffe9b0'); }
     for (const [x, z, n] of G.barber?.marks() ?? []) { dot(x, z, '#e8c547', 7); lab(n, X(x), Z(z) + 20, '700 13px ' + F, '#ffe9b0'); }
+    for (const q of townMarks()) { dot(q.x, q.z, q.done ? '#c9d2d6' : q.c ?? '#9fd3e6', q.done ? 5 : 7); if (k > .16) lab(q.n, X(q.x), Z(q.z) - 13, '700 13px ' + F, q.done ? '#dfe6e8' : '#d9f1fa'); }
     if (sel) { dot(sel.x, sel.z, '#e8c547', 11); lab(sel.n === 'your pin' ? 'Here' : sel.n, X(sel.x), Z(sel.z) - 18, '700 16px ' + F, '#e8c547'); } for (const p of m.places) if (NAMED.includes(p.n) && k > .35) lab(p.n, X(p.x), Z(p.z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); for (const [n, x, z] of REGION.uw ? FAR_NAMES : []) lab(n, X(x), Z(z), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); if (k < .35) lab(REGION.uw ? 'UW' : REGION.name, X(REGION.uw ? -100 : REGION.center[0]), Z(REGION.uw ? 250 : REGION.center[1]), '750 17px "Bricolage Grotesque Variable"', '#ffe9b0'); const mn = 2600 / (k * k); for (const e of reg) if (e.area > mn) lab(e.name, X(e.x), Z(e.z), '600 13px ' + F);
     g.save(); g.translate(X(G.player.p.x), Z(G.player.p.z)); g.rotate(Math.PI - G.player.yaw); arrow(g); g.restore();
   };
@@ -62,7 +65,9 @@ export function openMap(ui: UI, pick?: Pick) {
     // named grounds that are not one building, such as school and college campuses and parks (world.json places), outside the campus
     if (!REGION.uw) for (const p of m.places) if (p.n.toLowerCase().includes(t) && !L.some(l => l.n === p.n) && !G.world.outside(p.x, p.z)) L.push({ ...p, s: 'Place' }); const n = Math.max(2, Math.floor((innerHeight - 330) / 56)), few = L.slice(0, Math.min(n, 8)).map(l => row(l.n, l.s, () => go(l.x, l.z, l.n))); if (L.length > few.length) few.push(Object.assign(h('button', '', `${L.length - few.length} more`), { disabled: true })); res.replaceChildren(...few.length ? few : [h('p', '', 'No results')]);
   }; q.oninput = list;
+  const pinAt = (x: number, z: number) => go(x, z, reg.find(r => Math.hypot(r.x - x, r.z - z) < Math.sqrt(r.area) * .5)?.name ?? 'your pin');
+  ui.onPad(dt => { const I = G.input, p = I.pad, n = clamp(k * Math.exp((p.rt - p.lt) * dt * 1.8), least(), 7); if (p.x || p.y || n !== k) { k = n; cx += p.x * dt * 700 / k; cz += p.y * dt * 700 / k; draw(); } if (I.taps.has(2)) pinAt(cx, cz); }); pinch(c, () => { dr = null; });
   let dr: number[] | null = null, mv = 0; c.onpointerdown = e => { dr = [e.clientX, e.clientY, cx, cz]; mv = 0; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (!dr) return; mv = Math.max(mv, Math.hypot(e.clientX - dr[0], e.clientY - dr[1])); cx = dr[2] - (e.clientX - dr[0]) / k; cz = dr[3] - (e.clientY - dr[1]) / k; draw(); };
-  c.onpointerup = e => { if (dr && mv < 5) { const x = cx + (e.clientX - innerWidth / 2) / k, z = cz + (e.clientY - innerHeight / 2) / k, b = reg.find(r => Math.hypot(r.x - x, r.z - z) < Math.sqrt(r.area) * .5); go(x, z, b?.name ?? 'your pin'); } dr = null; };
+  c.onpointerup = e => { if (dr && mv < 5) { const x = cx + (e.clientX - innerWidth / 2) / k, z = cz + (e.clientY - innerHeight / 2) / k; pinAt(x, z); } dr = null; };
   c.onwheel = e => { e.preventDefault(); const a = (e.clientX - innerWidth / 2) / k, b = (e.clientY - innerHeight / 2) / k, n = clamp(k * Math.exp(-e.deltaY * .0013), least(), 7); cx += a - a * k / n; cz += b - b * k / n; k = n; draw(); }; addEventListener('resize', draw); live = window.setInterval(() => { if (G.others.map.size) draw(); }, 250); for (const i of [img, city, ...land.map(l => l.i)]) if (!i.complete) i.addEventListener('load', draw, { once: true }); tell(); list(); draw(); void document.fonts.ready.then(draw); G.snd.ui('open');
 }

@@ -1,6 +1,7 @@
 /** Gestures players can do. Some are library clips, the rest are built here from poses. They loop until time runs out or the player moves. */
 import * as THREE from 'three';
 import { Person, addClip, clip } from './chars';
+import { makeCrouch } from '../player/crouch';
 import { SPECS, solve, type Spec, type V3 } from '../hero/poses';
 /** t: how long it lasts, 0 until the player moves. i: path of its icon on a 24 by 24 grid. */
 export const EMOTES: { n: string; clip: string; t: number; i: string }[] = [
@@ -39,5 +40,5 @@ export async function makeEmotes() {
     const [D, S] = MADE[name], [a, c] = S.map(s => solve(p.bones, s)), t = Array.from({ length: N + 1 }, (_, i) => i / N * D), k = t.map((_, i) => .5 - .5 * Math.cos(i / N * Math.PI * 2)), q = new THREE.Quaternion(), v = new THREE.Vector3();
     addClip(new THREE.AnimationClip(name, D, [...Object.keys(a.q).map(n => new THREE.QuaternionKeyframeTrack(n + '.quaternion', t, k.flatMap(w => q.slerpQuaternions(a.q[n], c.q[n], w).toArray()))), new THREE.VectorKeyframeTrack('pelvis.position', t, k.flatMap(w => v.lerpVectors(a.pel, c.pel, w).toArray()))]));
   }
-  p.dispose();
+  makeCrouch(p); p.dispose();
 }

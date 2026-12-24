@@ -1,13 +1,16 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
+import { lampsAround } from '../regions/pa/lamps';
 import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
 import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta, type ChunkData, type BData, type RData, type AData } from './types';
 import { Geo, Col, rgb, type V3, type GeoOut } from './geo';
-import { STYLES, SID, PLAIN, GLASS, SIGN, layer, bays } from './spec';
+import { STYLES, SID, LAYERS, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
+import { pierFoot } from '../regions/pa/shopfronts';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
+import { isRamp } from '../regions/pa/fleet/ramps';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
 export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[] }
@@ -16,7 +19,7 @@ let W: WorldMeta, T: Terrain, R: Region = regionOf(null), data = '', aveSign = 0
 const CH = 128, CONC: V3 = [176, 172, 163], P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
 const shade = (c: V3, k: number): V3 => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
 
-let ROADS: NonNullable<ChunkData['r']> = [], SIGNS: GenReq['signs'] = [];
+let BUILT: number[][] = [], ROADS: NonNullable<ChunkData['r']> = [], SIGNS: GenReq['signs'] = [];
 /** True close to a public street, not a service lane or car park aisle. */
 const onStreet = (x: number, z: number) => ROADS.some(r => { if (r.k !== 'A' || !['res', 'ter', 'sec', 'pri', 'unc', 'liv'].includes(r.c)) return false; for (let i = 0; i + 3 < r.p.length; i += 2) { const dx = r.p[i + 2] - r.p[i], dz = r.p[i + 3] - r.p[i + 1], t = Math.min(1, Math.max(0, ((x - r.p[i]) * dx + (z - r.p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - r.p[i] - dx * t, z - r.p[i + 1] - dz * t) < r.w / 2 + 6) return true; } return false; });
 const CANVAS: V3[] = [[38, 66, 54], [118, 34, 36], [32, 42, 70], [44, 44, 46], [150, 112, 48], [96, 44, 66], [70, 96, 108]];
@@ -32,9 +35,48 @@ function canopies(b: BData, g: Geo, col: Col | null, ax: number, az: number, ux:
     for (const t of [-1, 1]) { const q = p(t, .1, hi), r = p(t, out, lo), v = p(t, out, lo - .24), u = p(t, .1, lo - .24); g.quad(u, v, r, q, [ux * t, 0, uz * t], [0, 0, 1.2, 0, 1.2, .24, 0, .8]); }
   }
 }
+/** A roof on posts, with a band of colour round its edge; under a fuel canopy (fu) stand islands of pumps and lights hang in the ceiling. */
+function canopy(b: BData, g: Geo, col: Col | null, top: number, near: boolean) {
+  const q = pts(b.p), s = areaOf(b.p) > 0 ? 1 : -1, under = top - (b.fu ? .95 : .35); let best = 0, ux = 1, uz = 0;
+  q.forEach(([ax, az], i) => { // the band, and which way the roof runs
+    const [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < .05) return; const x = (bx - ax) / L, z = (bz - az) / L; if (L > best) { best = L; ux = x; uz = z; }
+    g.set(P('plaster'), b.fu ? rgb(b.c) : shade(rgb(b.c), .8)); g.wall(ax, az, bx, bz, under, top + .02, z * s, -x * s, under); if (b.fu) { g.set(P('plaster'), [240, 240, 236]); g.box((ax + bx) / 2, under + .02, (az + bz) / 2, L, .16, .06, x, z, true); }
+  });
+  g.set(P('plaster'), [226, 226, 222]); g.flat(b.p, b.h, under, -1); col?.flat(b.p, b.h, under);
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [x, z] of q) { const u = x * ux + z * uz, v = -x * uz + z * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+  const at = (u: number, v: number): [number, number] => [u * ux - v * uz, u * uz + v * ux], post = (u: number, v: number, w: number) => { const [x, z] = at(u, v); if (!inPoly(x, z, b.p)) return false; const y = T.at(x, z) - .3; g.set(P('plaster'), [214, 214, 210]); g.box(x, y, z, w, under - y, w, ux, uz); col?.box(x, y, z, w, under - y, w, ux, uz); return true; };
+  const L = u1 - u0, D = v1 - v0;
+  if (!b.fu) { const n = Math.max(1, Math.round((L - .6) / 5)), m = Math.max(1, Math.round((D - .6) / 6)); for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) if (!i || i === n || !j || j === m) post(u0 + .3 + (L - .6) * i / n, v0 + .3 + (D - .6) * j / m, .18); return; }
+  const n = Math.max(1, Math.round(L / 8)), long = Math.max(2.2, Math.min(D - 2.4, 9)), k = long > 5 ? 2 : 1;
+  for (let i = 0; i < n; i++) { // islands lie across the canopy, so cars pull in under it from the side
+    const u = u0 + L * (i + .5) / n, v = (v0 + v1) / 2; post(u, v, .36); if (k > 1) for (const e of [-1, 1]) if (D > 14) post(u, v + e * (D / 2 - 1.6), .36);
+    const [cx, cz] = at(u, v); if (!inPoly(cx, cz, b.p)) continue; const y = T.at(cx, cz); g.set(P('concrete'), [196, 194, 186]); g.box(cx, y - .3, cz, 1.15, .45, long, ux, uz); col?.box(cx, y - .3, cz, 1.15, .45, long, ux, uz);
+    for (const e of k > 1 ? [-1, 1] : [1]) { const [x, z] = at(u, v + e * (k > 1 ? long / 4 + .35 : .85)); g.set(P('plaster'), [232, 232, 228]); g.box(x, y + .15, z, .55, 1.15, .95, ux, uz); g.set(P('plaster'), rgb(b.c)); g.box(x, y + 1.3, z, .6, .62, 1, ux, uz); g.box(x, y + 1.92, z, .4, .22, 1.02, ux, uz); col?.box(x, y, z, .6, 2.1, 1, ux, uz);
+      if (near) for (const o of [-1, 1]) { g.set(P('plaster'), [26, 30, 34]); g.box(x + ux * o * .31, y + 1.42, z + uz * o * .31, .02, .34, .6, ux, uz); g.set(P('metal'), [40, 42, 44]); for (const h of [-.3, 0, .3]) g.box(x + ux * o * .31 - uz * h, y + .72, z + uz * o * .31 + ux * h, .08, .34, .1, ux, uz); } }
+    g.set(P('plaster'), [255, 250, 236], 1, 3, 0, 1, 1); for (const e of [-1, 1]) for (const o of [-1, 1]) { const [x, z] = at(u + e * 2.2, v + o * D * .24); if (inPoly(x, z, b.p)) g.box(x, under - .05, z, .9, .05, .5, ux, uz, true); }
+  }
+}
+/** The wall a repair shop or fire station opens to the street: the longest one with a street or a yard in front, not a neighbour. */
+function roomy(b: BData): [number, number, number, number, number, number] | null {
+  const q = pts(b.p), s = areaOf(b.p) > 0 ? 1 : -1; let best: [number, number, number, number, number, number] | null = null, m = 5;
+  q.forEach(([ax, az], i) => { const [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < 5) return; const nx = (bz - az) / L * s, nz = -(bx - ax) / L * s, x = (ax + bx) / 2, z = (az + bz) / 2; if (BUILT.some(o => o !== b.p && (inPoly(x + nx * 3, z + nz * 3, o) || inPoly(x + nx * 7, z + nz * 7, o)))) return;
+    const w = Math.min(L, 24) * (onStreet(x + nx * 9, z + nz * 9) ? 2.2 : onStreet(x + nx * 18, z + nz * 18) ? 1.7 : 1); if (w > m) { m = w; best = [ax, az, bx, bz, nx, nz]; } }); return best;
+}
+/** Roll-up doors along that wall, clear of signs and ways in: ribbed steel for a repair shop, tall red ones for a fire station. */
+function rollups(b: BData, g: Geo, y0: number, wall: ReturnType<typeof roomy>) {
+  if (!wall) return; const [ax, az, bx, bz, nx, nz] = wall, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, fire = b.s === 'firehall', w = fire ? 3.9 : 3.1, n = Math.min(fire ? 4 : 6, Math.floor((L - .8) / (w + 1.1))), h = Math.min(b.g + b.e - y0 - .35, fire ? 4 : 3.2); if (n < 1 || h < 2.2) return;
+  const away = [...SIGNS.filter(s => s.b === b.i).map(s => [s.x, s.z, 2.4]), ...(b.en ?? []).map(e => [e[0], e[1], 1.1])];
+  for (let i = 0; i < n; i++) {
+    const t = L * (i + .5) / n, x = ax + ux * t, z = az + uz * t; if (away.some(a => Math.abs((a[0] - x) * ux + (a[1] - z) * uz) < a[2] + w / 2 && Math.abs((a[0] - x) * nx + (a[1] - z) * nz) < 1.5)) continue; const y = T.at(x + nx, z + nz);
+    g.set(P('concrete'), [196, 194, 188]); g.box(x + nx * .05, y - .2, z + nz * .05, w + .36, h + .4, .1, ux, uz); const c: V3 = fire ? [168, 34, 30] : hash(b.i, 21) > .5 ? [222, 222, 216] : [120, 132, 140];
+    for (let k = 0, m = Math.round(h / .52); k < m; k++) { g.set(P('panel'), shade(c, k % 2 ? 1 : .93)); g.box(x + nx * .1, y + h * k / m + .015, z + nz * .1, w, h / m - .03, .08, ux, uz, true); }
+    g.set(GLASS, [40, 44, 48], 1.05, .42, 2); for (const e of [-1, 0, 1]) { const X = x + ux * e * w / 3.2 + nx * .15, Z = z + uz * e * w / 3.2 + nz * .15; g.wall(X - ux * .45, Z - uz * .45, X + ux * .45, Z + uz * .45, y + 1.45, y + 1.87, nx, nz, y + 1.45); }
+  }
+}
+const pier = (x: number, z: number, nx: number, nz: number, foot: number) => R.uw ? foot : pierFoot(SIGNS, x, z, nx, nz, foot, (a, c) => T.at(a, c));
 function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), c = rgb(b.c), trim = rgb(st.trim), rc = rgb(b.rc);
-  const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' ? (b.s === 'garage' ? 1.05 : .75) : 0, foot = b.g - 1.6;
+  const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : .75) : 0, foot = b.g - 1.6;
   const wallTop = top + parapet, ov = b.ov && !b.bg ? b.ov : undefined;
   // underside of the storeys that bridge a passage: high enough to walk below wherever the ground rises
   let under = 0; if (ov) { let hiG = -99; for (const o of ov.o) for (const [x, z] of pts(o.p)) hiG = Math.max(hiG, T.at(x, z)); under = Math.min(Math.max(y0 + ov.n * fh - .3, hiG + 2.9), top - 1); } const high = new Set(ov?.hi);
@@ -68,8 +110,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
         const n = bays(sw, L);
         if (n && bs !== 'brickold' && L > 5) for (let k = 0; k <= n; k++) { // buttresses between bays
           const t = at(k / n, .38), hgt = (roofY - y) * (bs === 'gothic' ? .86 : .97), px = ax + (bx - ax) * t, pz = az + (bz - az) * t; if (k % 2 && L / n < 3) continue;
-          g.set(P(bs === 'gothic' ? 'brick' : 'stone'), bs === 'gothic' ? c : trim); g.box(px + nx * .2, foot, pz + nz * .2, .62, hgt * .55 + y - foot, .52, ux, uz);
-          g.box(px + nx * .12, y + hgt * .55, pz + nz * .12, .52, hgt * .45, .32, ux, uz); g.set(P('concrete'), trim); g.box(px + nx * .22, y + hgt * .55, pz + nz * .22, .74, .16, .6, ux, uz); g.box(px + nx * .14, y + hgt, pz + nz * .14, .62, .18, .42, ux, uz);
+          g.set(P(bs === 'gothic' ? 'brick' : 'stone'), bs === 'gothic' ? c : trim); const lo = pier(px, pz, nx, nz, foot), mid = Math.max(lo, y + hgt * .55); if (mid > y + hgt - .5) continue; if (mid > lo) g.box(px + nx * .2, lo, pz + nz * .2, .62, mid - lo, .52, ux, uz);
+          g.box(px + nx * .12, mid, pz + nz * .12, .52, y + hgt - mid, .32, ux, uz); g.set(P('concrete'), trim); g.box(px + nx * .22, mid, pz + nz * .22, .74, .16, .6, ux, uz); g.box(px + nx * .14, y + hgt, pz + nz * .14, .62, .18, .42, ux, uz);
         }
       } else if (bs === 'tudor') { line(y + fh - .16, .22, .1, trim); line(roofY - .3, .34, .18, trim); line(lo, Math.max(.2, y + .5 - lo), .1, shade(trim, .86)); }
       else if (bs === 'roman') { line(roofY - .95, .6, .06, trim); line(roofY - .35, .4, .3, shade(trim, .55)); line(lo, Math.max(.2, y + .7 - lo), .14, trim); }
@@ -77,11 +119,11 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       else if (bs === 'slats') { line(roofY + parapet - .25, .25, .1, [40, 39, 38]); line(y + fh - .3, .42, .12, [44, 43, 42]); }
       else if (bs === 'pier') line(roofY + parapet - .5, .5, .12, trim);
       else if (bs === 'brick' || bs === 'brickmod' || bs === 'store') { line(roofY + parapet - .34, .34, .14, trim); if (nf > 1) line(y + fh - .18, .2, .07, trim); if (bs === 'store' && !hole && L > 5 && onStreet(mx + nx * 9, mz + nz * 9) && !(R.uw && hasFront(b.i, nx, nz))) canopies(b, g, col, ax, az, ux, uz, nx, nz, L); }
-      else if (bs === 'concrete') { line(roofY - .2, parapet + .2, .24, shade(c, 1.04)); const n = bays(sw, L); if (n > 1 && L > 9) for (let k = 0; k <= n; k += 2) { g.set(P('concrete'), shade(c, .97)); const t = at(k / n, .24); g.box(ax + (bx - ax) * t + nx * .22, foot, az + (bz - az) * t + nz * .22, .42, roofY - foot, .44, ux, uz); } }
+      else if (bs === 'concrete') { line(roofY - .2, parapet + .2, .24, shade(c, 1.04)); const n = bays(sw, L); if (n > 1 && L > 9) for (let k = 0; k <= n; k += 2) { g.set(P('concrete'), shade(c, .97)); const t = at(k / n, .24), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, lo = pier(X, Z, nx, nz, foot); if (lo < roofY) g.box(X + nx * .22, lo, Z + nz * .22, .42, roofY - lo, .44, ux, uz); } }
       else if (bs === 'blank') { // plain brick with a bay of tall concrete fins, as on Meany Hall
         line(roofY - .2, .3, .12, trim); if (L > 22) for (let k = 0; k < 7; k++) { const t = .5 + (k - 3) * 2.6 / L; g.set(P('concrete'), shade(trim, 1.1)); g.box(ax + (bx - ax) * t + nx * .55, foot, az + (bz - az) * t + nz * .55, .3, roofY - foot - 1.2, 1.1, ux, uz); }
       } else if (bs === 'ribbon' || bs === 'ribbonc' || bs === 'precast') for (let f = 1; f <= floors; f++) line(y + f * fh - .2, .34, .14, f === floors ? trim : shade(trim, .94));
-      else if (bs === 'arcade') { line(roofY - 1, 1, .5, trim); const n = bays(sw, L); if (n > 1 && L > 7) for (let k = 0; k <= n; k++) { g.set(P('brick'), c); const t = at(k / n, .28); g.box(ax + (bx - ax) * t + nx * .28, foot, az + (bz - az) * t + nz * .28, .5, roofY - foot - 1, .56, ux, uz); } }
+      else if (bs === 'arcade') { line(roofY - 1, 1, .5, trim); const n = bays(sw, L); if (n > 1 && L > 7) for (let k = 0; k <= n; k++) { g.set(P('brick'), c); const t = at(k / n, .28), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, lo = pier(X, Z, nx, nz, foot); if (lo < roofY - 1) g.box(X + nx * .28, lo, Z + nz * .28, .5, roofY - lo - 1, .56, ux, uz); } }
       else if (bs === 'timber') for (let f = 1; f <= floors; f++) line(y + f * fh - .1, .12, .06, shade(trim, .8));
       else if (bs === 'glass' || bs === 'darkglass') { for (let f = 1; f <= floors; f++) line(y + f * fh - .16, .22, .1, shade(trim, .9)); }
       else if (bs === 'fins') { // pale sunshades standing off a glass wall
@@ -95,13 +137,15 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       }
     }
   };
-  if (ov) {
+  if (b.s === 'canopy') canopy(b, g, col, top, near);
+  else if (ov) {
     ring(ov.p, foot, wallTop, y0, false, top, nf, near, high);
     for (const [ax, az, bx, bz, nx, nz] of ov.w) { const L = Math.hypot(bx - ax, bz - az); g.set(sid, c, L, fh, seed, nf); g.wall(ax, az, bx, bz, foot, under, nx, nz, y0); col?.wall(ax, az, bx, bz, foot, under); }
     for (const o of ov.o) { g.set(P('plaster'), [222, 217, 206]); g.flat(o.p, o.h, under, -1); col?.flat(o.p, o.h, under); if (near) { const q = pts(o.p), xs = q.map(p => p[0]), zs = q.map(p => p[1]); g.set(P('plaster'), [255, 246, 222], 1, 3, 0, 1, 1); for (let x = Math.min(...xs) + 1.5; x < Math.max(...xs); x += 4) for (let z = Math.min(...zs) + 1.5; z < Math.max(...zs); z += 4) if (inPoly(x, z, o.p) && !o.h?.some(h => inPoly(x, z, h))) g.box(x, under - .05, z, .5, .05, .5, 1, 0, true); } }
   } else ring(b.p, foot, wallTop, y0, false, top, nf, near);
-  b.h?.forEach(h => ring(h, foot, wallTop, y0, true, top, nf, near));
-  if (col) for (const r of [ov?.p ?? b.p, ...(b.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length]; col.wall(x, z, x2, z2, r === ov?.p && high.has(i) ? under : foot, wallTop); }); }
+  if (b.s !== 'canopy') b.h?.forEach(h => ring(h, foot, wallTop, y0, true, top, nf, near));
+  if (b.s === 'workshop' || b.s === 'firehall') rollups(b, g, y0, roomy(b));
+  if (col && b.s !== 'canopy') for (const r of [ov?.p ?? b.p, ...(b.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length]; col.wall(x, z, x2, z2, r === ov?.p && high.has(i) ? under : foot, wallTop); }); }
   col?.flat(b.p, b.h, top); // roofs are solid: people land on them
   if (R.uw) extrasOf(b, g, col, T, near);
   if (b.r.t === 'f') {
@@ -111,7 +155,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       ring(u.p, lo, hi + .5, y0, false, hi, fl, false); u.h?.forEach(h => ring(h, lo, hi + .5, y0, true, hi, fl, false)); g.set(P('gravelroof'), shade(rc, 1.02)); g.flat(u.p, u.h, hi);
       if (col) { for (const r of [u.p, ...(u.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length]; col.wall(x, z, x2, z2, top, hi); }); } col.flat(u.p, u.h, hi); }
     }
-    if (near && b.s !== 'shed' && b.s !== 'garage' && Math.abs(areaOf(b.p)) > 160) { // roof plant
+    if (near && b.s !== 'shed' && b.s !== 'garage' && b.s !== 'canopy' && Math.abs(areaOf(b.p)) > 160) { // roof plant
       const R = new Rng(b.i * 77 + 1), q = pts(b.p), xs = q.map(p => p[0]), zs = q.map(p => p[1]), n = Math.min(9, 1 + Math.abs(areaOf(b.p)) / 420 | 0); let k = 0;
       for (let t = 0; t < 60 && k < n; t++) { const x = R.r(Math.min(...xs), Math.max(...xs)), z = R.r(Math.min(...zs), Math.max(...zs)), w = R.r(1.4, 3.4), d = R.r(1.2, 2.4); if (![[-1, -1], [1, -1], [1, 1], [-1, 1]].every(([a, e]) => inPoly(x + a * w, z + e * d, b.p)) || b.h?.some(h => inPoly(x, z, h)) || b.r.t === 'f' && b.r.u.some(u => inPoly(x, z, u.p))) continue; g.set(P('metal'), [158, 162, 163]); g.box(x, top, z, w, R.r(.9, 1.9), d); k++; }
     }
@@ -133,7 +177,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       g.quad(p(-hw - e, s * hl, ey), p(hw + e, s * hl, ey), p(rw, 0, ry), p(-rw, 0, ry), [vx * s * nh, ny, vz * s * nh], [-hw - e, 0, hw + e, 0, rw, slen, -rw, slen]);
       if (hip) { const run = hw + e - rw, sn = Math.hypot(run, ry - ey); g.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry), [ux * s * (ry - ey) / sn, run / sn, uz * s * (ry - ey) / sn], [-hl, 0, hl, 0, 0, sn]); }
       else {
-        g.set(P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
+        g.set(P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
         if (near) { g.set(P('concrete'), b.s === 'house' ? [226, 222, 212] : trim); for (const t of [1, -1]) { const A = p(s * (hw + e + .02), t * hl, ey - .12), B = p(s * (hw + e + .02), 0, ry - .12); g.quad(A, B, [B[0], B[1] + .2, B[2]], [A[0], A[1] + .2, A[2]], [ux * s, 0, uz * s], [0, 0, slen, 0, slen, .2, 0, .2]); } }
         g.set(P('shingle'), shade(rc, b.s === 'gothic' ? .8 : .95));
       }
@@ -148,13 +192,13 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
 
 // ---------- surface masks
 type Ctx = OffscreenCanvasRenderingContext2D;
-const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0' }, K2: Record<string, string> = { S: '#f00', W: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' };
-function masks(cx: number, cz: number, d: ChunkData, n: number) {
+const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0' }, K2: Record<string, string> = { S: '#f00', W: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { D: '#00f' /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
+function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<ChunkData['p']> = []) {
   const x0 = cx * CH, z0 = cz * CH, mk = () => { const c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!; c.fillStyle = '#000'; c.fillRect(0, 0, n, n); const s = (n - 2) / CH; c.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s); c.lineJoin = 'round'; return c; };
   const a = mk(), b = mk(), p = mk(), path = (c: Ctx, q: number[], close: boolean) => { c.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); if (close) c.closePath(); };
-  const both = (k: string, f: (c: Ctx) => void) => { a.fillStyle = a.strokeStyle = K1[k] ?? '#000'; b.fillStyle = b.strokeStyle = K2[k] ?? '#000'; f(a); f(b); };
+  const both = (k: string, f: (c: Ctx) => void) => { a.fillStyle = a.strokeStyle = K1[k] ?? '#000'; b.fillStyle = b.strokeStyle = (!R.uw && PA_K2[k]) || (K2[k] ?? '#000'); f(a); f(b); };
   if (!R.uw) for (const r of d.r ?? []) if (!r.sv && r.k === 'A' && !['ser', 'foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) both('D', c => { c.lineWidth = r.w + 2.2; c.lineCap = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); }); // PA-Vacation: a street without a pavement has a gravel shoulder, and does not end at the grass
-  for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
+  for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
   for (const q of d.b ?? []) if (q.ov) both('C', c => { for (const o of q.ov!.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } });
   for (const q of d.a ?? []) {
     both(q.k, c => { c.beginPath(); path(c, q.p, true); q.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); });
@@ -172,13 +216,18 @@ function masks(cx: number, cz: number, d: ChunkData, n: number) {
   for (const r of rs) if (['sec', 'ter', 'pri'].includes(r.c) && r.p[0] < -520 && r.p[1] < 330 && r.p[1] > -760) both('C', c => { c.lineWidth = r.w + 9; c.lineCap = 'butt'; c.lineJoin = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); });
   for (const r of rs) { if (r.x) continue; both(r.m ? 'M' : r.k, c => { c.lineWidth = r.w; c.lineCap = road(r) ? 'round' : 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); }); if (road(r)) { p.strokeStyle = '#000'; p.lineWidth = r.w - .3; p.beginPath(); path(p, r.p, false); p.stroke(); } }
   p.lineCap = 'butt';
+  if (d.l) { // stalls: a line between each pair, open towards the aisle
+    p.strokeStyle = '#f00'; p.lineWidth = .2; p.beginPath();
+    for (const [x, z, rot, k] of d.l) { const fx = Math.sin(rot), fz = Math.cos(rot); for (let i = 0; i <= k; i++) { const o = (i - .5) * 2.65, X = x + fz * o, Z = z - fx * o; p.moveTo(X - fx * 2.5, Z - fz * 2.5); p.lineTo(X + fx * 2.5, Z + fz * 2.5); } } p.stroke();
+  }
   const tr = d.t ?? []; for (let i = 0; i < tr.length; i += 5) if (tr[i] < -500 && tr[i + 1] > -780 && tr[i + 1] < 350) both('S', c => { c.fillRect(tr[i] - .65, tr[i + 1] - .65, 1.3, 1.3); }); // a street tree stands in a square of soil
   const off = (q: number[], o: number) => { const u = pts(q); return u.flatMap(([x, z], i) => { const A = u[Math.max(0, i - 1)], B = u[Math.min(u.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; return [x - (B[1] - A[1]) / l * o, z + (B[0] - A[0]) / l * o]; }); };
   const ln = (q: number[], c: string, w: number, dash: number[] = []) => { p.strokeStyle = c; p.lineWidth = w; p.setLineDash(dash); p.beginPath(); path(p, q, false); p.stroke(); p.setLineDash([]); };
   for (const r of rs) if (road(r) && !r.sv && r.k === 'A' && r.w > 6) {
     const big = ['pri', 'sec', 'ter', 'mot'].includes(r.c), la = r.la ?? 2; if (!big) continue;
     if (!r.o) { p.globalCompositeOperation = 'lighter'; for (let i = 1; i <= 15; i++) ln(r.p, '#001100', i / 15 * 1.2); p.globalCompositeOperation = 'source-over'; } // a ramp of distance from the centre line; the ground shader cuts two crisp lines from it
-    const n = r.o ? la : Math.max(1, Math.floor(la / 2)), half = r.o ? r.w : r.w / 2; for (let i = 1; i < n; i++) for (const s of r.o ? [1] : [1, -1]) ln(off(r.p, r.o ? -r.w / 2 + half * i / n : s * half * i / n), '#f00', .13, [3, 6]);
+    const n = r.o ? la : Math.max(1, Math.floor(la / 2)), pk = r.pk ?? 0, half = r.o ? r.w - pk * 2 : r.w / 2 - pk; for (let i = 1; i < n; i++) for (const s of r.o ? [1] : [1, -1]) ln(off(r.p, r.o ? -half / 2 + half * i / n : s * half * i / n), '#f00', .13, [3, 6]);
+    if (pk) for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - pk)), '#f00', .1);
   }
   const cnt = new Map<string, [number, number]>(); for (const r of rs) if (road(r) && r.sv !== 'dri' && r.sv !== 'par') for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1], o = cnt.get(k) ?? [0, 0]; cnt.set(k, [o[0] + (i === 0 || i === r.p.length - 2 ? 1 : 2), Math.max(o[1], r.w)]); }
   const jn: number[][] = []; p.fillStyle = '#000'; for (const [k, [c, w]] of cnt) if (c > 2) { const [x, z] = k.split(',').map(Number); jn.push([x, z]); p.beginPath(); p.arc(x, z, w / 2 + 3, 0, 7); p.fill(); }
@@ -189,7 +238,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number) {
   for (const q of d.b ?? []) { const t = Math.min(q.e, 14); for (const [w, al] of [[t * .9, .13], [t * .45, .2], [1.2, .3]]) { ao.strokeStyle = `rgba(0,0,0,${al})`; ao.lineWidth = w; ao.lineJoin = 'round'; ao.beginPath(); path(ao, q.p, true); ao.stroke(); } ao.fillStyle = 'rgba(0,0,0,.5)'; ao.beginPath(); path(ao, q.p, true); ao.fill(); }
   const t = d.t ?? []; for (let i = 0; i < t.length; i += 5) { const r = t[i + 4] * 1.15, gr = ao.createRadialGradient(t[i], t[i + 1], 0, t[i], t[i + 1], r); gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(.6, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ao.fillStyle = gr; ao.beginPath(); ao.arc(t[i], t[i + 1], r, 0, 7); ao.fill(); }
   const lt = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!; lt.fillStyle = '#000'; lt.fillRect(0, 0, N, N); lt.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s); lt.globalCompositeOperation = 'lighter';
-  for (const q of d.p ?? []) if (q[0] === 'streetlamp' || q[0] === 'lamp' || q[0] === 'avelamp' || q[0] === 'busstop') { const o = q[0] === 'streetlamp' ? 2.2 : 0, R = q[0] === 'streetlamp' ? 15 : q[0] === 'lamp' || q[0] === 'avelamp' ? 10 : 5, x = q[1] + Math.sin(q[3]) * o, z = q[2] + Math.cos(q[3]) * o, gr = lt.createRadialGradient(x, z, 0, x, z, R); gr.addColorStop(0, '#d8d8d8'); gr.addColorStop(.35, '#8a8a8a'); gr.addColorStop(.7, '#343434'); gr.addColorStop(1, '#000'); lt.fillStyle = gr; lt.beginPath(); lt.arc(x, z, R, 0, 7); lt.fill(); }
+  for (const q of [...d.p ?? [], ...by /* PA-Vacation: lamps of the chunks around it (src/regions/pa/lamps.ts) */]) if (q[0] === 'streetlamp' || q[0] === 'polelamp' || q[0] === 'lamp' || q[0] === 'avelamp' || q[0] === 'busstop') { const o = q[0] === 'streetlamp' || q[0] === 'polelamp' ? 2.2 : 0, R = q[0] === 'streetlamp' || q[0] === 'polelamp' ? 15 : q[0] === 'lamp' || q[0] === 'avelamp' ? 10 : 5, x = q[1] + Math.sin(q[3]) * o, z = q[2] + Math.cos(q[3]) * o, gr = lt.createRadialGradient(x, z, 0, x, z, R); gr.addColorStop(0, '#d8d8d8'); gr.addColorStop(.35, '#8a8a8a'); gr.addColorStop(.7, '#343434'); gr.addColorStop(1, '#000'); lt.fillStyle = gr; lt.beginPath(); lt.arc(x, z, R, 0, 7); lt.fill(); }
   const dl = lt.getImageData(0, 0, N, N).data;
   const da = a.getImageData(0, 0, n, n).data, db = b.getImageData(0, 0, n, n).data, dp = p.getImageData(0, 0, n, n).data, dao = ao.getImageData(0, 0, N, N).data;
   const t1 = new Uint8Array(n * n * 4), t2 = new Uint8Array(N * N * 4), t3 = new Uint8Array(n * n * 4);
@@ -210,6 +259,7 @@ function terrainMesh(cx: number, cz: number, n: number) {
 
 function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: number[], cx: number, cz: number) {
   for (const b of d.d ?? []) { // bridge decks
+    if (R.id === 'pa' && isRamp(b)) continue; // the harbour builds these as ramps
     const n = b.p.length / 3, hw = b.w / 2, foot = b.w < 6, rd = !foot && ['pri', 'sec', 'ter', 'unc', 'res', 'mot'].includes(b.c), q = Array.from({ length: n }, (_, i): V3 => [b.p[i * 3], b.p[i * 3 + 1] + .05, b.p[i * 3 + 2]]);
     const nrm = q.map((_, i) => { const A = q[Math.max(0, i - 1)], B = q[Math.min(n - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [-(B[2] - A[2]) / l, (B[0] - A[0]) / l]; });
     const e = (i: number, s: number, y = 0): V3 => [q[i][0] + nrm[i][0] * s, q[i][1] + y, q[i][2] + nrm[i][1] * s]; let acc = 0;
@@ -307,9 +357,9 @@ async function gen(q: GenReq): Promise<GenRes> {
   const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); dress(d, q.cx, q.cz); }
   for (const r of d.r ?? []) if (r.k === 'C' && !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) r.k = 'A';
   const n = q.wild && !d.r!.length ? 8 : q.near ? 768 : 192;
-  const m = masks(q.cx, q.cz, d, n), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];
+  const m = masks(q.cx, q.cz, d, n, await around?.(q.cx, q.cz)), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];
   const soil = (x: number, z: number, r: number) => { const at = (u: number, v: number) => { const i = Math.floor((u - q.cx * CH) * (n - 2) / CH) + 1, j = Math.floor((v - q.cz * CH) * (n - 2) / CH) + 1; if (i < 0 || j < 0 || i >= n || j >= n) return false; const k = (j * n + i) * 4; return m.t1[k] < 70 && m.t1[k + 1] < 70 && m.t1[k + 2] < 70; }; for (let i = 0; i < 12; i++) if (!at(x + Math.cos(i * .524) * r, z + Math.sin(i * .524) * r)) return false; return at(x, z); };
-  ROADS = d.r ?? []; SIGNS = q.signs;
+  ROADS = d.r ?? []; BUILT = (d.b ?? []).map(b => b.p); SIGNS = q.signs;
   for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { const k = g.idx.length, c = col?.i.length ?? 0; building(b, g, col, q.near && !b.bg); ranges.push(b.i, k, g.idx.length - k, c, (col?.i.length ?? 0) - c); }
   extras(d, g, col, q.near, scatter, q.cx, q.cz);
   { const walls = (d.b ?? []).map(b => pts(b.p)), keep: number[] = []; for (let i = 0; i < scatter.length; i += 5) { const [k, x, z, s, a] = scatter.slice(i, i + 5), r = k === 4 ? .45 * s : .62 * s; if (soil(x, z, r) && !walls.some(w => w.some((p, j) => { const o = w[(j + 1) % w.length], dx = o[0] - p[0], dz = o[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < r + .1; }) || inPoly(x, z, w.flat()))) keep.push(k, x, z, s, a); } scatter.length = 0; scatter.push(...keep); }
@@ -327,8 +377,9 @@ async function gen(q: GenReq): Promise<GenRes> {
   return { id: q.id, cx: q.cx, cz: q.cz, near: q.near, data: d, terrain: terrainMesh(q.cx, q.cz, q.near ? 64 : 16), tn: n, ...m, arch: g.out(), col: col ? { v: new Float32Array(col.v), i: new Uint32Array(col.i) } : undefined, scatter, ranges };
 }
 const post = postMessage as (m: unknown, t?: Transferable[]) => void;
+let around: ReturnType<typeof lampsAround> | undefined;
 onmessage = async (e: MessageEvent) => {
-  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd), e.data.p && new Patch(W.ridge!, e.data.p)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; return; }
+  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd), e.data.p && new Patch(W.ridge!, e.data.p)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; if (!R.uw) around = lampsAround(new Set(e.data.has), (cx, cz) => fetch(`${data}c/${cx}_${cz}.json`).then(r => r.json())); return; }
   const q = e.data as GenReq;
   try { const r = await gen(q); post(r, [r.terrain.pos.buffer, r.terrain.nor.buffer, r.terrain.idx.buffer, r.t1.buffer, r.t2.buffer, r.t3.buffer, ...Object.values(r.arch).map(a => a.buffer), ...(r.col ? [r.col.v.buffer, r.col.i.buffer] : [])]); }
   catch (err) { post({ id: q.id, cx: q.cx, cz: q.cz, error: String(err) + (err as Error).stack }); }

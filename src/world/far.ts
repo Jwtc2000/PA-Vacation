@@ -1,15 +1,17 @@
 /** Everything past the streets around you: real relief out to Rainier and the Olympics under real aerial photographs, every mapped building, and the long bridges. Drawn first with its own camera range, then the local world is drawn over it. */
 import { REGION } from '../core/region';
+import { SEA, FAR_HAZE, FAR_SEA, grow } from '../regions/pa/sea';
 import * as THREE from 'three';
 import { Relief, type ReliefInfo, type Terrain, type WorldMeta } from './types';
 import { PHOTO, PHOTOS } from './materials';
 import type { Sky } from './sky';
 import { loadBaked } from '../core/assets';
+import { FAR_LIGHTS } from '../regions/pa/lamps';
 interface Info extends ReliefInfo { roads: { p: number[]; b: number; w: number; n: string }[] }
 const NS = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}`;
 /** Curvature plus normal refraction, so far peaks sit at the height they really appear. */
 const CURVE = 'vec3 crv(vec3 q){vec2 d=q.xz-cameraPosition.xz;q.y-=dot(d,d)/(2.*7320000.);return q;}';
-const HAZE = 'uniform vec3 haze,sunC,ambC,sun;uniform float hz,night,wet;vec3 hazed(vec3 c,float d,float y){float k=1.-exp(-d*hz*exp(-max(y,0.)*.00028));return mix(c,haze,clamp(k,0.,.985));}';
+const HAZE = REGION.realSea ? FAR_HAZE : 'uniform vec3 haze,sunC,ambC,sun;uniform float hz,night,wet;vec3 hazed(vec3 c,float d,float y){float k=1.-exp(-d*hz*exp(-max(y,0.)*.00028));return mix(c,haze,clamp(k,0.,.985));}';
 /** Walls (part 0), a pitched roof (1) and its gable ends (2). Level 0 is the ground, 1 the eaves, 2 the ridge; the shader flattens the roof of larger blocks. */
 function houseGeo() {
   const p: number[] = [], n: number[] = [], t: number[] = [], ix: number[] = [], quad = (v: number[][], m: number[], k: number) => { const o = p.length / 3; for (const q of v) { p.push(...q); n.push(...m); t.push(k); } ix.push(o, o + 1, o + 2); if (v.length > 3) ix.push(o, o + 2, o + 3); }, e = .5;
@@ -20,16 +22,16 @@ function houseGeo() {
 export class Far {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 3, 190000);
   /** 1: no haze at all, so that the mountain stands out. */ clear = 0;
-  u = { haze: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, ambC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, hz: { value: 2e-5 }, night: { value: 0 }, wet: { value: 0 }, view: { value: 900 }, t: { value: 0 }, ...PHOTOS };
+  u = { haze: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, ambC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, hz: { value: 2e-5 }, night: { value: 0 }, wet: { value: 0 }, view: { value: 900 }, t: { value: 0 }, ...PHOTOS, ...SEA };
   /** Where the near water sheet may show: 1 = water or land drawn in detail, 0 = land that only exists in this distant view. */
   mask!: THREE.DataTexture; /** Where the sea's sheet may show, for regions with seaNear: low ground that is sea. */ seaMask?: THREE.DataTexture; private homes: { m: THREE.Mesh; g: THREE.InstancedBufferGeometry; n: number; x: number; z: number; r: number }[] = []; static MASK = 15000;
   async init(meta: WorldMeta, T: Terrain, j: Info, near: (x: number, z: number) => boolean) {
     const [bb, wide] = await Promise.all([fetch(REGION.data + 'farb.bin').then(r => r.arrayBuffer()), fetch(REGION.data + 'roads_wide.json').then(r => r.json()) as Promise<{ e: [number, number, number[], number, number][] }>]), H = T.far.d, O = meta.outer, X0 = O.x0, Z0 = O.z0, X1 = O.x0 + O.w * O.cell, Z1 = O.z0 + O.h * O.cell, sea = REGION.sea, A = j.A, NR = j.rad.length, lake = meta.lake;
-    const land = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `varying vec3 w,nr;varying float fl;attribute float flat_;${CURVE}void main(){w=(modelMatrix*vec4(position,1.)).xyz;nr=normal;fl=flat_;gl_Position=projectionMatrix*viewMatrix*vec4(crv(w),1.);}`, fragmentShader: `varying vec3 w,nr;varying float fl;uniform float t;${HAZE}${NS}${PHOTO}
-void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.xz),y=w.y;vec3 c=photo(w.xz);float urb=(1.-smoothstep(9000.,26000.,r))*(1.-smoothstep(150.,260.,y));c*=mix(1.,.82+.36*n(w.xz*.09),1.-smoothstep(300.,2600.,d));
+    const land = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `varying vec3 w,nr;varying float fl;attribute float flat_;${CURVE}void main(){w=(modelMatrix*vec4(position,1.)).xyz;nr=normal;fl=flat_;gl_Position=projectionMatrix*viewMatrix*vec4(crv(w),1.);}`, fragmentShader: `varying vec3 w,nr;varying float fl;uniform float t;${HAZE}${NS}${PHOTO}${REGION.realSea ? FAR_SEA + FAR_LIGHTS : ''}
+void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.xz),y=w.y;vec3 c=photo(w.xz),ph=c;float urb=(1.-smoothstep(9000.,26000.,r))*(1.-smoothstep(150.,260.,y));c*=mix(1.,.82+.36*n(w.xz*.09),1.-smoothstep(300.,2600.,d));
  float lit=max(dot(N,sun),0.);c*=sunC*lit*.32+ambC*(.55+.45*N.y);float W=smoothstep(.75,.97,fl);
- if(W>.01){vec3 V=normalize(cameraPosition-w);vec2 q=w.xz*.02+t*.05;vec3 M=normalize(vec3((n(q)-.5)*.07,1.,(n(q+9.)-.5)*.07));float f=.03+.97*pow(1.-max(dot(M,V),0.),5.);vec3 R=reflect(-V,M);vec3 wc=mix(vec3(.015,.05,.065)*ambC,haze*.92,f)+sunC*pow(max(dot(R,sun),0.),180.)*.35;c=mix(c,wc,W);}
- float li=step(.82,h(floor(w.xz/34.)))*(1.-W)*urb*night;c+=vec3(1.,.72,.42)*li*.5*(1.-smoothstep(4000.,16000.,d));
+ ${REGION.realSea ? 'if(W>.01){float a;c=mix(c,seaAt(w,normalize(cameraPosition-w),d,vec2(8.,64.),a),W);}else ' : ''}if(W>.01){vec3 V=normalize(cameraPosition-w);vec2 q=w.xz*.02+t*.05;vec3 M=normalize(vec3((n(q)-.5)*.07,1.,(n(q+9.)-.5)*.07));float f=.03+.97*pow(1.-max(dot(M,V),0.),5.);vec3 R=reflect(-V,M);vec3 wc=mix(vec3(.015,.05,.065)*ambC,haze*.92,f)+sunC*pow(max(dot(R,sun),0.),180.)*.35;c=mix(c,wc,W);}
+ ${REGION.realSea ? 'if(night>.01)c+=farLights(w.xz,ph,normalize(w-cameraPosition),d)*(1.-W)*urb*night*(1.-smoothstep(4000.,16000.,d));' : 'float li=step(.82,h(floor(w.xz/34.)))*(1.-W)*urb*night;c+=vec3(1.,.72,.42)*li*.5*(1.-smoothstep(4000.,16000.,d));'}
  gl_FragColor=vec4(hazed(c,d,y),1.);}` });
     const grid = (P: (i: number, k: number) => [number, number], h: (i: number, k: number) => number, I: number, K: number, wrap: boolean, skip: (x: number, z: number) => boolean, flip: boolean, inner = false) => {
       const p = new Float32Array(I * K * 3), f = new Float32Array(I * K), ix: number[] = []; for (let i = 0; i < I; i++) for (let k = 0; k < K; k++) { const o = i * K + k, [x, z] = P(i, k); let y = h(i, k); const r = Math.hypot(x, z), q = (a: number, b: number) => h(Math.min(I - 1, Math.max(0, a)), wrap ? (b + K) % K : Math.min(K - 1, Math.max(0, b))), s = Math.max(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => Math.abs(q(i + a, k + b) - y))); if (inner ? y < .8 || y < lake - .22 && !sea(x, z) : y < 1.2 || (r < 30000 && Math.abs(y - lake) < 1.6 && s < 1.5 * (1 + r / 8000))) { f[o] = 1; y = y < 1.2 && (!inner || sea(x, z)) ? (inner ? .7 : 0) : lake - .3; } else if (inner) y -= .9; p.set([x, y, z], o * 3); }
@@ -43,7 +45,7 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.x
     const o = NR * A; grid((i, k) => [R.x + (k / (R.n - 1) - .5) * R.s, R.z + (i / (R.n - 1) - .5) * R.s], (i, k) => { const y = H[o + i * R.n + k] / 8; return Relief.lift(y); }, R.n, R.n, false, () => false, true);
     { const M = 1000, S = Far.MASK, m = new Uint8Array(M * M), at = (x: number, z: number) => T.at(x, z), sm = REGION.seaNear ? new Uint8Array(M * M) : null;
       for (let a = 0; a < M; a++) for (let b = 0; b < M; b++) { const x = ((b + .5) / M - .5) * S, z = ((a + .5) / M - .5) * S; m[a * M + b] = !sea(x, z) && (near(x, z) || at(x, z) < lake + 1.7) ? 255 : 0; if (sm) sm[a * M + b] = sea(x, z) && at(x, z) < lake + 1.7 ? 255 : 0; }
-      this.mask = new THREE.DataTexture(m, M, M, THREE.RedFormat); this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; this.mask.needsUpdate = true; if (sm) { const t = this.seaMask = new THREE.DataTexture(sm, M, M, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; } }
+      this.mask = new THREE.DataTexture(m, M, M, THREE.RedFormat); this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; this.mask.needsUpdate = true; if (sm) { const t = this.seaMask = new THREE.DataTexture(grow(sm, M), M, M, THREE.RedFormat); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; } }
     const n = bb.byteLength / 18, V = new DataView(bb), v = (i: number, k: number) => V.getInt16(i * 18 + k * 2, true), box = houseGeo(), a = new Float32Array(n * 4), b = new Float32Array(n * 4), rc = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { a.set([v(i, 0) / 4, v(i, 1) / 20 - 2, v(i, 2) / 4, v(i, 6) / 5000], i * 4); b.set([v(i, 3) / 20, v(i, 5) / 20 + 2, v(i, 4) / 20, (i * .618) % 1], i * 4); for (let k = 0; k < 4; k++) rc[i * 4 + k] = V.getUint8(i * 18 + 14 + k); } 
     // Local buildings are only shown here once the detailed version is out of view.
     const bm = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `attribute vec4 iA,iB,iC;attribute float part;varying vec3 w,nr,l,rf;varying vec4 q;varying float pt;uniform float view;${CURVE}void main(){rf=iC.rgb*iC.rgb;float c=cos(iA.w),s=sin(iA.w),ho=iC.a*255.,sw=step(iB.x,iB.z-.01);vec3 p=position,m=normal;if(sw>.5){p=vec3(p.z,p.y,-p.x);m=vec3(m.z,m.y,-m.x);}
@@ -71,6 +73,6 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),s=q.w,ho=ste
   private local(x: number, z: number, r: number) { const b = this.bounds; return x - r > b[0] && z - r > b[1] && x + r < b[2] && z + r < b[3]; }
   update(sky: Sky, cam: THREE.PerspectiveCamera, view: number, t: number) {
     const c = this.cam; c.position.copy(cam.position); c.quaternion.copy(cam.quaternion); c.fov = cam.fov; c.aspect = cam.aspect; c.updateProjectionMatrix(); c.updateMatrixWorld(); const u = this.u, s = sky.sun, dd = THREE.MathUtils.smoothstep(sky.dir.y, -.12, .2), f = (sky.scene.fog as THREE.FogExp2).color; u.view.value = view; for (const h of this.homes) { const q = Math.hypot(h.x - cam.position.x, h.z - cam.position.z), e = q - h.r; h.m.visible = q + h.r > view + 90 || !this.local(h.x, h.z, h.r); h.g.instanceCount = Math.ceil(h.n * (e < 1500 ? 1 : e < 2800 ? .55 : e < 4500 ? .25 : .1)); } /* each district lists its largest buildings first; from afar the photograph carries the rest */ u.t.value = t; u.night.value = sky.night; u.sun.value.copy(s.position).sub(s.target.position).normalize(); u.sunC.value.copy(s.color).multiplyScalar(s.visible ? s.intensity : 0); u.ambC.value.setRGB(.05 + .62 * dd, .06 + .72 * dd, .1 + .86 * dd); u.haze.value.copy(f).multiplyScalar(1.15);
-    const K = sky.cur; u.hz.value = 1.1e-5 + 2.2e-5 * K.cloud * K.cloud + Math.max(0, K.fog - .0005) * .9; u.hz.value += (2.5e-6 - u.hz.value) * this.clear;
+    const K = sky.cur; u.hz.value = 1.1e-5 + 2.2e-5 * K.cloud * K.cloud + Math.max(0, K.fog - .0005) * .9; u.hz.value += (2.5e-6 - u.hz.value) * this.clear; const sh = (sky.sea.material as THREE.ShaderMaterial).uniforms.hz; if (sh) sh.value = u.hz.value;
   }
 }

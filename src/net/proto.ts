@@ -1,7 +1,7 @@
 /** One player's movement as 28 bytes, the same layout server/validate.js checks. */
 export const SIZE = 28;
 /** Animations that can be named on the wire. Add new ones at the end. */
-export const CLIPS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Loop', 'Sitting_Idle_Loop', 'Idle_Talking_Loop', 'Idle_TalkingPhone_Loop', 'Dance_Loop', 'Yes', 'Idle_No_Loop', 'Emote_Wave', 'Emote_Hype', 'Emote_Salute', 'Emote_Arms', 'Emote_T', 'Fly_Loop', 'Sitting_Chess_Loop', 'Sitting_Talking_Loop', 'Idle_FoldArms_Loop', 'Swim_Idle_Loop', 'Dance_Roll', 'Dance_Wave', 'Dance_Shuffle', 'Dance_Robot', 'Dance_Kick', 'Dance_Lasso', 'Dance_Sway'];
+export const CLIPS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Jump_Loop', 'Sitting_Idle_Loop', 'Idle_Talking_Loop', 'Idle_TalkingPhone_Loop', 'Dance_Loop', 'Yes', 'Idle_No_Loop', 'Emote_Wave', 'Emote_Hype', 'Emote_Salute', 'Emote_Arms', 'Emote_T', 'Fly_Loop', 'Sitting_Chess_Loop', 'Sitting_Talking_Loop', 'Idle_FoldArms_Loop', 'Swim_Idle_Loop', 'Dance_Roll', 'Dance_Wave', 'Dance_Shuffle', 'Dance_Robot', 'Dance_Kick', 'Dance_Lasso', 'Dance_Sway', 'Crouch_Idle_Loop', 'Crouch_Walk_Loop'];
 export const MODES = ['foot', 'board', 'scooter', 'bike', 'sit', 'fly', 'glide', 'bus', 'car', 'transit'] as const;
 export type Mode = typeof MODES[number];
 /** t: shared clock in ms. flip and trick: angle turned so far. push: how far through a skateboard push, or how far into a wall run. */

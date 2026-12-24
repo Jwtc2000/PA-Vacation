@@ -48,7 +48,7 @@ async function bake(name, T, mats, o) {
 }
 const info = fs.existsSync(O + '/info.json') ? JSON.parse(fs.readFileSync(O + '/info.json')) : {};
 for (const [id, o] of Object.entries(opts)) { if (only.length && !only.includes(id)) continue; try {
-  const { T, mats } = await soup(o.src ?? id);
+  const { T: all, mats } = await soup(o.src ?? id), T = o.pick ? all.filter(t => new RegExp(o.pick, 'i').test(t.nn)) : all; // pick: one vehicle out of a pack, by node name
   if (o.ring) { // several cars parked in a circle: split by nearest centre, then align each
     const body = mats.map((m, i) => [m.getName(), i]).filter(([n]) => /^Body/.test(n)).map(([, i]) => { const [l, h] = ext(T.filter(t => t.m === i).flatMap(t => t.p)); return [(l[0] + h[0]) / 2, (l[2] + h[2]) / 2]; });
     for (const [i, b] of body.entries()) { const G = T.filter(t => { if (/Cylinder/.test(mats[t.m].getName())) return false; const c = [0, 2].map(k => (t.p[0][k] + t.p[1][k] + t.p[2][k]) / 3); let best = 0, bd = 1e9; body.forEach((q, j) => { const d = Math.hypot(c[0] - q[0], c[1] - q[1]); if (d < bd) { bd = d; best = j; } }); return best === i; }); let xx = 0, zz = 0, xz = 0; for (const t of G) for (const p of t.p) { const x = p[0] - b[0], z = p[2] - b[1]; xx += x * x; zz += z * z; xz += x * z; } let th = .5 * Math.atan2(2 * xz, xx - zz); const dx = Math.cos(th), dz = Math.sin(th); let ry = -Math.atan2(dx, dz); if (dx * b[0] + dz * b[1] < 0 !== !!o.inward) ry += Math.PI; if (o.flip?.includes(i)) ry += Math.PI; info['car' + i] = await bake('car' + i, structuredClone(G), mats, { ...o, ry: ry * 180 / Math.PI }); } continue; }
