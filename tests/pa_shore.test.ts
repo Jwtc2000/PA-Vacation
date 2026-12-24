@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { shipAt } from '../src/regions/pa/fleet/sailing';
 import { layout, piles, SHIPS } from '../src/regions/pa/fleet/berths';
 import { beach, shingle } from '../src/regions/pa/shore/beach';
+import { beachBeds, floatBeds, HAULS } from '../src/regions/pa/shore/seals';
 import { CYCLE, PODS, whaleAt } from '../src/regions/pa/shore/orcas';
 import { KINDS, LOGS, readShore } from '../src/regions/pa/shore/things';
 import { readGrid } from '../server/grid.js';
@@ -38,6 +39,12 @@ export function gullsHavePilesToStandOn() { const P = piles(layout().floats); ok
 /** Small enough to load at once, and credited both in the game and in the repository. */
 export function shoreModelsAreSmallAndCredited() {
   const docs: { use: string; license: string; source: string }[] = JSON.parse(fs.readFileSync('docs/assets.json', 'utf8')), shown = fs.readFileSync('public/assets/credits.json', 'utf8'); let kb = 0;
-  for (const [f, tri] of [['shore', 5000], ['orca', 2700], ['gull', 2100]] as const) { const b = fs.readFileSync(`public/assets/models/pa/${f}.glb`), d = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) as { nodes: { name?: string }[]; meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[] }, t = d.meshes.reduce((a, m) => a + d.accessors[m.primitives[0].indices].count / 3, 0); kb += b.length / 1024; ok(t <= tri, `${f}: ${t} triangles`); if (f === 'shore') for (let k = 0; k < KINDS; k++) for (const s of ['', '_far']) { const n = (k < LOGS ? 'log' + k : 'rock' + (k - LOGS)) + s; ok(d.nodes.some(q => q.name === n), 'no ' + n); } }
-  ok(kb < 700, `${kb | 0} KB`); for (const s of ['polyhaven.com/a/dead_tree_trunk', 'polyhaven.com/a/dead_tree_trunk_02', 'polyhaven.com/a/dead_quiver_trunk', 'polyhaven.com/a/rock_moss_set_01', 'killer-whale-63b680d7e58f463a9868ed7bf163094a', 'low-poly-seagull-animated-bff3cd3d48e249e8b5afa7416c6c39f8']) { ok(docs.some(d => d.source.endsWith(s)), `${s} is not in docs/assets.json`); ok(shown.includes(s), `${s} is not on the Credits page`); } return `${kb | 0} KB`;
+  for (const [f, tri] of [['shore', 5000], ['orca', 2700], ['gull', 2100], ['seal', 1400]] as const) { const b = fs.readFileSync(`public/assets/models/pa/${f}.glb`), d = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))) as { nodes: { name?: string }[]; meshes: { primitives: { indices: number }[] }[]; accessors: { count: number }[] }, t = d.meshes.reduce((a, m) => a + d.accessors[m.primitives[0].indices].count / 3, 0); kb += b.length / 1024; ok(t <= tri, `${f}: ${t} triangles`); if (f === 'shore') for (let k = 0; k < KINDS; k++) for (const s of ['', '_far']) { const n = (k < LOGS ? 'log' + k : 'rock' + (k - LOGS)) + s; ok(d.nodes.some(q => q.name === n), 'no ' + n); } }
+  ok(kb < 700, `${kb | 0} KB`); for (const s of ['polyhaven.com/a/dead_tree_trunk', 'polyhaven.com/a/dead_tree_trunk_02', 'polyhaven.com/a/dead_quiver_trunk', 'polyhaven.com/a/rock_moss_set_01', 'killer-whale-63b680d7e58f463a9868ed7bf163094a', 'low-poly-seagull-animated-bff3cd3d48e249e8b5afa7416c6c39f8', 'sealbaikal-fb79ae1e6021481f819f34ebc2dcaecd']) { ok(docs.some(d => d.source.endsWith(s)), `${s} is not in docs/assets.json`); ok(shown.includes(s), `${s} is not on the Credits page`); } return `${kb | 0} KB`;
+}
+/** Seals lie on a float, or on dry ground with deep water to flee to. */
+export function sealsLieByTheWater() {
+  const L = layout(), F = floatBeds(L.floats); ok(F.length > 8 && F.length < 80, `${F.length} beds on floats`); ok(F.some(b => b.x > 180 && b.x < 250), 'none at City Pier');
+  for (const b of F) { ok(L.floats.some(f => { const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1], l = Math.hypot(dx, dz), u = ((b.x - f.a[0]) * dx + (b.z - f.a[1]) * dz) / l, v = Math.abs((b.x - f.a[0]) * dz - (b.z - f.a[1]) * dx) / l; return u > 0 && u < l && v < f.w / 2; }), 'a seal beside its float'); }
+  let n = 0; for (const [x, z, k] of HAULS) { const B = beachBeds(x, z, k, at, M.lake); n += B.length; ok(B.length >= 3, `${B.length} beds on a beach`); for (const b of B) ok(at(b.x, b.z) > M.lake + .2 && at(b.x + b.dx * 9, b.z + b.dz * 9) < M.lake - .3, 'no water to flee to'); } return `${F.length} on floats, ${n} on beaches`;
 }
