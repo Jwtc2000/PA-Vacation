@@ -1,30 +1,34 @@
 /** Clam Transit on the map: the buses of transit.ts drawn where the real timetable puts them, and a sign with a departures board at every stop.
  *  vehicles/transit.ts starts this in a region with a timetable (Region.timetable) and hands it the shared clock (the server's when online),
- *  so every player sees the same bus at the same place. The buses can be looked at, walked around and waited for; they take no riders yet. */
+ *  so every player sees the same bus at the same place. Getting on and riding is rider.ts. */
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G } from '../../core/ctx';
 import { REGION } from '../../core/region';
 import { CG, grp } from '../../world/world';
 import { busMaker, LEN, WID, type BusView } from '../../vehicles/busmodel';
+import { Riding } from './rider';
 import { busesAt, departures, LANE, LIVERY, loadTransit, pointAt, queue, rightOf, stopName, touches, type Bus, type Drawn, type TransitData } from './transit';
 
 /** Buses are drawn within SHOW metres of the player, at most POOL at once; boards are drawn and kept up to date within BOARD metres. */
 const SHOW = 450, POOL = 8, BOARD = 60, F = "'Figtree Variable',system-ui,sans-serif";
 
-interface Seat { v: BusView; body: RAPIER.RigidBody; key: string; s: number; roll: number; open: number; /** Bay offset as drawn: eases to the bus's own, so leaving a bay is a pull-out, not a jump. */ off: number }
+interface Seat { v: BusView; /** Where the timetable has it now. */ bus?: Bus; body: RAPIER.RigidBody; key: string; s: number; roll: number; open: number; /** Bay offset as drawn: eases to the bus's own, so leaving a bay is a pull-out, not a jump. */ off: number }
 interface Stop { /** Buses only end here: no route leaves from it. */ end: boolean; i: number; x: number; z: number; yaw: number; g: THREE.Group | null; draw?: (L: ReturnType<typeof departures>) => void; shown: string }
 
 export class RealBuses {
   private make = busMaker(); /** Where each bus was drawn last frame (queue() keeps buses that were held back behind the bus ahead). */ private last: Drawn = new Map(); private seats: Seat[] = []; private stops: Stop[] = []; private tick = 0;
+  /** People on board, the player too. */ readonly riding: Riding;
   constructor(private d: TransitData) {
+    this.riding = new Riding(d, () => this.seats);
     // each stop faces the street its buses take: the nearest point of any path through it
     this.stops = d.stops.map(([, , x, z], i) => { let yaw = 0, best = 1e9; for (const r of d.routes) for (const p of r.pats) for (const [k, s] of p.stops) if (k === i) for (const ds of [-8, 0, 8]) { const q = pointAt(p, s + ds); if (q) { const dd = Math.hypot(q.x - x, q.z - z); if (dd < best && dd > .5) { best = dd; yaw = Math.atan2(q.x - x, q.z - z); } } } return { end: !d.routes.some(r => r.pats.some(p => p.stops.some(([k], j) => k === i && j < p.stops.length - 1))), i, x, z, yaw, g: null, shown: '-' /* not drawn yet: an empty list draws too */ }; });
   }
   update(dt: number, ms: number) {
-    const P = G.player.p, all = queue(busesAt(this.d, ms), undefined, undefined, this.last, dt).map(b => ({ b, far: Math.hypot(b.x - P.x, b.z - P.z) })).filter(o => o.far < SHOW).sort((a, b) => a.far - b.far).slice(0, POOL), keep = new Set(all.map(o => o.b.key));
-    for (const s of this.seats) if (s.key && !keep.has(s.key)) { s.key = ''; s.v.g.visible = false; s.body.setEnabled(false); }
+    const P = G.player.p, now = busesAt(this.d, ms), on = this.riding.on?.key, mine = on && now.find(b => b.key === on), all = queue(now, undefined, undefined, this.last, dt).map(b => ({ b, far: Math.hypot(b.x - P.x, b.z - P.z) })).filter(o => o.far < SHOW).sort((a, b) => a.far - b.far).slice(0, POOL), keep = new Set(all.map(o => o.b.key)); if (mine) keep.add(mine.key); // the player's own bus stays, even in a frame where queue() has no room for it
+    for (const s of this.seats) if (s.key && !keep.has(s.key)) { s.key = ''; s.bus = undefined; s.v.g.visible = false; s.body.setEnabled(false); }
     for (const { b, far } of all) { const s = this.seats.find(q => q.key === b.key) ?? (this.room(b) ? this.free(b) : null); if (s) this.place(s, b, far, dt); }
+    this.riding.update(dt);
     if ((this.tick -= dt) < 0) { this.tick = 2; this.boards(ms); }
   }
   /** A bus that comes into view waits until no drawn bus is where it would be: one still easing out of a bay is drawn a little off where queue() has it. */
@@ -35,7 +39,7 @@ export class RealBuses {
     if (!s) return null; s.key = b.key; s.off = b.off ?? 0; s.s = b.s; s.open = b.at >= 0 ? 1 : 0; s.v.sign(b.sign); s.v.g.visible = true; s.body.setEnabled(true); return s;
   }
   private place(s: Seat, b: Bus, far: number, dt: number) {
-    const at0 = b.s, v = s.v, T = G.world.T, c = pointAt(b.pat, at0) ?? b /* the path itself: b.x, b.z are already moved into the lane */, f = pointAt(b.pat, at0 + LEN * .4) ?? c, k = pointAt(b.pat, at0 - LEN * .4) ?? c, yf = T.at(f.x, f.z), yk = T.at(k.x, k.z), yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw;
+    const at0 = b.s, v = s.v, T = G.world.T, c = pointAt(b.pat, at0) ?? b /* the path itself: b.x, b.z are already moved into the lane */, f = pointAt(b.pat, at0 + LEN * .4) ?? c, k = pointAt(b.pat, at0 - LEN * .4) ?? c, yf = T.at(f.x, f.z), yk = T.at(k.x, k.z), yaw = Math.hypot(f.x - k.x, f.z - k.z) > 1 ? Math.atan2(f.x - k.x, f.z - k.z) : b.yaw; s.bus = b;
     const want = b.off ?? 0; s.off += THREE.MathUtils.clamp(want - s.off, -1.2 * dt, 1.2 * dt); const at = rightOf((f.x + k.x) / 2, (f.z + k.z) / 2, yaw, LANE + s.off); v.g.position.set(at.x, (yf + yk) / 2, at.z); v.g.rotation.set(-Math.atan2(yf - yk, LEN * .8), yaw, 0, 'YXZ'); s.body.setNextKinematicTranslation(v.g.position); s.body.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(v.g.rotation));
     const moved = at0 - s.s; s.s = at0; if (Math.abs(moved) < 20) s.roll += moved / .48; if (far > 150) return; v.inside.visible = far < 110;
     s.open = THREE.MathUtils.clamp(s.open + (b.at >= 0 && b.leaves > 2 ? dt : -dt) / 1.1, 0, 1); v.doors(s.open); for (const w of v.wheels) w.rotation.x = s.roll * (w.parent!.userData.flip as number);

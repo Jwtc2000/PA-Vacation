@@ -1,5 +1,5 @@
 // The Golden Crab Pot (src/regions/pa/caper.ts): where it happens, the pickup's way, and how a follow is judged.
-import { CLUES, DRIVE, FAR, LOST, NEAR, NETTIE, NOTICED, STAND, Tail, WALT, caper } from '../src/regions/pa/caper';
+import { CLUES, DRIVE, FAR, LOST, NEAR, NETTIE, NOTICED, STAND, Tail, WALT, caper, nettieSays } from '../src/regions/pa/caper';
 import { off, pace, route } from '../src/regions/pa/races';
 import { Router } from '../src/game/route';
 import { graph, type NavEdge } from '../src/vehicles/vehicles';
@@ -30,3 +30,5 @@ export async function theStoryKeepsItsPlace() {
     for (const at of [2, 3, 4]) { s.stats.caper = at; ok(caper.marks().length === 1, `step ${at}`); } s.stats.caper = 5; ok(!caper.next() && !caper.marks().length, 'still marked when done');
   } finally { [q.s, q.player] = was; caper.way = null; }
 }
+/** Nettie has something of her own to say at every step she isn't needed for. */
+export function nettieNeverRunsOutOfThingsToSay() { const L = [nettieSays(1), nettieSays(2), nettieSays(5, 1), nettieSays(5, 2)]; ok(new Set(L).size === 4 && L.every(l => l.startsWith('them|')), L.join(' ')); }
