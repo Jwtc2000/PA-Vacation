@@ -6,7 +6,7 @@ import type { Look } from '../npc/chars';
 import { readSave } from '../core/state';
 import type { UI } from '../ui/ui';
 
-interface Trip { to: string; from: string; at: number; name: string; look: Look; online: boolean }
+interface Trip { to: string; from: string; at: number; name: string; look: Look; online: boolean; /** The server to land on, with whoever came along. */ code?: string }
 const KEY = 'uwsim.trip', GOOD = 5 * 60e3;
 const read = (): Trip | null => { try { const t = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Trip | null; return t && t.to === REGION.id && Date.now() - t.at < GOOD && typeof t.name === 'string' && !!t.look ? t : null; } catch { return null; } };
 let here = typeof sessionStorage === 'undefined' ? null : read();
@@ -15,15 +15,15 @@ export const cameFrom = () => here?.from ?? null;
 /** The address of another region's page: the same site, without a room code in the path. */
 export function address(to: string, href = location.href) { const u = new URL(href); u.pathname = u.pathname.replace(/\/([A-Za-z]{6}|[A-Za-z]{4})$/, '/'); u.search = `?region=${to}`; u.hash = ''; return u.toString(); }
 /** Fades out with a line of text, saves, and opens the other map. */
-export async function travel(to: string, line: string) {
+export async function travel(to: string, line: string, /** A server's code to arrive on; null to go on alone. */ code?: string | null) {
   const e = document.createElement('div'); e.setAttribute('role', 'status'); e.textContent = line; e.style.cssText = "position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0d1a17;color:#f3f1e6;font:700 clamp(20px,3vw,34px) 'Figtree Variable',system-ui,sans-serif;text-align:center;padding:24px;opacity:0;transition:opacity .9s"; document.body.append(e); void e.offsetWidth; e.style.opacity = '1';
   await new Promise(r => setTimeout(r, 1900)); try { await G.game.save(); } catch { /* the trip goes on without a save */ }
-  const t: Trip = { to, from: REGION.id, at: Date.now(), name: G.s.name, look: G.s.look, online: G.net.on }; try { sessionStorage.setItem(KEY, JSON.stringify(t)); } catch { /* without storage the next page opens on its title screen */ } location.assign(address(to));
+  const t: Trip = { to, from: REGION.id, at: Date.now(), name: G.s.name, look: G.s.look, online: G.net.on && code !== null, code: code ?? undefined }; try { sessionStorage.setItem(KEY, JSON.stringify(t)); } catch { /* without storage the next page opens on its title screen */ } if (G.net.on) G.net.leave(); /* frees the seat here at once */ location.assign(address(to));
 }
 /** Stands in for the title screen when someone arrives by a trip: they keep their name and look, start at the region's start point, and go back online if they were. False when nobody is arriving. */
 export async function arriving(ui: UI): Promise<boolean> {
   if (!here) return false; const t = here; try { sessionStorage.removeItem(KEY); } catch { /* nothing to clear */ } const { newState } = await import('../core/state'); const s = await readSave() ?? newState(t.name, t.look); s.name = t.name; s.look = t.look; [s.x, s.z, s.yaw] = REGION.spawn; s.waypoint = null; G.s = s;
-  if (t.online && await ui.soc.join({})) ui.toast('The server did not answer, so you are playing alone for now.', 'warn'); if (!G.net.on) G.net.rest(); return true;
+  if (t.online && await ui.soc.join(t.code ? { code: t.code } : {}) && (t.code?.length !== 4 || await ui.soc.join({}))) ui.toast('The server did not answer, so you are playing alone for now.', 'warn'); if (!G.net.on) G.net.rest(); return true;
 }
 /** A save made out on the water (a dock, a boat) starts at the region's start point instead of under it. */
 export function ashore() { const s = G.s, T = G.world.T; if (T.at(s.x, s.z) < G.world.meta.lake + .3) [s.x, s.z, s.yaw] = REGION.spawn; }
