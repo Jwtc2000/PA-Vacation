@@ -10,7 +10,7 @@ import { boatGeo, boatSolids, CAR, half, PAX, SEATS, SUN } from '../src/regions/
 import { BERTH, local, world } from '../src/regions/edmonds/dock';
 import { clock12, next, sails, sister } from '../src/regions/edmonds/sailing';
 import { PIER } from '../src/regions/edmonds/pier';
-import { address } from '../src/regions/travel';
+import { address, good } from '../src/regions/travel';
 import { FERRY } from '../server/ferry.js';
 import { COLS, Jigsaw, PIECES, REST, ROWS } from '../server/jigsaw.js';
 import { shuffle, tabs } from '../src/regions/edmonds/jigsaw';
@@ -48,6 +48,8 @@ export function ferryIsSolid() {
 export function theGameOpensInEdmonds() { ok(regionOf(HOME).id === 'edmonds', `opens ${HOME}`); for (const [q, id] of [['', 'edmonds'], ['?region=pa', 'pa'], ['?region=edmonds&x=1', 'edmonds'], ['?region=uw', 'edmonds'], ['?region=nowhere', 'edmonds']]) ok(pageRegion(q).id === id, `${q} opens ${pageRegion(q).id}`); }
 /** Going between maps keeps the site's address, without a room code. */
 export function tripAddress() { ok(address('pa', 'https://x.test/play/?region=edmonds#a') === 'https://x.test/play/?region=pa', address('pa', 'https://x.test/play/?region=edmonds#a')); ok(address('pa', 'https://x.test/ABCDEF') === 'https://x.test/?region=pa', address('pa', 'https://x.test/ABCDEF')); }
+/** A trip survives the page reloading while the new map loads, but neither for ever nor for long. */
+export function tripTries() { const t = 1e6; ok(good(t, 0, t + 1000) && good(t, 1, t + 60e3) && good(t, 2, t + 120e3), 'a reload loses the trip'); ok(!good(t, 3, t + 1000), 'it never gives up'); ok(!good(t, 0, t + 6 * 60e3), 'an old trip still counts'); }
 /** Made-up names only: nothing in the ferry's words or on the Edmonds map is the real line, one of its boats or a shop by its real name. */
 export function madeUpNames() {
   const real = /washington state ferr|wsdot|\bwsf\b|walla walla|spokane|puyallup|sounder|amtrak|bnsf|starbucks|arnies|anthony'?s/i; for (const v of Object.values(NAMES)) ok(!real.test(String(v)), `${v} is a real name`);
