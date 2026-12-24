@@ -1,6 +1,6 @@
 """Stands the trash carts, alley tubs, dumpsters and utility cabinets of Port Angeles where street photos show them (tools/regions/pa-carts.json, from read_carts.py),
 and hangs the grey power boxes on the nearest utility pole. Carts that stand together become a neat row that faces the street or alley, as their owners leave them.
-Run from the repository root after make_fences.py and before make_wires.py; safe to repeat.   python tools/pa/make_carts.py"""
+Run from the repository root after make_fences.py and make_trailers.py and before make_wires.py; safe to repeat.   python tools/pa/make_carts.py"""
 import collections, glob, json, math
 from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
@@ -10,12 +10,13 @@ KINDS = ('cart', 'cartblue', 'cartgreen', 'tub', 'dumpster', 'cabinet', 'cabinet
 
 
 def main():
+    from make_trailers import SIZE as BIG, shape
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + '/*.json'))}; V = list(C.values()); D = json.load(open('tools/regions/pa-carts.json', encoding='utf8'))
     for c in V:
         if 'p' in c: c['p'] = [p for p in c['p'] if p[0] not in KINDS]
     seen = {(r['c'], tuple(r['p'])): r for c in V for r in c.get('r', []) if len(r['p']) > 3}.values(); ways = [(LineString(pairs(r['p'])), r['w'] / 2) for r in seen if r['c'] not in FOOT]; L = [l for l, _ in ways]; S = STRtree(L)
     no = [l.buffer(w + .05) for l, w in ways] + [LineString(pairs(r['p'])).buffer(r['w'] / 2 - .25) for r in seen if r['c'] in FOOT and r['w'] > .6] + [Polygon(pairs(b['p'])).buffer(.1) for c in V for b in c.get('b', []) if len(b['p']) > 5] + [LineString(pairs(w['p'])).buffer(.12) for c in V for w in c.get('w', []) if len(w['p']) > 3]
-    no += [Point(p[1], p[2]).buffer(.65 if p[0].startswith('padbox') else .35) for c in V for p in c.get('p', [])] + [Point(t[i], t[i + 1]).buffer(.4) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(v[0], v[1]).buffer(2.3) for c in V for v in c.get('v', [])] + [Point(e[0], e[1]).buffer(1.1) for c in V for b in c.get('b', []) for e in b.get('en', [])]; T = STRtree(no); done = collections.defaultdict(list)
+    no += [Point(p[1], p[2]).buffer(.65 if p[0].startswith('padbox') else .35) for c in V for p in c.get('p', []) if p[0] not in BIG] + [shape(*p[:4], .1) for c in V for p in c.get('p', []) if p[0] in BIG] + [Point(t[i], t[i + 1]).buffer(.4) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(v[0], v[1]).buffer(2.3) for c in V for v in c.get('v', [])] + [Point(e[0], e[1]).buffer(1.1) for c in V for b in c.get('b', []) for e in b.get('en', [])]; T = STRtree(no); done = collections.defaultdict(list)
     def file(x, z): return f'{OUT}/{math.floor(x / CH)}_{math.floor(z / CH)}.json'
     def free(k, x, z):
         r = SIZE[k][0]; s = Point(x, z).buffer(r)

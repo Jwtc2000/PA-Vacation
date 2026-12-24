@@ -8,7 +8,8 @@ import collections, glob, hashlib, json, math
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import linemerge as line_merge, unary_union
 from shapely.strtree import STRtree
-from make_carts import KINDS as LATER       # these are placed last, round everything else
+from make_carts import KINDS as CARTS
+from make_trailers import SIZE as TRAILERS      # these are placed last, round everything else
 
 O, CH = 'public/data-pa', 128; KINDS = {'board', 'link', 'picket'}; SPAN = {'board': (1.2, 2.3), 'link': (1, 2.6), 'picket': (.8, 1.3), 'fence': (.9, 1.9), 'wall': (.4, 1.6)}      # least and greatest height
 YARDS = 40      # of a hundred yards that no photo shows, those that get a fence
@@ -35,7 +36,7 @@ def main():
     street = [k for k, r in enumerate(roads) if r['c'] not in FOOT and r['c'] != 'ser']; SL = [R[k] for k in street]; TS = STRtree(SL)
     paved = [area(a) for c in C.values() for a in c.get('a', []) if a['k'] in ('C', 'A', 'P', 'W') or a.get('dw')]; TP = STRtree(paved)
     old = [LineString(ring(w['p'])).buffer(1) for c in C.values() for w in c.get('w', []) if len(w['p']) > 3]; TO = STRtree(old)
-    stuck = [Point(t[i], t[i + 1]) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(p[1], p[2]) for c in C.values() for p in c.get('p', []) if p[0] not in LATER]; cars = [Point(v[0], v[1]).buffer(2.9) for c in C.values() for v in c.get('v', [])]; TC = STRtree(cars); TK = STRtree(stuck)
+    stuck = [Point(t[i], t[i + 1]) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(p[1], p[2]) for c in C.values() for p in c.get('p', []) if p[0] not in CARTS and p[0] not in TRAILERS]; cars = [Point(v[0], v[1]).buffer(2.9) for c in C.values() for v in c.get('v', [])]; TC = STRtree(cars); TK = STRtree(stuck)
     L = [q for q in json.load(open('data/raw-pa/parcels.json')) if q['u'] in (11, 12)]; lots = []
     for q in L:
         G = Polygon(max(q['r'], key=lambda r: Polygon(r).area)).buffer(0).simplify(.25)
