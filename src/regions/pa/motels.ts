@@ -81,7 +81,7 @@ export function motelWall(b: BData, i: number, g: Geo, col: Col | null, near: bo
 }
 
 /** GLSL for the building shader (src/world/materials.ts): smooth walls, and which windows they have. */
-export const MOTEL = REGION.uw ? '' : `bool plainW=vF.y>2.5,rooms=vF.y>3.5&&vF.y<4.5;if(plainW){st=0.;lay=${layer('plaster')};texAmt=.5;if(rooms)nb=max(1.,floor(L/${ROOM.toFixed(1)}+.5));if(vF.y>4.5&&vF.y<5.5)nb=0.;}bool flats=vF.y>6.5;if(flats){frame=vec3(.8);float gx=abs(fract(vU.x/.3)-.5)*.3;base*=1.-.3*(1.-smoothstep(.0,.03,.15-gx))*(1.-smoothstep(.02,.12,fwidth(vU.x)));}`;
+export const MOTEL = REGION.uw ? '' : `bool plainW=vF.y>2.5&&vF.y<7.5,rooms=vF.y>3.5&&vF.y<4.5;if(plainW){st=0.;lay=${layer('plaster')};texAmt=.5;if(rooms)nb=max(1.,floor(L/${ROOM.toFixed(1)}+.5));if(vF.y>4.5&&vF.y<5.5)nb=0.;}bool flats=vF.y>6.5&&vF.y<7.5;if(flats){frame=vec3(.8);float gx=abs(fract(vU.x/.3)-.5)*.3;base*=1.-.3*(1.-smoothstep(.0,.03,.15-gx))*(1.-smoothstep(.02,.12,fwidth(vU.x)));}`;
 export const MOTEL_WINDOW = REGION.uw ? '' : `if(plainW){b.x=2.;b.y=1.;b.z=.1;if(flats){float hw=h21(vec2(bi*3.7+vA.w*41.,L));w=hw<.25?.95:1.65;sill=.95;h=min(1.25,fh-sill-.3);}else if(rooms){w=1.55;sill=.92;h=min(1.25,fh-sill-.3);}else if(vF.y>5.5){w=2.3;sill=.8;h=min(1.4,fh-sill-.3);}else{w=h21(vec2(bi*3.1+vA.w*53.,fi+L))<.7?.9:0.;sill=1.35;h=min(.75,fh-sill-.3);}}`;
 /** After the place in the bay is set: a room's window stands beside its door. */
 export const MOTEL_SHIFT = REGION.uw ? '' : `if(rooms)p.x+=(mod(bi,2.)<.5?1.:-1.)*.6;`;

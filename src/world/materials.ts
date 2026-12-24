@@ -16,6 +16,7 @@ import { MOTEL, MOTEL_SHIFT, MOTEL_WINDOW } from '../regions/pa/motels';
 import { CLAD, CLAD_BOARDS, CLAD_BUMP, CLAD_KIND } from '../regions/pa/walls';
 import { SHOP, SHOP_DOOR, SHOP_PANE, SHOP_ROOM } from '../regions/pa/oldtown';
 import { FAR_SNOW, GROUND_SNOW, ROOF_SNOW } from '../regions/pa/snow';
+import { SHUTTER } from '../regions/pa/fronts';
 import { FOOTING, MOSS } from '../regions/pa/eaves';
 
 /** Shared uniforms. */
@@ -119,7 +120,7 @@ ${SHOP}${MURAL_GLSL}`).replace('#include <map_fragment>', `
    vec2 p=vec2((fract(vU.x/bw)-.5)*bw,vU.y-fi*fh);${MOTEL_SHIFT}bool oak=sid==${SID.indexOf('oak')},slat=sid==${SID.indexOf('slats')};if((oak||slat)&&bw>2.8)p.x+=(mod(fi,2.)-.5)*.8;float px=max(fwidth(vU.x),fwidth(vU.y));
    float d=wsdf(p,w*.5,sill,sill+h,b.w),aa=max(px,.004);float inw=1.-smoothstep(-aa,aa*.2,d);float farK=smoothstep(.25,.9,px/w);
    if(sid==${SID.indexOf('patch')}&&inw<.5){float hc=h21(vec2(floor(vU.x/bw*3.),fi+vA.w*53.));base=mix(base*(.9+.2*fract(hc*7.)),trim*(.75+.5*fract(hc*11.)),step(.55,hc));}
-   ${HOUSE_WALL}${FOOTING}
+   ${HOUSE_WALL}${SHUTTER}${FOOTING}
    if(oak&&inw<.5){ // brick panels: a joint at every floor, an open mortar strip beside each window
     float jn=1.-smoothstep(.03,.03+aa,abs(p.y-.06)),sp=(1.-smoothstep(.15,.15+aa,abs(p.x-w*.5-.24)))*step(sill,p.y)*step(p.y,sill+h+.5);base*=1.-.55*max(jn,sp*.55);base*=.9+.2*h21(vec2(bi,fi*7.));}
    if(slat&&inw<.5){ // cedar slats with black perforated panels over the windows; dark brick at the ground
