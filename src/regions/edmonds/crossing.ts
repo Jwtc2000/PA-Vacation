@@ -30,7 +30,7 @@ import { names } from './jigsaw';
 /** Full speed (m/s), how fast it gets there, how long the crossing takes, and when a boat that left without the player is replaced at the ramp (seconds). */
 const TOP = 7.6, PULL = .24, TRIP = FERRY.TRIP / 1000, NEXT = 70;
 /** Everything floats at the map's water level. */
-const Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3();
+const ASHORE = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3();
 /** How far out the boat is u seconds after it leaves. */
 export const out = (u: number) => { const t = TOP / PULL; return u < t ? PULL * u * u / 2 : PULL * t * t / 2 + TOP * (u - t); };
 const GLASS = () => new THREE.MeshStandardMaterial({ color: '#9fc6c3', roughness: .08, metalness: .1, transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false, emissive: '#ffd9a0', emissiveIntensity: 0 });
@@ -108,6 +108,7 @@ export class Crossing {
     // under way: the boat moves, and whoever is aboard with it
     const on = this.aboard(P.p).on, was = this.at; this.riding = on; this.u += dt; { const b = F?.out.find(o => o[0] === this.trip), e = b ? (G.net.now() - b[1]) / 1000 - this.u : 0; this.u = Math.max(0, this.u + (Math.abs(e) > 1.5 ? e : clamp(e, -dt / 2, dt / 2))); } /* everyone's boat keeps the server's time */ this.at = out(this.u); const d = this.at - was, [x, z] = this.pos(this.at), [dx, dz] = [x - this.ship.position.x, z - this.ship.position.z]; this.ship.position.set(x, this.lake, z); this.body.setTranslation({ x, y: this.lake, z }, true); if (on) { P.shift(dx, dz); if (G.veh.cur) { G.veh.cur.pos.x += dx; G.veh.cur.pos.z += dz; G.veh.cur.group.position.x += dx; G.veh.cur.group.position.z += dz; } }
     const v = d / Math.max(dt, 1e-4), [wx, wz] = this.pos(this.at - L2 + 6); this.wake.visible = v > .5; this.wake.position.set(wx, this.lake + .07, wz); (this.wake.material as THREE.ShaderMaterial).uniforms.k.value = Math.min(1, v / 6);
+    G.world.sky.grid.pin = on ? this.ship.position : ASHORE; // sunlight through the boat's windows lies still on its floor
     if (this.going) return; if (on) { if (this.u > TRIP) void this.arrive(); } else if (this.u > NEXT) this.home();
   }
   /** Follows the server: a call, a boat leaving, who is aboard, and the other boats out there. */
@@ -122,7 +123,7 @@ export class Crossing {
     const id = this.riding && this.u >= 0 ? this.trip : 0, had = F.on[G.net.pid] ?? 0; if (id !== had && !this.going && now - this.asked > 700 && !G.net.lost) { this.asked = now; void G.net.sail(id ? { op: 'on', id } : { op: 'off' }); }
   }
   /** It left with nobody aboard (you jumped off): the boat is back at the ramp. */
-  private home() { this.u = -1; this.at = 0; this.trip = 0; this.riding = false; const [x, z] = this.pos(0); this.ship.position.set(x, this.lake, z); this.body.setTranslation({ x, y: this.lake, z }, true); this.gate.visible = false; this.bar.setEnabled(false); this.wake.visible = false; }
+  private home() { this.u = -1; G.world.sky.grid.pin = ASHORE; this.at = 0; this.trip = 0; this.riding = false; const [x, z] = this.pos(0); this.ship.position.set(x, this.lake, z); this.body.setTranslation({ x, y: this.lake, z }, true); this.gate.visible = false; this.bar.setEnabled(false); this.wake.visible = false; }
   /** A few passengers in the seats, once someone is near. */
   private seat() { if (this.crew || this.ship.position.distanceTo(G.player.p) > 260) return; const c: Person[] = this.crew = []; for (const [l, i] of RIDERS) void Person.make(l).then(p => { p.play('Sitting_Idle_Loop', 0); const s = SEATS[i]; p.root.position.set(s.x, PAX, s.z); p.root.rotation.y = s.yaw; this.ship.add(p.root); c.push(p); }); }
 }
