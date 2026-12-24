@@ -18,7 +18,7 @@ import { view } from '../core/lod';
 import { Sky } from './sky';
 import { streams } from './streams';
 import { initSea } from '../regions/pa/sea';
-import { overgrown } from '../regions/pa/thicket';
+import { overgrown, shaded } from '../regions/pa/thicket';
 import { strung } from '../regions/pa/wires';
 import { fences } from '../regions/pa/fencecrash';
 import { lettering, letters } from '../regions/pa/names';
@@ -104,7 +104,7 @@ export class World {
 
   private request(cx: number, cz: number, near: boolean) {
     const k = key(cx, cz); let w = 0; for (let i = 1; i < this.ws.length; i++) if (this.load[i] < this.load[w]) w = i; if (this.load[w] >= 2) return false;
-    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : REGION.id === 'pa' ? [TEMPLE.id, ...REPLACED_PA, ...Object.keys(STAND_INS).map(Number)] : [], signs: near ? signsNear(this.signs, cx, cz, k) : [] } satisfies GenReq); return true;
+    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : REGION.id === 'pa' ? [TEMPLE.id, ...REPLACED_PA, ...Object.keys(STAND_INS).map(Number)] : [], signs: near ? signsNear(this.signs, cx, cz, k) : [], shade: shaded(cx * CH, cz * CH, CH) } satisfies GenReq); return true;
   }
   private install(q: GenRes) {
     const k = key(q.cx, q.cz); this.pend.delete(k); const old = this.chunks.get(k); if (old) this.drop(old, false);
