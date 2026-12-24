@@ -14,7 +14,27 @@ Sources were read in December 2026. Where they disagree, the game says only what
 | The mud was planked over and paved in 1920 | [1], [2] |
 | Some buildings were lifted, and some got a new front door upstairs. Seven are left | [1], counted in 2014 |
 
-Where it was: [1] and [2] put the Hogback behind the waterfront hotel, east of Lincoln Street. The mission's bluff is the slope that is there today. The lumps you wash down and the hose are drawn from imagination, not from a photograph.
+### The 1914 blocks
+
+The mission walks you down Front Street between Oak and Lincoln as it stood before the work (`src/regions/pa/tales/town1914.ts` has the numbers, `set1914.ts` builds them).
+
+| From the map | Source |
+| --- | --- |
+| Where each building stood, its width and depth, its floors, its height in feet, and what it was used for | [12], sheet 4, read by eye to about 2 feet |
+| Street heights: 18 feet along Front, and 20, 30 and 50 feet on First at Oak, Laurel and Lincoln | [12] |
+| The outline of the foot of the ridge, behind the shops between Laurel and Lincoln | [12], "bottom line of steep ridge" |
+| The waterfront buildings stood on piles, with the tide under them | [12] |
+
+These are guesses, because no source we have says:
+
+- How high the ridge was. The game uses 44 feet, a little under the 60-foot bluff that the map gives behind it.
+- What the map's zero is. The game takes it as low tide and has the tide in, at 7 feet.
+- Colors, windows, awnings, signs, poles, the wagon, stumps and trees, where the hose and the flume stood, and the line of the walls on each side of the street. Asahel Curtis's photograph [13] shows the street but has not been used to fit any of it.
+- The map is from June 1911, so anything built or lost before 1914 is missed.
+
+The signs say what each shop sold. The shops' own names are left out, following the same rule 14.
+
+The three places Opal sends you to, and the bluff where she waits, are on today's map.
 
 ## The Collector's Strongbox: the flood of December 16, 1863
 
@@ -53,3 +73,5 @@ The Elwha is west of the map, so the planting and the count happen on Ennis Cree
 9. [Lower Elwha Klallam Tribe Wraps up River Revegetation Efforts](https://nwtreatytribes.org/lower-elwha-klallam-tribe-wraps-up-river-revegetation-efforts/), Northwest Treaty Tribes, 2018
 10. [Leader of revegetation effort revels in growth on the Elwha River](https://www.peninsuladailynews.com/news/leader-of-revegetation-effort-revels-in-growth-on-the-elwha-river), Peninsula Daily News, 2018
 11. [Ennis Creek Habitat Restoration and Protection](https://srp.rco.wa.gov/project/180/6670), Washington salmon recovery portal
+12. [Sanborn Fire Insurance Map from Port Angeles, Clallam County, Washington](https://www.loc.gov/collections/sanborn-maps/?fa=location:port+angeles), June 1911, sheet 4. Library of Congress, Geography and Map Division, Sanborn Maps Collection. Public domain
+13. Asahel Curtis, Front Street from Laurel, 1914. Wikimedia Commons, public domain

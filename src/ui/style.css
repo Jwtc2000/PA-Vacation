@@ -136,6 +136,8 @@ input[type=checkbox]{appearance:none;width:46px;height:26px;border-radius:13px;b
 .csK{position:absolute;left:28px;top:24px;max-width:300px;font-size:calc(18px*var(--k));line-height:1.35;text-shadow:0 1px 2px #000b,0 0 12px #0009}
 @media(max-aspect-ratio:23/20){.csP{right:12px;left:12px;top:auto;bottom:12px;transform:none;width:auto;padding:14px 16px;max-height:44vh}.csP ol{height:96px}#ui .csT{min-height:0;margin:8px 0}.csB{grid-template-columns:repeat(4,1fr)}.csC{left:50%;bottom:calc(44vh + 24px);max-width:92vw;width:max-content}}
 @media(prefers-reduced-motion:reduce){.cs,.csC{transition:none}}
+/* a look into the past: today's map and place names are no help */
+#ui.past :is(.mini,.way){visibility:hidden}
 /* race board and countdown */
 .race{position:absolute;left:16px;top:96px;text-align:left!important;min-width:190px;text-align:right;color:#fff;pointer-events:none}
 .race b{display:block;font:800 30px/1.1 "Bricolage Grotesque Variable",sans-serif;font-variant-numeric:tabular-nums}
