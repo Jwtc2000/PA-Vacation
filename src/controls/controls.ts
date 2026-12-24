@@ -2,7 +2,7 @@
 import { G } from '../core/ctx';
 import { h } from '../ui/dom';
 import type { UI } from '../ui/ui';
-import { PadMenus, hint } from './pad';
+import { PadMenus, hint, tabRow } from './pad';
 import { Touch } from './touch';
 import './controls.css';
 
@@ -16,7 +16,7 @@ class Controls {
   }
   update(dt: number) {
     const I = G.input, ui = this.ui; this.pads.update(dt); if (ui.photoMode && I.taps.has(1)) { I.consume('crouch'); I.press('cancel'); } this.touch.update();
-    const m = ui.window, t = m && I.mode === 'pad' ? hint(m.kind, !!m.el.querySelector('.tabs')) : ''; if (this.help.textContent !== t) this.help.textContent = t;
+    const m = ui.window, t = m && I.mode === 'pad' ? hint(m.kind, !!m.el.querySelector('.tabs') || !!tabRow(m.el).length, !!m.el.querySelector('.pgr')) : ''; if (this.help.textContent !== t) this.help.textContent = t;
   }
 }
 export const controls = new Controls();

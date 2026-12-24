@@ -99,6 +99,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python ../../tools/pa/fetch_parcels.py` (from the raw folder, `REGION=pa`) downloads what the county assessor says each piece of land is used for: outlines and use codes only. Then `python tools/pa/land_use.py` from the repository root puts that together with the city's building types and the Overture businesses, gives every building one type or more (`uses.json`), changes the looks that do not fit, and hangs signs for listed businesses that had none. Run it after `place_business.py` and before the scripts below; it can be run again.
 
+`python tools/pa/wall_colors.py` (from the root, after land_use.py) paints buildings in the wall colours kept in `tools/regions/pa-walls.json`. `python tools/pa/read_walls.py` makes that file: it finds the street photos on Mapillary that show each building, reads the colour of the wall and throws the photo away. It needs a free Mapillary client token in the `MAPILLARY_TOKEN` variable and takes about half an hour. Run it again only for newer photos.
+
 `python tools/pa/make_drives.py` from the repository root lays the driveways (areas with `dw` in the chunks) from the edges in `city.json`, moves trees out of them, and parks a car in about a third (`v` with 2 as its fourth number). Run it again after anything that moves buildings, streets or trees, and before the wires.
 
 `python tools/pa/make_signs.py` then puts a street-name sign on the corners and stop signs on the smaller streets (`nameplate` and `stop` props, and `names.json` with the lettering). It fetches the city's count of sign posts at each corner the first time.

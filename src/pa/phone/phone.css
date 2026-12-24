@@ -1,0 +1,58 @@
+/* The phone outside the campus (phone.ts). The apps' own insides are still drawn by src/ui/style.css. */
+.pav .ph{width:min(372px,calc(100vw - 20px));right:max(10px,min(34px,calc(100vw - 392px)));background:var(--ink);box-shadow:0 20px 70px #000b,inset 0 0 0 2px #3a6470;touch-action:none}
+.pav .scr{font-size:15px;position:relative}.pav #ui .ab>.pb{text-align:center;min-height:42px}.pav .scr:not(.home) .ab{padding-top:8px}.pav .home .ab{padding:2px 14px 0}.pav .sb{padding-bottom:5px}
+/* the bar at the bottom is thin to look at and tall to hit */
+.pav #ui .hb button{position:relative}.pav #ui .hb button:after{content:'';position:absolute;inset:-14px -40px -12px}
+
+/* the top of every app: back, its name, its picture, and the ridge */
+.pav .ah{padding:6px 14px 12px;gap:10px;flex:none;position:relative}.pav .ah h2{flex:1;min-width:0;font-size:24px}
+.pav #ui .ah button:first-child{width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--fg) 10%,transparent)}
+.pav .scr .ln{width:22px;height:22px;display:block;border-radius:0}.pav .ico{display:block;flex:none}.pav .ico svg{width:42px;height:42px;border-radius:12px;display:block}.pav .ah .ico svg{width:34px;height:34px;border-radius:10px}
+.pav .scr:not(.home) .ah:after,.pav .sub .ah:after{content:'';position:absolute;left:18px;right:18px;bottom:0;height:9px;background:currentColor;opacity:.32;-webkit-mask:var(--ridge);mask:var(--ridge);--ridge:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 330 9' preserveAspectRatio='none'%3E%3Cpath d='M0 7.500H60L70 4l6 2.500L86 1l11 6 6-2 8 2.500h60l9-3 7 2 10-4.500 12 5.500h50l10-5 8 3.500 6-2 8 3.500h45' fill='none' stroke='%23000' stroke-width='1.500' stroke-linejoin='round'/%3E%3C/svg%3E") 0 100%/100% 100% no-repeat}
+
+/* first page */
+.pav .first .ab{gap:12px;justify-content:space-between}.pav .half{display:flex;flex-direction:column;gap:9px;min-height:0;min-width:0}.pav .half:last-child{gap:12px}
+.ptop{display:flex;align-items:flex-start;justify-content:space-between;padding:4px 4px 2px}.pav #ui .ptop h2{font-size:46px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}.ptop p{font-weight:620;margin-top:4px!important}
+.pav #ui .bell{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#0b253080}
+.cards{display:flex;flex-direction:column;gap:8px}
+.pav #ui .go{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 12px;margin-bottom:8px;border-radius:16px;background:#0b2530b3;position:relative;color:inherit}.pav #ui .cards .go{margin:0;min-height:58px;padding:8px 12px}
+.go .lt{flex:1;min-width:0}.go b{display:block;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.go small{display:block;font-size:13px;line-height:1.3;color:#d5e6e6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.go .ico>.ln{width:42px;height:42px;padding:9px;border-radius:12px!important;background:#ffffff1f}.cards .ico svg{width:38px;height:38px}
+.cards .go b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.part{display:block;height:5px;border-radius:3px;background:#ffffff33;margin-top:6px;overflow:hidden}.part i{display:block;height:100%;border-radius:3px;background:var(--lav)}
+.pav #ui .cards .new{background:var(--gold);color:var(--ink)}.pav .cards .new small{color:inherit}.pav .cards .new .ico>.ln{background:#0b253022}
+.who{display:flex;align-items:center;gap:10px;min-height:50px;padding:6px 8px 6px 14px;border-radius:16px;background:#0b253080}.who b{flex:1}.pav #ui .who .pb{background:var(--paper)!important;color:var(--ink)!important;min-height:38px}
+.pav #ui .seek{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:22px;background:#0b253099;font-weight:620;color:#e6f0f0}.seek .ln{flex:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pav #ui .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:9px;min-height:82px;padding:11px 12px;border-radius:18px;background:#0b2530b3}/* an odd one out fills its line */.tile:last-child:nth-child(odd){grid-column:1/-1}.tile b{font:700 17px/1.1 var(--disp)}.tile span{display:flex;gap:4px}.tile svg{width:24px!important;height:24px!important;border-radius:7px!important}
+.dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:10px 6px 8px;border-radius:22px;background:#eef3ef2e}.pav #ui .dock button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;font-weight:650;text-shadow:0 1px 2px #0b2530b3}.dock svg{width:50px!important;height:50px!important;border-radius:14px!important}
+.pav #ui .scr button:hover:not(:disabled){filter:brightness(1.1)}
+/* how many are new: the one loud colour */
+.bdg{position:absolute;right:-3px;top:-4px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:var(--gold);color:var(--ink);font:800 12.5px/21px var(--body);text-align:center;text-shadow:none}.tile>.bdg{right:9px;top:9px}.dock .bdg{right:calc(50% - 32px)}.go>.bdg{position:static;flex:none}
+
+/* folders, search and notifications: the deep water under the ridge */
+.pav .scr.sub{background:linear-gradient(180deg,#0f4354 0,var(--ink) 70%)}.sub .ab{gap:10px}.pav .sub .ah{padding:4px 2px 13px}.pav .sub .ah:after{left:4px;right:4px}.pav #ui .sub .go{background:#ffffff17}
+.pav .sub .ah .pb.l{background:#ffffff24!important}.pav .sub .pt{padding:8px 4px}.find .fld{flex:1;min-width:0;height:44px;border-radius:22px;padding:0 18px;color:var(--ink)!important;background:var(--paper);border:0;font-size:16px!important}
+.pav #ui .sub .msg1{align-items:flex-start}.msg1 b,.msg1 small{white-space:normal}.msg1 em{flex:none;font-style:normal;font-size:12.5px;color:var(--lav);padding-top:2px}.pav #ui .sub .msg1.new{box-shadow:inset 4px 0 0 var(--gold)}
+
+/* fingers and controllers */
+#ui:has(.ph) .tturn{display:none}/* the phone itself is fine held upright */
+#ui[data-input=touch] .ph .pb{min-height:42px}#ui[data-input=touch] .ph .pgr{height:48px}#ui[data-input=touch] .ph .pgr button{width:58px;height:44px}#ui[data-input=touch] .ph .hb{height:32px}
+#ui[data-news] .tph{position:relative}#ui[data-news] .tph:after{content:attr(data-n);position:absolute;right:-4px;top:-4px;width:13px;height:13px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+.pav #ui .ph :focus-visible{outline-offset:1px}.pav #ui .new:focus-visible{outline-color:#fff}.pav #ui .pgs :is(.go,.pb):focus-visible{outline-offset:-3px}
+.ph .two:has([aria-pressed]){flex-wrap:wrap}.pav #ui .ph .two:has([aria-pressed]) .pb{padding-inline:8px!important}
+
+/* shorter windows: smaller clock and tiles */
+@media(max-height:760px){.pav #ui .ptop h2{font-size:38px}.pav .first .ab{gap:9px}.pav #ui .tile{min-height:72px;padding:9px 11px}.pav .half:last-child{gap:9px}}
+/* a phone held sideways gets the game's phone on its side too, or its apps would be cut off */
+@media(max-height:560px){
+  .pav .ph{width:min(740px,calc(100vw - 20px));height:min(400px,96vh);right:max(10px,calc(50vw - 370px));bottom:2vh;border-radius:30px;padding:8px}.pav .ph .scr{border-radius:23px}.pav .sb{padding:6px 24px 0}
+  .pav .first .ab{display:grid;grid-template:100%/1fr 1.15fr;gap:16px;padding:2px 16px 0}.pav .half{justify-content:space-between}.pav .cards{flex:1}.pav #ui .first .tile{min-height:0;flex:1;padding:8px 11px;gap:5px}.pav #ui .seek{height:40px;flex:none}.tiles{flex:1;min-height:0}.dock{padding:6px 4px 4px;flex:none}.dock svg{width:40px!important;height:40px!important}
+  .pav .ah{padding:2px 16px 9px}.pav .ah h2{font-size:21px}.pav #ui .ah button:first-child{width:38px;height:38px}.pav .sub .pgs{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.pav #ui .sub .go{min-width:0;min-height:56px;padding:6px 12px}.pav #ui .ph .hb{height:20px}
+  /* the page buttons move up beside the app's name, and leave the list their line */
+  .pav .ph .pbox{container-type:normal}.pav .ph .pgr,.pav #ui[data-input=touch] .ph .pgr{position:absolute;right:62px;top:26px;height:40px;gap:8px}.pav .sub .pgr{right:96px!important}.pav #ui[data-input] .ph .pgr button{width:46px;height:40px}.pav .sub .find{margin-right:204px}.pav .sub .find~.pbox .pgr{right:14px!important}
+  .pav .scr:not(.home) .ab{gap:5px;padding-top:5px}.pav .scr:not(.home) .dt,.pav .scr:not(.home) .pt{font-size:13px;padding:0}.pav .ab>.pbox~.pt{display:none}.pav .nowp{display:grid;grid-template-columns:1fr 1.4fr;align-items:center;padding:8px 14px}.pav .nowp small{display:none}.pav .nowp .two{grid-area:1/2/3;margin:0}.pav .nowp h3{font-size:17px}
+  .pav .in .ab{animation:fl .16s ease-out reverse}.pav .cards .go b{-webkit-line-clamp:1}
+  .pav #ui .emg{gap:6px}.pav #ui .emg button{flex-direction:row;gap:8px}.pav .emg svg{width:22px;height:22px}
+  .pav .post{display:grid;grid-template:auto 1fr/1fr 1.3fr;gap:0 14px;padding:0}.pav .post :is(img,.fk,.dclip){grid-area:1/2/4/3;height:104px;margin:4px 0;font-size:15px;padding:10px}.pav .post>.pb{align-self:end;margin-bottom:6px}
+  .pav #ui[data-input] .ph .kinds{margin-top:0;gap:6px}.pav #ui[data-input] .ph .kinds .pb{min-height:34px}
+}
