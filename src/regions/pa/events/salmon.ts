@@ -90,7 +90,7 @@ class Salmon implements Part {
   private splash(x: number, y: number, z: number, big: boolean) { const d = far(x, z); if (d > 70) return; this.dust!.burst(x, y + .03, z, big ? 12 : 7, .9, { s: .05, e: .16, T: .5, c: [.86, .92, .95], a: .75, g: 6, drag: 1 }, big ? 1.3 : .9); if (d < 34) G.snd.event('ui_splash', (big ? .5 : .25) / (1 + d * .16), 1.25); }
   /** The board and the two stakes. */
   private stand(s: Site) {
-    const q = siteAt(this.R[s.stretch], s), g = new THREE.Group(), T = G.world.T, b = board(s.n.split(/ (?:at|on|near) /)[0]), [x, z] = q.bank(2.1); b.position.set(x, T.at(x, z), z); b.rotation.y = Math.atan2(q.c.x - x, q.c.z - z) + Math.PI; g.add(b);
+    const q = siteAt(this.R[s.stretch], s), g = new THREE.Group(), T = G.world.T, b = board(s.n.split(/ (?:at|on|near) /)[0]), [X0, Z0] = q.bank(2.1), x = X0 + q.c.dx * 3.4, z = Z0 + q.c.dz * 3.4 /* beside where you stand, not behind you */; b.position.set(x, T.at(x, z), z); b.rotation.y = Math.atan2(q.c.x - X0, q.c.z - Z0) + Math.PI; g.add(b);
     for (const o of [1, -1]) { const X = q.c.x + q.c.dz * o * (q.w + .1), Z = q.c.z - q.c.dx * o * (q.w + .1), k = new Kit(); k.cyl(.035, .045, 1.7, { p: [0, .55, 0], c: '#f2efe6', g: .7 }, 8).cyl(.047, .047, .3, { p: [0, 1.15, 0], c: '#ff5a2a', g: .6 }, 8); const m = new THREE.Mesh(k.geo(), KM); m.position.set(X, Math.max(T.at(X, Z), q.c.y - .1), Z); m.castShadow = true; g.add(m); }
     G.scene.add(g); this.boards.set(s.id, g);
   }

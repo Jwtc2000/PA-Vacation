@@ -11,7 +11,7 @@ export type EventId = 'crab' | 'fourth' | 'salmon' | 'snow';
 export interface TownEvent { id: EventId; n: string; /** One line for the phone. */ t: string; /** Where to go for it. */ at: { x: number; z: number; n: string } }
 export const EVENTS: TownEvent[] = [
   { id: 'crab', n: 'Crab Festival', t: 'Tents, a crab feed and the grab-a-crab tank by City Pier.', at: { x: 90, z: -192, n: 'Crab Festival' } },
-  { id: 'fourth', n: 'Fourth of July', t: 'Fireworks over the harbor at 10 PM. City Pier has the best view.', at: { x: 176, z: -240, n: 'City Pier' } },
+  { id: 'fourth', n: 'Fourth of July', t: 'Fireworks over the harbor at 10 PM. City Pier has the best view.', at: { x: 181, z: -262, n: 'City Pier' } },
   { id: 'salmon', n: 'Salmon run', t: 'Coho are heading up the creeks. Help count them.', at: { x: 0, z: 0, n: '' } },
   { id: 'snow', n: 'Ridge snow days', t: 'Hurricane Ridge is white. Grab a sled at the top lot.', at: { x: -4876, z: 16482, n: 'Sledding hill, Hurricane Ridge' } },
 ];

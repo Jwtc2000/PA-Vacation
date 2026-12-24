@@ -25,7 +25,7 @@ export function slide(b: Body, dt: number, steer: number, push: number, h: (x: n
     if (v < 1.5 && Math.abs(steer) < .1) { const w = Math.atan2(-gx, -gz); if (Math.hypot(gx, gz) > .06) b.yaw += angDiff(b.yaw, w) * damp(.8, dt); }
   } else { b.yaw -= steer * 1.4 * dt; b.vy -= 9.81 * dt; }
   const y0 = b.y; b.x += b.vx * dt; b.z += b.vz * dt; const g = h(b.x, b.z);
-  if (b.air) { b.y += b.vy * dt; if (b.y <= g) { b.air = false; const hit = b.vy; b.y = g; b.vy = 0; return -hit; } return 0; }
+  if (b.air) { b.y += b.vy * dt; if (b.y <= g) { b.air = false; const lie = gx * b.vx + gz * b.vz, hit = lie - b.vy; b.y = g; b.vy = lie; return Math.max(0, hit); } return 0; }
   // the ground falls away faster than the sled would: it flies
   const fly = y0 + (b.vy - 9.81 * dt) * dt; if (fly > g + .03 && v > 4) { b.air = true; b.vy -= 9.81 * dt; b.y = fly; } else { b.vy = clamp((g - y0) / dt, -14, 9); b.y = g; } return 0;
 }

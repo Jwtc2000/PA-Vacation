@@ -1,7 +1,7 @@
 // Port Angeles's seasonal events (src/regions/pa/events/): when they are on, where they stand, and the rules of their games.
 import fs from 'fs';
 import { EVENTS, moment, ridgeSnow, secondMonday, shift, SHOW, showAt, SNOWLINE, span, when } from '../src/regions/pa/events/calendar';
-import { BARGE, program } from '../src/regions/pa/events/fireworks';
+import { BARGE, program, WATCH } from '../src/regions/pa/events/fireworks';
 import { ARCH, GIANT, NET, POT, prize, STAGE, TANK, TENTS, under } from '../src/regions/pa/events/festival';
 import { DOWN, GATE, GATES, lift, LONG, onHill, onRun, RAMPS, spot, TOP, WIDE } from '../src/regions/pa/events/hill';
 import { plan, Reach, siteAt, SITES, swim, worth } from '../src/regions/pa/events/salmon';
@@ -10,6 +10,8 @@ import { days } from '../src/regions/pa/events';
 import { along } from '../src/regions/pa/fleet/sailing';
 import type { Stream } from '../src/world/streams';
 import { ground, LAKE, NAV, seg, street, wall } from './pa_ground';
+const chunk = (f: string) => { const p = `public/data-pa/c/${f}.json`; return (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {}) as { t?: number[]; p?: [string, number, number][] }; };
+const trees = (...f: string[]) => f.flatMap(q => { const t = chunk(q).t ?? []; return t.flatMap((_, i) => i % 5 ? [] : [[+t[i], +t[i + 1]] as [number, number]]); });
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const H = 3600000, STREAMS = (JSON.parse(fs.readFileSync('public/data-pa/streams.json', 'utf8')) as { s: Stream[] }).s;
 
@@ -37,11 +39,14 @@ export function theShowStartsAtTen() {
 }
 export function theBargeIsInOpenWater() { for (let a = 0; a < 6.28; a += .3) ok(ground(BARGE.x + Math.cos(a) * 45, BARGE.z + Math.sin(a) * 45) < LAKE - .5, 'shallow'); let d = 1e9; for (let s = 0; s < 3000; s += 10) { const p = along(s); d = Math.min(d, Math.hypot(p.x - BARGE.x, p.z - BARGE.z)); } ok(d > 120, `${d.toFixed(0)} m from the ferry's way`); return `${d.toFixed(0)} m from the ferry's way`; }
 
+/** The people watching stand on the plaza and have no tree between them and the barge. */
+export function theCrowdCanSeeTheShow() { const L = trees('1_-2', '1_-3', '2_-3', '2_-2'); for (const [x, z] of WATCH) { ok(ground(x, z) > LAKE + 1.5 && wall(x, z) > 1, `${x}, ${z} is no place to stand`); const d = Math.hypot(BARGE.x - x, BARGE.z - z), ux = (BARGE.x - x) / d, uz = (BARGE.z - z) / d; for (const [a, b] of L) { ok(Math.hypot(a - x, b - z) > 1.2, 'in a tree'); if ((a - x) * ux + (b - z) * uz > 0) ok(Math.abs((a - x) * uz - (b - z) * ux) > 6, `a tree at ${a}, ${b} hides the show from ${x}, ${z}`); } } }
+
 /** Everything at the festival stands on level, open lawn, off the street and clear of walls and trees, and nothing stands in anything else. */
 export function theFestivalStandsOnOpenGround() {
   const L: [string, number, number, number][] = [...TENTS.map(t => [t.n, t.x, t.z, 1.75] as [string, number, number, number]), ['tank', TANK.x, TANK.z, 1.6], ['crab', GIANT.x, GIANT.z, 2.8], ['pot', POT.x, POT.z, 1], ['stage', STAGE.x, STAGE.z, 2.2], ['arch', ARCH.x, ARCH.z - 3.4, .3], ['arch', ARCH.x, ARCH.z + 3.4, .3]], ys = L.map(q => ground(q[1], q[2]));
-  const trees: [number, number][] = [], posts: [number, number][] = []; for (const f of ['0_-2', '1_-2']) { const c = JSON.parse(fs.readFileSync(`public/data-pa/c/${f}.json`, 'utf8')) as { t?: number[]; p?: [string, number, number][] }; for (let i = 0; i < (c.t ?? []).length; i += 5) trees.push([+c.t![i], +c.t![i + 1]]); for (const p of c.p ?? []) posts.push([p[1], p[2]]); }
-  ok(Math.max(...ys) - Math.min(...ys) < .9, `slope ${Math.min(...ys)} to ${Math.max(...ys)}`); for (const [n, x, z, r] of L) { ok(ground(x, z) > LAKE + 1 && wall(x, z) > r + 1 && street(x, z) > r + 1, `${n} is in the way of something`); for (const [a, b] of trees) ok(Math.hypot(a - x, b - z) > r + .4, `${n} is ${Math.hypot(a - x, b - z).toFixed(1)} m from a tree at ${a}, ${b}`); for (const [a, b] of posts) ok(Math.hypot(a - x, b - z) > r + .2, `${n} meets a post at ${a}, ${b}`); }
+  const T = trees('0_-2', '1_-2'), posts = ['0_-2', '1_-2'].flatMap(f => (chunk(f).p ?? []).map(p => [p[1], p[2]]));
+  ok(Math.max(...ys) - Math.min(...ys) < .9, `slope ${Math.min(...ys)} to ${Math.max(...ys)}`); for (const [n, x, z, r] of L) { ok(ground(x, z) > LAKE + 1 && wall(x, z) > r + 1 && street(x, z) > r + 1, `${n} is in the way of something`); for (const [a, b] of T) ok(Math.hypot(a - x, b - z) > r + .4, `${n} is ${Math.hypot(a - x, b - z).toFixed(1)} m from a tree at ${a}, ${b}`); for (const [a, b] of posts) ok(Math.hypot(a - x, b - z) > r + .2, `${n} meets a post at ${a}, ${b}`); }
   for (const [i, a] of L.entries()) for (const b of L.slice(i + 1)) ok(Math.hypot(a[1] - b[1], a[2] - b[2]) > a[3] + b[3] - .1, `${a[0]} and ${b[0]} overlap`);
 }
 export function theNetCatchesTheNearestCrab() { const c = (x: number, z: number, gone = 0) => ({ x, z, v: 0, dir: 1, gone, lane: z }), L = [c(0, 0), c(.2, 0), c(1, 1), c(-.05, .02, 1)]; ok(under(L, .15, 0) === L[1] && under(L, .05, 0) === L[0] && !under(L, .6, .6) && !under(L, 1 + NET + .01, 1), 'net'); ok(prize(0).cash === 0 && prize(6).cash === 30, 'prize'); }
@@ -62,7 +67,7 @@ export function theHillGoesDownhill() { let last = Infinity; for (let s = 0; s <
 /** Someone who steers at the gates gets through them all in a sensible time; someone who only holds on still reaches the bottom; the brake stops the sled. */
 export function theHillCanBeSledded() {
   const h = (x: number, z: number) => { const q = onRun(x, z); return high(x, z) + lift(q.s, q.l); }, go = (steer: (b: Body, s: number, l: number) => number, push = (_s: number) => .5) => { const [x, z] = spot(-3), b: Body = { x, y: h(x, z), z, vx: 0, vy: 0, vz: 0, yaw: DOWN, air: false }; const at: string[] = []; let t = 0, top = 0, got = 0, air = 0, g = 0, s = 0; for (; t < 90 && s < LONG - 8; t += .02) { const q = onRun(b.x, b.z); s = q.s; if (GATES[g] && s > GATES[g][0]) { if (Math.abs(q.l - GATES[g][1]) < GATE + .3) got++; at.push(q.l.toFixed(1)); g++; } slide(b, .02, steer(b, q.s, q.l), push(s), h); if (b.air) air += .02; top = Math.max(top, Math.hypot(b.vx, b.vz)); } return { t, top, got, air, s, at: at.join() }; };
-  const aim = go((b, s, l) => { const g = GATES.find(q => q[0] > s + 1) ?? [LONG, 0], [x, z] = spot(g[0], g[1]); void l; let d = Math.atan2(x - b.x, z - b.z) - b.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.max(-1, Math.min(1, -d * 4)); }), hold = go(() => 0);
-  ok(aim.got === GATES.length && aim.t < 40 && aim.t > 12, `steering: ${JSON.stringify(aim)}`); ok(aim.top > 9 && aim.top < 24, `top speed ${aim.top}`); ok(aim.air > .2 && aim.air < 6, `in the air ${aim.air} s`); ok(hold.s >= LONG - 8 || hold.t >= 90 && hold.s > 60, `holding on: ${JSON.stringify(hold)}`);
+  const bot = (k: number) => go((b, s, l) => { const g = GATES.find(q => q[0] > s + 1) ?? [LONG, 0], [x, z] = spot(g[0], g[1]); void l; let d = Math.atan2(x - b.x, z - b.z) - b.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.max(-1, Math.min(1, -d * k)); }), aim = bot(4), easy = bot(2.5), hold = go(() => 0);
+  ok(aim.got === GATES.length && aim.t < 40 && aim.t > 12, `steering: ${JSON.stringify(aim)}`); ok(easy.got === GATES.length, `steering gently: ${JSON.stringify(easy)}`); ok(aim.top > 9 && aim.top < 24, `top speed ${aim.top}`); ok(aim.air > .2 && aim.air < 6, `in the air ${aim.air} s`); ok(hold.s >= LONG - 8 || hold.t >= 90 && hold.s > 60, `holding on: ${JSON.stringify(hold)}`);
   const b: Body = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 12, yaw: 0, air: false }; for (let i = 0; i < 200; i++) slide(b, .02, 0, -1, () => 0); ok(Math.hypot(b.vx, b.vz) < .05 && b.z < 20, `brake: ${b.z}`); return `${aim.t.toFixed(1)} s, ${(aim.top * 2.237).toFixed(0)} mph, ${aim.air.toFixed(1)} s in the air`;
 }

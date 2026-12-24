@@ -8,7 +8,7 @@ import { Dust } from '../../../mission/kit';
 import { Kit, KM, kitMat } from '../../../world/kit';
 import { CG, grp } from '../../../world/world';
 import { hourAt, OPEN } from './calendar';
-import { daily, eventMs, far, Folk, Hud, pay, put, st } from './common';
+import { daily, eventMs, far, Folk, Hud, pay, put, st, trying } from './common';
 import type { Part } from './index';
 
 /** The middle of it, and where things stand: x, z and the way they face. Level lawn, clear of trees and lamps. */
@@ -48,9 +48,9 @@ class Festival implements Part {
   private g?: THREE.Group; private crabs?: THREE.InstancedMesh; private net?: THREE.Group; private steam?: Dust; private cols: RAPIER.Collider[] = []; private hud = new Hud(); private L: Pinch[] = []; private o = new THREE.Object3D(); private puff = 0; private beat = 0; private shown = false; private seen = false;
   game: Grab | null = null;
   private folk = new Folk([
-    { id: 'cook', n: 'Big Lou, crab cook', x: 85.5, z: -206.1, yaw: 0, anim: 'Idle_Talking_Loop' }, { id: 'host', n: 'Tansy, who runs the crab tank', x: 86.4, z: -195.2, yaw: 1.4, anim: 'Idle_Loop' }, { id: 'corn', n: 'Kettle corn seller', x: 95.7, z: -206.1, yaw: 0, anim: 'Idle_Loop' }, { id: 'carver', n: 'Woodcarver', x: 91, z: -186.5, yaw: Math.PI, anim: 'Idle_FoldArms_Loop' },
-    { id: 'band1', n: 'The Low Tide Ramblers', x: 105.7, z: -199.4, up: .58, yaw: -1.57, anim: 'Dance_Sway' }, { id: 'band2', n: 'The Low Tide Ramblers', x: 105.4, z: -197.6, up: .58, yaw: -1.57, anim: 'Dance_DJ' }, { id: 'band3', n: 'The Low Tide Ramblers', x: 105.7, z: -195.8, up: .58, yaw: -1.57, anim: 'Dance_Sway' },
-    { id: 'g1', n: 'Festival-goer', x: 101.6, z: -198.6, yaw: 1.5, anim: 'Dance_Sway' }, { id: 'g2', n: 'Festival-goer', x: 101.9, z: -196.7, yaw: 1.7, anim: 'Idle_Loop' }, { id: 'g3', n: 'Festival-goer', x: 88, z: -202.9, yaw: 2.9, anim: 'Idle_TalkingPhone_Loop' }, { id: 'g4', n: 'Festival-goer', x: 96.6, z: -189.8, yaw: .2, anim: 'Idle_FoldArms_Loop' },
+    { id: 'cook', n: 'Lou', x: 85.5, z: -206.1, yaw: 0, anim: 'Idle_Talking_Loop' }, { id: 'host', n: 'Tansy', x: 86.4, z: -195.2, yaw: 1.4, anim: 'Idle_Loop' }, { id: 'corn', n: 'Marge', x: 95.7, z: -206.1, yaw: 0, anim: 'Idle_Loop' }, { id: 'carver', n: 'Birk', x: 91, z: -186.5, yaw: Math.PI, anim: 'Idle_FoldArms_Loop' },
+    { id: 'band1', n: 'Ray', x: 105.7, z: -199.4, up: .58, yaw: -1.57, anim: 'Dance_Sway' }, { id: 'band2', n: 'Dot', x: 105.4, z: -197.6, up: .58, yaw: -1.57, anim: 'Dance_DJ' }, { id: 'band3', n: 'Hal', x: 105.7, z: -195.8, up: .58, yaw: -1.57, anim: 'Dance_Sway' },
+    { id: 'g1', n: 'Ines', x: 101.6, z: -198.6, yaw: 1.5, anim: 'Dance_Sway' }, { id: 'g2', n: 'Corwin', x: 101.9, z: -196.7, yaw: 1.7, anim: 'Idle_Loop' }, { id: 'g3', n: 'Bea', x: 88, z: -202.9, yaw: 2.9, anim: 'Idle_TalkingPhone_Loop' }, { id: 'g4', n: 'Theo', x: 96.6, z: -189.8, yaw: .2, anim: 'Idle_FoldArms_Loop' },
   ]);
   private get open() { const h = hourAt(eventMs()); return h >= OPEN[0] && h < OPEN[1]; }
   prompts(L: Prompt[]) {
@@ -58,7 +58,7 @@ class Festival implements Part {
     if (far(TANK.x, TANK.z + 1.7) < 1.9) L.push({ label: `Grab-a-crab${st('crab') ? ` · best ${st('crab')}` : ''}`, go: () => this.start(), d: .2 });
     if (far(TENTS[0].x, TENTS[0].z + 2.2) < 2) L.push({ label: `Crab dinner · $${DINNER}`, go: () => this.eat(), d: .2 });
   }
-  private eat() { if (!G.econ.spend(DINNER, 'Crab dinner')) return; G.snd.ui('eat'); const n = this.folk.npc('cook'); if (n) G.crowd.bark(n, ['Mind the shells!', 'Butter’s on the table.', 'Caught this morning. Well, somebody did.'][Math.floor(Math.random() * 3)]); const f = daily('dinner'); if (f) pay(0, 25, ''); G.ui.toast(`Half a crab, corn and a roll. Worth every napkin.${f ? ' +25 XP' : ''}`, '', 'Crab feed'); }
+  private eat() { if (!trying() && !G.econ.spend(DINNER, 'Crab dinner')) return; G.snd.ui('eat'); const n = this.folk.npc('cook'); if (n) G.crowd.bark(n, ['Mind the shells!', 'Butter’s on the table.', 'Caught this morning. Well, somebody did.'][Math.floor(Math.random() * 3)]); const f = daily('dinner'); if (f) pay(0, 25, ''); G.ui.toast(`Half a crab, corn and a roll. Worth every napkin.${f ? ' +25 XP' : ''}`, '', 'Crab feed'); }
   start() {
     const P = G.player; if (P.mode !== 'foot' || this.game) return; P.mode = 'busy'; const z = TANK.z + TANK.d / 2 + .45; P.p.set(TANK.x, G.world.T.at(TANK.x, z), z); P.yaw = Math.PI; P.cy = 0; P.cp = .82; P.want = 3.1; P.first = false; P.person.play('Idle_Loop', .2); P.speed = 0;
     this.game = { t: 0, n: 0, x: 0, z: 0, drop: 0, caught: 0, held: false }; G.snd.ui('found'); G.ui.banner('Grab-a-crab', 'Move the net, then drop it on a crab. They hear it coming.', true);

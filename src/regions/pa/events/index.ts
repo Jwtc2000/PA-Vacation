@@ -1,8 +1,7 @@
 /** Seasons and local events in Port Angeles: the Crab Festival, fireworks on the Fourth of July, the salmon runs, and snow days with sledding at Hurricane Ridge.
  *  When each is on is worked out in calendar.ts from the real date, alike for everyone. town.ts plugs this in; the Today app has a page for it. */
 import { G } from '../../../core/ctx';
-import { miles } from '../../../ui/dom';
-import { h } from '../../../ui/dom';
+import { h, miles } from '../../../ui/dom';
 import type { Prompt } from '../../../game/game';
 import type { Page } from '../life/life';
 import type { Mark, Thing } from '../town';
