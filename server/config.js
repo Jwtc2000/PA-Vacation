@@ -38,6 +38,8 @@ export const config = {
   shutMs: int(process.env.SHUT_MS, 24 * 3600000),
   /** Proximity voice (server/voice.js). Off unless asked for. voiceMbps caps what all voices together may send. */
   voiceEnabled: process.env.VOICE_ENABLED === 'true', voiceMbps: clamp(int(process.env.VOICE_MBPS, 20), 1, 1000),
+  /** PA-Vacation: the map the bare address opens (server/regions.js). Empty is the game's own default. */
+  homeRegion: process.env.HOME_REGION || '',
   /** PA-Vacation: player accounts (server/accounts.js). Off without the SUPABASE_ settings. */
   accounts: accountSettings(),
 };
