@@ -13,6 +13,7 @@ import type { Box } from '../../vehicles/hit';
 export const POSTS: Record<string, { h: number; r: number; m: number; arm?: [number, number] }> = {
   streetlamp: { h: 8.6, r: .11, m: 95, arm: [2.2, 8.9] }, lamp: { h: 4.2, r: .09, m: 45 }, avelamp: { h: 4.8, r: .1, m: 55 }, stop: { h: 2.7, r: .05, m: 14 }, nameplate: { h: 3, r: .05, m: 13 }, signpost: { h: 3.05, r: .05, m: 14 },
   cart: { h: 1.15, r: .3, m: 20 }, cartblue: { h: 1.15, r: .3, m: 18 }, cartgreen: { h: 1.15, r: .3, m: 24 }, // the roll-out trash carts of the alleys: they tip over and roll
+  mailblack: { h: 1.26, r: .07, m: 9 }, mailgrey: { h: 1.26, r: .07, m: 9 }, mailwhite: { h: 1.26, r: .07, m: 9 }, mailtint: { h: 1.26, r: .07, m: 9 }, mailtube: { h: 1.26, r: .07, m: 10 }, mailtube2: { h: 1.26, r: .07, m: 10 }, maillock: { h: 1.36, r: .1, m: 18 }, // curbside mailboxes
 };
 /** Slowest hit that breaks a post (m/s, about 8 mph); posts lying about at once; seconds and metres before one stands again. */
 export const BREAK = 3.5, KEEP = 24, BACK_T = 45, BACK_D = 90;
@@ -56,7 +57,7 @@ class Posts {
   private dark(kind: string) { let g = this.geo.get(kind); if (!g) { g = G.world.propMeshes(kind)[0].geometry.clone(); const k = g.getAttribute('aK'); for (let i = 0; i < k.count; i++) k.setZ(i, 0); this.geo.set(kind, g); } return g; }
   loosen(p: { n: string; x: number; z: number; key: string }, yaw: number, vel: RAPIER.Vector3 | { x: number; y: number; z: number }, spin: { x: number; y: number; z: number }) {
     const R = G.R, W = G.world, k = POSTS[p.n], mid = k.h / 2, y = W.T.at(p.x, p.z) + .06; W.hide(p, true);
-    const mesh = new THREE.InstancedMesh(this.dark(p.n), W.propMeshes(p.n)[0].material, 1); mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.position.y = -mid; const g = new THREE.Group(); g.add(mesh); G.scene.add(g);
+    const mesh = new THREE.InstancedMesh(this.dark(p.n), W.propMeshes(p.n)[0].material, 1); mesh.setMatrixAt(0, new THREE.Matrix4()); mesh.setColorAt(0, W.hue(p)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.position.y = -mid; const g = new THREE.Group(); g.add(mesh); G.scene.add(g);
     q.setFromAxisAngle(UP, yaw); const rb = G.phys.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x, y + mid, p.z).setRotation(q).setLinvel(vel.x, vel.y, vel.z).setAngvel(spin).setCcdEnabled(true).setLinearDamping(.12).setAngularDamping(.6));
     const add = (d: RAPIER.ColliderDesc, m: number) => G.phys.createCollider(d.setMass(m).setFriction(.8).setRestitution(.12).setCollisionGroups(grp(LOOSE, ALL)), rb), cols = [add(R.ColliderDesc.capsule(mid - k.r, k.r), k.m * (k.arm ? .85 : 1))];
     if (k.arm) cols.push(add(R.ColliderDesc.cuboid(.13, .07, .4).setTranslation(0, k.arm[1] - mid, k.arm[0]), k.m * .15)); else if (p.n === 'stop') cols.push(add(R.ColliderDesc.cuboid(.36, .36, .02).setTranslation(0, 2.35 - mid, .05), 3));
