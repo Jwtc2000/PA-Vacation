@@ -391,7 +391,7 @@ async function gen(q: GenReq): Promise<GenRes> {
 const post = postMessage as (m: unknown, t?: Transferable[]) => void;
 let around: ReturnType<typeof lampsAround> | undefined;
 onmessage = async (e: MessageEvent) => {
-  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd), e.data.p && new Patch(W.ridge!, e.data.p)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; if (!R.uw) around = lampsAround(new Set(e.data.has), (cx, cz) => fetch(`${data}c/${cx}_${cz}.json`).then(r => r.json())); return; }
+  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd, W.outer), e.data.p && new Patch(W.ridge!, e.data.p)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; if (!R.uw) around = lampsAround(new Set(e.data.has), (cx, cz) => fetch(`${data}c/${cx}_${cz}.json`).then(r => r.json())); return; }
   const q = e.data as GenReq;
   try { const r = await gen(q); post(r, [r.terrain.pos.buffer, r.terrain.nor.buffer, r.terrain.idx.buffer, r.t1.buffer, r.t2.buffer, r.t3.buffer, ...Object.values(r.arch).map(a => a.buffer), ...(r.col ? [r.col.v.buffer, r.col.i.buffer] : [])]); }
   catch (err) { post({ id: q.id, cx: q.cx, cz: q.cz, error: String(err) + (err as Error).stack }); }
