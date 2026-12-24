@@ -2,6 +2,7 @@
  *  lists in names.json what each one says. This draws every name once into one texture, and lays all of them on the blades as one mesh. */
 import * as THREE from 'three';
 import { REGION } from '../../core/region';
+import { platesOf } from './roadsigns';
 import type { Prop } from '../../world/world';
 
 /** at: x, z, turn, the name along the blade, the name across it, for each post. */
@@ -25,6 +26,7 @@ export function faces(d: NameData, ground: (x: number, z: number) => number) {
 let mesh: THREE.Mesh | undefined, data: NameData | undefined, home: Float32Array;
 /** A sign that a car knocks down takes its lettering with it; the lettering comes back with the sign. */
 export function letters(p: Prop, gone: boolean) {
+  platesOf(p, gone);
   if (p.n !== 'nameplate' || !mesh || !data) return; const a = mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < data.at.length; i += 5) if (Math.abs(data.at[i] - p.x) < .05 && Math.abs(data.at[i + 1] - p.z) < .05) { const k = i / 5 * 48; if (gone) (a.array as Float32Array).fill(0, k, k + 48); else (a.array as Float32Array).set(home.subarray(k, k + 48), k); a.needsUpdate = true; }
 }

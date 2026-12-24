@@ -7,9 +7,7 @@ export const NAME = 'Strait Up: Port Angeles';
 export const HEADING = `${mark()}<b>Strait <i>Up</i></b><span>Port Angeles</span>`;
 /** Under the title screen's buttons. Keeps the credit to the original game (rule 2). */
 export const FOOTER = 'Unofficial fan-made spin-off of UW Simulator by Ryan Panda. Not affiliated with the University of Washington or the City of Port Angeles.' + (REGION.id === 'edmonds' ? ' The ferry line is made up and has nothing to do with any real one.' : '');
-/** The title screen's way back to the original game, opened in a new window. */
-export const UW = { label: 'Return to UW', url: 'https://uwsimulator.com' };
-/** In Port Angeles the title screen leaves out what only the campus has (UW Royale, the campus news) and calls the multiplayer rooms servers. */
+/** The title screen leaves out what only the campus has (UW Royale, the campus news) and calls the multiplayer rooms servers. Always on in the game; off only in tests, which run without a page. */
 export const HIDE_UW = !REGION.uw;
 /** The title screen's classes: Port Angeles lays it out its own way (title.css). */
 export const TITLE = HIDE_UW ? 'title paTitle' : 'title';

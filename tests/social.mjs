@@ -11,7 +11,7 @@ import { Store } from '../server/store.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new Promise((ok, no) => s.timeout(3000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), next = (s, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('no ' + ev)), 3000); s.once(ev, d => { clearTimeout(t); ok(d); }); });
 const look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, bid = n => n.repeat(32).slice(0, 32), TOKEN = 'test-token-test-token-test-token'; let pass = 0;
 async function test(name, over, fn) {
-  const S = createServer({ softCap: 6, hardCap: 6, maxServers: 2, ...over }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${S.server.address().port}`;
+  const S = createServer({ campus: true, softCap: 6, hardCap: 6, maxServers: 2, ...over }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${S.server.address().port}`;
   const dial = async () => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }); open.push(s); await next(s, 'connect'); return s; };
   const join = async (n, d = {}) => { const s = await dial(), log = [], said = []; s.on('social', q => log.push(q)); s.on('chat', q => said.push(q)); const r = await ask(s, 'join', { adult: true, name: n, look, bid: bid(n), ...d }); await wait(30); return { s, r, log, said, op: q => ask(s, 'social', q) }; };
   const owner = (p, body, token = TOKEN) => fetch(url + '/owner/' + p, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });

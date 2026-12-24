@@ -14,8 +14,8 @@ export function serverRoomsMatchGameRegions() {
   ok(GAME.map(r => r.id).sort().join() === [...SERVER].sort().join(), `game ${GAME.map(r => r.id)} vs server ${SERVER}`);
   for (const r of GAME) { const d = DATA[r.id as keyof typeof DATA]; ok(`${d}/` === r.data, `${r.id}: server reads ${d}/, game ${r.data}`); for (const f of ['terrain.bin', 'world.json']) ok(fs.existsSync(`public/${d}/${f}`), `${r.id} has no public/${d}/${f}`); }
 }
-/** A room request for anything but a known region is the campus: no paths, no prototype keys, no other casing. */
-export function unknownRegionsAreTheCampus() { for (const r of ['pa', 'uw']) ok(cleanRegion(r) === r, r); for (const r of ['PA', ' pa', '../data-pa', '__proto__', 'constructor', '', null, undefined, 7, {}, ['pa']]) ok(cleanRegion(r) === 'uw', `"${String(r)}" became ${cleanRegion(r)}`); }
+/** A room request for anything but a region of the game is Edmonds: no campus, no paths, no prototype keys, no other casing. */
+export function unknownRegionsAreEdmonds() { for (const r of ['pa', 'edmonds']) ok(cleanRegion(r) === r, r); for (const r of ['uw', 'PA', ' pa', '../data-pa', '__proto__', 'constructor', '', null, undefined, 7, {}, ['pa']]) ok(cleanRegion(r) === 'edmonds', `"${String(r)}" became ${cleanRegion(r)}`); }
 /** Every weather service live.ts calls is one the server's CSP lets the page reach. */
 export function weatherHostsAreAllowed() {
   const hosts = [...new Set([...fs.readFileSync('src/regions/live.ts', 'utf8').matchAll(/https:\/\/[a-z0-9.-]+/g)].map(m => m[0]))];
