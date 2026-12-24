@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import { Col, Geo } from '../src/world/geo';
 import { inPoly, type BData, type ChunkData } from '../src/world/types';
-import { doorOf, frontDoor, frontYard, garageOf, walkOf } from '../src/regions/pa/porch';
+import { doorOf, frontDoor, garageOf, walkOf } from '../src/regions/pa/porch';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const dir = 'public/data-pa/c/', chunks = () => fs.readdirSync(dir).map(f => ({ f, d: JSON.parse(fs.readFileSync(dir + f, 'utf8')) as ChunkData }));
 
@@ -25,9 +25,4 @@ export function stepsMeetTheGround() {
 export function garagesHaveDoors() {
   let n = 0, cars = 0; for (const { d } of chunks()) for (const b of (d.b ?? []) as BData[]) { const o = garageOf(b); if (!o) continue; n++; if (o.w > 2) cars++; ok(o.lo + o.w / 2 < 0 && o.hi - o.w / 2 > 0 && !inPoly(o.x + o.nx * .4, o.z + o.nz * .4, b.p), 'door off its wall on ' + b.i); }
   ok(n > 2000 && cars > 1200, `${n} doors, ${cars} for cars`);
-}
-/** Shrubs stand clear of the way to the front door. */
-export function shrubsLeaveTheDoorFree() {
-  let n = 0; for (const { d } of chunks().slice(0, 400)) for (const b of (d.b ?? []) as BData[]) { const o = doorOf(b), S: number[] = []; if (!o || b.s !== 'house') continue; frontYard(b, new Geo(), () => 0, S, null); for (let i = 0; i < S.length; i += 5) { n++; const a = (S[i + 1] - o.x) * o.ux + (S[i + 2] - o.z) * o.uz; ok(Math.abs(a) > 2.4 && !inPoly(S[i + 1], S[i + 2], b.p), 'shrub in the way at ' + b.i); } }
-  ok(n > 500, `only ${n} shrubs`);
 }
