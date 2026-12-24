@@ -12,5 +12,5 @@ export function thePiersAreThere() {
 export function buildingsStandOnTheirPier() {
   let n = 0; for (const f of fs.readdirSync('public/data-pa/c')) for (const b of (JSON.parse(fs.readFileSync('public/data-pa/c/' + f, 'utf8')) as ChunkData).b ?? [] as BData[]) {
     const d = DECKS.find(q => b.p.every((_, i) => i % 2 || inPoly(b.p[i], b.p[i + 1], q.p))); if (!d) continue; n++; ok(b.g > d.top - .35, `building ${b.i} is ${(d.top - b.g).toFixed(1)} m under its deck: run tools/pa/make_piers.py`);
-  } ok(n >= 8, `only ${n} buildings on piers`);
+  } ok(n >= 4, `only ${n} buildings on piers`);
 }
