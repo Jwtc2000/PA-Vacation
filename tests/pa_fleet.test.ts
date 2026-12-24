@@ -6,8 +6,9 @@ import { GANGWAYS, layout, SHEDS } from '../src/regions/pa/fleet/berths';
 import { KINDS, logShip, tanker, tug, type Kind } from '../src/regions/pa/fleet/boats';
 import { FERRY, ferryGeo } from '../src/regions/pa/fleet/ferry';
 import { LOG, logTruckGeo } from '../src/regions/pa/fleet/logtruck';
-import { hauls, LOGS, PA_DRIVING, PA_MODELS, PA_PARKED, PA_WIRE } from '../src/regions/pa/fleet/mix';
+import { haulRoads, hauls, LOGS, PA_DRIVING, PA_MODELS, PA_PARKED, PA_WIRE } from '../src/regions/pa/fleet/mix';
 import { isRamp } from '../src/regions/pa/fleet/ramps';
+import { graph } from '../src/vehicles/vehicles';
 import { kindOf } from '../src/regions/pa/traffic';
 import { WIRE } from '../src/vehicles/models';
 import { readGrid } from '../server/grid.js';
@@ -38,6 +39,12 @@ export function carListsAreSafe() {
 }
 export function logTrucksKeepToMainRoads() {
   const W = JSON.parse(fs.readFileSync('public/data-pa/nav.json', 'utf8')), E: Parameters<typeof kindOf>[0][] = W.car?.e ?? W.e; ok(E.length > 1000, 'no streets'); let main = 0; for (const e of E) { ok(hauls(e, 0) === (kindOf(e) === 0), 'a log truck on a side street'); if (kindOf(e) === 0) main++; ok(!hauls(e, LOGS), 'more than its share'); } ok(main > 50, 'no main roads');
+}
+/** From wherever a log truck starts it can drive on for good on main roads: every way it may take leads to another. */
+export function logTrucksStayOnMainRoads() {
+  const g = graph(JSON.parse(fs.readFileSync('public/data-pa/nav.json', 'utf8')).car), ok2 = haulRoads(g); let ways = 0, main = 0;
+  g.e.forEach((e, i) => { if (kindOf(e) === 0) main += e.o ? 1 : 2; for (const d of [1, -1] as const) if (ok2(i, d)) { ways++; ok(kindOf(e) === 0, 'a side street'); ok(!(e.o && d < 0), 'against a one-way street'); const n = d > 0 ? e.b : e.a; ok(g.adj[n].some(j => j !== i && ok2(j, g.e[j].a === n ? 1 : -1)), 'nowhere to go on ' + e.n); } });
+  ok(ways > main * .6, `only ${ways} of ${main} ways`); const at = (re: RegExp) => g.e.some((e, i) => re.test(e.n ?? '') && (ok2(i, 1) || ok2(i, -1))); ok(at(/Front Street/) && at(/1st Street/) && at(/Marine Drive/) && at(/Lincoln Street/), 'a main road without log trucks');
 }
 /** Every shape is whole (no broken numbers) and stays within its budget. */
 export function shapesAreSound() {
