@@ -64,6 +64,8 @@ class Herd {
     const model = (await gltf.loadAsync('assets/models/pa/deer.glb')).scene; for (let i = 0; i < POOL; i++) { const d = new Deer(model); G.scene.add(d.root); this.deer.push(d); }
     this.ready = true;
   }
+  /** Where they are, for the Field Guide's camera. */
+  here() { return this.deer.filter(d => d.live).map(d => ({ x: d.x, y: d.root.position.y + .9, z: d.z })); }
   /** The nearest point of the ridge road: which road, the point's index, and the distance. */
   private near(x: number, z: number) { let best = { r: -1, i: 0, d: 1e9 }; this.roads.forEach((r, k) => { for (let i = 0; i < r.x.length; i += 2) { const d = Math.hypot(r.x[i] - x, r.z[i] - z); if (d < best.d) best = { r: k, i, d }; } }); return best; }
   /** A point along road r at s metres from its start, with the road's direction there. */

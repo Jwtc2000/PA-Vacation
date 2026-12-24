@@ -21,6 +21,7 @@ import { strung } from '../regions/pa/wires';
 import { lettering, letters } from '../regions/pa/names';
 import { covers } from '../regions/pa/covers';
 import { ZONE, inside } from './bounds';
+import { STRAY, nearTrail } from '../regions/pa/nature/ground';
 import { Patch } from '../regions/pa/ridge';
 import { buildLandmarks, REPLACED, type Landmark } from './landmarks';
 import type { GenReq, GenRes } from './gen.worker';
@@ -59,7 +60,7 @@ export class World {
   bush(x: number, z: number, r = .5): [number, number, number] | null { for (let t = 0; t < 4; t++) for (const a of this.scatter[t]?.items.values() ?? []) for (let i = 0; i < a.length; i += 8) { const d = Math.hypot(a[i] - x, a[i + 2] - z); if (d < r + a[i + 4] * .6) return [a[i], a[i + 2], a[i + 4]]; } return null; }
   async init(progress: (p: number, s: string) => void) {
     const J = (f: string) => fetch(REGION.data + f).then(r => { if (!r.ok) throw new Error(`Missing game data: ${f}`); return r.json(); });
-    progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch(REGION.data + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v));
+    progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch(REGION.data + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v), meta.outer);
     const pois: Poi[] = await branded(allPois.filter((p: Poi) => !REGION.uw || !AVE[p.b])); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb), pd = meta.ridge ? readGrid(await B('ridge.bin')) : undefined; this.T = new Terrain(meta, h, o16, rel, pd && new Patch(meta.ridge!, pd)); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
     pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: p.look?.c ?? SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
     progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1, look: p.look })), ...(REGION.uw ? AVE_TEXT : [])]);
@@ -115,7 +116,7 @@ export class World {
   }
   private dist(cx: number, cz: number, x: number, z: number) { return Math.hypot(Math.max(cx * CH - x, 0, x - (cx + 1) * CH), Math.max(cz * CH - z, 0, z - (cz + 1) * CH)); }
   /** True where there is no ground at all, far past the mountains. */
-  outside(x: number, z: number) { return inside(x, z, ZONE) < 0; }
+  outside(x: number, z: number) { return inside(x, z, ZONE) < 0 && !(REGION.id === 'pa' && nearTrail(x, z, STRAY)); }
   /** Where the real map has streets and buildings you can walk up to. */
   mapped(x: number, z: number) { const o = this.meta.outer; return x > o.x0 + 90 && z > o.z0 + 90 && x < o.x0 + o.w * o.cell - 90 && z < o.z0 + o.h * o.cell - 90; }
   /** Open country past the mapped city gets ground to stand on too, but not under water. */
