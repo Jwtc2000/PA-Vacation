@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { G } from '../core/ctx';
 import { LAYERS, STYLES, SID } from './spec';
 import { ground, texName } from '../regions/pa/surfaces';
+import { HOUSE_WALL, HOUSE_WINDOW } from '../regions/pa/houses';
 import { FAR_SNOW, GROUND_SNOW, ROOF_SNOW } from '../regions/pa/snow';
 
 /** Shared uniforms. */
@@ -97,14 +98,15 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
  bool glass=false;float ao=1.;
  if(sid<${SID.length}){
   vec4 a=uS1[sid],b=uS2[sid];float st=uS3[sid].y,L=vA.x,fh=vA.y,nb=(L<a.y+.9||a.x>20.)?0.:max(1.,floor(L/a.x+.5));float fi=floor(vU.y/fh);
-  vec3 trim=pow(uTrim[sid],vec3(1.));
+  vec3 trim=pow(uTrim[sid],vec3(1.)),frame=uFrame[sid];
   if(vU.y<0.||(b.w>.5&&vU.y<.5)){base=mix(base,trim,.75)*.8;lay=3;}
   if(nb>0.&&vU.y>0.&&fi<vF.x){
    float bw=L/nb,bi=floor(vU.x/bw),w=a.y,sill=a.z,h=min(a.w,fh-a.z-.35);w=min(w,bw-.3);if(a.x<2.)h=fh-.4;
-   if(st>.5&&st<1.5&&fi<.5){w=bw-.55;sill=.5;h=fh-1.5;b.x=2.;b.y=1.;b.z=.12;}
+   if(st>.5&&st<1.5&&fi<.5){w=bw-.55;sill=.5;h=fh-1.5;b.x=2.;b.y=1.;b.z=.12;}${HOUSE_WINDOW}
    vec2 p=vec2((fract(vU.x/bw)-.5)*bw,vU.y-fi*fh);bool oak=sid==${SID.indexOf('oak')},slat=sid==${SID.indexOf('slats')};if((oak||slat)&&bw>2.8)p.x+=(mod(fi,2.)-.5)*.8;float px=max(fwidth(vU.x),fwidth(vU.y));
    float d=wsdf(p,w*.5,sill,sill+h,b.w),aa=max(px,.004);float inw=1.-smoothstep(-aa,aa*.2,d);float farK=smoothstep(.25,.9,px/w);
    if(sid==${SID.indexOf('patch')}&&inw<.5){float hc=h21(vec2(floor(vU.x/bw*3.),fi+vA.w*53.));base=mix(base*(.9+.2*fract(hc*7.)),trim*(.75+.5*fract(hc*11.)),step(.55,hc));}
+   ${HOUSE_WALL}
    if(oak&&inw<.5){ // brick panels: a joint at every floor, an open mortar strip beside each window
     float jn=1.-smoothstep(.03,.03+aa,abs(p.y-.06)),sp=(1.-smoothstep(.15,.15+aa,abs(p.x-w*.5-.24)))*step(sill,p.y)*step(p.y,sill+h+.5);base*=1.-.55*max(jn,sp*.55);base*=.9+.2*h21(vec2(bi,fi*7.));}
    if(slat&&inw<.5){ // cedar slats with black perforated panels over the windows; dark brick at the ground
@@ -124,7 +126,7 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
      vec2 m=vec2((q.x/w+.5)*b.x,(q.y-sill)/h*b.y);vec2 e=abs(fract(m+.5)-.5)*vec2(w/b.x,h/b.y);float fr=min(min(e.x,e.y),-dq);float th=.035;float fm=(1.-smoothstep(th,th+aa,fr))*(1.-farK);
      float lit=step(1.-mix(.04,.5,uNight),h21(vec2(id*13.,vA.w*7.)));float blind=step(.62,h21(vec2(id,8.)))*step(sill+h*(1.-h21(vec2(id,5.))*.8),q.y);
      vec3 r=room(q,vt,bw,fh,id*97.);vec3 tone=mix(vec3(1.,.76,.46),vec3(.86,.93,1.),step(.6,h21(vec2(vA.w,id))));r=mix(r,vec3(.62,.6,.55)*(.8+.2*step(.5,fract(q.y*14.))),blind);
-     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),uFrame[sid],fm);wr=mix(.07,.6,fm);glass=fm<.5;}
+     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),frame,fm);wr=mix(.07,.6,fm);glass=fm<.5;}
     base=mix(base,wc,inw);gEmis+=we*inw;gRough=mix(gRough,wr,inw);texAmt*=1.-inw;bump*=1.-inw;
    }else{ao*=mix(1.,.82+.18*smoothstep(0.,.35,d),b.z*2.);}
   }
