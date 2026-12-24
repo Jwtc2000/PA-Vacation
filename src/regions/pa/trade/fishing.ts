@@ -2,6 +2,7 @@
  *  Crab pots go in at the same spots and fill while you do something else. Everything works with the one use key, so it plays the same on a keyboard, a controller and a touch screen. */
 import * as THREE from 'three';
 import { G, clamp } from '../../../core/ctx';
+import { book } from '../../../net/book';
 import { usd } from '../../../game/econ';
 import type { Prompt } from '../../../game/game';
 import { h } from '../../../ui/dom';
@@ -11,7 +12,7 @@ import { did, nowMs, today } from '../life/life';
 import { bobber, buoy, drop, fish, mesh, post, rod, ROD } from './models';
 import { Kit } from '../../../world/kit';
 import { T } from './save';
-import { bite, haul, hooked, lbs, POT, price, reel, SPOTS, weigh, type Fight, type Fish, type Spot, type When } from './sea';
+import { bite, haul, hooked, kind, lbs, POT, price, reel, SPOTS, weigh, type Fight, type Fish, type Spot, type When } from './sea';
 
 /** Metres from a spot's post at which it can be used, and how far you may shuffle about while fishing. */
 const NEAR = 5, STRAY = 2.6; /** Seconds to answer a bite. */ const STRIKE = 1.5;
@@ -19,11 +20,11 @@ const month = () => new Date((today() + 4) * 864e5).getUTCMonth() + 1;
 export const when = (): When => ({ month: month(), night: G.world.sky.night > .45 });
 /** Name of the use key, or the button a controller or touch screen has for it. */
 const use = () => G.input.label('use');
-interface Line { s: Spot; at: THREE.Vector3; st: 'fly' | 'wait' | 'bite' | 'reel' | 'show' | 'rest'; t: number; f?: Fish; lb: number; q?: Fight; from: THREE.Vector3; to: THREE.Vector3; tug: boolean }
+interface Line { s: Spot; at: THREE.Vector3; st: 'fly' | 'wait' | 'bite' | 'reel' | 'show' | 'rest'; t: number; f?: Fish; lb: number; q?: Fight; from: THREE.Vector3; to: THREE.Vector3; tug: boolean; /** Online: the server has been asked what is biting. */ asked?: boolean }
 
-/** Crabs out of a pot, into the catch: also from a boat (boats/pots.ts). */
-export function landed(L: ReturnType<typeof haul>) {
-  const t = T(); for (const { f, lb } of L) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + lb) * 10) / 10; if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } did('fish', L.length); G.econ.xp(4 * L.length); G.snd.ui('good'); const n = (id: string) => L.filter(q => q.f.id === id).length, w = [[n('dungeness'), 'Dungeness'], [n('redrock'), 'red rock']].filter(q => q[0]).map(q => q.join(' ')).join(' and '), day = today();
+/** Crabs out of a pot, into the catch: also from a boat (boats/pots.ts). s: where the pot was. */
+export function landed(L: ReturnType<typeof haul>, s: string) {
+  const t = T(); for (const { f, lb } of L) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + lb) * 10) / 10; if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } did('fish', L.length); G.econ.xp(4 * L.length, { t: 'haul', s }); G.snd.ui('good'); const n = (id: string) => L.filter(q => q.f.id === id).length, w = [[n('dungeness'), 'Dungeness'], [n('redrock'), 'red rock']].filter(q => q[0]).map(q => q.join(' ')).join(' and '), day = today();
     G.ui.banner(`${L.length} ${L.length > 1 ? 'crabs' : 'crab'}`, `${w}. Worth ${usd(Math.round(L.reduce((a, q) => a + q.lb * price(q.f.id, day), 0)))} at the pier today.`, true); G.ui.redial('trade'); void G.game.save();
 }
 class Fishing implements Thing {
@@ -52,10 +53,12 @@ class Fishing implements Thing {
   }
   cast(s: Spot) {
     const P = G.player; this.clear(); P.yaw = s.yaw; P.speed = 0; const far = 9 + Math.random() * 3, side = (Math.random() - .5) * 3, sx = Math.sin(s.yaw), sz = Math.cos(s.yaw); let d = far; while (d < 30 && G.world.T.at(P.p.x + sx * d, P.p.z + sz * d) > this.water() - .4) d += 2; // out past the shallows
-    const to = new THREE.Vector3(P.p.x + sx * d + sz * side, this.water(), P.p.z + sz * d - sx * side); this.line = { s, at: P.p.clone(), st: 'fly', t: 0, lb: 0, from: P.p.clone().setY(P.p.y + 1.6), to, tug: false }; P.person.once('Interact', undefined, 1.8); G.snd.foot('jump', .8);
+    const to = new THREE.Vector3(P.p.x + sx * d + sz * side, this.water(), P.p.z + sz * d - sx * side); this.line = { s, at: P.p.clone(), st: 'fly', t: 0, lb: 0, from: P.p.clone().setY(P.p.y + 1.6), to, tug: false }; void book.act({ t: 'cast', s: s.id }); P.person.once('Interact', undefined, 1.8); G.snd.foot('jump', .8);
     if (this.rodK !== T().rod) { drop(this.rod); this.rod = rod(T().rod); this.rodK = T().rod; G.scene.add(this.rod); } this.bob ??= G.scene.add(bobber()).children.at(-1) as THREE.Mesh; if (!this.cord) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(39), 3)); this.cord = new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#e9eef0', transparent: true, opacity: .75 })); this.cord.frustumCulled = false; G.scene.add(this.cord); }
     this.rod!.visible = this.bob.visible = this.cord.visible = true; this.box!.style.display = ''; if (!G.s.stats.fished && !this.said) { this.said = true; G.ui.toast(`Wait for the bobber to go under, then press ${use()}. Hold it to reel, and let go when the line turns red.`, 'note', 'Fishing'); }
   }
+  /** Online the server says what is on the hook. */
+  private async server(q: Line) { const r = await book.act({ t: 'bite', n: when().night }), f = r.r?.f && kind(r.r.f); if (this.line !== q || q.st !== 'wait') return; if (f) { q.f = f; q.lb = r.r!.lb!; } else this.lose('Nothing is biting. Cast again.'); }
   private strike() { const q = this.line; if (q?.st !== 'bite') return; q.st = 'reel'; q.t = 0; q.q = hooked(q.f!, q.lb, T().rod); q.tug = false; G.snd.ui('splash'); }
   /** Puts the rod away. */
   stop() { this.clear(); this.line = null; if (this.rod) this.rod.visible = false; if (this.bob) this.bob.visible = false; if (this.cord) this.cord.visible = false; if (this.box) this.box.style.display = 'none'; }
@@ -63,13 +66,13 @@ class Fishing implements Thing {
   private lose(why: string) { const q = this.line!; q.st = 'rest'; q.t = 0; G.snd.ui('bad'); G.ui.toast(why, 'note'); }
   private land() {
     const q = this.line!, f = q.f!, t = T(), first = !t.best[f.id], big = q.lb > (t.best[f.id] ?? 0); q.st = 'show'; q.t = 0; G.s.stats.fished = (G.s.stats.fished ?? 0) + 1; G.snd.ui('good'); const k = new Kit(); fish(k, f.id, clamp(.24 + q.lb ** .45 * .15, .25, .95)); this.prize = mesh(k); G.scene.add(this.prize);
-    if (big) t.best[f.id] = q.lb; if (f.usd) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + q.lb) * 10) / 10; } did('fish', 1); G.econ.xp(first ? 25 : 6);
+    if (big) t.best[f.id] = q.lb; if (f.usd) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + q.lb) * 10) / 10; } did('fish', 1); G.econ.xp(first ? 25 : 6, { t: 'land' });
     G.ui.banner(f.n, `${lbs(q.lb)}. ${f.back ?? `Worth ${usd(Math.round(q.lb * price(f.id, today())))} at the pier today.`}${first ? ' Your first!' : big && !f.back ? ' Your biggest yet!' : ''}`, true); G.ui.redial('trade'); void G.game.save();
   }
   // ---------------- crab pots
-  private sink(s: Spot) { const t = T(); if (t.out.length >= t.pots || !G.econ.spend(POT.bait, 'Crab bait')) return; t.out.push({ at: s.id, t: nowMs() }); G.snd.ui('splash'); G.player.person.once('Interact', undefined, 1.8); G.ui.toast(`Pot down at ${s.n}. Give it an hour or two; it fills even while you are away.`, 'note', 'Crabbing'); this.look = 0; void G.game.save(); }
+  private sink(s: Spot) { const t = T(); if (t.out.length >= t.pots || !G.econ.spend(POT.bait, 'Crab bait', { t: 'sink', s: s.id })) return; t.out.push({ at: s.id, t: nowMs() }); G.snd.ui('splash'); G.player.person.once('Interact', undefined, 1.8); G.ui.toast(`Pot down at ${s.n}. Give it an hour or two; it fills even while you are away.`, 'note', 'Crabbing'); this.look = 0; void G.game.save(); }
   private haul(s: Spot) {
-    const t = T(), now = nowMs(), mine = t.out.filter(o => o.at === s.id), up = mine.filter(o => now - o.t >= POT.least * 6e4); if (!up.length) { G.ui.toast('Too soon. The crabs have not even smelled it yet.', 'note'); return; } const L = up.flatMap(o => haul((now - o.t) / 6e4, Math.floor(o.t / 1000))); t.out = t.out.filter(o => !up.includes(o)); landed(L); this.look = 0;
+    const t = T(), now = nowMs(), mine = t.out.filter(o => o.at === s.id), up = mine.filter(o => now - o.t >= POT.least * 6e4); if (!up.length) { G.ui.toast('Too soon. The crabs have not even smelled it yet.', 'note'); return; } const L = up.flatMap(o => haul((now - o.t) / 6e4, Math.floor(o.t / 1000))); t.out = t.out.filter(o => !up.includes(o)); landed(L, s.id); this.look = 0;
   }
   /** Where a pot's buoy floats, on the water off its spot. */
   private float(s: Spot, i: number): [number, number] { let d = 7; while (d < 40 && G.world.T.at(s.x + Math.sin(s.yaw) * d, s.z + Math.cos(s.yaw) * d) > this.water() - .5) d += 2; const o = -3 - i * 1.6; return [s.x + Math.sin(s.yaw) * d + Math.cos(s.yaw) * o, s.z + Math.cos(s.yaw) * d - Math.sin(s.yaw) * o]; }
@@ -82,7 +85,7 @@ class Fishing implements Thing {
     if ((this.look -= dt) < 0) { this.look = 2; this.pots(); } const w = this.water(); for (const m of this.floats.values()) { m.position.y = w + Math.sin(G.t * 1.7 + m.position.x) * .05; m.rotation.set(Math.sin(G.t * 1.3 + m.position.z) * .16, 0, Math.cos(G.t * 1.1) * .13); }
     const q = this.line; if (!q) return; const P = G.player, p = P.p; if (G.veh.cur || P.mode !== 'foot' || P.rag || Math.hypot(p.x - q.at.x, p.z - q.at.z) > STRAY) { if (q.st === 'reel' || q.st === 'bite') G.ui.toast('You walked off and it got away.', 'note'); this.stop(); return; } if (G.game.scene) return; q.t += dt; if (P.speed < .3) P.yaw = q.s.yaw;
     const B = this.bob!, c = B.position; if (q.st === 'fly') { const k = Math.min(1, q.t / .9); c.lerpVectors(q.from, q.to, k); c.y += Math.sin(k * Math.PI) * 3; if (k === 1) { q.st = 'wait'; q.t = -(4 + Math.random() * 10); G.snd.ui('splash'); } }
-    else if (q.st === 'wait') { c.copy(q.to); c.y = w + Math.sin(G.t * 2.2) * .025; if (q.t > -1.4 && q.t < -.2 && !q.tug) { q.tug = true; c.y -= .05; } if (q.t > -1.4) c.y -= Math.max(0, Math.sin(q.t * 14)) * .04; if (q.t >= 0) { q.f = bite(q.s.w, when(), T().rod); q.lb = weigh(q.f); q.st = 'bite'; q.t = 0; G.snd.ui('splash'); } }
+    else if (q.st === 'wait') { c.copy(q.to); c.y = w + Math.sin(G.t * 2.2) * .025; if (q.t > -1.4 && q.t < -.2 && !q.tug) { q.tug = true; c.y -= .05; } if (q.t > -1.4) c.y -= Math.max(0, Math.sin(q.t * 14)) * .04; if (q.t > -1.4 && book.on && !q.asked) { q.asked = true; void this.server(q); } if (q.t >= 0 && (q.f || !book.on)) { if (!book.on) { q.f = bite(q.s.w, when(), T().rod); q.lb = weigh(q.f); } q.st = 'bite'; q.t = 0; G.snd.ui('splash'); } }
     else if (q.st === 'bite') { c.y = w - .22 + Math.sin(G.t * 30) * .05; if (q.t > STRIKE) this.lose('It took the bait and left. Strike as soon as the bobber goes under.'); }
     else if (q.st === 'reel') { const r = reel(q.q!, G.input.held('use'), dt), d = q.q!.d; c.lerpVectors(p, q.to, .12 + .88 * d); c.x += Math.sin(q.q!.time * 1.9) * q.q!.pull * 1.6 * d; c.y = w - .05 + Math.sin(G.t * 9) * .04; if (r === 'in') this.land(); else if (r === 'snap') this.lose(`Snap! That was ${q.lb > 8 ? 'a big one' : 'a feisty one'}. Let go when the line turns red.`); else if (r === 'off') this.lose('The line went slack and it shook the hook.'); }
     else if (q.st === 'show' && q.t > 3.4) { this.clear(); q.st = 'rest'; q.t = 0; } else if (q.st === 'rest' && q.t > 25) { this.stop(); return; }

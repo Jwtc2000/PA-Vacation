@@ -6,28 +6,27 @@ import { usd } from '../../../game/econ';
 import { buoy, drop } from '../trade/models';
 import { landed } from '../trade/fishing';
 import { nowMs } from '../life/life';
-import { POT, haul } from '../trade/sea';
+import { POT, SEA_POT, haul, holds, potAt, potPlace } from '../trade/sea';
 import { T } from '../trade/save';
 import type { Mark } from '../town';
-import { holds, potAt, potPlace } from './float';
 
-/** Metres: how near the buoy has to be to haul, how far apart pots go, and the least water. Slower than this to handle one. */
-const REACH = 4.2, APART = 15, LEAST = 2, SLOW = 2;
+/** Slower than this (m/s) to handle one. */
+const SLOW = 2;
 class Pots {
   private floats = new Map<string, THREE.Mesh>(); private look = 0; private asked = false;
   private depth(x: number, z: number) { return G.world.meta.lake - G.world.T.at(x, z); }
   private mine() { return T().out.flatMap(o => { const at = potPlace(o.at); return at ? [{ o, x: at[0], z: at[1] }] : []; }); }
   prompts(L: Prompt[]) {
     const r = G.veh.cur; if (!r || Math.abs(r.speed) > SLOW) return; const t = T(), p = r.pos, near = this.mine().map(q => ({ ...q, d: Math.hypot(q.x - p.x, q.z - p.z) })).sort((a, b) => a.d - b.d)[0];
-    if (near && near.d < REACH) { const m = Math.floor((nowMs() - near.o.t) / 6e4); L.push({ label: m < POT.least ? `Crab pot: down ${m} min, too soon` : `Haul the crab pot (${m < 60 ? `${m} min` : `${Math.floor(m / 60)} h`})`, go: () => this.haul(near.o), d: 1 }); return; }
-    const free = t.pots - t.out.length, d = this.depth(p.x, p.z); if (free > 0 && d >= LEAST && !(near && near.d < APART)) L.push({ label: `Drop a crab pot (${free} left, ${usd(POT.bait)} of bait)`, go: () => this.sink(p.x, p.z, r.yaw), d: 2 });
+    if (near && near.d < SEA_POT.reach) { const m = Math.floor((nowMs() - near.o.t) / 6e4); L.push({ label: m < POT.least ? `Crab pot: down ${m} min, too soon` : `Haul the crab pot (${m < 60 ? `${m} min` : `${Math.floor(m / 60)} h`})`, go: () => this.haul(near.o), d: 1 }); return; }
+    const free = t.pots - t.out.length, d = this.depth(p.x, p.z); if (free > 0 && d >= SEA_POT.least && !(near && near.d < SEA_POT.apart)) L.push({ label: `Drop a crab pot (${free} left, ${usd(POT.bait)} of bait)`, go: () => this.sink(p.x, p.z, r.yaw), d: 2 });
   }
   private sink(x: number, z: number, yaw: number) {
-    const t = T(); if (t.out.length >= t.pots) return; const X = x + Math.cos(yaw) * 1.8, Z = z - Math.sin(yaw) * 1.8, d = this.depth(X, Z); if (d < LEAST) { G.ui.toast('Too shallow here. Try further out.', 'note'); return; } if (!G.econ.spend(POT.bait, 'Crab bait')) return;
-    t.out.push({ at: potAt(X, Z), t: nowMs() }); G.snd.ui('splash'); this.look = 0; G.ui.toast(`Pot down in ${Math.round(d * 3.28)} feet of water. ${holds(d) > 8 ? 'Deep enough for a full one.' : 'It would hold more further out.'} It is on your map.`, 'note', 'Crabbing'); void G.game.save();
+    const t = T(); if (t.out.length >= t.pots) return; const X = x + Math.cos(yaw) * 1.8, Z = z - Math.sin(yaw) * 1.8, d = this.depth(X, Z); if (d < SEA_POT.least) { G.ui.toast('Too shallow here. Try further out.', 'note'); return; } const at = potAt(X, Z); if (!G.econ.spend(POT.bait, 'Crab bait', { t: 'sink', s: at })) return;
+    t.out.push({ at, t: nowMs() }); G.snd.ui('splash'); this.look = 0; G.ui.toast(`Pot down in ${Math.round(d * 3.28)} feet of water. ${holds(d) > 8 ? 'Deep enough for a full one.' : 'It would hold more further out.'} It is on your map.`, 'note', 'Crabbing'); void G.game.save();
   }
   private haul(o: { at: string; t: number }) {
-    const t = T(), min = (nowMs() - o.t) / 6e4; if (min < POT.least) { G.ui.toast('Too soon. The crabs have not even smelled it yet.', 'note'); return; } const [x, z] = potPlace(o.at)!; t.out = t.out.filter(q => q !== o); this.look = 0; G.snd.ui('splash'); landed(haul(min, Math.floor(o.t / 1000), holds(this.depth(x, z))));
+    const t = T(), min = (nowMs() - o.t) / 6e4; if (min < POT.least) { G.ui.toast('Too soon. The crabs have not even smelled it yet.', 'note'); return; } const [x, z] = potPlace(o.at)!; t.out = t.out.filter(q => q !== o); this.look = 0; G.snd.ui('splash'); landed(haul(min, Math.floor(o.t / 1000), holds(this.depth(x, z))), o.at);
   }
   /** Tells once, on the water, what else a boat is for. */
   update(_dt: number) { if (this.asked || G.t < 1) return; const r = G.veh.cur!; if (this.depth(r.pos.x, r.pos.z) < 3.5) return; this.asked = true; if (!T().pots) G.ui.toast('Buy a crab pot at Pier Supply on City Pier and you can drop it out here, where the water is deep.', 'note', 'Crabbing'); }

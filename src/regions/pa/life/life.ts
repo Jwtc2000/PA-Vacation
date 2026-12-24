@@ -3,6 +3,7 @@
  *  (plain numbers), so older saves need no change. src/regions/campus.ts calls setup() and src/main.ts calls update(). */
 import { G, on } from '../../../core/ctx';
 import { REGION } from '../../../core/region';
+import { book } from '../../../net/book';
 import { APPS, Phone } from '../../../ui/phone';
 import { btn, h } from '../../../ui/dom';
 import { realClock } from '../../live';
@@ -11,7 +12,8 @@ import { realClock } from '../../live';
 export type Deed = 'foot' | 'ride' | 'drive' | 'photo' | 'pals' | 'wild' | 'fish' | 'find';
 export interface Part { /** Something was done. n is in the deed's own unit. */ did?(k: Deed, n: number): void; update?(dt: number): void }
 export const PARTS: Part[] = [];
-export function did(k: Deed, n: number) { for (const p of PARTS) p.did?.(k, n); }
+/** Online the server counts and pays: this shows it at once (src/net/book.ts). */
+export function did(k: Deed, n: number) { book.quietly(() => { for (const p of PARTS) p.did?.(k, n); }); book.did(k, n); }
 
 /** The time everybody shares: the server's while online, this computer's alone. */
 export const nowMs = () => G.net.on ? G.net.now() : Date.now();

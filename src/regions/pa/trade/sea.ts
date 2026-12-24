@@ -53,6 +53,13 @@ export const price = (id: string, day: number) => { const i = ALL.findIndex(f =>
 
 // ---------------- crab pots
 export const POT = { usd: 45, bait: 4, own: 3, /** Minutes before anything has found it. */ least: 10, /** Crabs it holds. */ full: 6 };
+/** A pot dropped from a boat is kept in the save by its place, next to the ones at fishing spots, which are kept by the spot's name. */
+export const potAt = (x: number, z: number) => `sea:${Math.round(x)},${Math.round(z)}`;
+export function potPlace(at: string): [number, number] | null { const m = /^sea:(-?\d{1,5}),(-?\d{1,5})$/.exec(at); return m ? [+m[1], +m[2]] : null; }
+/** Crabs a pot holds: more in deep water than off a beach. */
+export const holds = (depth: number) => 6 + Math.round(Math.max(0, Math.min(1, (depth - 2) / 2.8)) * 4);
+/** Pots from a boat, in metres: the least water, how near the buoy has to be to haul, and how far apart they go. */
+export const SEA_POT = { least: 2, reach: 4.2, apart: 15 };
 /** What is in a pot after so many minutes. It fills quickly at first; past four hours it is as full as it gets. seed: the pot's own luck, so looking twice changes nothing. */
 export function haul(min: number, seed: number, full = POT.full): { f: Fish; lb: number }[] {
   if (min < POT.least) return []; const most = full * (.6 + .4 * roll(seed, 1)), n = Math.max(1, Math.round(most * (1 - Math.exp(-min / 75)))); return Array.from({ length: n }, (_, i) => { const f = CRABS[roll(seed, 10 + i) < .62 ? 0 : 1]; return { f, lb: weigh(f, roll(seed, 30 + i)) }; });

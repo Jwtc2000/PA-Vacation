@@ -32,6 +32,14 @@ These rules are for work on PA-Vacation, the Port Angeles spin-off of [UW Simula
 17. **Test in the game, not only in tests.** Play each change, in two tabs when other players can see it, and retest events, vehicles and reconnecting after map changes. A pull request says plainly what was not tested.
 18. **No secrets or personal details in the repository.** Commits use a GitHub no-reply email address.
 
+## Money and progress online
+
+The game server decides what players who are online own (`server/book.js`); playing alone stays in the browser.
+
+- **Paying a player:** name what for: `G.econ.money(20, 'Clam contest', 'clams')` and `G.econ.xp(10, 'clams')`, with a line for `clams` in `EARN` in `server/book.js` saying the most it may pay and how often. Without a name the server allows only a little.
+- **Prices, homes, fish, furniture, spots:** after changing one, run `npm run rules`, which gives the server the same numbers. A test fails when that was forgotten.
+- **Never trust the browser** with a total. New things to own need a request of their own in `server/book.js`.
+
 ## Syncing with upstream
 
 ```sh

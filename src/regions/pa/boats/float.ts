@@ -70,11 +70,5 @@ export function lie(q: Berth, ground: (x: number, z: number) => number, sea: num
 /** Out in the strait a boat may go this far past the edge of the map, to where the orcas swim. */
 export const inStrait = (x: number, z: number) => z < -2500 && z > -3400 && x > -3300 && x < 3200;
 
-/** A pot dropped from a boat is kept in the save by its place, next to the ones at fishing spots, which are kept by the spot's name. */
-export const potAt = (x: number, z: number) => `sea:${Math.round(x)},${Math.round(z)}`;
-export function potPlace(at: string): [number, number] | null { const m = /^sea:(-?\d{1,5}),(-?\d{1,5})$/.exec(at); return m ? [+m[1], +m[2]] : null; }
-/** Crabs a pot holds: more in deep water than off a beach. */
-export const holds = (depth: number) => 6 + Math.round(Math.max(0, Math.min(1, (depth - 2) / 2.8)) * 4);
-
 /** Boats within this many metres of a pod have to go slowly, 7 knots at most, or it dives. */
 export const WHALES = { near: 300, slow: 3.6, close: 170, /** Seconds of keeping them company that count. */ stay: 45, /** Seconds they stay down after a scare. */ shy: 25 };

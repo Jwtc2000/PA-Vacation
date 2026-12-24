@@ -12,8 +12,7 @@ import { atPier, BUYER, nameOf, page, pier, worth } from './pier';
 import { FLOOR_N, FLOORS, HOMES, PIECES, WALL_N, WALLS } from './rooms';
 import { T } from './save';
 import { FEE, IDS, mood, rate, shelve, STAY } from './shop';
-import { ALL, chances, kind, lbs, POT, price, RODS, SPOTS, wanted } from './sea';
-import { potPlace } from '../boats/float';
+import { ALL, chances, kind, lbs, POT, price, RODS, SPOTS, wanted, potPlace } from './sea';
 
 const TABS: [string, string][] = [['catch', 'Catch'], ['shop', 'Shop'], ['home', 'Home']];
 const far = (x: number, z: number) => miles(Math.hypot(x - G.player.p.x, z - G.player.p.z)), clock = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: REGION.live?.tz });

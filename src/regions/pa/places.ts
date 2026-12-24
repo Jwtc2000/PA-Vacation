@@ -3,6 +3,7 @@
  *  Only public places, so they keep their real names; businesses would need made-up ones (CONTRIBUTING-PA.md rule 14). */
 import * as THREE from 'three';
 import { G } from '../../core/ctx';
+import { book } from '../../net/book';
 import { REGION } from '../../core/region';
 import { PHOTO_SPOTS } from '../../game/data';
 import { usd } from '../../game/econ';
@@ -63,8 +64,8 @@ class Places implements Thing {
   }
   private take(s: Sight) {
     G.s.found.push('s:' + s.id); for (const q of G.world.meta.places) if (Math.hypot(q.x - s.x, q.z - s.z) < 60 && !G.s.found.includes('p:' + q.n)) G.s.found.push('p:' + q.n); // the area sign would say "New place" on top of this
-    this.drop(s.id); G.snd.ui('found'); const r = G.econ.reward('place', s.n), n = SIGHTS.length - left().length; G.ui.banner(s.n, `${s.t}\nPostcard ${n} of ${SIGHTS.length}${r.xp ? ` · +${r.xp} XP` : ''}`, true);
-    if (G.s.waypoint && Math.hypot(G.s.waypoint.x - s.x, G.s.waypoint.z - s.z) < 3) { G.s.waypoint = null; G.game.reroute(); } if (n === SIGHTS.length) { G.econ.money(BONUS, 'Every postcard in Port Angeles'); G.ui.banner('Every postcard', `You have seen all of Port Angeles. +${usd(BONUS)}`); } void G.game.save();
+    this.drop(s.id); G.snd.ui('found'); void book.act({ t: 'sight', id: s.id }); const r = G.econ.reward('place', s.n, '', false), n = SIGHTS.length - left().length; G.ui.banner(s.n, `${s.t}\nPostcard ${n} of ${SIGHTS.length}${r.xp ? ` · +${r.xp} XP` : ''}`, true);
+    if (G.s.waypoint && Math.hypot(G.s.waypoint.x - s.x, G.s.waypoint.z - s.z) < 3) { G.s.waypoint = null; G.game.reroute(); } if (n === SIGHTS.length) { G.econ.money(BONUS, 'Every postcard in Port Angeles', false); G.ui.banner('Every postcard', `You have seen all of Port Angeles. +${usd(BONUS)}`); } void G.game.save();
   }
   marks(): Mark[] { return SIGHTS.map(s => ({ x: s.x, z: s.z, n: s.n, done: got(s) })); }
 }
