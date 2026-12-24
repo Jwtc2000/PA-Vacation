@@ -12,7 +12,7 @@ W, S, E, N = R['bbox']
 OX, OY = R['origin']
 RAW = 'raw' if NAME == 'uw' else 'raw-' + NAME
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FROM_ROOT = {'make_surround.py', 'fetch_transit.py'}
+FROM_ROOT = {'make_surround.py', 'fetch_transit.py', 'apply_signals.py'}
 
 
 def check_dir(cwd=None, script=None):
