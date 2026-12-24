@@ -36,7 +36,7 @@ export async function flowersFromShopToDoor() {
   });
   try {
     work.init(); const gig = GIGS.find(q => q.id === 'flowers')!, asks = () => { const L: { label: string; go: () => void }[] = []; work.prompts(L as never); return L; }, step = (n = 8) => { for (let i = 0; i < n; i++) work.update(.1); };
-    me.p.set(0, 0, 500); ok(!asks().length, 'offered from far away'); me.p.set(gig.at[0], 0, gig.at[1]); ok(asks()[0]?.label === 'Flower delivery · Puffin Flowers', `offered ${asks()[0]?.label}`); asks()[0].go(); ok(!!work.run && work.run.L.length === 3 && !asks().length && s.waypoint?.n === work.run.L[0].n, 'not started');
+    me.p.set(0, 0, 500); ok(!asks().length, 'offered from far away'); me.p.set(gig.at[0], 0, gig.at[1]); ok(asks()[0]?.label === `Flower delivery · ${gig.place}`, `offered ${asks()[0]?.label}`); asks()[0].go(); ok(!!work.run && work.run.L.length === 3 && !asks().length && s.waypoint?.n === work.run.L[0].n, 'not started');
     for (const [i, q] of work.run!.L.entries()) { me.p.set(q.x + 2, 0, q.z); car.speed = 9; step(); ok(work.run?.i === i, 'handed over while driving past'); car.speed = 0; step(); }
     ok(!work.run && money > 50 && s.stats['gig:flowers'] === 1 && !s.waypoint, `paid ${money}`); const paid = money; step(); ok(money === paid && work.marks().length === GIGS.length, 'paid twice');
     const parts = GIGS.find(q => q.id === 'parts')!, clean = GIGS.find(q => q.id === 'beach')!, ride = GIGS.find(q => q.id === 'ride')!; ok(work.lacks(ride) === 'come back in a car' && !work.lacks(parts) && !!work.lacks(clean), 'what a job needs');
