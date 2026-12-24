@@ -7,6 +7,7 @@ import { church, Y as QY } from '../src/regions/pa/landmarks/church';
 import { federal, Y as FY } from '../src/regions/pa/landmarks/federal';
 import { carnegie, Y as CY } from '../src/regions/pa/landmarks/carnegie';
 import { firehouse, Y as HY } from '../src/regions/pa/landmarks/firehouse';
+import { roofAt, sealife } from '../src/regions/pa/landmarks/sealife';
 import { LOTS, paving, place, type Lot } from '../src/regions/pa/landmarks/lots';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); }, D = 'public/data-pa/';
 const T = new Terrain(JSON.parse(fs.readFileSync(D + 'world.json', 'utf8')) as WorldMeta, readGrid(fs.readFileSync(D + 'terrain.bin')), new Uint16Array(), undefined as never);
@@ -18,6 +19,7 @@ const ALL: [string, Lot, () => Site, [number, number, number, number][], number]
   ['Carnegie Library', LOTS.carnegie, () => carnegie(T), [[-10.7, -9.5, 10.7, 0], [-4, -14.5, 1.9, -9.5]], 60000],
   ['Old Fire Station', LOTS.firehouse, () => firehouse(T), [[-6.4, -24.8, 6.4, 0]], 60000],
   ['Brick church', LOTS.church, () => church(T), [[-8.4, -7, 5, 25], [-13, -11.4, 9, -3.2]], 60000],
+  ['Marine Life Center', LOTS.sealife, () => sealife(T), [[-8, -3.5, 7, 6], [-16, -3.5, -8, 0], [7, 2, 16, 6]], 20000],
 ];
 /** Most of the model lies on the building it stands in for, and no other building, tree or street is in the way. */
 export function theirLotsAreClear() {
@@ -34,5 +36,6 @@ export function theirHeightsAreReal() {
   const c = at(LOTS.carnegie, 0, 3.4); ok(Math.abs(c) < .25, `Carnegie Library: path at ${c}`); ok(Math.abs(LOTS.carnegie.y + CY.ridge - 28.7) < .15 && Math.abs(LOTS.carnegie.y + CY.eave - 26.35) < .15, 'Carnegie Library: roof'); ok((CY.floor - c) / 6 < .19, 'Carnegie Library: steps');
   for (const x of [-3, 1.2, 4.5]) { const h = at(LOTS.firehouse, x, 1.4); ok(Math.abs(h) < .2, `Old Fire Station: forecourt at ${h}`); } ok(Math.abs(LOTS.firehouse.y + HY.roof - 28.7) < .1 && Math.abs(LOTS.firehouse.y + HY.top - 29.1) < .2, 'Old Fire Station: roof');
   const q = at(LOTS.church, -1, 29); ok(Math.abs(q) < .2, `Church: paving at ${q}`); ok(Math.abs(LOTS.church.y + QY.ridge - 59.25) < .1 && Math.abs(LOTS.church.y + QY.cap - 65.6) < .2, 'Church: roof');
+  for (const x of [-3, 9, 21]) { const h = at(LOTS.sealife, x, 11); ok(Math.abs(h) < .2, `Marine Life Center: plaza at ${h}`); } ok(Math.abs(LOTS.sealife.y + roofAt(2.8) - 9.7) < .05 && Math.abs(LOTS.sealife.y + roofAt(9.85) - 7.95) < .05, 'Marine Life Center: roof');
 }
-export function noGrassThroughThePaving() { for (const [l, z] of [[LOTS.federal, 1.4], [LOTS.carnegie, 1.4], [LOTS.firehouse, 1.4], [LOTS.church, 28]] as const) { const [x, y] = place(l, 0, z), C = 128, p = paving(Math.floor(x / C) * C, Math.floor(y / C) * C, C); ok(p.some(q => inside(q.p, x, y)), `no paving at building ${l.id}`); } ok(!paving(5000, 5000, 128).length, 'paving everywhere'); }
+export function noGrassThroughThePaving() { for (const [l, z] of [[LOTS.federal, 1.4], [LOTS.carnegie, 1.4], [LOTS.firehouse, 1.4], [LOTS.church, 28], [LOTS.sealife, 11]] as const) { const [x, y] = place(l, 0, z), C = 128, p = paving(Math.floor(x / C) * C, Math.floor(y / C) * C, C); ok(p.some(q => inside(q.p, x, y)), `no paving at building ${l.id}`); } ok(!paving(5000, 5000, 128).length, 'paving everywhere'); }
