@@ -1650,5 +1650,16 @@
    "Rehman Polanski"
   ],
   "changes": "beard shortened, texture made neutral for dyeing"
+ },
+ {
+  "id": "cliff_side",
+  "use": "texture pa_rock",
+  "source": "https://polyhaven.com/a/cliff_side",
+  "license": "CC0 1.0",
+  "authors": [
+   "James Ray Cock",
+   "Jenelle van Heerden",
+   "Dario Barresi"
+  ]
  }
 ]

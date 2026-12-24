@@ -3,7 +3,7 @@
 import { REGION } from '../../core/region';
 
 /** Textures with a Port Angeles version (public/assets/tex/pa_*.webp): old grey street asphalt, poured concrete, asphalt-shingle-like roofs, lap siding, damp lawn, mossy forest floor and beach gravel. */
-const OWN = ['asphalt', 'g_concrete', 'shingle', 'siding', 'grass', 'soil', 'gravel'];
+const OWN = ['asphalt', 'g_concrete', 'shingle', 'siding', 'grass', 'soil', 'gravel', 'rock'];
 export const texName = (n: string, uw = REGION.uw) => !uw && OWN.includes(n) ? 'pa_' + n : n;
 
 /** Most streets here run 32 degrees off the map's axes (half of all street length), so the pavement joints do too. */
