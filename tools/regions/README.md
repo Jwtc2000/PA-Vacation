@@ -231,4 +231,6 @@ python tools/grade_roads.py
 
 `python tools/pa/tree_kinds.py` (after fill_woods.py) makes each tree an evergreen or a tree that is bare in winter: about 1,850 as winter street photos show them (`tools/regions/pa-trees.json`, read by `tools/pa/read_trees.py`), the rest by how they look to the 2017 lidar. It needs `pip install scikit-learn` and data/cache/pa-brush.npz from read_brush.py.
 
+`python tools/pa/make_gardens.py` finds the shrubs and hedges round homes in 1 m squares and writes `garden.bin`, which `src/regions/pa/thicket.ts` plants. The 2017 lidar shows where something low stands; `tools/regions/pa-yards.json` (read by `tools/pa/read_yards.py` from the outlines in street photos) says what it is beside the streets, and a small model learned from those decides for the back yards. Run it after anything that moves streets, driveways, fences or buildings. `--test` checks the model on blocks it has not seen.
+
 `python tools/pa/small_roofs.py` (any time after land_use.py) gives garages, sheds and small houses the low pitched roofs that street photos show, and a way in on the wall nearest a driveway or street, where porch.ts hangs a door. Run make_wires.py after it.
