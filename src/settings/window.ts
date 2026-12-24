@@ -19,7 +19,7 @@ export function settings(ui: UI, first = last) {
   box.append(q); side.append(box, tabs); foot.append(note, one, all); main.append(pane, foot); b.append(side, main);
   const stop = () => { G.input.capture = undefined; G.input.captureBtn = undefined; };
   const x: Win = {
-    ui, device: G.input.mode, apply: applySettings, setDevice(m: Mode) { this.device = m; draw(); }, again() { if (open) draw(); },
+    ui, device: G.input.mode, apply: applySettings, setDevice(m: Mode) { x.device = m; draw(); }, again() { if (open) draw(); },
     /** The next key or button goes to the action. The other device calls it off. */
     rebind(a: Action, k: HTMLButtonElement) {
       stop(); const I = G.input, s = G.set, pad = this.device === 'pad', end = (t = '') => { stop(); draw(); note.textContent = t; };
@@ -30,7 +30,7 @@ export function settings(ui: UI, first = last) {
       I.captureBtn = i => { if (!pad) { end(); return; } if (i === FIXED) { end(`${padName(FIXED)} always opens the menu.`); return; } const o = bind(I.pads, s.pads, a, i, -1); applySettings(); end(tell(o)); };
     },
   };
-  let id = 0; const line = (r: Row, where = '') => {
+  const own = x; let id = 0; const line = (r: Row, where = '', x: Win = own) => {
     const off = r.off?.() ?? '', c = r.el?.(x), label = c instanceof HTMLInputElement || !!c?.querySelector('input'), e = h(label ? 'label' : 'div', 'row'), t = h('div'), n = `st${id++}`, d = off || r.d; e.dataset.t = r.t; if (r.t) { const T = h('b', '', r.t); T.id = n; t.append(T); } if (where) t.append(h('small', 'where', where)); if (d) { const D = h('small', '', d); D.id = n + 'd'; t.append(D); } e.append(t); if (!c) { e.classList.add('says'); return e; } e.append(c);
     const f = c.matches('.seg') ? c : c.querySelector('input') ?? c; if (c.matches('.seg')) c.setAttribute('role', 'group'); if (c.matches('.seg,.key')) f.setAttribute('aria-labelledby', n); if (d) f.setAttribute('aria-describedby', n + 'd'); if (off) { e.classList.add('off'); for (const i of [c, ...c.querySelectorAll('*')]) if (i instanceof HTMLInputElement || i instanceof HTMLButtonElement) i.disabled = true; } return e;
   };
@@ -38,7 +38,7 @@ export function settings(ui: UI, first = last) {
   const draw = (top = false) => {
     if (!open) return; const f = document.activeElement as HTMLElement | null, fr = f && pane.contains(f) ? f.closest<HTMLElement>('.row') : null, F = 'button,input,a', key = fr?.dataset.t, i = fr ? [...fr.querySelectorAll(F)].indexOf(f!) : -1, same = fr ? [...pane.querySelectorAll<HTMLElement>('.row')].filter(r => r.dataset.t === key).indexOf(fr) : 0, at = top ? 0 : pane.scrollTop;
     const words = q.value.trim(); sure = false; note.textContent = ''; all.textContent = 'Reset everything'; one.textContent = `Reset ${cur}`; for (const t of tabs.children) { const on = !words && t.textContent === cur; t.className = on ? 'on' : ''; if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
-    if (words) { const L = find(words, x); pane.replaceChildren(h('h3', '', L.length ? `${L.length} found` : 'Nothing found'), ...L.length ? L.map(r => line(r.row, `${r.page} › ${r.under}`)) : [h('p', 'sub', 'Try another word, such as volume, camera or keys.')]); one.hidden = true; }
+    if (words) { const L = find(words, x); pane.replaceChildren(h('h3', '', L.length ? `${L.length} found` : 'Nothing found'), ...L.length ? L.map(r => line(r.row, `${r.page} › ${r.under}`, r.x)) : [h('p', 'sub', 'Try another word, such as volume, camera or keys.')]); one.hidden = true; }
     else { pane.replaceChildren(...page(cur, x).map(g => { const s = h('section'), H = h('h3', '', g.n); s.append(H); if (g.d) s.append(h('p', 'sub', g.d)); s.append(...g.rows.map(r => line(r))); return s; })); one.hidden = !keysOf(cur, x).length; }
     pane.scrollTop = at; if (key !== undefined) { const r = [...pane.querySelectorAll<HTMLElement>('.row')].filter(r => r.dataset.t === key)[same], L = r?.querySelectorAll<HTMLElement>(F), was = f?.closest('.seg') ? r?.querySelector<HTMLElement>('.on') : L?.[i]; (was ?? tabs.querySelector<HTMLElement>('.on'))?.focus({ preventScroll: true }); }
   };

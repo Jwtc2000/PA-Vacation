@@ -139,10 +139,14 @@ const OLD: Record<string, string> = { Sound: 'Audio', Social: 'Online' };
 export const pageNamed = (n: string) => PAGES.some(p => p[0] === n) ? n : OLD[n] ?? 'Graphics';
 /** The rows of a page that fit where the player is, without empty headings. */
 export const page = (id: string, x: Win): Group[] => PAGES.find(p => p[0] === id)![1](x).map(g => ({ ...g, rows: g.rows.filter(r => r.if?.() ?? true) })).filter(g => g.rows.length);
-/** Rows with every word of q in their words, heading or page. Those with it in the title come first. */
-export function find(q: string, x: Win): { page: string; under: string; row: Row }[] {
-  const W = q.toLowerCase().split(/\s+/).filter(Boolean); if (!W.length) return []; const out: { page: string; under: string; row: Row; s: number }[] = [];
-  for (const [id] of PAGES) for (const g of page(id, x)) for (const r of g.rows) { const t = r.t.toLowerCase(), all = `${t} ${r.d ?? ''} ${r.w ?? ''} ${g.n} ${id}`.toLowerCase(); if (W.every(w => all.includes(w))) out.push({ page: id, under: g.n, row: r, s: W.every(w => t.includes(w)) ? 0 : 1 }); }
+export interface Hit { page: string; under: string; row: Row; /** The window as this row sees it: a controller's row is found from the keyboard too. */ x: Win }
+/** Rows with every word of q in their words, heading or page, for every device, the one in use first. Those with it in the title come first. */
+export function find(q: string, x: Win): Hit[] {
+  const W = q.toLowerCase().split(/\s+/).filter(Boolean); if (!W.length) return []; const out: (Hit & { s: number })[] = [], seen = new Set<string>(), D = [x.device, ...(Object.keys(DEVICE) as Mode[]).filter(m => m !== x.device)];
+  for (const [id] of PAGES) for (const m of id === 'Controls' ? D : [x.device]) { const v = { ...x, device: m }; for (const g of page(id, v)) for (const r of g.rows) {
+    const k = [id, g.n, r.t, r.k ?? ''].join('|'); if (seen.has(k)) continue; seen.add(k); const own = id === 'Controls' && g.n !== 'Device' && r.k?.[0] !== 'invert' ? DEVICE[m] : '', t = r.t.toLowerCase(), all = `${t} ${r.d ?? ''} ${r.w ?? ''} ${g.n} ${id} ${own}`.toLowerCase();
+    if (W.every(w => all.includes(w))) out.push({ page: id, under: own ? `${own} › ${g.n}` : g.n, row: r, x: v, s: W.every(w => t.includes(w)) ? 0 : 1 });
+  } }
   return out.sort((a, b) => a.s - b.s);
 }
 /** The settings a page changes. */
