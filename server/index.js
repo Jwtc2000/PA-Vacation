@@ -9,7 +9,7 @@ import { config } from './config.js';
 import { Lobby } from './lobby.js';
 import { registerSockets } from './sockets.js';
 import { Bucket } from './validate.js';
-import { WEATHER_HOSTS } from './regions.js';
+import { WEATHER_HOSTS, homeRegion } from './regions.js';
 import { Accounts, accountRoutes, accountSockets, watchClosed } from './accounts.js';
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist'), started = Date.now();
@@ -29,7 +29,7 @@ export function createServer(over = {}) {
   app.use((q, r, next) => { if (q.path === '/' || /^\/([A-Za-z]{4}|[A-Za-z]{6})$/.test(q.path)) return next(); const enc = packed.br.has(q.path) && q.acceptsEncodings('br') ? 'br' : packed.gz.has(q.path) && q.acceptsEncodings('gzip') ? 'gzip' : null; if (enc) { r.setHeader('Content-Type', TYPE[q.path.split('.').pop()] + (/\.(js|css|html)$/.test(q.path) ? '; charset=utf-8' : '')); r.setHeader('Content-Encoding', enc); r.setHeader('Vary', 'Accept-Encoding'); q.url = q.url.replace(q.path, q.path + (enc === 'br' ? '.br' : '.gz')); } next(); });
   app.use(express.static(dist, { index: false, setHeaders: (r, p) => r.setHeader('Cache-Control', /[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css|wasm|woff2)(\.gz|\.br)?$/.test(p) ? 'public, max-age=31536000, immutable' : 'no-cache' /* kept, but checked for a newer version each time */) }));
   // The game, and links to a friend's campus such as /ABCD, or /ABCDEF for a private one.
-  app.get(/^\/([A-Za-z]{4}|[A-Za-z]{6})?$/, (_q, r) => { r.setHeader('Cache-Control', 'no-cache'); r.sendFile(path.join(dist, 'index.html')); });
+  app.get(/^\/([A-Za-z]{4}|[A-Za-z]{6})?$/, homeRegion(cfg.homeRegion), (_q, r) => { r.setHeader('Cache-Control', 'no-cache'); r.sendFile(path.join(dist, 'index.html')); });
   app.use((_q, r) => r.status(404).json({ error: 'Not found' })); app.use((e, _q, r, _n) => { console.error(e); r.status(500).json({ error: 'Server error' }); });
   return { app, server, io, lobby, cfg, accounts };
 }
