@@ -12,6 +12,7 @@ import { LAYERS, STYLES, SID, layer } from './spec';
 import { ground, texName } from '../regions/pa/surfaces';
 import { HOUSE_WALL, HOUSE_WINDOW } from '../regions/pa/houses';
 import { MURAL, MURAL_GLSL, REAR, REAR_WINDOW } from '../regions/pa/backs';
+import { MOTEL, MOTEL_SHIFT, MOTEL_WINDOW } from '../regions/pa/motels';
 import { SHOP, SHOP_DOOR, SHOP_PANE, SHOP_ROOM } from '../regions/pa/oldtown';
 import { FAR_SNOW, GROUND_SNOW, ROOF_SNOW } from '../regions/pa/snow';
 
@@ -108,12 +109,12 @@ ${SHOP}${MURAL_GLSL}`).replace('#include <map_fragment>', `
  bool glass=false;float ao=1.;
  if(sid<${SID.length}){
   vec4 a=uS1[sid],b=uS2[sid];float st=uS3[sid].y,L=vA.x,fh=vA.y,nb=(L<a.y+.9||a.x>20.)?0.:max(1.,floor(L/a.x+.5));float fi=floor(vU.y/fh);
-  vec3 trim=pow(uTrim[sid],vec3(1.)),frame=uFrame[sid];${REAR}
+  vec3 trim=pow(uTrim[sid],vec3(1.)),frame=uFrame[sid];${REAR}${MOTEL}
   if(vU.y<0.||(b.w>.5&&vU.y<.5)){base=mix(base,trim,.75)*.8;lay=3;}
   if(nb>0.&&vU.y>0.&&fi<vF.x){
    float bw=L/nb,bi=floor(vU.x/bw),w=a.y,sill=a.z,h=min(a.w,fh-a.z-.35);w=min(w,bw-.3);if(a.x<2.)h=fh-.4;
-   if(st>.5&&st<1.5&&fi<.5){w=bw-.55;sill=.5;h=fh-1.5;b.x=2.;b.y=1.;b.z=.12;}${HOUSE_WINDOW}${REAR_WINDOW}
-   vec2 p=vec2((fract(vU.x/bw)-.5)*bw,vU.y-fi*fh);bool oak=sid==${SID.indexOf('oak')},slat=sid==${SID.indexOf('slats')};if((oak||slat)&&bw>2.8)p.x+=(mod(fi,2.)-.5)*.8;float px=max(fwidth(vU.x),fwidth(vU.y));
+   if(st>.5&&st<1.5&&fi<.5){w=bw-.55;sill=.5;h=fh-1.5;b.x=2.;b.y=1.;b.z=.12;}${HOUSE_WINDOW}${REAR_WINDOW}${MOTEL_WINDOW}
+   vec2 p=vec2((fract(vU.x/bw)-.5)*bw,vU.y-fi*fh);${MOTEL_SHIFT}bool oak=sid==${SID.indexOf('oak')},slat=sid==${SID.indexOf('slats')};if((oak||slat)&&bw>2.8)p.x+=(mod(fi,2.)-.5)*.8;float px=max(fwidth(vU.x),fwidth(vU.y));
    float d=wsdf(p,w*.5,sill,sill+h,b.w),aa=max(px,.004);float inw=1.-smoothstep(-aa,aa*.2,d);float farK=smoothstep(.25,.9,px/w);
    if(sid==${SID.indexOf('patch')}&&inw<.5){float hc=h21(vec2(floor(vU.x/bw*3.),fi+vA.w*53.));base=mix(base*(.9+.2*fract(hc*7.)),trim*(.75+.5*fract(hc*11.)),step(.55,hc));}
    ${HOUSE_WALL}
