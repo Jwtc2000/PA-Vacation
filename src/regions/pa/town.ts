@@ -3,6 +3,7 @@
 import type { Prompt } from '../../game/game';
 import { REGION } from '../../core/region';
 import { places } from './places';
+import { races } from './races';
 import { work } from './work';
 import { finds } from './life/finds';
 import { gather } from './life/gather';
@@ -10,7 +11,7 @@ import { gather } from './life/gather';
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
-export const THINGS: Thing[] = [work, places, finds, gather];
+export const THINGS: Thing[] = [races, work, places, finds, gather];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); },

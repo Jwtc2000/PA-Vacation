@@ -1,0 +1,128 @@
+/** Three street races in Port Angeles, along real roads: out Ediz Hook, around downtown the way its one-way streets run, and up the mountain road toward Hurricane Ridge.
+ *  Drive to the arch and press the use key. In a car two rivals race you; on a scooter, bike or board you race the clock. Your best run comes back as a ghost.
+ *  Traffic keeps off the course while you race. Local to each player. The campus's own courses (server/courses.js, src/game/trials.ts) stay as they are; src/regions/campus.ts gives
+ *  their place in the game to these, and a race here also counts as a time trial (G.trials.run) for everything that has to wait for one. */
+import * as THREE from 'three';
+import { G, clamp, damp, lerp } from '../../core/ctx';
+import { usd } from '../../game/econ';
+import type { Prompt } from '../../game/game';
+import { fmt } from '../../game/trials';
+import { h, miles } from '../../ui/dom';
+import { CG, grp } from '../../world/world';
+import type { Mark, Thing } from './town';
+
+type P2 = [number, number];
+export interface Race { id: string; n: string; t: string; /** Junctions it passes, in order, and how much of the way is left out at the start and at the end, in metres. */ via: P2[]; cut: [number, number]; /** The rivals' top speed in m/s. */ top: number }
+export const RACES: Race[] = [
+  { id: 'pa-hook', n: 'Ediz Hook Run', t: 'From the marina, past the mill and out along the sand spit.', via: [[-1417, -571], [314, -2600]], cut: [40, 100], top: 29 },
+  { id: 'pa-loop', n: 'Downtown Loop', t: 'Out on First Street, back on Front Street, the way the one-ways run.', via: [[-68, 5], [877, 589], [937, 492], [-290, -267], [-351, -171], [-68, 5]], cut: [40, 12], top: 24 },
+  { id: 'pa-climb', n: 'Mountain Road Climb', t: 'Five miles up Hurricane Ridge Road, all of it uphill.', via: [[430, 2215], [1, 8946]], cut: [150, 200], top: 27 },
+];
+const RIVALS = [
+  { n: 'Dot “Shortcut” Lindgren', car: 'hatch2', c: '#d9562b', k: .97, hi: 'I know a shortcut. I won’t need it.', pass: 'Hey! I was admiring the view!', win: 'Told you.' },
+  { n: 'Big Earl', car: 'pickup', c: '#3b6b4f', k: .87, hi: 'She’s got 300,000 miles on her. Let’s go.', pass: 'Go on ahead, I’ve got groceries back there.', win: 'Well, how about that.' },
+];
+
+/** A way along the roads, measured in metres. */
+export class Way {
+  acc = [0]; L = 0;
+  constructor(public pts: P2[]) { for (let i = 1; i < pts.length; i++) this.acc.push(this.L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); }
+  private seg(s: number) { let a = 1, b = this.pts.length - 1; while (a < b) { const m = (a + b) >> 1; if (this.acc[m] < s) a = m + 1; else b = m; } return a; }
+  at(s: number): P2 { s = clamp(s, 0, this.L); const i = this.seg(s), k = (s - this.acc[i - 1]) / (this.acc[i] - this.acc[i - 1] || 1), [a, b] = [this.pts[i - 1], this.pts[i]]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]; }
+  /** The heading there, eased over a car's length. */
+  dir(s: number) { const a = this.at(s - 3), b = this.at(s + 3); return Math.atan2(b[0] - a[0], b[1] - a[1]); }
+  /** The nearest spot between two distances along the way, and how far off it is. */
+  near(x: number, z: number, from = 0, to = this.L) {
+    let s = from, d = 1e9; for (let i = this.seg(clamp(from, 0, this.L)); i < this.pts.length && this.acc[i - 1] <= to; i++) { const [ax, az] = this.pts[i - 1], dx = this.pts[i][0] - ax, dz = this.pts[i][1] - az, l = Math.hypot(dx, dz) || 1e-6, q = clamp(this.acc[i - 1] + ((x - ax) * dx + (z - az) * dz) / l, Math.max(from, this.acc[i - 1]), Math.min(to, this.acc[i])) - this.acc[i - 1], e = Math.hypot(ax + dx / l * q - x, az + dz / l * q - z); if (e < d) { d = e; s = this.acc[i - 1] + q; } }
+    return { s, d };
+  }
+  /** Without its first and last metres. */
+  trim(a: number, b: number) { const e = this.L - b; return new Way([this.at(a), ...this.pts.filter((_, i) => this.acc[i] > a + .5 && this.acc[i] < e - .5), this.at(e)]); }
+}
+const STEP = 5, turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+/** How fast a careful driver takes each STEP metres: slow through the corners, braking for them early, gathering speed after. Seconds is how long the whole way takes like that. */
+export function pace(w: Way, top: number) {
+  const n = Math.ceil(w.L / STEP) + 1, v = Array.from({ length: n }, (_, i) => Math.min(top, Math.sqrt(7 / Math.max(1e-4, turn(w.dir(i * STEP - 8), w.dir(i * STEP + 8)) / 16)))); v[0] = 2;
+  for (let i = 1; i < n; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] ** 2 + 2 * 4 * STEP)); for (let i = n - 2; i > 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] ** 2 + 2 * 6 * STEP));
+  let seconds = 0; for (let i = 1; i < n; i++) seconds += STEP / ((v[i] + v[i - 1]) / 2); return { v, seconds };
+}
+/** The way through a race's junctions by the given router. */
+export function route(r: Race, find: (x0: number, z0: number, x1: number, z1: number, oneway: boolean) => { p: P2[] } | null) {
+  const p: P2[] = []; for (let i = 1; i < r.via.length; i++) for (const q of find(...r.via[i - 1], ...r.via[i], true)?.p ?? []) if (!p.length || Math.hypot(q[0] - p[p.length - 1][0], q[1] - p[p.length - 1][1]) > 1.5) p.push([q[0], q[1]]);
+  return p.length > 1 ? new Way(p).trim(...r.cut) : null;
+}
+
+interface Course { r: Race; w: Way; v: number[]; /** Seconds to beat when there are no rivals, for a car. */ par: number }
+/** Top speeds without a car, to set the time to beat. */
+const SLOW: Record<string, number> = { scooter: 11.5, bike: 9, board: 8 };
+interface Bot { r: typeof RIVALS[number]; g: THREE.Group; free: () => void; s: number; v: number; side: number; roll: number; done: number; said: number }
+interface Run { c: Course; kind: string; t0: number; s: number; off: number; bots: Bot[]; ghost: number[]; rec: number[]; recT: number; warned: boolean }
+/** Seconds between a ghost's marks, and metres from the middle of the road that still count as on the course. */
+const TICK = .25, WIDE = 40;
+
+class Races implements Thing {
+  courses: Course[] = []; run: Run | null = null; private box?: HTMLElement; private big?: HTMLElement; private count = -1; private rings: THREE.Mesh[] = []; private ghost?: { g: THREE.Group; free: () => void }; private seen = '';
+  private get best() { return (G.s.trials ??= {}) as Record<string, { t: number; g: number[]; top?: number[] }>; }
+  init() {
+    for (const r of RACES) { const w = route(r, (a, b, c, d, o) => G.game.gps.find(a, b, c, d, o)); if (!w) continue; const { v, seconds } = pace(w, r.top); this.courses.push({ r, w, v, par: seconds / RIVALS[0].k }); G.scene.add(arch(w, 0, r.n, '#ffd34d'), arch(w, w.L, 'Finish', '#ffffff')); }
+    for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(4.5, .22, 8, 40), new THREE.MeshBasicMaterial({ color: '#ffd34d', transparent: true, opacity: i ? .35 : .8 })); m.visible = false; G.scene.add(m); this.rings.push(m); }
+    this.box = h('div', 'race sh'); this.box.style.cssText = 'display:none;padding:8px 14px;border-radius:10px;background:rgba(18,40,50,.55)'; this.big = h('div', 'count'); this.big.style.display = 'none'; document.getElementById('ui')!.append(this.box, this.big);
+  }
+  par(c: Course, kind: string) { return kind === 'car' ? c.par : c.w.L / (SLOW[kind] ?? 8); }
+  prompts(L: Prompt[]) {
+    const p = G.player.p, r = G.veh.cur; for (const c of this.courses) { const [x, z] = c.w.at(0); if (this.run || Math.hypot(p.x - x, p.z - z) > 10) continue; const b = r && this.best[`${c.r.id}:${r.kind}`]; L.push({ label: `Race: ${c.r.n}${r ? b ? ` (best ${fmt(b.t)})` : '' : ': come back on wheels'}`, go: () => r ? this.start(c) : G.ui.toast('Come back in a car, or on a scooter, bike or board.', 'note'), d: .4 }); }
+  }
+  start(c: Course) {
+    const r = G.veh.cur!, yaw = c.w.dir(0), [x, z] = off(c.w, 0, 2.4), y = G.world.T.at(x, z) + .2; r.pos.set(x, y, z); r.yaw = yaw; r.speed = 0; G.player.teleport(x, y, z, yaw); G.player.cy = yaw + Math.PI;
+    const best = this.best[`${c.r.id}:${r.kind}`], R: Run = this.run = { c, kind: r.kind, t0: G.t + 3, s: 0, off: 0, bots: [], ghost: best?.g ?? [], rec: [], recT: 0, warned: false }; this.count = 4; this.seen = '';
+    G.trials.run = { c: { c: { pts: c.w.pts, near: (a: number, b: number) => c.w.near(a, b) } }, bots: [] } as never; // keeps traffic off the course and other games waiting, and draws the course on both maps
+    if (R.ghost.length > 6) { this.ghost = G.veh.spare(r.type, '#88ccff'); this.ghost.g.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { m.transparent = true; m.opacity = .35; m.depthWrite = false; } }); this.ghost.g.visible = false; G.scene.add(this.ghost.g); }
+    if (r.kind === 'car') RIVALS.forEach((q, i) => { const { g, free } = G.veh.spare(q.car, q.c); G.scene.add(g); R.bots.push({ r: q, g, free, s: i ? -7 : 0, v: 0, side: i ? 2.4 : -2.4, roll: 0, done: 0, said: 0 }); }); if (R.bots.length) { const q = RIVALS[Math.floor(Math.random() * 2)]; G.ui.toast(q.hi, 'note', q.n); }
+    this.box!.style.display = this.big!.style.display = ''; G.snd.ui('click');
+  }
+  update(dt: number) {
+    const R = this.run; if (!R) return; const r = G.veh.cur, w = R.c.w, p = G.player.p; if (!r || r.kind !== R.kind) { this.stop('You got off. Race over.'); return; }
+    const left = R.t0 - G.t, t = Math.max(0, -left); G.veh.hold = left > 0; if (left > 0) { r.speed = 0; const n = Math.ceil(left); if (n !== this.count) { this.count = n; this.pop(String(n)); G.snd.ui('click'); } } else if (this.count > 0) { this.count = 0; this.pop('GO!'); G.snd.ui('found'); setTimeout(() => { if (this.count === 0) this.big!.textContent = ''; }, 700); }
+    // how far along: only a stretch around the last spot counts, so a short cut across town doesn't
+    const at = w.near(p.x, p.z, R.s - 80, R.s + 150); if (at.d < WIDE && left <= 0) R.s = Math.max(R.s, at.s); R.off = at.d > WIDE ? R.off + dt : 0; if (R.off > .5 && !R.warned) { R.warned = true; G.ui.toast('Off course. Get back to the yellow rings.', 'warn'); } if (!R.off) R.warned = false; if (R.off > 8) { this.stop('Off course. Race over.'); return; }
+    if (R.s > w.L - 4 && left <= 0) { this.finish(t); return; }
+    this.rings.forEach((m, i) => { const s = (Math.floor(R.s / 120) + 1 + i) * 120; m.visible = s < w.L; if (m.visible) { const [x, z] = w.at(s); m.position.set(x, G.world.T.at(x, z) + 2.4, z); m.rotation.y = w.dir(s); } });
+    if (left <= 0 && (R.recT -= dt) <= 0) { R.recT += TICK; R.rec.push(Math.round(p.x * 10), Math.round(p.z * 10), Math.round(r.yaw * 100)); }
+    if (this.ghost) { const k = t / TICK, i = Math.floor(k), A = R.ghost; this.ghost.g.visible = left <= 0 && i * 3 + 5 < A.length; if (this.ghost.g.visible) { const f = k - i, x = lerp(A[i * 3], A[i * 3 + 3], f) / 10, z = lerp(A[i * 3 + 1], A[i * 3 + 4], f) / 10; this.ghost.g.position.set(x, G.world.T.at(x, z), z); this.ghost.g.rotation.y = A[i * 3 + 2] / 100; } }
+    const yaw = w.dir(at.s), [cx, cz] = w.at(at.s), mine = (cz - p.z) * -Math.sin(yaw) + (cx - p.x) * Math.cos(yaw); for (const b of R.bots) this.drive(b, R, mine, left, t, dt);
+    const place = 1 + R.bots.filter(b => b.s > R.s).length, sub = `${R.bots.length ? `${['1st', '2nd', '3rd'][place - 1]} of ${R.bots.length + 1}` : `To beat: ${fmt(this.par(R.c, R.kind))}`} · ${miles(w.L - R.s)} to go`, k = fmt(t) + sub; if (k !== this.seen) { this.seen = k; this.box!.replaceChildren(h('small', '', R.c.r.n), h('b', '', fmt(t)), h('small', '', sub)); }
+  }
+  /** A rival follows the road at its own pace, a little quicker when far behind you and slower when far ahead, and moves over for you and for anything standing in the road. */
+  private drive(b: Bot, R: Run, mine: number, left: number, t: number, dt: number) {
+    const w = R.c.w, gap = R.s - b.s, want = left > 0 ? 0 : b.done ? Math.max(0, (w.L + 26 - b.s) * .7) : R.c.v[clamp(Math.floor(b.s / STEP), 0, R.c.v.length - 1)] * b.r.k * (1 + clamp(gap / 400, -.14, .1)); b.v = left > 0 ? 0 : lerp(b.v, want, damp(3, dt)); b.s += b.v * dt;
+    if (!b.done && b.s >= w.L) { b.done = t; G.ui.toast(b.r.win, 'note', b.r.n); } if (gap > 4 && gap < 12 && b.said < t && t > 8) { b.said = t + 60; G.ui.toast(b.r.pass, 'note', b.r.n); }
+    if (Math.abs(gap) < 9 && Math.abs(mine - b.side) < 2.6) b.side += (mine > 0 ? -1 : 1) * 3 * dt; const ahead = 6 + b.v * .8, clear = (side: number) => { const [x, z] = off(w, b.s, side), [u, v] = off(w, b.s + ahead, side), l = Math.hypot(u - x, v - z) || 1, y = G.world.T.at(x, z) + 1, q = G.phys.castRay(new G.R.Ray({ x, y, z }, { x: (u - x) / l, y: (G.world.T.at(u, v) + 1 - y) / l, z: (v - z) / l }), l, true, undefined, grp(CG.CHAR, CG.CAR)); return q ? q.timeOfImpact : l; };
+    if (Math.abs(gap) < 200) { const mid = clear(b.side); if (mid < ahead - 1) b.side += (clear(b.side - 3.2) > clear(b.side + 3.2) ? -1 : 1) * 5 * dt; } // a stopped bus or car: around it on the clearer side
+    b.side = clamp(b.side, -4, 4);
+    const yaw = w.dir(b.s), [x, z] = off(w, b.s, b.side), T = G.world.T, y = T.at(x, z), f = [Math.sin(yaw), Math.cos(yaw)]; b.g.position.set(x, y, z); b.g.rotation.set(-Math.atan2(T.at(x + f[0] * 1.6, z + f[1] * 1.6) - T.at(x - f[0] * 1.6, z - f[1] * 1.6), 3.2), yaw, 0, 'YXZ'); b.roll += b.v * dt * 3; const a = (b.g.children[0] as THREE.InstancedMesh).geometry.attributes.aRoll as THREE.InstancedBufferAttribute | undefined; if (a) { a.array[0] = b.roll % (Math.PI * 10); a.needsUpdate = true; }
+  }
+  private pop(t: string) { const e = this.big!; e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
+  private finish(t: number) {
+    const R = this.run!, key = `${R.c.r.id}:${R.kind}`, b = this.best[key], better = !b || t < b.t, won = R.bots.length ? R.bots.every(q => !q.done) : t <= this.par(R.c, R.kind), top = [...b?.top ?? [], t].sort((a, c) => a - c).slice(0, 5); this.best[key] = better ? { t, g: R.rec.slice(0, 6000), top } : { ...b, top };
+    const purse = won ? Math.round(R.c.w.L / 1000 * 12) : 0, rw = G.econ.reward(won ? 'raceWin' : 'race', 'trial:' + R.c.r.id); if (purse) G.econ.money(purse, `Prize: ${R.c.r.n}`); const place = 1 + R.bots.filter(q => q.done).length;
+    G.ui.banner(won ? R.bots.length ? 'You win!' : 'You beat the clock!' : R.bots.length ? `You came in ${place === 2 ? 'second' : 'third'}` : 'Finished', `${R.c.r.n}: ${fmt(t)}${better ? ' · new best' : ` · best ${fmt(b.t)}`}\n+${rw.xp} XP, +${usd(rw.money + purse)}`, true); this.stop(''); void G.game.save();
+  }
+  stop(msg: string) {
+    const R = this.run; if (!R) return; for (const b of R.bots) b.free(); this.ghost?.free(); this.ghost = undefined; for (const m of this.rings) m.visible = false; this.run = null; G.trials.run = null; G.veh.hold = false; this.box!.style.display = this.big!.style.display = 'none'; this.big!.textContent = ''; this.count = -1; if (msg) G.ui.toast(msg, 'warn');
+  }
+  marks(): Mark[] { return this.run ? [] : this.courses.map(c => { const [x, z] = c.w.at(0); return { x, z, n: c.r.n, c: '#ff6b4a' }; }); }
+}
+export const races = new Races();
+/** A spot to the right (or left, below zero) of the middle of the road; past the finish it runs straight on. */
+function off(w: Way, s: number, side: number): P2 { const [x, z] = w.at(s), a = w.dir(s), on = Math.max(0, s - w.L); return [x - Math.cos(a) * side + Math.sin(a) * on, z + Math.sin(a) * side + Math.cos(a) * on]; }
+
+/** Two timber posts and a banner across the road. */
+function arch(w: Way, s: number, t: string, c: string) {
+  const g = new THREE.Group(), [x, z] = w.at(s), T = G.world.T, y = T.at(x, z), yaw = w.dir(s), M = new THREE.MeshStandardMaterial({ color: '#5a3d26', roughness: .85 }), H = 6.4, half = 8.2; g.position.set(x, y, z); g.rotation.y = yaw;
+  for (const k of [-1, 1]) { const [px, pz] = off(w, s, -k * half), b = T.at(px, pz) - y, m = new THREE.Mesh(new THREE.CylinderGeometry(.2, .24, H - b, 10), M); m.position.set(k * half, (H + b) / 2, 0); m.castShadow = true; g.add(m); }
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 112; const q = cv.getContext('2d')!; q.fillStyle = '#0f3b4c'; q.fillRect(0, 0, 1024, 112); q.fillStyle = '#9fd3e6'; q.fillRect(0, 0, 1024, 7); q.fillRect(0, 105, 1024, 7); q.fillStyle = c; q.font = '900 66px system-ui'; q.textAlign = 'center'; q.fillText(t.toUpperCase(), 512, 80, 980);
+  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; const F = new THREE.MeshStandardMaterial({ map: tx, roughness: .7 }), b = new THREE.Mesh(new THREE.BoxGeometry(half * 2, 1.6, .12), [M, M, M, M, F, F]); b.position.y = H - .9; b.castShadow = true; g.add(b); g.name = 'race:' + t; return g;
+}
+
+/** Rows for the Gigs app (work.ts): each race with your best times. */
+export const raceRows = () => races.courses.map(c => { const b = Object.entries(G.s.trials ?? {}).filter(([k]) => k.startsWith(c.r.id + ':')).map(([k, v]) => `${k.split(':')[1]} ${fmt(v.t)}`).join(', '), [x, z] = c.w.at(0); return { n: `Race: ${c.r.n}`, t: `${c.r.t} ${miles(c.w.L)}. ${b ? `Best: ${b}` : `To beat: ${fmt(c.par)} in a car`}`, x, z }; });

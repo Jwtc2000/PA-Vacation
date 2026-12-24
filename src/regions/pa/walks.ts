@@ -25,3 +25,13 @@ export function room(g: NavGraph, x: number, z: number, max: number): number {
   if (Math.hypot(x - ax, z - az) > 25) { ax = x; az = z; people = 0; for (const e of g.e) { if (e.k === 2) continue; const p = e.p, m = e.k === 1 || e.s ? QUIET : BUSY; for (let i = 2; i < p.length; i += 2) { const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], l = Math.hypot(dx, dz), n = Math.ceil(l / 10); for (let j = 0; j < n; j++) { const t = (j + .5) / n; if (Math.hypot(p[i - 2] + dx * t - x, p[i - 1] + dz * t - z) < R) people += l / n / m; } } } }
   return Math.min(1, people / max);
 }
+/** A square with this many entries in its list is always taken when the crowd picks it, an emptier one less often (Mass.spawn). */
+export const FULL = 24;
+/** Metres between two knots of people who stand and talk. */
+export const APART = 16;
+/** Lists the paths of each C m square for the crowd to pick from. A path is there once for every few metres of it, fewer on a quiet street, so people
+ *  spread evenly: with each path listed once, a 15 m stretch of pavement drew as many as a whole block. Corners and crossings are left out. */
+export function spread(g: NavGraph, C: number, cells: Map<string, number[]>) {
+  g.e.forEach((e, i) => { if (e.k === 2) return; const p = e.p, every = e.k === 1 || e.s ? QUIET : BUSY; let left = Math.min(every, e.l) / 2;
+    for (let j = 2; j < p.length; j += 2) { const dx = p[j] - p[j - 2], dz = p[j + 1] - p[j - 1], l = Math.hypot(dx, dz); for (; left <= l; left += every) { const k = Math.floor((p[j - 2] + dx * left / (l || 1)) / C) + '_' + Math.floor((p[j - 1] + dz * left / (l || 1)) / C); (cells.get(k) ?? cells.set(k, []).get(k)!).push(i); } left -= l; } });
+}
