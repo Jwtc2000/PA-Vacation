@@ -14,7 +14,7 @@ import { Person, type Look } from '../../npc/chars';
 import type { Prompt } from '../../game/game';
 import { localClock } from '../pa/transit';
 import { wake } from '../pa/fleet/harbour';
-import { boatGeo, boatGlass, boatSigns, boatSolids, CAR, gateGeo, GATE_SOLID, half, L2, PAX, SEATS, type Solid } from './boat';
+import { boatGeo, boatGlass, boatSigns, boatSolids, CAR, gateGeo, GATE_SOLID, half, L2, PAX, SEATS, SUN, WING, type Solid } from './boat';
 import { BERTH, DECK, local, OUT, TURN, world } from './dock';
 import { NAMES } from './names';
 import { pier } from './pier';
@@ -26,6 +26,8 @@ import { frame, type Off } from '../../net/frame';
 import { FERRY } from '../../../server/ferry.js';
 import { Lounge, loungeSolids } from './lounge';
 import { names } from './jigsaw';
+import { lampRooms, type Lamplit } from '../../pa/peoplelight';
+import { overboard } from '../overboard';
 
 /** Full speed (m/s), how fast it gets there, how long the crossing takes, and when a boat that left without the player is replaced at the ramp (seconds). */
 const TOP = 7.6, PULL = .24, TRIP = FERRY.TRIP / 1000, NEXT = 70;
@@ -39,6 +41,10 @@ const QUEUE: [string, string, number, number][] = [['car8', '#ffffff', -36, 46.7
 const ABOARD: [string, string, number, number][] = [['car4', '#ffffff', -3.2, 46], ['hatch2', '#93a4ad', -3.2, 39.5], ['car9', '#ffffff', -3.2, 33.4], ['pickup', '#23402f', 3.2, 45.6], ['car0', '#ffffff', 3.2, 39], ['boxtruck', '#f3f3ef', 0, 28], ['car2', '#ffffff', 3.2, 32.6], ['compact', '#b89526', -3.2, 27.4], ['car8', '#ffffff', -10.3, 20], ['wagon', '#857f6d', -10.3, 12], ['hatch', '#f3f3ef', 10.3, 16], ['car3', '#ffffff', 10.3, 8]];
 const RIDERS: [Look, number][] = [[{ shape: 'f0', outfit: 0, hair: 4, skin: 3, hairTint: '#3a2e29', tint: '#c9e0cf', h: .97 }, 6], [{ shape: 'm0', outfit: 2, hair: 2, skin: 1, hairTint: '#8f6640', tint: '#ffe9c9', h: 1 }, 17], [{ shape: 'm0', outfit: 0, hair: 3, skin: 4, hairTint: '#3a2e29', tint: '#d8c9ff', h: 1.02 }, 44], [{ shape: 'f0', outfit: 3, hair: 1, skin: 2, hairTint: '#6b4a2e', tint: '#cfd8e0', h: .98 }, 81], [{ shape: 'm1', outfit: 1, hair: 1, skin: 0, hairTint: '#553a2a', tint: '#8f98a6', h: 1.03 }, 120]];
 
+/** The boat's lamplit rooms: the passenger deck in two pieces, for its middle reaches further forward, and the car deck. */
+const LIT: Lamplit[] = [[-13, 13, PAX - .1, 11.5, -47, 47, .62], [-6.6, 6.6, PAX - .1, 11.5, -50, 50, .62], [-13, 13, CAR - .1, 8.5, -51, 51, .55]];
+const within = (r: readonly number[], x: number, y: number, z: number) => x > r[0] && x < r[1] && y > r[2] && y < r[3] && z > r[4] && z < r[5];
+
 /** The twelve triangles of a box whose corners are listed x, then y, then z. */
 const FACES = [2, 3, 7, 2, 7, 6, 0, 4, 5, 0, 5, 1, 0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
 /** One solid mesh from a list of boxes, on the boat's body or standing still at the dock. A mesh on a fixed body, because walking on separate boxes or on a moving body kept getting stuck. */
@@ -51,10 +57,10 @@ function collide(list: Solid[], place: (p: [number, number, number]) => THREE.Ve
 /** A place in the boat's frame, turned the way it lies. The boat's physics body is never turned. */
 const turned = (p: [number, number, number]) => new THREE.Vector3(...p).applyAxisAngle(new THREE.Vector3(0, 1, 0), OUT);
 export class Crossing {
-  /** Seconds since the boat left, or -1 at the dock. */ u = -1; private ship = new THREE.Group(); private dock = new THREE.Group(); private body: RAPIER.RigidBody; private at = 0; private gate: THREE.Mesh; private bar: RAPIER.Collider; private wake = wake(); private glass = GLASS(); /** The boat's own windows: lamplit from outside, clear from inside, so that the lounge has its view at night. */ private panes = GLASS(); private sis: THREE.Mesh; private board: ReturnType<typeof terminal>['board']; private tick = 0; private crew: Person[] | null = null; private going = false; private told = false; /** The shared sailing this boat is making, 0 when it is only the player's. */ private trip = 0; /** The newest sailing seen, on which server, and the call last announced. */ private seen = 0; private code = ''; private called = 0; /** The player is aboard, under way. */ private riding = false; private asked = 0; private lounge = new Lounge(KM); /** Other sailings still in sight. */ private ghosts: THREE.Mesh[] = []; private lake: number;
+  /** Seconds since the boat left, or -1 at the dock. */ u = -1; private ship = new THREE.Group(); private dock = new THREE.Group(); private body: RAPIER.RigidBody; private at = 0; private gate: THREE.Mesh; private bar: RAPIER.Collider; private wake = wake(); private glass = GLASS(); /** The boat's own windows: lamplit from outside, clear from inside, so that the lounge has its view at night. */ private panes = GLASS(); private sis: THREE.Mesh; private board: ReturnType<typeof terminal>['board']; private tick = 0; private crew: Person[] | null = null; private going = false; private told = false; /** The shared sailing this boat is making, 0 when it is only the player's. */ private trip = 0; /** The newest sailing seen, on which server, and the call last announced. */ private seen = 0; private code = ''; private called = 0; /** The player is aboard, under way. */ private riding = false; private asked = 0; private lounge = new Lounge(KM); /** Other sailings still in sight. */ private ghosts: THREE.Mesh[] = []; private lake: number; /** The dock's lamplit rooms. */ private halls: Lamplit[] = []; /** Where the player last stood safely on the boat, in its frame, and how long ago they were last aboard: past a few seconds, or once they stand somewhere else, they have left it. */ private spot: [number, number, number] | null = null; private away = 0;
   constructor() {
     const T = G.world.T, lake = this.lake = G.world.meta.lake, land = T.at(...world(90, 48)) + .03, t = terminal(land, lake), dock = this.dock, mesh = (g: THREE.BufferGeometry, m: THREE.Material = KM) => { const q = new THREE.Mesh(g, m); q.castShadow = m === KM; q.receiveShadow = true; return q; };
-    dock.rotation.y = TURN; const glass = this.glass, g1 = mesh(t.glass, glass); g1.renderOrder = 3; dock.add(mesh(t.geo), g1, t.signs); this.board = t.board; G.scene.add(dock);
+    dock.rotation.y = TURN; const glass = this.glass, g1 = mesh(t.glass, glass); g1.renderOrder = 3; dock.add(mesh(t.geo), g1, t.signs); this.board = t.board; G.scene.add(dock); this.halls = t.rooms.map((r): Lamplit => [r[0], r[1], r[2], r[3], r[4], r[5], .62]); lampRooms(LIT.length, this.halls, dock); overboard.back = () => this.back();
     collide(t.solids, p => { const [x, z] = world(p[0], p[2]); return V.set(x, p[1], z).clone(); }, TURN);
     const geo = boatGeo(), hull = mesh(geo), g2 = mesh(boatGlass(), this.panes); g2.renderOrder = 3; this.ship.add(hull, g2, boatSigns(NAMES.boat), this.lounge.group); this.gate = mesh(gateGeo()); this.gate.visible = false; this.ship.add(this.gate); this.ship.rotation.y = OUT; G.scene.add(this.ship, this.wake); this.wake.visible = false; this.wake.rotation.y = OUT;
     const [x, z] = this.pos(0); this.body = G.phys.createRigidBody(G.R.RigidBodyDesc.fixed().setTranslation(x, lake, z)); collide([...boatSolids(), ...loungeSolids()], turned, OUT, this.body); this.bar = collide([GATE_SOLID], turned, OUT, this.body); this.bar.setEnabled(false); this.ship.position.set(x, lake, z);
@@ -79,6 +85,13 @@ export class Crossing {
   private offOf(pid: string): Off { const F = G.net.ferry, id = F?.on[pid]; if (!F || !id) return [0, 0]; if (id === this.trip) return this.off(this.at); const b = F.out.find(o => o[0] === id); return b ? this.off(out(Math.max(0, (G.net.now() - b[1]) / 1000))) : [0, 0]; }
   /** A point on the map in the boat's own frame: x across, z along, y above the water. */
   aboard(p: THREE.Vector3) { const [s, t] = local(p.x, p.z), x = t - BERTH.t, z = BERTH.s - this.at - s, y = p.y - this.lake; return { x, y, z, on: Math.abs(z) < L2 && Math.abs(x) < half(z) + .1 && y > CAR - .4 && y < 24 }; }
+  /** Whether the player belongs to the boat: aboard, or in the air or the water beside it a moment after going over the rail. */
+  private belongs(dt: number) {
+    const P = G.player, a = this.aboard(P.p); if (a.on) { this.away = 0; const c = G.veh.cur; if ((P.mode === 'sit' || P.ground && !P.rag) && c?.kind !== 'car') { const safe = [CAR, WING, PAX, SUN].some(y => Math.abs(a.y - y) < .15) && Math.abs(a.x) < half(a.z) - .8 && Math.abs(a.z) < 60; if (safe) this.spot = [a.x, a.y, a.z]; else this.spot ??= [9.2, PAX, a.z < 0 ? -53.5 : 53.5]; } return true; }
+    if (!this.spot) return false; this.away += dt; if (this.away > 8 || (P.mode === 'foot' && P.ground && !P.rag && P.p.y > this.lake)) this.spot = null; return !!this.spot;
+  }
+  /** Back aboard for whoever jumped or fell off, also with the boat far out. */
+  private back() { if (!this.spot) return null; const v = this.map(...this.spot); return { x: v.x, y: v.y + .1, z: v.z, say: `Man overboard! The crew pulled you back onto the MV ${NAMES.boat}.` }; }
   private map(x: number, y: number, z: number) { const [X, Z] = world(BERTH.s - this.at - z, BERTH.t + x); return V.set(X, this.lake + y, Z); }
   prompts(L: Prompt[]) {
     const P = G.player, a = this.aboard(P.p); if (!a.on || this.going) return;
@@ -104,13 +117,15 @@ export class Crossing {
     this.lounge.update(dt); this.shared(); const F = G.net.on ? G.net.ferry : null, wait = F?.at ? Math.max(0, Math.ceil((F.at - G.net.now()) / 1000)) : -1;
     if ((this.tick -= dt) < 0) { this.tick = F ? 1 : 5; this.board([[`MV ${NAMES.boat}`, wait >= 0 ? `Leaves in 0:${String(wait).padStart(2, '0')}` : 'Boarding now'], ...next(c.sec, c.dow, 4).map((t, i): [string, string] => [clock12(t), i % 2 ? `MV ${NAMES.sister}` : `MV ${NAMES.boat}`])]); this.seat(); }
     const s = sister(c.sec, c.dow); this.sis.visible = !!s && Math.hypot(s.x - C.x, s.z - C.z) < 3000; if (s) { this.sis.position.set(s.x, this.lake, s.z); this.sis.rotation.y = s.yaw; }
-    for (const p of this.crew ?? []) p.update(dt); if (this.u < 0) return;
+    for (const p of this.crew ?? []) p.update(dt); if (!this.going) { this.belongs(dt); if (G.veh.cur && this.spot && this.away && P.p.y < this.lake - .4) { const b = this.back()!; G.veh.leave(true); P.teleport(b.x, b.y, b.z); G.ui.toast(b.say); } } if (this.u < 0) return;
     // under way: the boat moves, and whoever is aboard with it
-    const on = this.aboard(P.p).on, was = this.at; this.riding = on; this.u += dt; { const b = F?.out.find(o => o[0] === this.trip), e = b ? (G.net.now() - b[1]) / 1000 - this.u : 0; this.u = Math.max(0, this.u + (Math.abs(e) > 1.5 ? e : clamp(e, -dt / 2, dt / 2))); } /* everyone's boat keeps the server's time */ this.at = out(this.u); const d = this.at - was, [x, z] = this.pos(this.at), [dx, dz] = [x - this.ship.position.x, z - this.ship.position.z]; this.ship.position.set(x, this.lake, z); this.body.setTranslation({ x, y: this.lake, z }, true); if (on) { P.shift(dx, dz); if (G.veh.cur) { G.veh.cur.pos.x += dx; G.veh.cur.pos.z += dz; G.veh.cur.group.position.x += dx; G.veh.cur.group.position.z += dz; } }
+    const on = this.riding = this.belongs(0), was = this.at; /* also while falling past the rail, so that the boat's way carries on and nobody else sees a jump */ this.u += dt; { const b = F?.out.find(o => o[0] === this.trip), e = b ? (G.net.now() - b[1]) / 1000 - this.u : 0; this.u = Math.max(0, this.u + (Math.abs(e) > 1.5 ? e : clamp(e, -dt / 2, dt / 2))); } /* everyone's boat keeps the server's time */ this.at = out(this.u); const d = this.at - was, [x, z] = this.pos(this.at), [dx, dz] = [x - this.ship.position.x, z - this.ship.position.z]; this.ship.position.set(x, this.lake, z); this.body.setTranslation({ x, y: this.lake, z }, true); if (on) { P.shift(dx, dz); if (G.veh.cur) { G.veh.cur.pos.x += dx; G.veh.cur.pos.z += dz; G.veh.cur.group.position.x += dx; G.veh.cur.group.position.z += dz; } }
     const v = d / Math.max(dt, 1e-4), [wx, wz] = this.pos(this.at - L2 + 6); this.wake.visible = v > .5; this.wake.position.set(wx, this.lake + .07, wz); (this.wake.material as THREE.ShaderMaterial).uniforms.k.value = Math.min(1, v / 6);
     G.world.sky.grid.pin = on ? this.ship.position : ASHORE; // sunlight through the boat's windows lies still on its floor
     if (this.going) return; if (on) { if (this.u > TRIP) void this.arrive(); } else if (this.u > NEXT) this.home();
   }
+  /** Every frame, after the sky has set the light: where the lamplit rooms are now, and no rain in them. */
+  light() { lampRooms(0, LIT, this.ship); const C = G.cam.position, a = this.aboard(C), [s, t] = local(C.x, C.z); if (LIT.some(r => within(r, a.x, a.y, a.z)) && Math.abs(a.x) < half(a.z) || this.halls.some(r => within(r, s, C.y, t))) G.world.sky.shelter(); }
   /** Follows the server: a call, a boat leaving, who is aboard, and the other boats out there. */
   private shared() {
     const F = G.net.on ? G.net.ferry : null, now = G.net.now(), P = G.player; for (const g of this.ghosts) g.visible = false; if (!F) { this.trip = 0; this.code = ''; return; }
@@ -129,4 +144,4 @@ export class Crossing {
 }
 let it: Crossing | null = null;
 /** In place of the campus extras: set up, asked for prompts and updated by the game. early() stands the terminal and the boat there before the title screen shows. */
-export const edmonds = { early() { it ??= new Crossing(); }, init() { it ??= new Crossing(); it.cars(); }, prompts(L: Prompt[]) { it?.prompts(L); }, update(dt: number) { it?.update(dt); }, get it() { return it; } };
+export const edmonds = { early() { it ??= new Crossing(); }, init() { it ??= new Crossing(); it.cars(); }, prompts(L: Prompt[]) { it?.prompts(L); }, update(dt: number) { it?.update(dt); }, light() { it?.light(); }, get it() { return it; } };
