@@ -5,6 +5,7 @@ import { ramps } from '../regions/pa/ramps';
 import { divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
 import { cutsLines, paintLines, paintMarks } from '../regions/pa/lanes';
 import { paintShapes } from '../regions/pa/airfield';
+import { dormers } from '../regions/pa/dormers';
 import { lampsAround } from '../regions/pa/lamps';
 import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
@@ -201,7 +202,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   } else {
     // a ceiling over the whole footprint: the pitched pieces are rectangles and never cover every corner of it
     g.set(P('gravelroof'), shade(rc, .9)); g.flat(b.p, b.h, top - .02);
-    for (const wing of b.r.r) {
+    const clad = () => { const k = b.mt ? 0 : siding(b); g.set(P(k === SMOOTH ? 'stucco' : 'siding'), b.mt ? [206, 202, 192] : c, 1, 3, seed, 1, mt && !b.mt ? mt : 0); };
+    for (const [at, wing] of b.r.r.entries()) {
     const [cx, cz, w, l, a, rh, hip] = wing, ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, top = b.g + eaveOf(b, wing);
     if (hip === 2 && b.s !== 'house') { // a flat part of a shop, behind a low parapet
       g.set(P('gravelroof'), shade(rc, .95)); const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]): V3 => [cx + ux * s * w / 2 + vx * t * l / 2, top + .03, cz + uz * s * w / 2 + vz * t * l / 2]); g.flat(q.flatMap(p => [p[0], p[2]]), undefined, top + .03); col?.quad(q[0], q[1], q[2], q[3]);
@@ -217,13 +219,14 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       g.quad(p(-hw - e, s * hl, ey), p(hw + e, s * hl, ey), p(rw, 0, ry), p(-rw, 0, ry), [vx * s * nh, ny, vz * s * nh], [-hw - e, 0, hw + e, 0, rw, slen, -rw, slen]);
       if (hip) { const run = hw + e - rw, sn = Math.hypot(run, ry - ey); g.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry), [ux * s * (ry - ey) / sn, run / sn, uz * s * (ry - ey) / sn], [-hl, 0, hl, 0, 0, sn]); }
       else {
-        if (!R.uw && b.s === 'house') { const k = b.mt ? 0 : siding(b); g.set(P(k === SMOOTH ? 'stucco' : 'siding'), b.mt ? [206, 202, 192] : c, 1, 3, seed, 1, mt && !b.mt ? mt : 0); } else g.set(mt ? PLAIN + mt / STEP - 1 : P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
+        if (!R.uw && b.s === 'house') clad(); else g.set(mt ? PLAIN + mt / STEP - 1 : P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
         if (near) { g.set(P('concrete'), b.s === 'house' ? [226, 222, 212] : trim); for (const t of [1, -1]) { const A = p(s * (hw + e + .02), t * hl, ey - .12), B = p(s * (hw + e + .02), 0, ry - .12); g.quad(A, B, [B[0], B[1] + .2, B[2]], [A[0], A[1] + .2, A[2]], [ux * s, 0, uz * s], [0, 0, slen, 0, slen, .2, 0, .2]); }
           // the underside of the roof where it reaches past the end wall: without it the sky shows through from below
           if (!R.uw) { g.set(P('siding'), [206, 202, 192]); for (const t of [1, -1]) g.quad(p(s * hw, t * hl, ey - .03), p(s * (hw + e), t * hl, ey - .03), p(s * (hw + e), 0, ry - .03), p(s * hw, 0, ry - .03), [-vx * t * nh, -ny, -vz * t * nh], [0, 0, e, 0, e, slen, 0, slen]); } }
         g.set(P('shingle'), shade(rc, b.s === 'gothic' ? .8 : .95));
       }
     }
+    if (b.dm) dormers(b, at, g, col, near, clad, () => g.set(P('shingle'), shade(rc, .95)));
     if (near && !R.uw && b.s === 'house') attic(b, wing, g, seed);
     if (near) { // soffit and chimney
       g.set(P('siding'), [214, 210, 200]); g.quad(p(-hw - e, hl, ey - .02), p(hw + e, hl, ey - .02), p(hw + e, -hl, ey - .02), p(-hw - e, -hl, ey - .02), [0, -1, 0], [0, 0, w, 0, w, l, 0, l]);
