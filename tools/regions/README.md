@@ -158,4 +158,4 @@ REGION=pa python tools/make_surround.py data/cache outer   # only when the surro
 REGION=pa python tools/make_ridge.py data/cache
 ```
 
-The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts for now.
+The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts in the ground, and `src/regions/pa/ridgeroad.ts` closes the hill over them. `make_ridge.py` rounds the road's bends (`round_bends.py`) and levels the ground beside its parking lots (`level_lots.py`).
