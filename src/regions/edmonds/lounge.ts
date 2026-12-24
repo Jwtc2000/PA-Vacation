@@ -17,12 +17,12 @@ export const TABLE = { x: 0, z: 45, w: 1.9, d: 1.25, top: .76 }, NOTICE = { x: -
 export const CHAIRS: number[] = [];
 for (const [x, s] of [[-.62, -1], [.62, -1], [-.62, 1], [.62, 1]]) { CHAIRS.push(SEATS.length); SEATS.push({ x: TABLE.x + x, z: TABLE.z + s * 1.12, yaw: s < 0 ? 0 : Math.PI }); }
 
-export const loungeSolids = (): Solid[] => [{ p: [TABLE.x, PAX + TABLE.top / 2, TABLE.z], h: [TABLE.w / 2, TABLE.top / 2, TABLE.d / 2] }, ...CHAIRS.map((i): Solid => ({ p: [SEATS[i].x, PAX + .3, SEATS[i].z], h: [.27, .3, .27] })), { p: [NOTICE.x, PAX + .9, NOTICE.z], h: [.2, .9, 1.1] }];
+export const loungeSolids = (): Solid[] => [{ p: [TABLE.x, PAX + TABLE.top / 2, TABLE.z], h: [TABLE.w / 2, TABLE.top / 2, TABLE.d / 2] }, ...CHAIRS.map((i): Solid => ({ p: [SEATS[i].x, PAX + .3, SEATS[i].z], h: [.6, .3, .36] })), { p: [NOTICE.x, PAX + .9, NOTICE.z], h: [.2, .9, 1.1] }];
 function furniture() {
   const k = new Kit(), wood: PO = { c: '#8a5a34', g: .5 }, dark: PO = { c: '#4b3323', g: .6 }, T = TABLE;
   k.rbox(T.w, .06, T.d, .02, { p: [T.x, PAX + T.top - .03, T.z], ...wood }); k.box(T.w - .16, .08, T.d - .16, { p: [T.x, PAX + T.top - .1, T.z], ...dark }); for (const x of [-1, 1]) for (const z of [-1, 1]) k.box(.08, T.top - .08, .08, { p: [T.x + x * (T.w / 2 - .12), PAX + (T.top - .08) / 2, T.z + z * (T.d / 2 - .12)], ...dark });
   k.box(3.6, .012, 3.7, { p: [T.x, PAX + .012, T.z], c: '#27584f', g: .95 }); k.box(3.3, .013, 3.4, { p: [T.x, PAX + .0135, T.z], c: '#c9a45c', g: .95 }); k.box(3.2, .014, 3.3, { p: [T.x, PAX + .0145, T.z], c: '#27584f', g: .95 }); // a rug
-  for (const i of CHAIRS) { const s = SEATS[i], d = Math.cos(s.yaw); k.rbox(.48, .06, .46, .02, { p: [s.x, PAX + .46, s.z], c: '#c25a35', g: .8 }); k.rbox(.46, .46, .05, .02, { p: [s.x, PAX + .8, s.z - d * .24], r: [-d * .12, 0, 0], c: '#c25a35', g: .8 }); for (const x of [-.2, .2]) for (const z of [-.19, .19]) k.box(.035, .45, .035, { p: [s.x + x, PAX + .22, s.z + z], ...dark }); }
+  // the chairs are drawn with the rest of the boat's seats (boat.ts)
   for (const z of [-1, 1]) k.box(.07, 1.95, .07, { p: [NOTICE.x, PAX + .97, NOTICE.z + z * .98], ...dark }); k.box(.05, 1.18, 1.96, { p: [NOTICE.x, PAX + 1.32, NOTICE.z], ...dark }); for (const z of [-1, 1]) k.box(.5, .05, .08, { p: [NOTICE.x, PAX + .03, NOTICE.z + z * .98], ...dark });
   return lit(k.geo(), () => .5);
 }
@@ -44,7 +44,7 @@ export class Lounge {
   /** a: where the player is in the boat's frame. sit: takes a seat by its number. */
   prompts(L: Prompt[], a: { x: number; y: number; z: number }, sit: (i: number) => void, free: (i: number) => boolean) {
     if (Math.abs(a.y - PAX) > .6) return; const d = Math.hypot(a.x - TABLE.x, a.z - TABLE.z);
-    if (d < 2.4) L.push({ label: 'Work on the jigsaw', d: d * .2, go: () => { const i = CHAIRS.filter(free).sort((p, q) => Math.hypot(SEATS[p].x - a.x, SEATS[p].z - a.z) - Math.hypot(SEATS[q].x - a.x, SEATS[q].z - a.z))[0]; if (i !== undefined) sit(i); solve(); } });
+    if (d < 2.9) L.push({ label: 'Work on the jigsaw', d: d * .2, go: () => { const i = CHAIRS.filter(free).sort((p, q) => Math.hypot(SEATS[p].x - a.x, SEATS[p].z - a.z) - Math.hypot(SEATS[q].x - a.x, SEATS[q].z - a.z))[0]; if (i !== undefined) sit(i); solve(); } });
     const n = Math.hypot(a.x - NOTICE.x, a.z - NOTICE.z); if (n < 2) L.push({ label: 'Read the notice board', d: n * .3, go: notice });
   }
   update(dt: number) {
