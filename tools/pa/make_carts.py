@@ -15,7 +15,7 @@ def main():
         if 'p' in c: c['p'] = [p for p in c['p'] if p[0] not in KINDS]
     seen = {(r['c'], tuple(r['p'])): r for c in V for r in c.get('r', []) if len(r['p']) > 3}.values(); ways = [(LineString(pairs(r['p'])), r['w'] / 2) for r in seen if r['c'] not in FOOT]; L = [l for l, _ in ways]; S = STRtree(L)
     no = [l.buffer(w + .05) for l, w in ways] + [LineString(pairs(r['p'])).buffer(r['w'] / 2 - .25) for r in seen if r['c'] in FOOT and r['w'] > .6] + [Polygon(pairs(b['p'])).buffer(.1) for c in V for b in c.get('b', []) if len(b['p']) > 5] + [LineString(pairs(w['p'])).buffer(.12) for c in V for w in c.get('w', []) if len(w['p']) > 3]
-    no += [Point(p[1], p[2]).buffer(.35) for c in V for p in c.get('p', [])] + [Point(t[i], t[i + 1]).buffer(.4) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(v[0], v[1]).buffer(2.3) for c in V for v in c.get('v', [])] + [Point(e[0], e[1]).buffer(1.1) for c in V for b in c.get('b', []) for e in b.get('en', [])]; T = STRtree(no); done = collections.defaultdict(list)
+    no += [Point(p[1], p[2]).buffer(.65 if p[0].startswith('padbox') else .35) for c in V for p in c.get('p', [])] + [Point(t[i], t[i + 1]).buffer(.4) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(v[0], v[1]).buffer(2.3) for c in V for v in c.get('v', [])] + [Point(e[0], e[1]).buffer(1.1) for c in V for b in c.get('b', []) for e in b.get('en', [])]; T = STRtree(no); done = collections.defaultdict(list)
     def file(x, z): return f'{OUT}/{math.floor(x / CH)}_{math.floor(z / CH)}.json'
     def free(k, x, z):
         r = SIZE[k][0]; s = Point(x, z).buffer(r)
