@@ -2,6 +2,7 @@
 import * as C from '../src/skate/contracts';
 import { Clock, TRICK_IDS, between, makeRider } from '../src/skate/core';
 import { lipAt } from '../src/skate/core/ramps';
+import { makeRules } from '../server/skate/score.js';
 import { box, floor, makeSpace, ramp, stubRules } from './pa_skate_shapes';
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); };
 type B = C.SkateButton; type Space = C.SkateSpace;
@@ -98,6 +99,14 @@ export function survivesTenMinutesOfAnything() {
   for (const k of ['Airborne', 'VertLaunch', 'RailGrinding', 'Manualing', 'WallRiding', 'LipStall', 'Bailed', 'OffBoardLocomotion']) ok(seen[k], `never ${k}: ${JSON.stringify(seen)}`); ok(kinds.size > 45, `${kinds.size} tricks`); return `${kinds.size} tricks, ${falls} falls, ${steps} steps`;
 }
 
+/** With the real scoring: it knows every trick the rider can send, and never refuses an event from ten minutes of anything. */
+export function theScoringTakesEverything() {
+  for (const id of TRICK_IDS) ok(makeRules().trick(id), `scoring does not know ${id}`); let events = 0, banked = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const access = { ...C.newAccess(), noBails: seed % 5 === 0, perfectBalance: seed % 4 === 0, alwaysSpecial: seed % 3 === 0 }, R = makeRules({ ...access, gaps: { g: 100 } }), rules: C.ScoreRules = { ...R, add: (c, e) => { const o = R.add(c, e); ok(o !== c, `seed ${seed} refused ${JSON.stringify(e)} after ${JSON.stringify(c.links.slice(-2))}, holding ${JSON.stringify(c.holding)}`); return o; } };
+    const r = makeRider(yard(), rules, { stats: C.newStats(seed), access, goofy: seed % 2 === 0 }), f = noise(seed + 100); for (let t = 1; t <= 7200; t++) { const i = f(t); if (r.state.k === 'OffBoardLocomotion' && t - r.state.since === 60) i.hit |= C.bit('dismount'); if (t % 600 === 1) { const n = (t - 1) / 600; r.place([n % 5 * 5 - 10, 0, n % 2 ? 6 : -9], n % 2 ? 0 : Math.PI); } if (t % 600 < 330) { i.x *= .1; i.y = 1; if (t % 600 < 200) i.down = i.hit = i.up = 0; } for (const e of r.step(i)) { events++; if (e.k === 'land') banked += r.combo.total; } }
+  } ok(events > 500 && banked > 1000, `${events} events, ${banked} points`); return `${events} events, ${banked} points`;
+}
 const railAt = (x: number, o: Partial<C.RailData> = {}) => makeSpace([floor()], [{ id: 'r', kind: 'rail', p: [x, .4, 30, x, .4, 45], ...o }]);
 /** Rolls beside a rail, ollies and asks for a grind. early is steps before the pop is let go. */
 function toRail(b: Rig, x: number, o: { at?: number; drift?: number; way?: C.Way; back?: boolean; press?: number; prep?: (b: Rig) => void } = {}) {
