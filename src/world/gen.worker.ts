@@ -11,6 +11,7 @@ import { pierFoot } from '../regions/pa/shopfronts';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
 import { isRamp } from '../regions/pa/fleet/ramps';
+import { frontDoor, walkOf } from '../regions/pa/porch';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
 export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[] }
@@ -27,9 +28,10 @@ const CANVAS: V3[] = [[38, 66, 54], [118, 34, 36], [32, 42, 70], [44, 44, 46], [
 function canopies(b: BData, g: Geo, col: Col | null, ax: number, az: number, ux: number, uz: number, nx: number, nz: number, L: number) {
   const n = Math.max(1, Math.round(L / 6.5)), w = L / n, own = SIGNS.filter(s => Math.abs((s.x - ax) * nx + (s.z - az) * nz) < 2.5).map(s => (s.x - ax) * ux + (s.z - az) * uz);
   for (let k = 0; k < n; k++) {
+    if (!R.uw && hash(b.i + k, 5) < .25) continue; // a board with nothing on it: shops with a name have their own sign
     let a = k * w + .35, e = (k + 1) * w - .35; for (const o of own) { if (o > a - 2.5 && o < e + 2.5) { if (o - 2.5 - a > e - o - 2.5) e = Math.min(e, o - 2.5); else a = Math.max(a, o + 2.5); } } if (e - a < 1.8) continue;
     const h = hash(b.i * 7 + k, 11), c = CANVAS[(h * CANVAS.length) | 0], m = (a + e) / 2, W = e - a, x = ax + ux * m, z = az + uz * m, y = T.at(x + nx, z + nz) + .05, hi = y + 3.05, lo = y + 2.45, out = 1.3, p = (t: number, o: number, yy: number): V3 => [x + ux * t * W / 2 + nx * o, yy, z + uz * t * W / 2 + nz * o];
-    g.set(P('panel'), shade(c, .55)); g.box(x + nx * .07, hi, z + nz * .07, W, .55, .14, ux, uz, true); if (hash(b.i + k, 5) < .25) continue;
+    g.set(P(R.uw ? 'panel' : 'plaster'), shade(c, .55)); g.box(x + nx * .07, hi, z + nz * .07, W, .55, .14, ux, uz, true); if (hash(b.i + k, 5) < .25) continue;
     const uv: [number, number, number, number, number, number, number, number] = [0, 0, W, 0, W, 1.4, 0, 1.4]; g.set(P('carpet'), c); g.quad(p(-1, .1, hi), p(1, .1, hi), p(1, out, lo), p(-1, out, lo), [nx * .42, .9, nz * .42], uv); g.quad(p(-1, .1, hi - .02), p(1, .1, hi - .02), p(1, out, lo - .02), p(-1, out, lo - .02), [0, -1, 0], uv); g.quad(p(-1, out, lo - .24), p(1, out, lo - .24), p(1, out, lo), p(-1, out, lo), [nx, 0, nz], [0, 0, W, 0, W, .24, 0, .24]);
     col?.quad(p(-1, .1, hi), p(1, .1, hi), p(1, out, lo), p(-1, out, lo));
     for (const t of [-1, 1]) { const q = p(t, .1, hi), r = p(t, out, lo), v = p(t, out, lo - .24), u = p(t, .1, lo - .24); g.quad(u, v, r, q, [ux * t, 0, uz * t], [0, 0, 1.2, 0, 1.2, .24, 0, .8]); }
@@ -312,7 +314,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
   }
   // curbs
   const roads = (d.r ?? []).filter(r => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)), segs = roads.flatMap((r, ri) => { const q = pts(r.p); return q.slice(1).map((b, i) => [q[i][0], q[i][1], b[0], b[1], r.w / 2, ri] as const); });
-  const x0 = cx * CH, z0 = cz * CH; g.set(P('concrete'), [188, 186, 179]);
+  const x0 = cx * CH, z0 = cz * CH, drives = (d.a ?? []).filter(a => a.dw); g.set(P('concrete'), [188, 186, 179]);
   roads.forEach((r, ri) => {
     if (r.sv || r.c[0] === 'm' || r.k !== 'A') return; const q = pts(r.p);
     for (let i = 0; i + 1 < q.length; i++) {
@@ -321,7 +323,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
         const o = (r.w / 2 + .08) * sd, x = ax + ux * s * (k + .5) - uz * o, z = az + uz * s * (k + .5) + ux * o; if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH) continue;
         let ok = true; for (const e of segs) { if (e[5] === ri && e[0] === ax && e[1] === az) continue; const dx = e[2] - e[0], dz = e[3] - e[1], t = Math.min(1, Math.max(0, ((x - e[0]) * dx + (z - e[1]) * dz) / (dx * dx + dz * dz || 1))), lim = e[4] + (e[5] === ri ? -.02 : 1.1); if ((x - e[0] - dx * t) ** 2 + (z - e[1] - dz * t) ** 2 < lim * lim) { ok = false; break; } }
         if (ok) { for (const c of d.r ?? []) if (c.x) { for (let m = 0; m < c.p.length; m += 2) if (Math.abs(c.p[m] - x) < 1.9 && Math.abs(c.p[m + 1] - z) < 1.9) ok = false; } }
-        if (!ok) continue;
+        if (!ok || drives.some(a => inPoly(x - uz * .7 * sd, z + ux * .7 * sd, a.p))) continue; // PA-Vacation: the kerb is dropped at a driveway
         const ya = T.at(x - ux * s / 2, z - uz * s / 2), yb = T.at(x + ux * s / 2, z + uz * s / 2), h = .14, e = (a: number, b: number, y: number): V3 => [x + ux * a * s / 2 - uz * b * sd, y, z + uz * a * s / 2 + ux * b * sd];
         g.quad(e(-1, -.08, ya + h), e(1, -.08, yb + h), e(1, .1, yb + h), e(-1, .1, ya + h), [0, 1, 0], [0, 0, s, 0, s, .2, 0, .2]); g.quad(e(-1, -.08, ya - .1), e(1, -.08, yb - .1), e(1, -.08, yb + h), e(-1, -.08, ya + h), [uz * sd, 0, -ux * sd], [0, 0, s, 0, s, .2, 0, .2]);
       }
@@ -357,10 +359,11 @@ async function gen(q: GenReq): Promise<GenRes> {
   const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); dress(d, q.cx, q.cz); }
   for (const r of d.r ?? []) if (r.k === 'C' && !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) r.k = 'A';
   const n = q.wild && !d.r!.length ? 8 : q.near ? 768 : 192;
+  const roads = d.r?.length ?? 0; if (!R.uw) for (const b of d.b ?? []) { const p = walkOf(b, d, q.cx * CH, q.cz * CH, CH); if (p) (d.r ??= []).push({ k: 'C', c: 'foo', w: 1.1, p } as RData); } // front walks: only painted, not part of the map
   const m = masks(q.cx, q.cz, d, n, await around?.(q.cx, q.cz)), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];
   const soil = (x: number, z: number, r: number) => { const at = (u: number, v: number) => { const i = Math.floor((u - q.cx * CH) * (n - 2) / CH) + 1, j = Math.floor((v - q.cz * CH) * (n - 2) / CH) + 1; if (i < 0 || j < 0 || i >= n || j >= n) return false; const k = (j * n + i) * 4; return m.t1[k] < 70 && m.t1[k + 1] < 70 && m.t1[k + 2] < 70; }; for (let i = 0; i < 12; i++) if (!at(x + Math.cos(i * .524) * r, z + Math.sin(i * .524) * r)) return false; return at(x, z); };
-  ROADS = d.r ?? []; BUILT = (d.b ?? []).map(b => b.p); SIGNS = q.signs;
-  for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { const k = g.idx.length, c = col?.i.length ?? 0; building(b, g, col, q.near && !b.bg); ranges.push(b.i, k, g.idx.length - k, c, (col?.i.length ?? 0) - c); }
+  if (d.r) d.r.length = roads; ROADS = d.r ?? []; BUILT = (d.b ?? []).map(b => b.p); SIGNS = q.signs;
+  for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { const k = g.idx.length, c = col?.i.length ?? 0; building(b, g, col, q.near && !b.bg); if (q.near && !R.uw) frontDoor(b, g, col, levels(b, T).y0, b.g + b.e, (x, z) => T.at(x, z), q.signs, d.r); ranges.push(b.i, k, g.idx.length - k, c, (col?.i.length ?? 0) - c); }
   extras(d, g, col, q.near, scatter, q.cx, q.cz);
   { const walls = (d.b ?? []).map(b => pts(b.p)), keep: number[] = []; for (let i = 0; i < scatter.length; i += 5) { const [k, x, z, s, a] = scatter.slice(i, i + 5), r = k === 4 ? .45 * s : .62 * s; if (soil(x, z, r) && !walls.some(w => w.some((p, j) => { const o = w[(j + 1) % w.length], dx = o[0] - p[0], dz = o[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < r + .1; }) || inPoly(x, z, w.flat()))) keep.push(k, x, z, s, a); } scatter.length = 0; scatter.push(...keep); }
   if (q.near && R.uw) { const a = new Dresser(T, g, col, aveSign); for (const b of d.b ?? []) if (!q.skip.includes(b.i)) a.building(b); a.wires(q.cx, q.cz); }

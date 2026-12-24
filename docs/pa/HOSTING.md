@@ -1,0 +1,64 @@
+# Putting PA-Vacation online
+
+One small Linux server runs the game and hands out its files. Supabase holds player accounts. The files in `hosting/` work on any Ubuntu 24.04 server: the recommended one is Linode's 1 GB plan in Seattle, the closest city to Port Angeles that was compared. Prices were read on 2026-12-24; check them again before signing up.
+
+| Part | What it does | A month |
+|---|---|---|
+| Linode (Akamai) Nanode 1 GB, Seattle | Game files, rooms, chat, HTTPS. 1 TB of traffic is included, then $0.005 a GB | $5 |
+| Supabase Free | Sign-in, saved progress, friends, blocks, reports. 50,000 players a month, 500 MB | $0 |
+| An address | A name of its own costs about $1 a month; a free one from duckdns.org also works | $0 to $1 |
+
+`MAX_PLAYERS=60` holds the traffic down: 60 players online every hour of a month would use about 960 GB. Linode emails at 80%, 90% and 100% of the included traffic.
+
+## Before anyone outside is invited
+
+- [ ] **City of Port Angeles map data.** The city's map server states no license ([NOTICE.md](../../NOTICE.md)). Ask the city, or leave those shapes out of the public game.
+- [ ] **The age check, report, block and chat filter** are merged and tried by two people.
+- [ ] **[What we keep about you](../../public/privacy.html)** is true and has a contact you are happy with. Have someone who knows the law look at it and at the 18+ rule.
+- [ ] **Credits** still open from the title screen and name OpenStreetMap, the original game and its author.
+- [ ] **A backup.** Supabase Free makes none. Now and then: `supabase db dump --data-only -f accounts.sql`, kept somewhere private.
+
+## 1. Supabase
+
+1. Make a free account and a project at https://supabase.com, in a West US region.
+2. **SQL Editor**: paste each file in `supabase/migrations`, oldest first, and run it.
+3. **Authentication, URL Configuration**: Site URL `https://YOUR-ADDRESS`, and add the redirect address `https://YOUR-ADDRESS/**`. For testing at home also add `http://localhost:5199/**`.
+4. **Authentication, Sign In / Providers**: turn on Google, Discord or both. Each page there shows the callback address to paste into Google's or Discord's developer site, which gives you an id and a secret to paste back. Turn **Email** off: the free mail sender only allows 2 messages an hour.
+5. **Settings, JWT Keys**: the current key must be ECC (P-256) or RSA. The game does not accept the old shared secret.
+6. **Settings, API Keys**: you need the project address, the publishable key (`sb_publishable_…`) and the secret key (`sb_secret_…`).
+
+## 2. The server
+
+1. At the host, make an Ubuntu 24.04 server with an SSH key, not a password. Point the game's address at the server's IP with an A record.
+2. Copy the `hosting` folder to it and run the setup. It installs Docker, a firewall and automatic security updates, and starts nothing.
+
+   ```sh
+   scp -r hosting root@SERVER_IP:
+   ssh root@SERVER_IP sh hosting/setup.sh
+   ```
+
+3. On the server, fill in `/opt/pa-vacation/.env`. Type the secret key there yourself; never put it in a chat or on GitHub.
+
+## 3. Building and starting the game
+
+1. In the repository's **Settings, Secrets and variables, Actions, Variables**, add `PUBLISH`. `manual`: only when you press **Run workflow** under Actions, Publish. `auto`: also after every merge to `main` that passes CI. Without it the workflow does nothing.
+2. Press **Run workflow**. It builds the game, checks that it starts, and stores it in the repository's packages.
+3. The package starts out private. On its page, under **Package settings**, make it public so the server can fetch it. It holds only what this public repository already has.
+4. **This makes the game public.** On the server:
+
+   ```sh
+   cd /opt/pa-vacation && docker compose up -d
+   ```
+
+5. Open https://YOUR-ADDRESS/health. It should say `"status":"ok"`. Then sign in and play in two browsers.
+6. To fetch new versions by itself: `systemctl enable --now pa-update.timer`. Each new version puts everyone out of their room for a moment.
+
+## Looking after it
+
+- **Close an account:** in Supabase's Table Editor add a row to `pa_closed` with key `u:` and the account's id, and the reason. The player is put out within five minutes. With the reason `underage`, run `select pa_close('u:ID', 'underage')` in the SQL Editor instead, which also deletes their progress and friends. Delete the row to let someone back in.
+- **Reports** are in `pa_reports`.
+- **Too slow or full:** `/health` shows players, people waiting and processor use. 23 players used 5% of one core and 85 MB in a test. Raise `MAX_PLAYERS` in `.env`, and `mem_limit` in `compose.yaml` on a larger server.
+- **Turn it off:** `docker compose down`. **Go back a version:** put the older commit's id in place of `live` in `compose.yaml`.
+- **A leaked secret key:** make a new one in Supabase, put it in `.env`, run `docker compose up -d`, then delete the old one.
+
+Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`.
