@@ -13,8 +13,14 @@ Phase 0 settles who owns which files and what the parts of skating say to each o
 | Input | `src/core/input.ts` and `src/controls/`: rebindable keys, controller, touch | Still the only code that listens to devices. Skating reads it once a frame |
 | Shared rules | `server/*.js` with a `.d.ts` beside each, imported by both the browser and the server | Scoring follows the same pattern |
 | Things to do | `THINGS` in `src/regions/pa/town.ts`, Port Angeles only. Edmonds has its own object in `src/regions/edmonds/crossing.ts` | One entry in each, in Phase 2 |
-| Phone | 20 apps fit. `main` has 19 and the open economy pull request adds the twentieth | Skating becomes a page of the Today app (`PAGES` in `src/regions/pa/life/life.ts`) |
+| Phone | Being reworked separately | Nothing. Skating is a way of getting about, like walking and driving, and has no app or page. Its score shows on screen, and its stats and settings are in the pause menu |
 | Tests | `npm test` runs every `tests/*.test.ts`, then five server suites: 297 before this change | New tests are `tests/pa_skate_*.test.ts`, so `npm test pa_skate` runs only those |
+
+## Always there
+
+The board is out whenever the player wants it, everywhere, with every move from the first minute. There is no mode to enter: any curb scores. Two-Minute Runs and the other set pieces are things to do in town that use the same board.
+
+An activity can hold the board back while it runs, such as a scene, a cutscene or a race for cars. `src/skate/play.ts` keeps the list of who is holding it and why, so the player is told the reason, and it comes back by itself when the activity ends. Getting in a car, sitting down or boarding the ferry puts the board away as it does now.
 
 ## Differences from the brief
 
@@ -35,7 +41,7 @@ Where the brief and the game disagree, the plan does this:
 
 ### Names
 
-Rules 13 and 14 of [CONTRIBUTING-PA.md](../../CONTRIBUTING-PA.md) keep out other games' material and real people. Common trick words that skaters use (ollie, kickflip, smith, feeble, crooked, boardslide, lipslide, manual, revert, wallride) stay. These get names of our own. They are proposals, and each is one line of text to change:
+Rules 13 and 14 of [CONTRIBUTING-PA.md](../../CONTRIBUTING-PA.md) keep out other games' material and real people. Common trick words that skaters use (ollie, kickflip, smith, feeble, crooked, boardslide, lipslide, manual, revert, wallride) stay. These get names of our own. The owner asked for new names on 2026-12-24; these are ours, and each is one line of text to change:
 
 | In the brief | Here |
 |---|---|
@@ -83,7 +89,7 @@ One owner per file. A thread that needs something in another's file asks for it 
 | `src/skate/space/`, `src/skate/lab/`, `tools/skate/`, `public/data-pa/skate/`, `public/data-edmonds/skate/`, `src/regions/pa/skate/`, `src/regions/edmonds/skate/`, `tests/pa_skate_space.test.ts`, `tests/pa_skate_rails.test.ts` | 4 Test park and rails | 1 |
 | `src/skate/play.ts` (joins the four), and every shared file below | Orchestrator | 1 sync |
 | `src/skate/foot/` | 5 Off the board | 2 |
-| `src/skate/town/`, `src/skate/ui/`, `src/skate/save/progress.ts` | 6 Progress and phone | 2 |
+| `src/skate/town/`, `src/skate/ui/`, `src/skate/save/progress.ts` | 6 Progress, goals and pause menu | 2 |
 | `src/skate/save/ugc/`, `src/skate/music/`, `src/skate/replay/` | 7 Player-made content and music | 2 |
 | `server/skate/modes.js` and the other new files in `server/skate/`, `src/skate/net/`, `tests/pa_skate_modes.test.ts` | 8 Online modes | 2 |
 
