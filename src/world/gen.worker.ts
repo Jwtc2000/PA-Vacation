@@ -18,8 +18,9 @@ import { toned, yardFence } from '../regions/pa/fences';
 import { STYLES, SID, LAYERS, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
+import { packed, wallTrades } from '../regions/pa/goods';
 import { pierFoot } from '../regions/pa/shopfronts';
-import { BACK, dressBack, isBack } from '../regions/pa/backs';
+import { BACK, dressBack, dressed, isBack, muralSpan } from '../regions/pa/backs';
 import { THEATER, cornice, theater } from '../regions/pa/oldtown';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
@@ -39,7 +40,7 @@ import { attic, eaveOf, rises, roofAt } from '../regions/pa/wings';
 import { cut, deck, openings, porch, recess, shut } from '../regions/pa/fronts';
 import { eaves, moss, roofing } from '../regions/pa/eaves';
 
-export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; /** Ground under brush: x, z and length of rows 2 m deep (src/regions/pa/thicket.ts). */ shade?: number[]; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
+export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; /** Ground under brush: x, z and length of rows 2 m deep (src/regions/pa/thicket.ts). */ shade?: number[]; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number; /** Its trade (src/regions/pa/goods.ts). */ t?: number }[] }
 export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[]; /** Lengths of yard fence, PANEL numbers each (src/regions/pa/fences.ts). */ fences?: number[] }
 
 let W: WorldMeta, T: Terrain, R: Region = regionOf(null), data = '', aveSign = 0;
@@ -51,11 +52,11 @@ let BUILT: number[][] = [], ROADS: NonNullable<ChunkData['r']> = [], SIGNS: GenR
 const onStreet = (x: number, z: number) => ROADS.some(r => { if (r.k !== 'A' || !['res', 'ter', 'sec', 'pri', 'unc', 'liv'].includes(r.c)) return false; for (let i = 0; i + 3 < r.p.length; i += 2) { const dx = r.p[i + 2] - r.p[i], dz = r.p[i + 3] - r.p[i + 1], t = Math.min(1, Math.max(0, ((x - r.p[i]) * dx + (z - r.p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - r.p[i] - dx * t, z - r.p[i + 1] - dz * t) < r.w / 2 + 6) return true; } return false; });
 const CANVAS: V3[] = [[38, 66, 54], [118, 34, 36], [32, 42, 70], [44, 44, 46], [150, 112, 48], [96, 44, 66], [70, 96, 108]];
 /** Canvas awnings over the display windows of a shop building, one colour per shop, clear of the named shopfronts. */
-function canopies(b: BData, g: Geo, col: Col | null, ax: number, az: number, ux: number, uz: number, nx: number, nz: number, L: number) {
+function canopies(b: BData, g: Geo, col: Col | null, ax: number, az: number, ux: number, uz: number, nx: number, nz: number, L: number, skip?: [number, number]) {
   const n = Math.max(1, Math.round(L / 6.5)), w = L / n, own = SIGNS.filter(s => Math.abs((s.x - ax) * nx + (s.z - az) * nz) < 2.5).map(s => (s.x - ax) * ux + (s.z - az) * uz);
   for (let k = 0; k < n; k++) {
     if (!R.uw && hash(b.i + k, 5) < .25) continue; // a board with nothing on it: shops with a name have their own sign
-    let a = k * w + .35, e = (k + 1) * w - .35; for (const o of own) { if (o > a - 2.5 && o < e + 2.5) { if (o - 2.5 - a > e - o - 2.5) e = Math.min(e, o - 2.5); else a = Math.max(a, o + 2.5); } } if (e - a < 1.8) continue;
+    let a = k * w + .35, e = (k + 1) * w - .35; for (const o of own) { if (o > a - 2.5 && o < e + 2.5) { if (o - 2.5 - a > e - o - 2.5) e = Math.min(e, o - 2.5); else a = Math.max(a, o + 2.5); } } if (e - a < 1.8 || skip && a < skip[1] && e > skip[0] /* PA-Vacation: a mural there */) continue;
     const h = hash(b.i * 7 + k, 11), c = CANVAS[(h * CANVAS.length) | 0], m = (a + e) / 2, W = e - a, x = ax + ux * m, z = az + uz * m, y = T.at(x + nx, z + nz) + .05, hi = y + 3.05, lo = y + 2.45, out = 1.3, p = (t: number, o: number, yy: number): V3 => [x + ux * t * W / 2 + nx * o, yy, z + uz * t * W / 2 + nz * o];
     g.set(P(R.uw ? 'panel' : 'plaster'), shade(c, .55)); g.box(x + nx * .07, hi, z + nz * .07, W, .55, .14, ux, uz, true); if (hash(b.i + k, 5) < .25) continue;
     const uv: [number, number, number, number, number, number, number, number] = [0, 0, W, 0, W, 1.4, 0, 1.4]; g.set(P('carpet'), c); g.quad(p(-1, .1, hi), p(1, .1, hi), p(1, out, lo), p(-1, out, lo), [nx * .42, .9, nz * .42], uv); g.quad(p(-1, .1, hi - .02), p(1, .1, hi - .02), p(1, out, lo - .02), p(-1, out, lo - .02), [0, -1, 0], uv); g.quad(p(-1, out, lo - .24), p(1, out, lo - .24), p(1, out, lo), p(-1, out, lo), [nx, 0, nz], [0, 0, W, 0, W, .24, 0, .24]);
@@ -122,13 +123,15 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
         g.set(P('concrete'), [184, 178, 164]); g.box((ax + bx) / 2 + nx * .35, m - .3, (az + bz) / 2 + nz * .35, L, .3, .9, ux, uz, true); g.box((ax + bx) / 2 + nx * .5, hi - .5, (az + bz) / 2 + nz * .5, L, .6, 1.4, ux, uz, true);
         if (near) { const k = Math.round(L / 5.8); for (let j = 0; j <= k; j++) { const t = j / k, x = ax + (bx - ax) * t + nx * .45, z = az + (bz - az) * t + nz * .45; g.box(x, foot, z, .55, m - foot, .6, ux, uz); g.box(x, m - 1, z, 1.5, .7, .6, ux, uz, true); } const f = Math.round(L / 1.45); for (let j = 0; j <= f; j++) { const t = j / f; g.box(ax + (bx - ax) * t + nx * .95, m, az + (bz - az) * t + nz * .95, .14, hi - m - .4, .5, ux, uz); } } continue;
       }
-      g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : c, L, fh, seed, floors, !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
+      const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : c, L, fh, seed + t, floors, !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
+      if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else if (shops.length < 2) g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
+      else for (const [p0, p1, t] of shops) { const P = (d: number, h: number): V3 => [ax + ux * d, h, az + uz * d]; face(t); g.quad(P(p0, lo), P(p1, lo), P(p1, hi), P(p0, hi), [nx, 0, nz], [p0, lo - y, p1, lo - y, p1, hi - y, p0, hi - y]); }
       if (parapet || hi > roofY) {
         const t = .28; g.set(P('concrete'), shade(trim, .92));
         g.wall(bx - nx * t, bz - nz * t, ax - nx * t, az - nz * t, roofY, hi, -nx, -nz, roofY);
         g.quad([ax + nx * .06, hi, az + nz * .06], [bx + nx * .06, hi, bz + nz * .06], [bx - nx * t, hi, bz - nz * t], [ax - nx * t, hi, az - nz * t], [0, 1, 0], [0, 0, L, 0, L, t, 0, t]);
       }
-      if (near && !hole && p === b.p && isBack(b, i)) dressBack(b, i, g, ax, az, bx, bz, nx, nz, hi, (x, z) => T.at(x, z));
+      if (near && !hole && p === b.p && dressed(b, i)) dressBack(b, i, g, ax, az, bx, bz, nx, nz, hi, (x, z) => T.at(x, z));
       if (b.mo && !hole && p === b.p) motelWall(b, i, g, col, near, ax, az, bx, bz, nx, nz, lo, y, hi, (x, z) => T.at(x, z), SIGNS);
       if (!det || L < 1.2) continue;
       // at an inner corner a column as wide as 2w would reach into the building, so it stands clear of the corner
@@ -152,7 +155,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       else if (bs === 'oak') line(roofY + parapet - .2, .2, .06, [62, 54, 50]);
       else if (bs === 'slats') { line(roofY + parapet - .25, .25, .1, [40, 39, 38]); line(y + fh - .3, .42, .12, [44, 43, 42]); }
       else if (bs === 'pier') line(roofY + parapet - .5, .5, .12, trim);
-      else if (bs === 'brick' || bs === 'brickmod' || bs === 'store') { line(roofY + parapet - .34, .34, .14, trim); if (nf > 1) line(y + fh - .18, .2, .07, trim); if (bs === 'store' && !hole && L > 5 && onStreet(mx + nx * 9, mz + nz * 9) && !(R.uw && hasFront(b.i, nx, nz))) canopies(b, g, col, ax, az, ux, uz, nx, nz, L); if (!R.uw && !hole && onStreet(mx + nx * 9, mz + nz * 9)) cornice(b, g, ax, az, ux, uz, nx, nz, L, roofY + parapet); }
+      else if (bs === 'brick' || bs === 'brickmod' || bs === 'store') { line(roofY + parapet - .34, .34, .14, trim); if (nf > 1) line(y + fh - .18, .2, .07, trim); if (bs === 'store' && !hole && L > 5 && !(p === b.p && isBack(b, i)) /* PA-Vacation: a plain wall on a street has no awnings */ && onStreet(mx + nx * 9, mz + nz * 9) && !(R.uw && hasFront(b.i, nx, nz))) canopies(b, g, col, ax, az, ux, uz, nx, nz, L, p === b.p ? muralSpan(b, i, L) : undefined); if (!R.uw && !hole && onStreet(mx + nx * 9, mz + nz * 9)) cornice(b, g, ax, az, ux, uz, nx, nz, L, roofY + parapet); }
       else if (bs === 'concrete') { line(roofY - .2, parapet + .2, .24, shade(c, 1.04)); const n = bays(sw, L); if (n > 1 && L > 9) for (let k = 0; k <= n; k += 2) { g.set(P('concrete'), shade(c, .97)); const t = at(k / n, .24), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, lo = pier(X, Z, nx, nz, foot); if (lo < roofY) g.box(X + nx * .22, lo, Z + nz * .22, .42, roofY - lo, .44, ux, uz); } }
       else if (bs === 'blank') { // plain brick with a bay of tall concrete fins, as on Meany Hall
         line(roofY - .2, .3, .12, trim); if (L > 22) for (let k = 0; k < 7; k++) { const t = .5 + (k - 3) * 2.6 / L; g.set(P('concrete'), shade(trim, 1.1)); g.box(ax + (bx - ax) * t + nx * .55, foot, az + (bz - az) * t + nz * .55, .3, roofY - foot - 1.2, 1.1, ux, uz); }
@@ -182,9 +185,12 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   const way = b.en?.find(e => e[4]) ?? b.en?.[0], door = way ? T.at(way[0] + way[2], way[1] + way[3]) + .06 : b.g + .1;
   for (const w of steps?.out ?? []) { // the walls of a house with parts of different heights: under a high eave the floor can be level with the door
     const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az), ux = (w.bx - w.ax) / L, uz = (w.bz - w.az) / L, s0 = w.edge < 0 ? 0 : Math.hypot(w.ax - b.p[w.edge * 2], w.az - b.p[w.edge * 2 + 1]);
-    for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.wall(w.ax + ux * (s - s0), w.az + uz * (s - s0), w.ax + ux * (t - s0), w.az + uz * (t - s0), open ? under : low, hi, w.nx, w.nz, y0); } if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
-    if (near && b.s === 'store' && w.edge >= 0 && L > 5 && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L);
-    if (near && w.edge >= 0 && isBack(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
+    for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) {
+      const p = (d: number, h: number): V3 => [w.ax + ux * (s - s0 + d), h, w.az + uz * (s - s0 + d)], [ax, , az] = p(0, 0), [bx, , bz] = p(t - s, 0), lo = open ? under : low;
+      for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
+    } if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
+    if (near && b.s === 'store' && w.edge >= 0 && L > 5 && !isBack(b, w.edge) && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L, muralSpan(b, w.edge, L));
+    if (near && w.edge >= 0 && dressed(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
   }
   if (b.s !== 'canopy') b.h?.forEach(h => ring(h, foot, wallTop, y0, true, top, nf, near));
   if (b.s === 'workshop' || b.s === 'firehall') rollups(b, g, y0, roomy(b));
@@ -282,7 +288,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   const off = (q: number[], o: number) => { const u = pts(q); return u.flatMap(([x, z], i) => { const A = u[Math.max(0, i - 1)], B = u[Math.min(u.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; return [x - (B[1] - A[1]) / l * o, z + (B[0] - A[0]) / l * o]; }); };
   const ln = (q: number[], c: string, w: number, dash: number[] = []) => { p.strokeStyle = c; p.lineWidth = w; p.setLineDash(dash); p.beginPath(); path(p, q, false); p.stroke(); p.setLineDash([]); };
   for (const r of rs) if (road(r) && !r.sv && r.k === 'A' && r.w > 6) {
-    const big = ['pri', 'sec', 'ter', 'mot'].includes(r.c), la = r.la ?? 2; if (!big) continue; if (r.lm) { paintLines(p, r.p, r.lm, off); continue; }
+    const big = ['pri', 'sec', 'ter', 'mot'].includes(r.c), la = r.la ?? 2; if (r.lm) { paintLines(p, r.p, r.lm, off); continue; } if (!big) continue;
     if (!r.o) { p.globalCompositeOperation = 'lighter'; for (let i = 1; i <= 15; i++) ln(r.p, '#001100', i / 15 * 1.2); p.globalCompositeOperation = 'source-over'; } // a ramp of distance from the centre line; the ground shader cuts two crisp lines from it
     const m = r.o ? la : Math.max(1, Math.floor(la / 2)), pk = r.pk ?? 0, half = r.o ? r.w - pk * 2 : r.w / 2 - pk; for (let i = 1; i < m; i++) for (const s of r.o ? [1] : [1, -1]) ln(off(r.p, r.o ? -half / 2 + half * i / m : s * half * i / m), '#f00', .13, [3, 6]);
     if (pk) for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - pk)), '#f00', .1);
@@ -433,7 +439,7 @@ async function gen(q: GenReq): Promise<GenRes> {
   const m = masks(q.cx, q.cz, d, n, await around?.(q.cx, q.cz), q.shade), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];
   const soil = (x: number, z: number, r: number) => { const at = (u: number, v: number) => { const i = Math.floor((u - q.cx * CH) * (n - 2) / CH) + 1, j = Math.floor((v - q.cz * CH) * (n - 2) / CH) + 1; if (i < 0 || j < 0 || i >= n || j >= n) return false; const k = (j * n + i) * 4; return m.t1[k] < 70 && m.t1[k + 1] < 70 && m.t1[k + 2] < 70; }; for (let i = 0; i < 12; i++) if (!at(x + Math.cos(i * .524) * r, z + Math.sin(i * .524) * r)) return false; return at(x, z); };
   if (d.r) d.r.length = roads; ROADS = d.r ?? []; BUILT = (d.b ?? []).map(b => b.p); if (!R.uw) q.signs = q.signs.filter(s => !q.skip.includes(s.b)); SIGNS = [...q.signs, ...doorSigns(W, d.b)];
-  for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { const k = g.idx.length, c = col?.i.length ?? 0; building(b, g, col, q.near && !b.bg); if (q.near && !R.uw) { const at = (x: number, z: number) => T.at(x, z); if (!b.mo || b.mo.flat) frontDoor(b, g, col, levels(b, T).y0, b.g + b.e, at, SIGNS, d.r); garageDoor(b, g, b.g + b.e, at); } ranges.push(b.i, k, g.idx.length - k, c, (col?.i.length ?? 0) - c); }
+  for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { const k = g.idx.length, c = col?.i.length ?? 0; building(b, g, col, q.near && !b.bg); if (q.near && !R.uw) { const at = (x: number, z: number) => T.at(x, z); if (!b.mo || b.mo.flat) frontDoor(b, g, col, levels(b, T).y0, b.g + b.e, at, SIGNS, d.r); if (!q.signs.some(s => s.b === b.i)) garageDoor(b, g, b.g + b.e, at); /* a shop has its front there */ } ranges.push(b.i, k, g.idx.length - k, c, (col?.i.length ?? 0) - c); }
   const fences: number[] | null = q.near ? [] : null; extras(d, g, col, q.near, scatter, q.cx, q.cz, fences); T.walls?.build(g, col, (x, z) => Math.floor(x / CH) === q.cx && Math.floor(z / CH) === q.cz, q.near, (x, z) => T.at(x, z)); if (!R.uw) townRails((x, z) => T.at(x, z), g, col, (x, z) => Math.floor(x / CH) === q.cx && Math.floor(z / CH) === q.cz, q.near); if (q.wild && land && d.r!.length) { const { ridge } = await land; if (ridge) ridgeRoad(ridge, T, g, col, q.cx, q.cz, q.near); }
   { const walls = (d.b ?? []).map(b => pts(b.p)), keep: number[] = []; for (let i = 0; i < scatter.length; i += 5) { const [k, x, z, s, a] = scatter.slice(i, i + 5), r = k === 4 ? .45 * s : .62 * s; if (soil(x, z, r) && !walls.some(w => w.some((p, j) => { const o = w[(j + 1) % w.length], dx = o[0] - p[0], dz = o[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < r + .1; }) || inPoly(x, z, w.flat()))) keep.push(k, x, z, s, a); } scatter.length = 0; scatter.push(...keep); }
   if (q.near && R.uw) { const a = new Dresser(T, g, col, aveSign); for (const b of d.b ?? []) if (!q.skip.includes(b.i)) a.building(b); a.wires(q.cx, q.cz); }
@@ -441,8 +447,9 @@ async function gen(q: GenReq): Promise<GenRes> {
     const b = d.b?.find(e => e.i === s.b); if (!b || atDoor(W, s.b, s.x, s.z)) continue; if (!R.uw && s.b === THEATER) { theater(b, s, g, col, (x, z) => T.at(x, z)); continue; } const y = T.at(s.x + s.nx, s.z + s.nz) + .05, ux = s.nz, uz = -s.nx, c = rgb(s.c);
     g.set(P('panel'), shade(c, .5)); g.box(s.x + s.nx * .12, y + 2.75, s.z + s.nz * .12, 4.4, .85, .24, ux, uz, true);
     g.set(SIGN, c, 4.2, .7, s.i); g.wall(s.x - ux * 2.1 + s.nx * .26, s.z - uz * 2.1 + s.nz * .26, s.x + ux * 2.1 + s.nx * .26, s.z + uz * 2.1 + s.nz * .26, y + 2.82, y + 3.52, s.nx, s.nz, y + 2.82);
-    g.set(P('metal'), [36, 39, 42]); for (const e of [-1.7, -.62, .62, 1.7]) g.box(s.x + ux * e + s.nx * .07, y, s.z + uz * e + s.nz * .07, .09, 2.75, .14, ux, uz);
-    for (const e of [-1, 0, 1]) { g.set(GLASS, [60, 62, 64], 1.05, 2.45, 2); const X = s.x + ux * e * 1.16, Z = s.z + uz * e * 1.16, h = e ? .5 : .56; g.wall(X - ux * h + s.nx * .055, Z - uz * h + s.nz * .055, X + ux * h + s.nx * .055, Z + uz * h + s.nz * .055, y + .1, y + 2.55, s.nx, s.nz, y); }
+    g.set(P('metal'), [36, 39, 42]); const foot = (e: number) => R.uw ? y : Math.min(y, T.at(s.x + ux * e + s.nx * .14, s.z + uz * e + s.nz * .14) - .04); for (const e of [-1.7, -.62, .62, 1.7]) { const f = foot(e); g.box(s.x + ux * e + s.nx * .07, f, s.z + uz * e + s.nz * .07, .09, y + 2.75 - f, .14, ux, uz); }
+    { const f = Math.min(foot(-1.7), foot(0), foot(1.7)); if (f < y - .02) { g.set(P('concrete'), [150, 148, 142]); g.box(s.x + s.nx * .05, f, s.z + s.nz * .05, 3.4, y + .1 - f, .1, ux, uz, true); } } // on a slope the front stands on a sill
+    for (const e of [-1, 0, 1]) { g.set(GLASS, [60, 62, 64], 1.05, 2.45, R.uw ? 2 : packed(s.t ?? 0, e, s.i)); const X = s.x + ux * e * 1.16, Z = s.z + uz * e * 1.16, h = e ? .5 : .56; g.wall(X - ux * h + s.nx * .055, Z - uz * h + s.nz * .055, X + ux * h + s.nx * .055, Z + uz * h + s.nz * .055, y + .1, y + 2.55, s.nx, s.nz, y); }
     if (hash(s.i, 3) > .4) { // awning
       g.set(P('carpet'), c); const p = (a: number, o: number, yy: number): V3 => [s.x + ux * a + s.nx * o, yy, s.z + uz * a + s.nz * o]; col?.quad(p(-2.2, .2, y + 2.8), p(2.2, .2, y + 2.8), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35)); g.quad(p(-2.2, .2, y + 2.8), p(2.2, .2, y + 2.8), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35), [s.nx * .39, .92, s.nz * .39], [0, 0, 4.4, 0, 4.4, 1.1, 0, 1.1]); g.quad(p(-2.2, .2, y + 2.78), p(2.2, .2, y + 2.78), p(2.2, 1.25, y + 2.33), p(-2.2, 1.25, y + 2.33), [0, -1, 0], [0, 0, 4.4, 0, 4.4, 1.1, 0, 1.1]); g.quad(p(-2.2, 1.25, y + 2.15), p(2.2, 1.25, y + 2.15), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35), [s.nx, 0, s.nz], [0, 0, 4.4, 0, 4.4, .2, 0, .2]);
     }
