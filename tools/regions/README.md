@@ -92,7 +92,7 @@ out demolished buildings, adds missing ones the lidar also shows, and redraws an
 Hydrants and fences are not placed: the city's server lists them without their shapes. Then run `refine_buildings.py`, `place_business.py` and, from the
 repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `make_far_buildings.py`. It can be run again.
 
-`python tools/pa/make_drives.py` from the repository root lays the driveways (areas with `dw` in the chunks) from the edges in `city.json`, and moves trees out of them. Run it again after anything that moves buildings, streets or trees, and before the wires.
+`python tools/pa/make_drives.py` from the repository root lays the driveways (areas with `dw` in the chunks) from the edges in `city.json`, moves trees out of them, and parks a car in about a third (`v` with 2 as its fourth number). Run it again after anything that moves buildings, streets or trees, and before the wires.
 
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
 the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
