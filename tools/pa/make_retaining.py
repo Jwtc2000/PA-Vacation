@@ -17,17 +17,18 @@ def ground(x, z):
     return float((G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b)
 
 
-C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + 'c/*.json'))}; stop, walk, paved = [], [], []
+C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + 'c/*.json'))}; stop, walk, paved, lane = [], [], [], {}
 for c in C.values():
     for r in c.get('r', []):
         if len(r['p']) < 4 or r.get('x'): continue
         if r['c'] in FOOT: walk.append((line(r['p']), r['w']))
-        else: stop.append(line(r['p']).buffer(r['w'] / 2 + .15)); paved.append(line(r['p']).buffer(r['w'] / 2))
+        else: stop.append(line(r['p']).buffer(r['w'] / 2 + .15)); lane[len(stop) - 1] = line(r['p']) if r['c'] == 'ser' else None; paved.append(line(r['p']).buffer(r['w'] / 2))
     stop += [Polygon(list(zip(b['p'][::2], b['p'][1::2]))).buffer(.4) for b in c.get('b', [])]; paved += [Polygon(list(zip(a['p'][::2], a['p'][1::2]))).buffer(0) for a in c.get('a', []) if a['k'] in 'PA' and len(a['p']) > 5]
 paved += [l.buffer(w / 2) for l, w in walk]; TS, TW, TP = STRtree(stop), STRtree([l for l, _ in walk]), STRtree(paved); walls = []
 for w in json.load(open('tools/regions/pa-retaining.json', encoding='utf8'))['walls']:
     p = np.array(w['p']).reshape(-1, 4); l = LineString(p[:, :2]); s = np.array([l.project(Point(q)) for q in p[:, :2]]); s = np.maximum.accumulate(s)
-    cut = [stop[k] for k in TS.query(l, predicate='intersects')] + [l.intersection(walk[k][0]).buffer(walk[k][1] / 2 + .3) for k in TW.query(l, predicate='intersects')]; left = l.difference(unary_union(cut)) if cut else l
+    cut = [stop[k] for k in TS.query(l, predicate='intersects') if not lane.get(k) or lane[k].intersects(l)]          # a lane that ends beside a wall does not go through it
+    cut += [l.intersection(walk[k][0]).buffer(walk[k][1] / 2 + .3) for k in TW.query(l, predicate='intersects')]; left = l.difference(unary_union(cut)) if cut else l
     for g in getattr(left, 'geoms', [left]):
         if g.length < LEAST: n['pieces dropped'] += 1; continue
         a, b = sorted((l.project(Point(g.coords[0])), l.project(Point(g.coords[-1])))); at = sorted({round(a, 2), round(b, 2), *(round(float(v), 2) for v in s if a + 1 < v < b - 1)}); o, rail, high = [], 0, []

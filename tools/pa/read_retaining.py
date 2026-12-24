@@ -71,6 +71,10 @@ for w in (walls := res + [dict(h) for h in HAND]):          # points every 4 m a
     for i, a in enumerate(P):
         t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; t /= np.hypot(*t); e = np.array([-t[1], t[0]]); o += [round(float(a[0]), 1), round(float(a[1]), 1), round(at(*(a - e * (2 if up == 2 else .8))), 2), round(at(*(a + e * up)), 2)]
     w['p'] = o
+def follows(a, b): p, q = a['p'][-4:], b['p'][:4]; return math.dist(p[:2], q[:2]) < 5 and abs(p[2] - q[2]) < .6 and abs(p[3] - q[3]) < .6
+
+
+while (j := next(((a, b) for a in walls for b in walls if a is not b and follows(a, b)), None)): a, b = j; a['p'] += b['p']; walls = [w for w in walls if w is not b]          # one wall, broken at a corner
 walls.sort(key=lambda w: w['p'][:2]); L = sum(math.dist(w['p'][i:i + 2], w['p'][i + 4:i + 6]) for w in walls for i in range(0, len(w['p']) - 4, 4))
 open('tools/regions/pa-retaining.json', 'w', encoding='utf8').write('{"source": "USGS 1 m elevation model, WA_Olympic_Peninsula_C3_2017 (public domain)", "walls": [\n' + ',\n'.join(json.dumps(w) for w in walls) + '\n]}\n')
 print(len(walls), 'walls,', round(L), 'm')
