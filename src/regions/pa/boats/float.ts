@@ -1,5 +1,5 @@
 /** How the boats a player can steer move, and where they wait. Numbers only, so tests can check them. Heights and depths are metres; yaw 0 points along +z. */
-import { DOCK_YAW, SHED, SHEDS, layout } from '../fleet/berths';
+import { SHEDS, layout } from '../fleet/berths';
 import { KINDS } from '../fleet/boats';
 
 export type BoatId = 'skiff' | 'kayak';
@@ -43,7 +43,7 @@ export interface Box { x: number; z: number; w: number; l: number; yaw: number }
 export const gap = (x: number, z: number, L: Box[]) => { let d = 1e9; for (const b of L) { const dx = x - b.x, dz = z - b.z, s = Math.sin(b.yaw), c = Math.cos(b.yaw); d = Math.min(d, Math.max(Math.abs(dx * s + dz * c) - b.l, Math.abs(dx * c - dz * s) - b.w)); } return d; };
 /** Everything small in the marina: floats, boats tied up, boathouses. */
 export function clutter(): Box[] {
-  const L = layout(); return [...L.floats.map(f => ({ x: (f.a[0] + f.b[0]) / 2, z: (f.a[1] + f.b[1]) / 2, w: f.w / 2, l: Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]) / 2, yaw: Math.atan2(f.b[0] - f.a[0], f.b[1] - f.a[1]) })), ...L.boats.map(b => ({ x: b.x, z: b.z, w: KINDS[b.kind].B * .42, l: KINDS[b.kind].L * .44, yaw: b.yaw })), ...SHEDS.map(([x, z]) => ({ x, z, w: SHED.w / 2, l: SHED.l / 2, yaw: DOCK_YAW }))];
+  const L = layout(); return [...L.floats.map(f => ({ x: (f.a[0] + f.b[0]) / 2, z: (f.a[1] + f.b[1]) / 2, w: f.w / 2, l: Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]) / 2, yaw: Math.atan2(f.b[0] - f.a[0], f.b[1] - f.a[1]) })), ...L.boats.map(b => ({ x: b.x, z: b.z, w: KINDS[b.kind].B * .42, l: KINDS[b.kind].L * .44, yaw: b.yaw })), ...SHEDS.map(s => ({ x: s.x, z: s.z, w: s.w / 2, l: s.l / 2, yaw: s.yaw }))];
 }
 const near = (x: number, z: number) => layout().floats.filter(f => f.w > 1.5).reduce((m, f) => { const d = (q: typeof f) => Math.min(Math.hypot(q.a[0] - x, q.a[1] - z), Math.hypot(q.b[0] - x, q.b[1] - z)) - Math.hypot(q.a[0] - q.b[0], q.a[1] - q.b[1]) * 1e-3; return d(f) < d(m) ? f : m; });
 /** Empty places along the right side of a float, from its start, with nothing in the way for 18 m out. */
