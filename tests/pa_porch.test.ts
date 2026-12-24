@@ -28,6 +28,6 @@ export function garagesHaveDoors() {
 }
 /** Shrubs stand clear of the way to the front door. */
 export function shrubsLeaveTheDoorFree() {
-  let n = 0; for (const { d } of chunks().slice(0, 400)) for (const b of (d.b ?? []) as BData[]) { const o = doorOf(b), S: number[] = []; if (!o || b.s !== 'house') continue; frontYard(b, new Geo(), () => 0, S, null); for (let i = 0; i < S.length; i += 5) { n++; const a = (S[i + 1] - o.x) * o.ux + (S[i + 2] - o.z) * o.uz; ok(Math.abs(a) > 1.6 && !inPoly(S[i + 1], S[i + 2], b.p), 'shrub in the way at ' + b.i); } }
+  let n = 0; for (const { d } of chunks().slice(0, 400)) for (const b of (d.b ?? []) as BData[]) { const o = doorOf(b), S: number[] = []; if (!o || b.s !== 'house') continue; frontYard(b, new Geo(), () => 0, S, null); for (let i = 0; i < S.length; i += 5) { n++; const a = (S[i + 1] - o.x) * o.ux + (S[i + 2] - o.z) * o.uz; ok(Math.abs(a) > 2.4 && !inPoly(S[i + 1], S[i + 2], b.p), 'shrub in the way at ' + b.i); } }
   ok(n > 500, `only ${n} shrubs`);
 }

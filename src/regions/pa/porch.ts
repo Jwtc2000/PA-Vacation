@@ -79,7 +79,8 @@ export function garageDoor(b: BData, g: Geo, top: number, ground: (x: number, z:
 /** What stands in front of a house: shrubs along the wall and a mailbox where the path meets the sidewalk. scatter takes kind, x, z, size and turn; the caller drops what lands on paving. */
 export function frontYard(b: BData, g: Geo, ground: (x: number, z: number) => number, scatter: number[], walk: number[] | null) {
   const o = b.s === 'house' && doorOf(b); if (!o) return; const r = (k: number) => hash(b.i, k);
-  if (r(50) < .65) { const kind = (r(51) * 4) | 0; for (let a = o.lo + .8, k = 0; a < o.hi - .7; a += 1.15, k++) { if (Math.abs(a) < 1.7 || r(60 + k) < .35) continue; const s = .55 + r(80 + k) * .35, out = .62 * s + .16; scatter.push(kind, o.x + o.ux * a + o.nx * out, o.z + o.uz * a + o.nz * out, s, r(100 + k) * 6.28); } }
+  // shrub_02 is a clump 6 m long and 1.7 m tall at full size: at under half of that, lined up with the wall, it is a low bed under the windows
+  if (r(50) < .65) for (let a = o.lo + 1.3, k = 0; a < o.hi - 1.2; a += 2.3, k++) { if (Math.abs(a) < 2.5 || r(60 + k) < .25) continue; const s = .38 + r(80 + k) * .14, out = 1.14 * s + .12; scatter.push(1, o.x + o.ux * a + o.nx * out, o.z + o.uz * a + o.nz * out, s, Math.atan2(-o.uz, o.ux) + (r(100 + k) < .5 ? Math.PI : 0)); }
   if (!walk || r(52) > .7) return; const [, , ex, ez] = walk, x = ex - o.nx * .55 + o.ux * .95, z = ez - o.nz * .55 + o.uz * .95; if (Math.hypot(ex - walk[0], ez - walk[1]) < 4) return; const y = ground(x, z), c = ([[38, 41, 44], [196, 198, 196], [52, 74, 60]] as V3[])[(r(53) * 3) | 0];
   g.set(P('planks'), [140, 118, 94]); g.box(x, y - .3, z, .09, 1.32, .09, o.ux, o.uz); g.set(P('plaster'), c); g.box(x, y + 1.02, z, .17, .17, .46, o.ux, o.uz, true); g.box(x, y + 1.19, z, .11, .05, .46, o.ux, o.uz); g.set(P('plaster'), [176, 38, 34]); g.box(x + o.ux * .1, y + 1.1, z + o.uz * .1, .015, .16, .05, o.ux, o.uz, true);
 }
