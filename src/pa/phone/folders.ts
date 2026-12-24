@@ -8,7 +8,7 @@ export interface Folder { id: string; n: string; apps: string[] }
 export const FOLDERS: Folder[] = [
   { id: 'do', n: 'Things to do', apps: ['today', 'gigs', 'trade', 'guide', 'cards', 'jobs'] },
   { id: 'go', n: 'Getting around', apps: ['uber', 'lemon', 'garage'] },
-  { id: 'us', n: 'People', apps: ['people', 'insta', 'emote', 'ss'] },
+  { id: 'us', n: 'People', apps: ['people', 'folk', 'insta', 'emote', 'ss'] },
   { id: 'me', n: 'You', apps: ['look', 'shop', 'wallet', 'set'] },
 ];
 /** One line under each app's name, then other words that should find it. */
@@ -23,6 +23,7 @@ export const ABOUT: Record<string, [string, string?]> = {
   lemon: ['Scooters near you', 'scooter rent wheels'],
   garage: ['Call or paint a car you own', 'car vehicle drive paint respray tune'],
   people: ['Who is here, and your friends', 'friends invite server online players mute block report'],
+  folk: ['The locals you know, and where they are', 'neighbors neighbours locals townspeople names friends talk residents'],
   insta: ['Photos, posts and followers', 'photo feed post social likes'],
   emote: ['Wave, dance, sit', 'gesture dance wave sit'],
   ss: ['He flies. He will come and get you', 'hero fly siddarth'],
