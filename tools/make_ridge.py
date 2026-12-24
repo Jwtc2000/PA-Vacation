@@ -20,6 +20,7 @@ from shapely.geometry import LineString, Polygon, Point, MultiLineString
 from shapely.ops import linemerge, unary_union
 from region import R as REGION, OX, OY
 from round_bends import rounded
+from level_lots import level_lots
 
 C = sys.argv[1]; O = REGION['out']; G = REGION['ridge']; os.makedirs(C, exist_ok=True)
 fwd = Transformer.from_crs(4326, 32610, always_xy=True); CH, CELL, NT = 128, 2, 65  # a tile is one chunk: 65 x 65 samples 2 m apart, edges shared
@@ -132,7 +133,7 @@ for cx, cz in keys:
     k = np.clip((ZERO - dd) / (ZERO - FULL), 0, 1); k = k * k * (3 - 2 * k); h[idx] = g * k + y0[idx] * (1 - k)
     tiles.append(h); kept.append([cx, cz])
 # each tile keeps its own base and step: one step for the whole climb would be 2.6 cm, and the car's physics catches on terraces that coarse
-T = np.array(tiles); lo = np.floor(T.min(1) * 100) / 100 - .01; st = np.maximum(.002, np.ceil((T.max(1) - lo + .02) / 65535 * 1e5) / 1e5)
+T = np.array(tiles).reshape(-1, NT, NT); level_lots(T, kept, [np.asarray(p.exterior.coords)[:-1] for p in lots], [np.asarray(l.coords) for l in main], CELL); T = T.reshape(-1, NT * NT); lo = np.floor(T.min(1) * 100) / 100 - .01; st = np.maximum(.002, np.ceil((T.max(1) - lo + .02) / 65535 * 1e5) / 1e5)
 np.round((T - lo[:, None]) / st[:, None]).clip(0, 65535).astype('<u2').tofile(f'{O}/ridge.bin')
 M['ridge'] = dict(n=NT, cell=CELL, b=[[round(float(a), 2), float(b)] for a, b in zip(lo, st)], k=kept); open(f'{O}/world.json', 'w', encoding='utf8').write(json.dumps(M, separators=(',', ':'), ensure_ascii=False))
 print('tiles', len(kept), 'ridge.bin', os.path.getsize(f'{O}/ridge.bin'), flush=True)
