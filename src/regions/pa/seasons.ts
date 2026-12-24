@@ -30,12 +30,15 @@ export function bare(seed: number): Bare {
     for (const [a, b] of [[-.5, 0], [.5, 0], [.5, 1], [-.5, 1]]) { L[0].push(p.x + (w.x * a + d.x * b) * s, p.y + (w.y * a + d.y * b) * s, p.z + (w.z * a + d.z * b) * s); L[1].push(n.x * .5, .8, n.z * .5); L[2].push(a + .5, b); } L[3].push(k, k + 1, k + 2, k, k + 2, k + 3);
   };
   const grow = (a: THREE.Vector3, d: THREE.Vector3, l: number, r: number, deep: number) => {
-    const b = a.clone().addScaledVector(d, l); tube(a, b, r, r * .7, deep > 3 ? 8 : deep > 2 ? 5 : 3); if (deep <= 2) for (let i = 0; i < 2; i++) { const t = R.r(.3, .9), e = d.clone().add(new V(R.r(-.8, .8), R.r(0, .7), R.r(-.8, .8))).normalize(); twig(a.clone().lerp(b, t), e, R.r(.1, .15)); }
-    if (!deep) { twig(b, d, R.r(.12, .17)); return; }
-    const n = deep > 3 ? 4 : 3, o = R.r(0, 6.28), s = Math.abs(d.y) < .95 ? new V().crossVectors(d, up).normalize() : new V(1, 0, 0), t = new V().crossVectors(d, s);
-    for (let i = 0; i < n; i++) { const q = o + (i + R.r(-.25, .25)) / n * Math.PI * 2, sp = i === 0 && deep < 4 ? R.r(.1, .3) : R.r(.45, .85), e = d.clone().multiplyScalar(Math.cos(sp)).addScaledVector(s, Math.cos(q) * Math.sin(sp)).addScaledVector(t, Math.sin(q) * Math.sin(sp)); e.y += .12; grow(b, e.normalize(), l * R.r(.62, .8), r * .62, deep - 1); }
+    const b = a.clone().addScaledVector(d, l); tube(a, b, r, r * .7, deep > 3 ? 8 : deep > 2 ? 5 : 3); if (deep <= 2) for (let i = 0; i < 3; i++) { const t = R.r(.3, .9), e = d.clone().add(new V(R.r(-.8, .8), R.r(0, .7), R.r(-.8, .8))).normalize(); twig(a.clone().lerp(b, t), e, R.r(.11, .17)); }
+    if (!deep) { twig(b, d, R.r(.13, .19)); return; }
+    const n = deep > 3 ? 6 : 3, o = R.r(0, 6.28), s = Math.abs(d.y) < .95 ? new V().crossVectors(d, up).normalize() : new V(1, 0, 0), t = new V().crossVectors(d, s);
+    for (let i = 0; i < n; i++) { // from a short trunk one or two limbs go up and the others out; every fork bends a little back to the light
+      const q = o + (i + R.r(-.3, .3)) / n * Math.PI * 2, sp = i === 0 ? R.r(.05, .3) : deep > 3 ? R.r(.55, 1.12) : R.r(.4, .9), e = d.clone().multiplyScalar(Math.cos(sp)).addScaledVector(s, Math.cos(q) * Math.sin(sp)).addScaledVector(t, Math.sin(q) * Math.sin(sp)); e.y = Math.max(e.y + (deep > 2 ? .1 : .16), deep > 2 ? .3 : .02);
+      const at = deep > 3 && i > 1 ? a.clone().lerp(b, R.r(.62, 1)) : b; grow(at, e.normalize(), deep > 3 ? R.r(.2, .27) : l * R.r(.66, .86), r * (i === 0 ? .72 : .56), deep - 1);
+    }
   };
-  grow(new V(0, -.02, 0), new V(R.r(-.05, .05), 1, R.r(-.05, .05)).normalize(), R.r(.22, .28), .021, 4);
+  grow(new V(0, -.02, 0), new V(R.r(-.05, .05), 1, R.r(-.05, .05)).normalize(), R.r(.17, .24), .024, 4);
   let my = 0, cr = .1; for (let i = 0; i < L[0].length; i += 3) { my = Math.max(my, L[0][i + 1]); cr = Math.max(cr, Math.hypot(L[0][i], L[0][i + 2]) * .92); } for (const q of [W[0], L[0]]) for (let i = 1; i < q.length; i += 3) q[i] /= my;
   const mk = ([p, n, t, i]: number[][]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t, 2)); g.setIndex(i); return g; };
   return { wood: mk(W), leaf: mk(L), cr };
@@ -43,11 +46,11 @@ export function bare(seed: number): Bare {
 /** A spray of twigs, growing up from the middle of the bottom edge. */
 export function twigTex(): THREE.CanvasTexture {
   const n = 256, c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d')!, R = new Rng(41); x.fillStyle = 'rgba(92,78,66,0)'; x.fillRect(0, 0, n, n); x.lineCap = 'round';
-  const go = (a: number, b: number, q: number, l: number, w: number, k: number) => { const e = a + Math.sin(q) * l, f = b - Math.cos(q) * l; x.strokeStyle = `hsl(${30 + R.r(-6, 8)},${9 + R.r(-4, 5)}%,${40 + R.r(-8, 9)}%)`; x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.lineTo(e, f); x.stroke(); if (!k) return; go(e, f, q + R.r(-.22, .22), l * .84, w * .8, k - 1); go(e, f, q + (k % 2 ? 1 : -1) * R.r(.4, .8), l * .74, w * .7, k - 1); };
+  const go = (a: number, b: number, q: number, l: number, w: number, k: number) => { const e = a + Math.sin(q) * l, f = b - Math.cos(q) * l; x.strokeStyle = `hsl(${30 + R.r(-6, 8)},${11 + R.r(-4, 5)}%,${29 + R.r(-7, 9)}%)`; x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.lineTo(e, f); x.stroke(); if (!k) return; go(e, f, q + R.r(-.22, .22), l * .84, w * .8, k - 1); go(e, f, q + (k % 2 ? 1 : -1) * R.r(.4, .8), l * .74, w * .7, k - 1); };
   go(n / 2, n, 0, 50, 7, 5); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 /** Leaf tints for the three broadleaf trees as they turn: bigleaf maple gold, orange and a browner one. They multiply green leaf pictures, so they go past 1. */
-const TURNED = [new THREE.Color(1.45, .82, .22), new THREE.Color(1.75, .72, .28), new THREE.Color(1.35, .78, .4)], BARK = [new THREE.Color('#918a7e'), new THREE.Color('#857b70'), new THREE.Color('#9c968b')];
+const TURNED = [new THREE.Color(1.45, .82, .22), new THREE.Color(1.75, .72, .28), new THREE.Color(1.35, .78, .4)], BARK = [new THREE.Color('#5f584f'), new THREE.Color('#534b42'), new THREE.Color('#6d675d')];
 let twigs: THREE.CanvasTexture | undefined;
 /** What a tree wears: `k` 0 broadleaf, 1 conifer, 2 cherry, `i` its place in the list of trees. Null leaves it as the campus has it, in full green (or blossom). */
 export function wear(s: Season | null, k: number, i: number): { tint: THREE.Color; bark: THREE.Color; /** A cherry out of blossom. */ green?: boolean; bare?: Bare & { wt: null; lt: THREE.Texture } } | null {

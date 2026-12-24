@@ -61,7 +61,7 @@ export function frost(m: THREE.Material) {
   const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); dust(s, U.uSnow, .5, -1.6, -1.1, true); part(s); }; m.customProgramCacheKey = () => 'heartwood';
 }
 /** Tints of the needles: the fir a dark grey green, the cedar more olive. */
-export const NEEDLES = [new THREE.Color(.3, .3, .34), new THREE.Color(.42, .375, .3)];
+export const NEEDLES = [new THREE.Color(.225, .21, .25), new THREE.Color(.31, .265, .235)];
 /** Cedars reach the ground, so none stands where its boughs would hang into a street or a path: a fir takes the place. `it` is a chunk's list in src/world/trees.ts. */
 export function keepClear(it: Float32Array, roads: ChunkData['r']) {
   for (let i = 0; i < it.length; i += 7) {
