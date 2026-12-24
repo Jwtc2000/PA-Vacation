@@ -15,6 +15,7 @@ import type { PalState } from '../../server/pals.js';
 import type { MissionOp, MissionState } from '../../server/mission.js';
 import type { RoyaleState, Sab } from '../../server/royale.js';
 import { WORDS } from '../regions/words';
+import { token } from '../account/account';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
 interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; ice: RTCIceServer[]; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
@@ -23,7 +24,7 @@ export interface Row { code: string; n: number; max: number }
 export interface Want { code?: string; make?: 'open' | 'private'; mode?: 'royale' }
 /** Where the server lives. Empty means the same place the page came from. */
 const HOST = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? '', KEY = 'uwsim.seat';
-const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.' };
+const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.', signin: 'Sign in to play with others', closed: 'This account is closed' };
 export const why = (e: string) => WHY[e] ?? WHY.server;
 
 export class Net {
@@ -38,7 +39,7 @@ export class Net {
   /** Outside the campus the link keeps the map, so a friend lands on the same one. */
   link() { return `${HOST || location.origin}/${this.code}${REGION.id === 'uw' ? '' : `?region=${REGION.id}`}`; }
   private dial(): Promise<boolean> {
-    if (this.sock?.connected) return Promise.resolve(true); if (!this.sock) { this.sock = io(HOST || undefined, { transports: ['websocket', 'polling'], reconnectionDelay: 600, reconnectionDelayMax: 4000, timeout: 8000 }); this.wire(this.sock); } else this.sock.connect();
+    if (this.sock?.connected) return Promise.resolve(true); if (!this.sock) { this.sock = io(HOST || undefined, { transports: ['websocket', 'polling'], reconnectionDelay: 600, reconnectionDelayMax: 4000, timeout: 8000, auth: ok => void token().then(t => ok(t ? { token: t } : {})) }); this.wire(this.sock); } else this.sock.connect();
     const s = this.sock; return new Promise(ok => { let n = 0; const end = (r: boolean) => { s.off('connect', yes); s.off('connect_error', no); clearTimeout(t); if (!r && !this.on) s.disconnect(); ok(r); }, yes = () => end(true), no = () => { if (++n > 1) end(false); }, t = setTimeout(() => end(false), 9000); s.on('connect', yes); s.on('connect_error', no); });
   }
   private ask<T>(ev: string, d?: unknown): Promise<T | No> { return new Promise(ok => { if (!this.sock?.connected) return ok({ ok: false, err: 'off' }); this.sock.timeout(6000).emit(ev, d, (e: unknown, r: T) => ok(e ? { ok: false, err: 'off' } : r)); }); }
@@ -69,7 +70,7 @@ export class Net {
       if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
     });
     s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number }) => { if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x, p.y, p.z); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
-    s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
+    s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'closed' ? 'This account is closed' : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
     s.on('in', (m: Info) => { const was = this.members.get(m.pid); this.members.set(m.pid, m); G.others?.sync(); if (!was) G.ui?.say(null, `${m.name} is here.`); G.ui?.netChanged(); });
     s.on('off', (d: { pid: string }) => { const m = this.members.get(d.pid); if (m) { m.on = false; G.others?.sync(); G.voice?.gone(d.pid); G.ui?.netChanged(); } });
     s.on('out', (d: { pid: string }) => { const m = this.members.get(d.pid); this.members.delete(d.pid); G.others?.sync(); G.voice?.gone(d.pid); if (m) G.ui?.say(null, `${m.name} left.`); G.ui?.netChanged(); });
