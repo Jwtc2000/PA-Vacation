@@ -3,6 +3,7 @@
 import type { Kind } from './boats';
 import { KINDS } from './boats';
 import { hash } from '../../../world/types';
+import MOORED from '../works/sheds.json';
 
 export type XZ = [number, number];
 /** A floating walkway between two points, and how wide it is. */
@@ -17,15 +18,19 @@ const ROWS: { a: XZ; b: XZ; sides: (1 | -1)[]; big?: boolean; skip?: number }[] 
 /** Gangways from the shore down to a dock: the shore end first. */
 export const GANGWAYS: [XZ, XZ][] = [[[-1462.2, -625.1], [-1475.9, -633.5]], [[-1413, -693.1], [-1433.2, -704.3]], [[-1397.2, -723.6], [-1414, -734.3]], [[-1937, -986.7], [-1906, -970]], [[-1970, -940], [-1934, -926]], [[-1680.9, -722.9], [-1661.8, -753.5]]];
 /** The covered moorage in the middle: two walkways with boathouses on both sides, all lying the way the docks run. */
-const COVERED: { a: XZ; b: XZ; n: number; sides: (1 | -1)[] }[] = [{ a: [-1704, -783], b: [-1672, -874], n: 11, sides: [1, -1] }, { a: [-1661.8, -753.5], b: [-1628, -848], n: 7, sides: [1, -1] }];
-export const DOCK_YAW = Math.atan2(-161.9, -98.5), SHED = { l: 14, w: 7.2, h: 4.4 };
-export const SHEDS: XZ[] = COVERED.flatMap(({ a, b, n, sides }) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, u0 = 6; return Array.from({ length: n }, (_, i) => sides.map((s): XZ => [a[0] + ux * (u0 + i * 7.5) - Math.sin(DOCK_YAW) * s * 8.6, a[1] + uz * (u0 + i * 7.5) - Math.cos(DOCK_YAW) * s * 8.6])).flat(); });
+const COVERED: { a: XZ; b: XZ }[] = [{ a: [-1725, -789], b: [-1672, -876] }, { a: [-1677, -762], b: [-1627, -848] }];
+/** The marina's boathouses, each where the city's map has it and as big (tools/pa/make_waterfront.py): the open end looks away from the dock it is tied to. */
+export interface Shed { x: number; z: number; w: number; l: number; h: number; yaw: number }
+const off = (x: number, z: number, a: XZ, b: XZ) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z); };
+export const SHEDS: Shed[] = MOORED.map(([x, z, w, l, h, yaw]) => { const near = (s: number) => Math.min(...[...COVERED, ...ROWS].map(q => off(x + Math.sin(yaw) * s, z + Math.cos(yaw) * s, q.a, q.b))); return { x, z, w, l, h, yaw: near(l / 2) < near(-l / 2) ? yaw + Math.PI : yaw }; });
+/** Whether a boat's middle would lie in or against a boathouse. */
+const housed = (x: number, z: number, B: number) => SHEDS.some(s => { const dx = x - s.x, dz = z - s.z, c = Math.cos(s.yaw), q = Math.sin(s.yaw); return Math.abs(dx * c - dz * q) < (s.w + B) / 2 + .2 && Math.abs(dx * q + dz * c) < s.l / 2 + 5; });
 /** Walkways that join the docks to each other and to the shore. */
 const LINKS: Float[] = [
   { a: [-1475.1, -634.1], b: [-1479.4, -631.1], w: 2.4 },
   { a: [-1454, -671], b: [-1433.2, -704.3], w: 2.4 }, { a: [-1433.2, -704.3], b: [-1414, -736.4], w: 2.4 }, { a: [-1439.1, -707.1], b: [-1433.2, -704.3], w: 2.4 },
   { a: [-1934, -926], b: [-1906, -970], w: 2.4 }, { a: [-1906, -970], b: [-1886, -1012], w: 2.4 },
-  ...COVERED.map(c => ({ a: c.a, b: c.b, w: 2.2 })), { a: [-1704, -783], b: [-1661.8, -753.5], w: 2.2 },
+  ...COVERED.map(c => ({ a: c.a, b: c.b, w: 2.2 })), { a: [-1725, -789], b: [-1661.8, -753.5], w: 2.2 },
   // City Pier's visitor floats
   { a: [189.4, -283.2], b: [244.9, -296.7], w: 2.4 }, { a: [195.7, -284.7], b: [198.4, -273.4], w: 1.6 }, { a: [205.7, -287.1], b: [208.6, -275.3], w: 1.6 }, { a: [215.1, -289.4], b: [221.3, -264.3], w: 1.6 }, { a: [224.9, -291.8], b: [231.2, -266.3], w: 1.6 }, { a: [235.2, -294.3], b: [241.5, -268.5], w: 1.6 },
 ];
@@ -43,7 +48,7 @@ export function layout() {
       const px = uz * s, pz = -ux * s; let u = 4.5, i = 0; // u runs along the dock; p points away from it
       while (u < L - 4) {
         const pick = (j: number) => { const h = hash(n * 97 + j * 13 + (s > 0 ? 5 : 0), j * 7 + n) ; return (r.big ? WORK : SMALL)[(h * (r.big ? WORK.length : SMALL.length)) | 0]; }, pair = [pick(i), pick(i + 1)], long = Math.max(...pair.map(k => KINDS[k].L)); let at = u + .5;
-        for (const [j, kd] of pair.entries()) { const K = KINDS[kd], c = at + K.B / 2 + .25; at = c + K.B / 2 + .45; if (c + K.B / 2 > L - 1 || hash(i + j, n * 31 + s) < (r.skip ?? .14)) continue; const off = 1.2 + 1 + K.L / 2, x = r.a[0] + ux * c + px * off, z = r.a[1] + uz * c + pz * off, inn = hash(n + i, j + 3) < .7; boats.push({ kind: kd, x, z, yaw: Math.atan2(px, pz) + (inn ? Math.PI : 0), tint: hash(i, j + n) }); }
+        for (const [j, kd] of pair.entries()) { const K = KINDS[kd], c = at + K.B / 2 + .25; at = c + K.B / 2 + .45; if (c + K.B / 2 > L - 1 || hash(i + j, n * 31 + s) < (r.skip ?? .14)) continue; const off = 1.2 + 1 + K.L / 2, x = r.a[0] + ux * c + px * off, z = r.a[1] + uz * c + pz * off, inn = hash(n + i, j + 3) < .7; if (housed(x, z, K.B)) continue; boats.push({ kind: kd, x, z, yaw: Math.atan2(px, pz) + (inn ? Math.PI : 0), tint: hash(i, j + n) }); }
         const f = at + .1; if (f < L) floats.push({ a: [r.a[0] + ux * f, r.a[1] + uz * f], b: [r.a[0] + ux * f + px * (long * .8 + 1.2), r.a[1] + uz * f + pz * (long * .8 + 1.2)], w: .95 }); u = f + .5; i += 2;
       }
     }
