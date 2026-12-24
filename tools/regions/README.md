@@ -123,6 +123,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_ramps.py` (after paint_lanes.py) puts curb ramps where the city's sidewalk lines meet the kerb, and the raised islands on Lauridsen Boulevard (`cr` and `ti` in the chunks). Which ramps have a yellow pad is a guess: those near a main street.
 
+`python tools/pa/make_kerbs.py` (after paint_lanes.py) puts the red and yellow curbs of `tools/regions/pa-kerbs.json` and Lincoln Street's raised middle curb in the chunks (`kp`), and takes away cars parked along a red curb. `python tools/pa/read_kerbs.py found.json` looks for painted curbs in street photos (about 5 minutes); its finds were sorted by eye.
+
 `python tools/pa/make_shopsigns.py` (after make_carts.py, before make_wires.py) stands the shop signs on poles listed in `tools/regions/pa-shopsigns.json`, gives each the made-up name of the shop beside it, and writes `shopsigns.json`. `python tools/pa/read_shopsigns.py found.json` measures the signs that street photos show (about 5 minutes); the list was then sorted by eye.
 
 `python tools/pa/make_flags.py` (after make_shopsigns.py) hangs the lamp post banners and stands the feather flags listed in `tools/regions/pa-flags.json`, and writes `flags.json`. Run it again when lamp posts move.
