@@ -29,6 +29,12 @@ export function unpack(b: ArrayBuffer, cell = CELL): Brush {
 }
 export const tall = (b: Brush, x: number, z: number) => { const i = Math.floor((x - b.x0) / b.cell), j = Math.floor((z - b.z0) / b.cell); return i < 0 || j < 0 || i >= b.w || j >= b.h ? 0 : b.v[j * b.w + i] * .25; };
 
+let town: Brush | undefined;
+/** Runs of brush in a square of land `size` metres wide: x, z and length of each row, for the ground under it (gen.worker.ts). Nothing grows as lawn there. */
+export function shaded(x0: number, z0: number, size: number, b = town): number[] {
+  const o: number[] = []; if (b) for (let z = z0; z < z0 + size; z += b.cell) for (let x = x0, from = NaN; x <= x0 + size; x += b.cell) { const on = x < x0 + size && tall(b, x + .1, z + .1) > 0; if (on && from !== from) from = x; else if (!on && from === from) { o.push(from, z, x - from); from = NaN; } } return o;
+}
+
 /** No brush on a guard rail, nor between it and its street. */
 export function mown(b: Brush) {
   for (const r of TOWN_RAILS) for (const q of stops(r.p, .8)) for (let o = -.6; o < 3; o += .6) { const i = Math.floor((q.x + q.uz * o - b.x0) / b.cell), j = Math.floor((q.z - q.ux * o - b.z0) / b.cell); if (i >= 0 && j >= 0 && i < b.w && j < b.h) b.v[j * b.w + i] = 0; }
@@ -46,13 +52,17 @@ export function bent(x: number, z: number, w: number, h: number, ax: number, az:
   if (h <= LOW) return h; const ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1), 0, 1), gap = Math.hypot(x - ax - ex * t, z - az - ez * t) - w - CLEARING, k = clamp(gap / 1.2 + 1, 0, 1); return LOW + (h - LOW) * k * k * (3 - 2 * k);
 }
 
-/** One plant is x, y, z, turn, width, height, shade, rank, and they come in order of rank. `bare` picks the leafless ones, which stand in drifts among the rest. */
+/** Numbers per plant. */
+export const EACH = 10;
+/** How the ground climbs along x and z at a place, by no more than 45 degrees: plants on a bank lie along it. */
+const lean = (at: (x: number, z: number) => number, x: number, z: number) => { const u = (at(x + 1, z) - at(x - 1, z)) / 2, v = (at(x, z + 1) - at(x, z - 1)) / 2, k = 1 / Math.max(1, Math.hypot(u, v)); return [u * k, v * k]; };
+/** One plant is x, y, z, turn, width, height, shade, rank and the slope along x and z, and they come in order of rank. `bare` picks the leafless ones, which stand in drifts among the rest. */
 export function plants(b: Brush, tx: number, tz: number, bare: boolean, at: (x: number, z: number) => number): Float32Array {
   const o: number[][] = [], bed = b.cell === BED, S = b.cell;
   for (let j = tz * TILE; j < Math.min(b.h, (tz + 1) * TILE); j++) for (let i = tx * TILE; i < Math.min(b.w, (tx + 1) * TILE); i++) {
     const s = j * b.w + i, h = b.v[s] * .25; if (!h) continue; const r = (q: number) => hash(s, q), drift = hash((i >> 2) + 7, (j >> 2) + 3); if ((bed ? drift < .22 : r(0) * .5 + drift * .5 < .57) !== bare) continue;
-    if (bed) { const x = b.x0 + i + .25 + r(1) * .5, z = b.z0 + j + .25 + r(2) * .5; o.push([x, at(x, z) - .08, z, r(3) * 6.283, (bare ? .7 + r(4) * .4 : .75 + r(4) * .3) + Math.max(0, h - 1.4) * .25, h * (bare ? .95 + r(5) * .35 : .85 + r(5) * .2), .75 + drift * .35 + r(6) * .12, r(7)]); continue; }
-    const x = b.x0 + (i + r(1)) * S, z = b.z0 + (j + r(2)) * S; o.push([x, at(x, z) - .12, z, r(3) * 6.283, bare ? 1.3 + r(4) * .9 : 1.6 + r(4) * 1.1, bare ? h * (1 + r(5) * 1.1) + .5 : Math.min(2.7, h * (.45 + r(5) * .8)), .62 + r(6) * .5, r(7)]);
+    if (bed) { const x = b.x0 + i + .25 + r(1) * .5, z = b.z0 + j + .25 + r(2) * .5; o.push([x, at(x, z) - .08, z, r(3) * 6.283, (bare ? .7 + r(4) * .4 : .75 + r(4) * .3) + Math.max(0, h - 1.4) * .25, h * (bare ? .95 + r(5) * .35 : .85 + r(5) * .2), .75 + drift * .35 + r(6) * .12, r(7), ...lean(at, x, z)]); continue; }
+    const x = b.x0 + (i + r(1)) * S, z = b.z0 + (j + r(2)) * S; o.push([x, at(x, z) - .12, z, r(3) * 6.283, bare ? 1.3 + r(4) * .9 : 1.6 + r(4) * 1.1, bare ? h * (1 + r(5) * 1.1) + .5 : Math.min(2.7, h * (.45 + r(5) * .8)), .62 + r(6) * .5, r(7), ...lean(at, x, z)]);
   }
   return Float32Array.from(o.sort((a, c) => a[7] - c[7]).flat());
 }
@@ -109,10 +119,10 @@ export class Thicket extends Pool {
     for (let ring = 0; ring <= R; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : ring * 2 || 1) { // nearest tiles first, so a full pool drops the far ones
       const tx = ax + i, tz = az + j; if (tx < 0 || tz < 0 || tx * TILE >= b.w || tz * TILE >= b.h) continue; const mx = b.x0 + (tx + .5) * S - cx, mz = b.z0 + (tz + .5) * S - cz, md = Math.hypot(mx, mz); if (md - S * .71 > D || (md > S && hidden(mx, mz, md, fx, fz, S * .75))) continue;
       const k = tx + ':' + tz; let it = this.items.get(k); if (!it) { if (made++ > 3) continue; this.items.set(k, it = plants(b, tx, tz, this.bare, this.at)); }
-      const most = kept(md - S * .71); for (let e = 0; e < it.length && n < this.max; e += 8) {
+      const most = kept(md - S * .71); for (let e = 0; e < it.length && n < this.max; e += EACH) {
         if (it[e + 7] > most) break; const dx = it[e] - cx, dz = it[e + 2] - cz, d = Math.hypot(dx, dz), grow = Math.min(1, d < FULL ? 1 : (kept(d) - it[e + 7]) / kept(d) * 6, (D - d) / 25); if (grow <= .05 || (d > 12 && hidden(dx, dz, d, fx, fz, 5))) continue;
-        const w = it[e + 4] * wider(d) * (.4 + .6 * grow) * (this.full ? 1.3 : 1), tall = it[e + 5] * grow * (this.full ? .6 : 1), h = d < 16 ? bent(it[e], it[e + 2], w, tall, cx, cz, P.x, P.z) : tall, q = Math.cos(it[e + 3]) * w, s = Math.sin(it[e + 3]) * w, o = n * 16;
-        a[o] = q; a[o + 1] = 0; a[o + 2] = -s; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = h; a[o + 6] = 0; a[o + 7] = 0; a[o + 8] = s; a[o + 9] = 0; a[o + 10] = q; a[o + 11] = 0; a[o + 12] = it[e]; a[o + 13] = it[e + 1]; a[o + 14] = it[e + 2]; a[o + 15] = 1; const v = it[e + 6], warm = it[e + 3] * .06; c[n * 3] = v * (.86 + warm); c[n * 3 + 1] = v; c[n * 3 + 2] = v * (1.05 - warm); n++;
+        const w = it[e + 4] * wider(d) * (.4 + .6 * grow) * (this.full ? 1.3 : 1), tall = it[e + 5] * grow * (this.full ? .6 : 1), h = d < 16 ? bent(it[e], it[e + 2], w, tall, cx, cz, P.x, P.z) : tall, q = Math.cos(it[e + 3]) * w, s = Math.sin(it[e + 3]) * w, gx = it[e + 8], gz = it[e + 9], o = n * 16;
+        a[o] = q; a[o + 1] = gx * q - gz * s; a[o + 2] = -s; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = h; a[o + 6] = 0; a[o + 7] = 0; a[o + 8] = s; a[o + 9] = gx * s + gz * q; a[o + 10] = q; a[o + 11] = 0; a[o + 12] = it[e]; a[o + 13] = it[e + 1]; a[o + 14] = it[e + 2]; a[o + 15] = 1; const v = it[e + 6], warm = it[e + 3] * .06; c[n * 3] = v * (.86 + warm); c[n * 3 + 1] = v; c[n * 3 + 2] = v * (1.05 - warm); n++;
       }
     }
     this.n = n; const m = this.meshes[0]; m.count = n; m.visible = n > 0; for (const t of [m.instanceMatrix, m.instanceColor!]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * t.itemSize); t.needsUpdate = true; }
@@ -121,6 +131,6 @@ export class Thicket extends Pool {
 /** The town's undergrowth, for world.ts to keep up to date with its other pools. Empty anywhere else. */
 export async function overgrown(scene: THREE.Object3D, at: (x: number, z: number) => number): Promise<Pool[]> {
   if (REGION.id !== 'pa') return []; const load = async (n: string, cell: number) => { const r = await fetch(REGION.data + n); if (!r.ok) throw new Error('Missing game data: ' + n); return mown(unpack(await r.arrayBuffer(), cell)); };
-  const [b, q] = await Promise.all([load('brush.bin', CELL), load('garden.bin', BED)]), leafless = season() === 'winter';
+  const [b, q] = await Promise.all([load('brush.bin', CELL), load('garden.bin', BED)]), leafless = season() === 'winter'; town = b;
   return [new Thicket(scene, mound(44), cloth(brambleTex(), '#b9c08c', .42, .75), 6000, q, false, at, false, NEAR_BY), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#8d8072', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 3000, q, true, at, !leafless, NEAR_BY), new Thicket(scene, mound(), cloth(brambleTex(), leafless ? '#a5a67a' : '#dfe8c4', .42, .75), 9000, b, false, at), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#978b7c', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 9000, b, true, at, !leafless)];
 }

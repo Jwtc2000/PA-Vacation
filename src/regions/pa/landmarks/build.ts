@@ -27,6 +27,8 @@ export class Site {
   hit(x: number, y: number, z: number, w: number, h: number, d: number) { const [X, Y, Z] = this.W(x, y, z); this.col.box(X, Y, Z, w, h, d, this.lot.dx, this.lot.dz); }
   /** A plain coloured block: middle, foot, size. */
   st(x: number, y: number, z: number, w: number, h: number, d: number, c: string, g = .85, o: PO = {}) { this.k.box(w, h, d, { p: [x, y + h / 2, z], c, g, ...o }); }
+  /** A plain coloured face with its corners in turn, seen from both sides. */
+  face(p: V3[], c: string, o: PO = {}) { const q: number[] = [], [A, B, C] = p.map(e => new THREE.Vector3(...e)), n = B.sub(A).cross(C.sub(A)).normalize(), m: number[] = []; for (const e of [1, -1]) for (let i = 1; i + 1 < p.length; i++) { q.push(...p[0], ...p[e > 0 ? i : i + 1], ...p[e > 0 ? i + 1 : i]); for (let j = 0; j < 3; j++) m.push(n.x * e, n.y * e, n.z * e); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m, 3)); this.k.add(g, { c, g: .85, ...o }); }
   /** A block in one of the wall textures. */
   bulk(style: number, c: V3, x: number, y: number, z: number, w: number, h: number, d: number) { const [X, Y, Z] = this.W(x, y, z); this.g.set(style, c); this.g.box(X, Y, Z, w, h, d, this.lot.dx, this.lot.dz); }
   /** A course of stone round a block from x0, z0 to x1, z1 (z1 is the front): foot, height, and how far it stands out. */
