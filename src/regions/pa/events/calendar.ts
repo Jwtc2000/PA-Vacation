@@ -1,4 +1,5 @@
 /** What the year brings to Port Angeles, and when, on the clock there. Plain functions of the time, so everyone online has the same events.
+ *  Nothing waits for these dates: every event can be played on any day from the Events page (visit.ts). In season they come by themselves and pay extra.
  *  - Crab festival: Friday to Sunday before the second Monday of October, the weekend the real one is held (runsignup.com/w/DungenessCrabFest).
  *  - Fourth of July: a show over the harbor at 10 PM, as in the town's own (Peninsula Daily News, 2011 and 2018).
  *  - Salmon runs: coho come up the creeks from October to the end of December.
@@ -11,7 +12,7 @@ export type EventId = 'crab' | 'fourth' | 'salmon' | 'snow';
 export interface TownEvent { id: EventId; n: string; /** One line for the phone. */ t: string; /** Where to go for it. */ at: { x: number; z: number; n: string } }
 export const EVENTS: TownEvent[] = [
   { id: 'crab', n: 'Crab Festival', t: 'Tents, a crab feed and the grab-a-crab tank by City Pier.', at: { x: 90, z: -192, n: 'Crab Festival' } },
-  { id: 'fourth', n: 'Fourth of July', t: 'Fireworks over the harbor at 10 PM. City Pier has the best view.', at: { x: 181, z: -262, n: 'City Pier' } },
+  { id: 'fourth', n: 'Fourth of July', t: 'Fireworks over the harbor: the big show is on July 4 at 10 PM. City Pier has the best view.', at: { x: 181, z: -262, n: 'City Pier' } },
   { id: 'salmon', n: 'Salmon run', t: 'Coho are heading up the creeks. Help count them.', at: { x: 0, z: 0, n: '' } },
   { id: 'snow', n: 'Ridge snow days', t: 'Hurricane Ridge is white. Grab a sled at the top lot.', at: { x: -4876, z: 16482, n: 'Sledding hill, Hurricane Ridge' } },
 ];
@@ -47,7 +48,7 @@ export function showAt(ms: number) { const w = when('fourth', ms); if (!w.on) re
 /** Meters above the sea where winter snow begins to lie, and where it is deep. */
 export const SNOWLINE: [number, number] = [700, 1150];
 /** How much of the ground is under winter snow at a height, 0 to 1. */
-export function ridgeSnow(ms: number, y: number) { if (y <= SNOWLINE[0]) return 0; if (!when('snow', ms).on) return 0; const k = Math.min(1, (y - SNOWLINE[0]) / (SNOWLINE[1] - SNOWLINE[0])); return k * k * (3 - 2 * k); }
+export function ridgeSnow(ms: number, y: number, on = when('snow', ms).on) { if (y <= SNOWLINE[0] || !on) return 0; const k = Math.min(1, (y - SNOWLINE[0]) / (SNOWLINE[1] - SNOWLINE[0])); return k * k * (3 - 2 * k); }
 
 /** How far `&when` moves the clock, in ms. */
 export function shift(search: string, now: number) { const m = /^(\d{4})-(\d\d?)-(\d\d?)(?:T(\d\d?):?(\d\d))?$/.exec(new URLSearchParams(search).get('when') ?? ''); return m ? moment(+m[1], +m[2], +m[3], +(m[4] ?? 12), +(m[5] ?? 0)) - now : 0; }

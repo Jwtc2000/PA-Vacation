@@ -48,7 +48,7 @@ class Sled implements Part {
   private finish(why: string) {
     const r = this.run; if (!r || r.end) return; r.end = 1.7; this.hud.hide(); if (why) { G.ui.toast(why, 'warn', 'Sledding'); return; } if (r.s < FINISH) return;
     const time = r.t + MISS * (GATES.length - r.got), best = st('sled'), rec = !best || time < best, first = daily('sled'); if (rec) put('sled', Math.round(time * 10) / 10); G.snd.ui('found');
-    G.ui.banner(rec && best ? 'New best run' : 'Down the hill', `${time.toFixed(1)} seconds · ${r.got} of ${GATES.length} gates${first ? pay(30, 40, 'First sled run of the day') : rec && best ? pay(20, 20, 'Best sled run') : ''}`, true);
+    G.ui.banner(rec && best ? 'New best run' : 'Down the hill', `${time.toFixed(1)} seconds · ${r.got} of ${GATES.length} gates${first ? pay('snow', 30, 40, 'First sled run of the day') : rec && best ? pay('snow', 20, 20, 'Best sled run') : ''}`, true);
   }
   private async back() { const P = G.player; this.run = null; this.mesh!.visible = false; this.land(); await G.game.travel(...spot(-6, 2)); P.yaw = YAW; P.cy = YAW + Math.PI; this.on = false; }
   private land() { const P = G.player; P.col.setEnabled(true); if (P.mode === 'busy') P.mode = 'foot'; P.teleport(P.p.x, P.p.y + .1, P.p.z); P.person.play('Idle_Loop', .2); }

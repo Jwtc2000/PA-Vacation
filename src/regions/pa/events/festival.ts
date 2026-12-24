@@ -10,6 +10,7 @@ import { CG, grp } from '../../../world/world';
 import { hourAt, OPEN } from './calendar';
 import { daily, eventMs, far, Folk, Hud, pay, put, st, trying } from './common';
 import type { Part } from './index';
+import { visiting } from './visit';
 
 /** The middle of it, and where things stand: x, z and the way they face. Level lawn, clear of trees and lamps. */
 export const MID = { x: 94, z: -196 };
@@ -52,25 +53,25 @@ class Festival implements Part {
     { id: 'band1', n: 'Ray', x: 105.7, z: -199.4, up: .58, yaw: -1.57, anim: 'Dance_Sway' }, { id: 'band2', n: 'Dot', x: 105.4, z: -197.6, up: .58, yaw: -1.57, anim: 'Dance_DJ' }, { id: 'band3', n: 'Hal', x: 105.7, z: -195.8, up: .58, yaw: -1.57, anim: 'Dance_Sway' },
     { id: 'g1', n: 'Ines', x: 101.6, z: -198.6, yaw: 1.5, anim: 'Dance_Sway' }, { id: 'g2', n: 'Corwin', x: 101.9, z: -196.7, yaw: 1.7, anim: 'Idle_Loop' }, { id: 'g3', n: 'Bea', x: 88, z: -202.9, yaw: 2.9, anim: 'Idle_TalkingPhone_Loop' }, { id: 'g4', n: 'Theo', x: 96.6, z: -189.8, yaw: .2, anim: 'Idle_FoldArms_Loop' },
   ]);
-  private get open() { const h = hourAt(eventMs()); return h >= OPEN[0] && h < OPEN[1]; }
+  /** Someone who asked for the festival finds it open at any hour. */ private get open() { if (visiting() === 'crab') return true; const h = hourAt(eventMs()); return h >= OPEN[0] && h < OPEN[1]; }
   prompts(L: Prompt[]) {
     const q = this.game; if (q) { L.length = 0; L.push({ label: 'Drop the net', go: () => { if (!q.drop) q.drop = .001; }, d: 0 }); return; } if (G.veh.cur || !this.open || !this.g) return;
     if (far(TANK.x, TANK.z + 1.7) < 1.9) L.push({ label: `Grab-a-crab${st('crab') ? ` · best ${st('crab')}` : ''}`, go: () => this.start(), d: .2 });
     if (far(TENTS[0].x, TENTS[0].z + 2.2) < 2) L.push({ label: `Crab dinner · $${DINNER}`, go: () => this.eat(), d: .2 });
   }
-  private eat() { if (!trying() && !G.econ.spend(DINNER, 'Crab dinner')) return; G.snd.ui('eat'); const n = this.folk.npc('cook'); if (n) G.crowd.bark(n, ['Mind the shells!', 'Butter’s on the table.', 'Caught this morning. Well, somebody did.'][Math.floor(Math.random() * 3)]); const f = daily('dinner'); if (f) pay(0, 25, ''); G.ui.toast(`Half a crab, corn and a roll. Worth every napkin.${f ? ' +25 XP' : ''}`, '', 'Crab feed'); }
+  private eat() { if (!trying() && !G.econ.spend(DINNER, 'Crab dinner')) return; G.snd.ui('eat'); const n = this.folk.npc('cook'); if (n) G.crowd.bark(n, ['Mind the shells!', 'Butter’s on the table.', 'Caught this morning. Well, somebody did.'][Math.floor(Math.random() * 3)]); const f = daily('dinner'); if (f) pay('crab', 0, 25, ''); G.ui.toast(`Half a crab, corn and a roll. Worth every napkin.${f ? ' A little XP too.' : ''}`, '', 'Crab feed'); }
   start() {
     const P = G.player; if (P.mode !== 'foot' || this.game) return; P.mode = 'busy'; const z = TANK.z + TANK.d / 2 + .45; P.p.set(TANK.x, G.world.T.at(TANK.x, z), z); P.yaw = Math.PI; P.cy = 0; P.cp = .82; P.want = 3.1; P.first = false; P.person.play('Idle_Loop', .2); P.speed = 0;
     this.game = { t: 0, n: 0, x: 0, z: 0, drop: 0, caught: 0, held: false }; G.snd.ui('found'); G.ui.banner('Grab-a-crab', 'Move the net, then drop it on a crab. They hear it coming.', true);
   }
   private stop(done: boolean) {
     const q = this.game!; this.game = null; this.hud.hide(); const P = G.player; if (P.mode === 'busy') { P.mode = 'foot'; P.teleport(P.p.x, P.p.y, P.p.z); P.cp = .18; P.want = 4.2; } if (!done) return;
-    const w = prize(q.n), rec = q.n > st('crab'), f = daily('tank', 3); if (rec) put('crab', q.n); G.snd.ui(q.n ? 'found' : 'good'); G.ui.banner(q.n >= 10 ? 'Crab whisperer' : q.n >= 5 ? 'Good haul' : 'They were quick', `${q.n} crab${q.n === 1 ? '' : 's'}${rec ? ', your best' : ''}${f && q.n ? pay(w.cash, w.xp, 'Grab-a-crab') : ''}. They all went back in the tank.`, true);
+    const w = prize(q.n), rec = q.n > st('crab'), f = daily('tank', 3); if (rec) put('crab', q.n); G.snd.ui(q.n ? 'found' : 'good'); G.ui.banner(q.n >= 10 ? 'Crab whisperer' : q.n >= 5 ? 'Good haul' : 'They were quick', `${q.n} crab${q.n === 1 ? '' : 's'}${rec ? ', your best' : ''}${f && q.n ? pay('crab', w.cash, w.xp, 'Grab-a-crab') : ''}. They all went back in the tank.`, true);
   }
   update(dt: number, on: boolean) {
     const d = far(MID.x, MID.z), near = on && d < 420; if (near && !this.g && G.world.ready(MID.x, MID.z)) this.build(); if (this.g && this.shown !== near) { this.shown = near; this.g.visible = near; this.solid(near); }
     this.folk.set(on && d < 95 && this.open); if (!near || !this.g) { if (this.game) this.stop(false); return; }
-    if (d < 90) this.tank(dt); if (this.open) { this.pot(dt, d); if (d < 60) this.play(dt); if (d < 16 && !this.seen && !G.game.scene) { this.seen = true; if (daily('fest')) G.ui.toast(`Eat something, grab a crab, hear the band.${pay(40, 30, 'Crab Festival')}`, '', 'Welcome to the Crab Festival'); } }
+    if (d < 90) this.tank(dt); if (this.open) { this.pot(dt, d); if (d < 60) this.play(dt); if (d < 16 && !this.seen && !G.game.scene) { this.seen = true; if (daily('fest')) G.ui.toast(`Eat something, grab a crab, hear the band.${pay('crab', 40, 30, 'Crab Festival')}`, '', 'Welcome to the Crab Festival'); } }
   }
   private tank(dt: number) {
     const W = TANK.w / 2 - .25, D = TANK.d / 2 - .22, q = this.game; if (!this.L.length) for (let i = 0; i < 9; i++) this.L.push({ x: (Math.random() * 2 - 1) * W, z: (i / 8 * 2 - 1) * D, v: .25 + Math.random() * .4, dir: i % 2 ? 1 : -1, gone: 0, lane: (i / 8 * 2 - 1) * D });
