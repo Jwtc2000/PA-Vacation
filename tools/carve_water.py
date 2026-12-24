@@ -79,8 +79,8 @@ if not again and os.path.exists(CK):
                 a, b = max(0, i - 1), min(n, e + 1); runs.append(dict(n=c['n'], w=c['w'], p=[round(float(v), 2) for k in range(a, b) for v in (Q[k][0], y[k], Q[k][1])])); kept += (e - i) * STEP; i = e
             print(c['n'], round(n * STEP), 'm, open', round(kept), 'm, from', round(float(y[0]), 1), 'to', round(float(y[min(end, n) - 1]), 1), 'm')
 
-# the bed: .4 m of water in the middle, banks sloping up to the ground that is there. Road surfaces keep their height.
-DEEP, BANK = .4, .6; cut = 0
+# the bed: .4 m of water in the middle, banks sloping up to the ground that is there, steeply, so the ravine's own sides stay. Road surfaces keep their height.
+DEEP, BANK = .4, 1.4; cut = 0
 for s in runs:
     p = np.array(s['p']).reshape(-1, 3); w = s['w']
     for u, v in zip(p, p[1:]):
