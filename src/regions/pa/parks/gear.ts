@@ -55,6 +55,11 @@ export function field(G: Gear, f: Field) {
   const flat = (p: P2, w: number, dep: number, c: string, h = .05) => G.slab(p[0], G.at(...p) - .03, p[1], w, h + .03, dep, d, { c, g: .8 }); const H = f.home; flat(at(H, d, .21, f.b, 0), .43, .43, '#f2f1ea', .02);
   const n = side(d); for (const p of [at(H, f.a, f.base, f.b, 0), at(H, f.a, f.base, f.b, f.base), at(H, f.b, f.base, f.a, 0)]) flat(p, .38, .38, '#f2f1ea', .08); const p0 = at(H, d, f.pitch, n, 0), y = G.at(...p0); if (tall) G.k.cyl(.9, 2.6, .24, { p: G.l([p0[0], y + .1, p0[1]]), c: '#7d6a55', g: .95 }, 28); flat(p0, .61, .15, '#f2f1ea', tall ? .25 : .03); for (const q of f.dug) dugout(G, q);
 }
+/** A plain roof on six posts, sloping back from the field. */
+export function shade(G: Gear, x: number, z: number, d: P2, w: number, dep: number, h: number) {
+  const n = side(d), y = G.at(x, z), p = (s: number, t: number, e: number): V3 => { const q = at([x, z], d, s, n, t); return [q[0], y + e, q[1]]; }, S = 9; for (const t of [-w / 2 + .2, 0, w / 2 - .2]) for (const s of [-1, 1]) { const q = p(s * (dep / 2 - .3), t, 0); G.post(q[0], q[2], h + s * .3, .07, STEEL); }
+  for (let i = 0; i < S; i++) { const s = ((i + .5) / S - .5) * dep, c = p(s, 0, h + s / dep * .6); G.slab(c[0], c[1], c[2], w, .07, dep / S + .02, d, GREEN); }
+}
 export function court(G: Gear, c: Court, o: PO = STEEL) {
   const n = side(c.to), a: P2 = [c.x + n[0] * c.half, c.z + n[1] * c.half], b: P2 = [c.x - n[0] * c.half, c.z - n[1] * c.half]; for (const p of [a, b]) G.post(...p, c.h + .08, .045, o); const q = (p: P2, h: number) => G.on(p[0], p[1], h), m: P2 = [c.x, c.z], lo = c.h - .14;
   for (const [e, h0, f, h1] of [[a, c.h, m, lo], [m, lo, b, c.h]] as [P2, number, P2, number][]) { G.mesh(q(e, .05), q(f, .05), q(f, h1), q(e, h0)); G.bar(q(e, h0), q(f, h1), .03, PALE, 6); } G.slab(m[0], G.at(...m), m[1], .05, lo, .012, n, PALE);
