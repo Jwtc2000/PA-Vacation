@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { G, angDiff, damp, lerp } from '../core/ctx';
 import { Person, manifest, type Look, PANTS, pantOf } from './chars';
 import { REGION } from '../core/region';
+import { room, spread } from '../regions/pa/walks';
 import { paLooks } from '../regions/pa/people';
 import { Mass, MONG, TOPS, massLooks, type Agent } from './mass';
 import { along, type NavGraph } from '../vehicles/vehicles';
@@ -24,14 +25,14 @@ export class Crowd {
   private restore(n: Npc) { const k = n.id % this.looks.length; n.look = { ...this.looks[k] }; void n.p.dress(n.look).then(() => { if (!n.actor) n.vi = k; }); }
   graph!: NavGraph; list: Npc[] = []; positions: number[] = []; actors: Actor[] = []; max = 34; private cells = new Map<string, number[]>(); private st = 0; private seats: Spot[] = []; ready = false;
   async init(progress?: (p: number) => void) {
-    const C = 48; this.graph.e.forEach((e, i) => { for (let j = 0; j < e.p.length; j += 2) { const k = Math.floor(e.p[j] / C) + '_' + Math.floor(e.p[j + 1] / C); const l = this.cells.get(k) ?? this.cells.set(k, []).get(k)!; if (l[l.length - 1] !== i) l.push(i); } });
+    const C = 48; if (REGION.id === 'pa') spread(this.graph, C, this.cells); else this.graph.e.forEach((e, i) => { for (let j = 0; j < e.p.length; j += 2) { const k = Math.floor(e.p[j] / C) + '_' + Math.floor(e.p[j + 1] / C); const l = this.cells.get(k) ?? this.cells.set(k, []).get(k)!; if (l[l.length - 1] !== i) l.push(i); } });
     const Q = G.set.quality, n = Q === 'low' ? 18 : Q === 'medium' ? 28 : 38, looks = this.looks = (REGION.id === 'pa' ? paLooks : massLooks)(Q === 'low' ? 10 : 16, manifest); await makeDeskClip(); await makeEmotes(); await this.mass.init(looks, Q === 'low' ? 150 : Q === 'medium' ? 300 : 420); progress?.(.4); this.max = n; let done = 0; for (let b = 0; b < n; b += 6) await Promise.all(Array.from({ length: Math.min(6, n - b) }, async (_, i) => { const id = b + i, look = { ...looks[id % looks.length], tint: TOPS[(id * 7) % TOPS.length], pant: PANTS[(id * 5) % PANTS.length] }, p = await Person.make(look); p.root.visible = false; G.scene.add(p.root); this.list.push({ id, name: fullName(id), major: MJ[(hash(id, 3) * MJ.length) | 0], p, x: 0, y: 0, z: 0, yaw: 0, act: 'idle', e: 0, d: 1, s: 0, off: 0, v: 1.3, until: 0, look, on: false, tick: id % 4, greet: 0, dist: 99, vi: id % looks.length }); progress?.(.4 + ++done / n * .6); })); this.ready = true;
   }
   addSeats(key: string, data: import('../world/types').ChunkData) { this.seats = this.seats.filter(s => s.role !== key); for (const p of data.p ?? []) if (p[0] === 'bench' || p[0] === 'busstop' || p[0] === 'picnic') { const n = p[0] === 'picnic' ? 2 : 1, f = p[0] === 'busstop' ? -.42 : p[0] === 'picnic' ? -.72 : -.02; for (let i = 0; i < n; i++) { const o = (hash(p[1] | 0, i) - .5) * .9, x = p[1] + Math.cos(p[3]) * o + Math.sin(p[3]) * f, z = p[2] - Math.sin(p[3]) * o + Math.cos(p[3]) * f; this.seats.push({ x, z, y: G.world.T.at(x, z) + .015, yaw: p[3], kind: 'sit', role: key }); } } }
   dropSeats(key: string) { this.seats = this.seats.filter(s => s.role !== key); }
   seatNear(x: number, z: number, r = 1.4) { let b: Spot | null = null, d = r; for (const s of this.seats) { const q = Math.hypot(s.x - x, s.z - z); if (q < d && !this.list.some(n => n.on && n.spot === s)) { d = q; b = s; } } return b; }
   /** Expected share of the pool that is out and about. */
-  density() { const h = G.s.hour, wk = G.s.day % 7 < 5, cls = wk && h > 8 && h < 17 ? ((h * 60) % 60 > 48 || (h * 60) % 60 < 8 ? 1 : .82) : h > 17 && h < 22 ? .62 : h > 7 && h < 23 ? .45 : .12; return cls * (G.world.sky.cur.rain > .5 ? .6 : 1) * G.set.crowd; }
+  density() { const h = G.s.hour, wk = G.s.day % 7 < 5, cls = wk && h > 8 && h < 17 ? ((h * 60) % 60 > 48 || (h * 60) % 60 < 8 ? 1 : .82) : h > 17 && h < 22 ? .62 : h > 7 && h < 23 ? .45 : .12; return cls * (REGION.id === 'pa' ? room(this.graph, G.player.p.x, G.player.p.z, this.mass.max) : 1) * (G.world.sky.cur.rain > .5 ? .6 : 1) * G.set.crowd; }
   /** Populates the whole neighbourhood at once, after loading or a long jump. */
   fill() { this.mass.clear(); for (const n of this.list) if (!n.actor) this.off(n); const w = this.mass.max * this.density(); for (let i = 0; i < w * 1.6 && this.mass.list.length < w; i++) this.mass.spawn(this.graph, this.cells, this.seats, true); }
   /** Somebody steps out at x, y, z, facing yaw. The caller moves them (act 'spot') until it gives them back to the crowd. */

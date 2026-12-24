@@ -810,6 +810,19 @@
    "v": 0.55,
    "loop": "amb",
    "len": 20
+  },
+  "step_snow": {
+   "f": [
+    "step_snow0.mp3",
+    "step_snow1.mp3",
+    "step_snow2.mp3",
+    "step_snow3.mp3",
+    "step_snow4.mp3",
+    "step_snow5.mp3",
+    "step_snow6.mp3",
+    "step_snow7.mp3"
+   ],
+   "v": 0.55
   }
  },
  "music": [
