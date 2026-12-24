@@ -17,6 +17,7 @@ import { view } from '../core/lod';
 import { Sky } from './sky';
 import { streams } from './streams';
 import { initSea } from '../regions/pa/sea';
+import { overgrown } from '../regions/pa/thicket';
 import { strung } from '../regions/pa/wires';
 import { fences } from '../regions/pa/fencecrash';
 import { lettering, letters } from '../regions/pa/names';
@@ -73,7 +74,7 @@ export class World {
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
     const sc = await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
     const dull = brush(); if (dull) for (const q of sc) for (const { m } of q.parts) m.color.multiply(dull); // shrubs and ferns by the season
-    this.scatter.push(...await strung(this.scene, (x, z) => this.T.at(x, z))); await Promise.all([lettering, roadsigns, covers].map(f => f(this.scene, (x, z) => this.T.at(x, z))));
+    for (const f of [strung, overgrown]) this.scatter.push(...await f(this.scene, (x, z) => this.T.at(x, z))); await Promise.all([lettering, roadsigns, covers].map(f => f(this.scene, (x, z) => this.T.at(x, z))));
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, p: pd, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, has: REGION.uw ? [] : [...this.exists], base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
     for (const p of meta.places as { n: string; x: number; z: number }[]) if (ART.test(p.n)) arts.push({ ...p, r: hash(p.x | 0, p.z | 0) * 6.28 });

@@ -107,6 +107,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_signs.py` then puts a street-name sign on the corners and stop signs on the smaller streets (`nameplate` and `stop` props, and `names.json` with the lettering). It fetches the city's count of sign posts at each corner the first time.
 
+`python tools/pa/read_brush.py` finds the undergrowth on bluffs, in ravines and along the woods: squares where the 2017 lidar was stopped between knee and twice head height and the ground is green from the air. It writes `brush.bin`, which `src/regions/pa/thicket.ts` plants. Run it after anything that moves streets, driveways, signs or buildings, or brush will grow in them. The first run reads the lidar again (about 2 minutes, needs `laspy[lazrs]`) and keeps a summary in `data/cache`.
+
 `python tools/pa/make_covers.py` lists the storm manholes and drains that lie on tarmac in `covers.json`.
 
 `python tools/pa/make_boxes.py` then stands the green transformer boxes (`padbox`, `padbox3` props) where the city's transformers are not on a pole.
