@@ -18,6 +18,7 @@ def ground(x, z):
 
 
 C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + 'c/*.json'))}; stop, walk, paved, lane = [], [], [], {}
+FLIGHTS = [(p[i:i + 2], p[i + 2:i + 4]) for c in C.values() for s in c.get('s', []) for p in [s['p']] for i in range(0, len(p) - 3, 2) if math.dist(p[i:i + 2], p[i + 2:i + 4]) > .3]
 for c in C.values():
     for r in c.get('r', []):
         if len(r['p']) < 4 or r.get('x'): continue
@@ -37,6 +38,9 @@ for w in json.load(open('tools/regions/pa-retaining.json', encoding='utf8'))['wa
             for k, side in ((0, -3.5), (1, 4)):          # where the game's ground lies a little off the survey, as graded streets do, the wall goes by the game's
                 y = ground(q.x + nx * side, q.y + nz * side)
                 if abs(y - (hi if k else lo)) < .35: lo, hi = (lo, y) if k else (y, hi)
+            for (ax, az), (bx, bz) in FLIGHTS:          # a public stair beside its top goes down along it: the ground behind the wall may not bury the steps
+                L = math.hypot(bx - ax, bz - az); t = ((q.x - ax) * (bx - ax) + (q.y - az) * (bz - az)) / L ** 2; k = min(1, max(0, t)); dx, dz = ax + (bx - ax) * k - q.x, az + (bz - az) * k - q.y
+                if math.hypot(dx, dz) < 3 and dx * nx + dz * nz > 0: hi = max(lo + .3, min(hi, ground(ax, az) * (1 - k) + ground(bx, bz) * k - .15)); n['kept under a stair'] += 1
             o += [round(q.x, 2), round(q.y, 2), round(lo, 2), round(hi, 2)]; high.append(hi - lo); rail += len(TP.query(Point(q.x + nx * 2, q.y + nz * 2).buffer(1.6), predicate='intersects')) > 0
         while len(high) > 2 and high[0] < .5: high, o = high[1:], o[4:]          # an end that has run out
         while len(high) > 2 and high[-1] < .5: high, o = high[:-1], o[:-4]
