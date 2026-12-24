@@ -1,5 +1,6 @@
 /** Motels of Port Angeles: rooms that open onto outside walkways, with decks, railings, posts, eaves and stairs, and the plain walls round the back.
  *  Which walls have them, and the colours, were read off street photos (tools/regions/pa-motels.json); tools/pa/make_motels.py puts them in the map data (BData.mo). */
+import { drawn } from './facades';
 import { REGION } from '../../core/region';
 import type { Col, Geo, V3 } from '../../world/geo';
 import { GLASS, layer, PLAIN, SID, SIGN } from '../../world/spec';
@@ -31,10 +32,10 @@ export function motelWall(b: BData, i: number, g: Geo, col: Col | null, near: bo
   const roof = w.h ? b.g + w.h : top, fh = (roof - y0 - .1) / w.n, seed = (b.i * .137) % 1, trim = rgb(m.t), door = rgb(m.d), c = rgb(b.c), n = roomsOn(L), bay = L / n, last = w.k < w.n;
   const say = signs.filter(s => s.b === b.i).map(s => (s.x - ax) * ux + (s.z - az) * uz).filter((_, k) => { const s = signs.filter(q => q.b === b.i)[k]; return Math.abs((s.x - ax) * nx + (s.z - az) * nz) < 1; }), clear = (a: number, r: number) => say.every(s => Math.abs(s - a) > r);
   const floorAt = (f: number) => y0 + f * fh, feet = (a: number, o: number) => { const [x, z] = at(a, o); return ground(x, z); };
-  g.set(panel, c, L, fh, seed, w.k, ROOMS); wall(.05, low, floorAt(w.k), y0);
+  const own = drawn(b, i); /* its wall is drawn from a photo already: only the walkway is added */ if (!own) { g.set(panel, c, L, fh, seed, w.k, ROOMS); wall(.05, low, floorAt(w.k), y0); }
   if (last) { const o = w.over ? DEEP : .05; g.set(panel, c, L, fh, seed, w.n - w.k, WIDE); wall(o, floorAt(w.k), roof, floorAt(w.k)); if (w.over) { g.set(P('plaster'), c); for (const [e, s] of [[0, -1], [L, 1]]) { const [px, pz] = at(e, 0), [qx, qz] = at(e, DEEP); g.wall(px, pz, qx, qz, floorAt(w.k), roof, ux * s, uz * s, 0); } g.set(P('plaster'), dim(c, .8)); box(L / 2, DEEP / 2, floorAt(w.k) - .02, L, .04, DEEP); } }
   // ---- doors, two and two side by side, a cooling unit under each window and a lamp by each door
-  for (let f = 0; f < w.k; f++) for (let r = 0; r < n; r++) {
+  for (let f = own ? w.k : 0; f < w.k; f++) for (let r = 0; r < n; r++) {
     const s = r % 2 ? -1 : 1, a = (r + .5) * bay + s * Math.min(1.35, bay / 2 - .55), y = floorAt(f); if (!f && (feet(a, .7) > y + .5 || !clear(a, 2.6))) continue;
     g.set(P('plaster'), dim(trim, .9)); box(a, .06, y, 1.08, Math.min(2.16, fh - .3), .06); g.set(P('plaster'), door); box(a, .085, y + .02, .92, Math.min(2.06, fh - .38), .06);
     if (!near) continue; g.set(P('plaster'), [190, 188, 180]); box(a - s * .36, .13, y + .98, .06, .1, .05); g.set(SIGN, [255, 226, 176], 20, 20, BOARD_AT - 1); box(a - s * .66, .12, y + 1.95, .13, .2, .12);
@@ -79,13 +80,14 @@ export function motelWall(b: BData, i: number, g: Geo, col: Col | null, near: bo
     const a = (p + q) / 2, l = Math.abs(q - p); if (l < .1) return; const [x0, z0] = at(p, o), [x1, z1] = at(q, o); if (hard) col?.wall(x0, z0, x1, z1, y, y + 1.06);
     if (m.rail === 'solid') { g.set(P('plaster'), rail); box(a, o, y - .16, l, 1.2, .1); return; }
     g.set(P('plaster'), rail); box(a, o, y + 1, l, .06, .06);
-    if (m.rail === 'glass') { const k = Math.max(1, Math.round(l / 1.5)); g.set(GLASS, [150, 166, 172], 1.4, .8, 1.7); for (let j = 0; j < k; j++) box(Math.min(p, q) + l * (j + .5) / k, o, y + .1, l / k - .1, .82, .015); g.set(P('plaster'), rail); if (near) for (let j = 0; j <= k; j++) box(Math.min(p, q) + l * j / k, o, y, .05, 1, .05, false); return; }
+    if (m.rail === 'glass') { const k = Math.max(1, Math.round(l / 1.5)); g.set(P('plaster'), [150, 170, 186]); for (let j = 0; j < k; j++) box(Math.min(p, q) + l * (j + .5) / k, o, y + .1, l / k - .1, .82, .015); g.set(P('plaster'), rail); if (near) for (let j = 0; j <= k; j++) box(Math.min(p, q) + l * j / k, o, y, .05, 1, .05, false); return; }
     box(a, o, y + .08, l, .05, .05); if (!near) return; const [gap, t] = m.rail === 'slats' ? [.17, .085] : [.14, .022], k = Math.max(1, Math.round(l / gap)); for (let j = 0; j <= k; j++) box(Math.min(p, q) + l * j / k, o, y + .1, t, .9, .022, false);
   }
   /** The same across a walkway's end. */
   function side(a: number, y: number, o: number, q: number) {
     const [x0, z0] = at(a, o), [x1, z1] = at(a, q); col?.wall(x0, z0, x1, z1, y, y + 1.06); const l = q - o, h = (o + q) / 2;
     if (m.rail === 'solid') { g.set(P('plaster'), rail); box(a, h, y - .16, .1, 1.2, l); return; }
+    if (m.rail === 'glass') { g.set(P('plaster'), rail); box(a, h, y + 1, .06, .06, l); g.set(P('plaster'), [150, 170, 186]); box(a, h, y + .1, .015, .82, l - .1); return; }
     g.set(P('plaster'), rail); box(a, h, y + 1, .06, .06, l); box(a, h, y + .08, .05, .05, l); if (near) for (let j = 1; j < 9; j++) box(a, o + l * j / 9, y + .1, .022, .9, m.rail === 'slats' ? .085 : .022, false);
   }
 }
