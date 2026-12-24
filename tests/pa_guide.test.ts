@@ -10,6 +10,7 @@ const gap = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.h
 /** Dot, the scooter and the customer stand on dry ground, off the street and clear of walls, and the places are a short trip apart. */
 export function everyoneStandsInTheOpen() {
   for (const [n, q] of [['Gateway', GATE], ['the door', DOOR], ['the scooter', SCOOTER], ['the pier', PIER]] as const) ok(ground(q.x, q.z) > LAKE + .5 && wall(q.x, q.z) > .6 && street(q.x, q.z) > .3, `${n}: ${(ground(q.x, q.z) - LAKE).toFixed(1)} m up, ${wall(q.x, q.z).toFixed(1)} m from a wall, ${street(q.x, q.z).toFixed(1)} m from a street`);
+  for (const f of fs.readdirSync('public/data-pa/c')) { const t = (JSON.parse(fs.readFileSync(`public/data-pa/c/${f}`, 'utf8')) as { t?: number[] }).t ?? []; for (let i = 0; i < t.length; i += 5) for (const [n, q] of [['Gateway', GATE], ['the door', DOOR], ['the scooter', SCOOTER], ['the pier', PIER]] as const) ok(gap(q, { x: t[i], z: t[i + 1] }) > t[i + 4] + 2.5, `${n} is hidden by the tree at ${t[i]}, ${t[i + 1]}`); }
   ok(gap(DOOR, DROP) < RING + 4 && gap(SCOOTER, DOOR) > 1.5 && gap(SCOOTER, DROP) < 15, 'the scooter is not beside the delivery'); ok(gap(PIER, NETTIE) < 45, `${gap(PIER, NETTIE)} m from Dot to Nettie`);
 }
 /** Her way is a two-minute walk with no walls in it, and crosses the bus lane and one street. */

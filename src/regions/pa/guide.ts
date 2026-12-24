@@ -17,7 +17,7 @@ import { GIGS, work, type Gig, type Stop } from './work';
 export const enum At { New, Meet, Walk, Job, Deliver, Ride, Pier, Done, Off }
 interface Place { x: number; z: number; yaw: number }
 /** Dot at Gateway, at the delivery's door and on City Pier, and where the scooter stands. */
-export const GATE: Place = { x: -60.2, z: -152.2, yaw: 2.3 }, DOOR: Place = { x: -169.5, z: -150.5, yaw: .5 }, PIER: Place = { x: 140, z: -228, yaw: -.9 }, SCOOTER: Place = { x: -171.8, z: -147.3, yaw: 2.5 };
+export const GATE: Place = { x: -60.2, z: -152.2, yaw: 2.3 }, DOOR: Place = { x: -169.5, z: -150.5, yaw: .5 }, PIER: Place = { x: 128, z: -240, yaw: -.25 }, SCOOTER: Place = { x: -171.8, z: -147.3, yaw: 2.5 };
 /** Her way from Gateway to the pizza board on Front Street: along the bus lane, down the sidewalk and over the crossing, clear of the low walls and the street trees. */
 export const WAY: [number, number][] = [[GATE.x, GATE.z], [-62.8, -149.2], [-66.1, -144], [-64.5, -137.8], [-57.7, -134.9], [-50.75, -130.2], [-44, -126.05], [-38.9, -122.9], [-34.1, -120], [-28.4, -116.45], [-23.75, -113.6], [-18.5, -110], [-18.5, -105.1], [-22.25, -96.9], [-23.1, -93.5], [-22, -88.5], [-26.7, -79.4], [-29, -77.4]];
 /** The one stop of the first delivery, a few blocks along the flat. */
