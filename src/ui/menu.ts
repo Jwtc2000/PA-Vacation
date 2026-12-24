@@ -14,6 +14,7 @@ import { WORDS } from '../regions/words';
 import { REGION } from '../core/region';
 import { alone } from '../creative/alone';
 import { creativeMenu } from '../creative/menu';
+import { accountButton, openAccount } from '../account/panel';
 
 /** A turntable view of a character, drawn with its own small renderer. */
 export function preview(look: () => Look) {
@@ -28,7 +29,7 @@ export class Loading { el = h('div', 'load'); private u = h('u'); private s = h(
 
 /** Shows the title screen until the player has a seat somewhere, or chose to play alone. */
 export async function title(ui: UI): Promise<void> {
-  const had = await readSave(); const link = Net.invite(); let made = !!had; G.s = had ?? newState('', { ...randomLook(1 + Math.random() * 1e6 | 0), h: 1 });
+  await openAccount(ui); const had = await readSave(); const link = Net.invite(); let made = !!had; G.s = had ?? newState('', { ...randomLook(1 + Math.random() * 1e6 | 0), h: 1 });
   return new Promise(ok => {
     /* The title music starts with the first click or key press, since browsers only allow sound after one. */
     const wake = () => { G.snd.start(); G.snd.theme(); }; addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
@@ -36,7 +37,7 @@ export async function title(ui: UI): Promise<void> {
     const m = ui.modal('title', undefined, { esc: () => { } }); m.className = 'title'; const t = h('h1'), n = h('nav'), st = h('p', 'stl'); t.innerHTML = HEADING; st.setAttribute('role', 'status'); m.append(t, st, n);
     let busy = false; const go = async (w: Want) => { if (busy) return; busy = true; st.textContent = 'Joining…'; const e = await ui.soc.join(w); busy = false; if (!e) { done(); return; } if (e !== 'left') { st.textContent = e === 'off' ? 'Server unreachable' : why(e); G.snd.ui('fail'); } else st.textContent = ''; };
     const bt = (a: string, f: () => void, s = '') => { const b = btn(a, () => { G.snd.start(); G.snd.ui('click'); f(); }, ''); if (s) b.append(h('small', '', s)); n.append(b); return b; }; const main = link ? bt(`Join ${link}`, () => sure(() => void go({ code: link }))) : bt('Play', () => sure(() => void go({}))); if (link) bt('Play anywhere', () => sure(() => void go({})));
-    bt(ROOMS, () => sure(() => ui.soc.campuses(() => done()))); const roy = bt('UW Royale', () => { }); roy.disabled = true; roy.classList.add('soon'); roy.append(h('span', 'soonb', 'Coming soon')); if (HIDE_UW) roy.remove(); bt('Play alone', () => sure(done)); bt('Character', () => character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); })); bt('Settings', () => settings(ui)); bt('Credits', () => credits(ui)); if (!REGION.uw) bt(UW.label, () => void window.open(UW.url, '_blank', 'noopener'), 'Opens a new window'); m.append(...HIDE_UW ? [] : [news()], h('footer', '', FOOTER)); main.focus();
+    bt(ROOMS, () => sure(() => ui.soc.campuses(() => done()))); const roy = bt('UW Royale', () => { }); roy.disabled = true; roy.classList.add('soon'); roy.append(h('span', 'soonb', 'Coming soon')); if (HIDE_UW) roy.remove(); bt('Play alone', () => sure(done)); bt('Character', () => character(ui, () => { made = true; void writeSave(G.s).catch(() => { }); })); accountButton(ui, bt); bt('Settings', () => settings(ui)); bt('Credits', () => credits(ui)); if (!REGION.uw) bt(UW.label, () => void window.open(UW.url, '_blank', 'noopener'), 'Opens a new window'); m.append(...HIDE_UW ? [] : [news()], h('footer', '', FOOTER)); main.focus();
     const load = async () => { if (busy || G.net.queue) return; const r = await G.net.servers(); if (busy || !st.isConnected || G.net.on) return; st.textContent = !r ? 'Server offline' : r.players ? `${r.players} online` : ''; }; void load(); poll = window.setInterval(() => void load(), 15000);
   });
 }
