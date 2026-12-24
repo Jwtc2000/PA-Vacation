@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { U } from './materials';
 import { hash } from './types';
 import type { World } from './world';
+import { lawn } from '../regions/pa/seasons';
 import { TUFT_SNOW } from '../regions/pa/snow';
 const CELL = 6, R = 5;
 /** Rectangles with no grass: x0, z0, x1, z1. */
@@ -13,6 +14,7 @@ export class Grass {
     const p: number[] = [], u: number[] = [], ix: number[] = [], N = 7; for (let i = 0; i < N; i++) { const a = i * 2.4, r = .025 + .07 * (i / N), x = Math.cos(a) * r * 1.6, z = Math.sin(a) * r * 1.6, h = .7 + .3 * ((i * 37) % 10) / 10, c = Math.cos(a + 1) * .017, s = Math.sin(a + 1) * .017, lx = Math.cos(a) * .05, lz = Math.sin(a) * .05, k = p.length / 3; p.push(x - c, 0, z - s, x + c, 0, z + s, x - c * .7 + lx * .4, h * .55, z - s * .7 + lz * .4, x + c * .7 + lx * .4, h * .55, z + s * .7 + lz * .4, x + lx, h, z + lz); for (const y of [0, 0, .55, .55, 1]) u.push(i / N, y); ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(p.length).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(ix);
     const mat = new THREE.MeshStandardMaterial({ roughness: 1, side: THREE.DoubleSide, envMapIntensity: .45 }); mat.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime: U.uTime, uSnow: U.uSnow }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uSnow;varying vec3 vG;').replace('#include <begin_vertex>', `vec3 transformed=position;vec3 o=instanceMatrix[3].xyz;float y=uv.y,ds=distance(o.xz,cameraPosition.xz),fd=1.-smoothstep(${((R - 1.4) * CELL).toFixed(1)},${((R - .2) * CELL).toFixed(1)},ds);transformed.y*=fd;float ph=uTime*1.6+o.x*.35+o.z*.27;transformed.xz+=y*y*(vec2(sin(ph),cos(ph*.8))*.06+sin(uTime*3.1+o.x*2.+o.z*3.)*.015);float v=fract(o.x*1.73+o.z*2.31+uv.x);vec3 tip=mix(vec3(.16,.23,.045),vec3(.34,.34,.10),v*v);vG=mix(vec3(.08,.11,.032),tip,y);${TUFT_SNOW}`).replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vG;').replace('#include <color_fragment>', 'diffuseColor.rgb=vG;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); };
+    const blades = mat.onBeforeCompile, tint = lawn(); if (tint !== 'vec3(1.)') mat.onBeforeCompile = (s, r) => { blades.call(mat, s, r); s.vertexShader = s.vertexShader.replace('tip,y);', `tip,y)*${tint};`); }; // the lawn's color for the season
     this.m = new THREE.InstancedMesh(g, mat, this.max); this.m.frustumCulled = false; this.m.receiveShadow = true; this.m.count = 0; scene.add(this.m);
   }
   private cell(cx: number, cz: number): Float32Array | null {

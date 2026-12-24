@@ -6,11 +6,12 @@ import { Relief, type ReliefInfo, type Terrain, type WorldMeta } from './types';
 import { PHOTO, PHOTOS, U } from './materials';
 import { FAR_LAND, FAR_ROOF, FAR_SNOW } from '../regions/pa/snow';
 import type { Sky } from './sky';
+import { MEADOW } from '../regions/pa/meadow';
 import { evening } from '../regions/pa/dusk';
 import { loadBaked } from '../core/assets';
 import { FAR_LIGHTS } from '../regions/pa/lamps';
 interface Info extends ReliefInfo { roads: { p: number[]; b: number; w: number; n: string }[] }
-const NS = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}`;
+const NS = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}` + MEADOW;
 /** Curvature plus normal refraction, so far peaks sit at the height they really appear. */
 const CURVE = 'vec3 crv(vec3 q){vec2 d=q.xz-cameraPosition.xz;q.y-=dot(d,d)/(2.*7320000.);return q;}';
 const HAZE = REGION.realSea ? FAR_HAZE : 'uniform vec3 haze,sunC,ambC,sun;uniform float hz,night,wet;vec3 hazed(vec3 c,float d,float y){float k=1.-exp(-d*hz*exp(-max(y,0.)*.00028));return mix(c,haze,clamp(k,0.,.985));}';
@@ -30,7 +31,7 @@ export class Far {
   async init(meta: WorldMeta, T: Terrain, j: Info, near: (x: number, z: number) => boolean) {
     const [bb, wide] = await Promise.all([fetch(REGION.data + 'farb.bin').then(r => r.arrayBuffer()), fetch(REGION.data + 'roads_wide.json').then(r => r.json()) as Promise<{ e: [number, number, number[], number, number][] }>]), H = T.far.d, O = meta.outer, X0 = O.x0, Z0 = O.z0, X1 = O.x0 + O.w * O.cell, Z1 = O.z0 + O.h * O.cell, sea = REGION.sea, A = j.A, NR = j.rad.length, lake = meta.lake;
     const land = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `varying vec3 w,nr;varying float fl;attribute float flat_;${CURVE}void main(){w=(modelMatrix*vec4(position,1.)).xyz;nr=normal;fl=flat_;gl_Position=projectionMatrix*viewMatrix*vec4(crv(w),1.);}`, fragmentShader: `varying vec3 w,nr;varying float fl;uniform float t;${HAZE}${NS}${PHOTO}${REGION.realSea ? FAR_SEA + FAR_LIGHTS : ''}${FAR_SNOW}
-void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.xz),y=w.y;vec3 c=photo(w.xz),ph=c;float urb=(1.-smoothstep(9000.,26000.,r))*(1.-smoothstep(150.,260.,y));c*=mix(1.,.82+.36*n(w.xz*.09),1.-smoothstep(300.,2600.,d));${FAR_LAND}
+void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.xz),y=w.y;vec3 c=photo(w.xz),ph=c;${REGION.uw ? '' : 'c=meadow(c,w);'}float urb=(1.-smoothstep(9000.,26000.,r))*(1.-smoothstep(150.,260.,y));c*=mix(1.,.82+.36*n(w.xz*.09),1.-smoothstep(300.,2600.,d));${FAR_LAND}
  float lit=max(dot(N,sun),0.);c*=sunC*lit*.32+ambC*(.55+.45*N.y);float W=smoothstep(.75,.97,fl);
  ${REGION.realSea ? 'if(W>.01){float a;c=mix(c,seaAt(w,normalize(cameraPosition-w),d,vec2(8.,64.),a),W);}else ' : ''}if(W>.01){vec3 V=normalize(cameraPosition-w);vec2 q=w.xz*.02+t*.05;vec3 M=normalize(vec3((n(q)-.5)*.07,1.,(n(q+9.)-.5)*.07));float f=.03+.97*pow(1.-max(dot(M,V),0.),5.);vec3 R=reflect(-V,M);vec3 wc=mix(vec3(.015,.05,.065)*ambC,haze*.92,f)+sunC*pow(max(dot(R,sun),0.),180.)*.35;c=mix(c,wc,W);}
  ${REGION.realSea ? 'if(night>.01)c+=farLights(w.xz,ph,normalize(w-cameraPosition),d)*(1.-W)*urb*night*(1.-smoothstep(4000.,16000.,d));' : 'float li=step(.82,h(floor(w.xz/34.)))*(1.-W)*urb*night;c+=vec3(1.,.72,.42)*li*.5*(1.-smoothstep(4000.,16000.,d));'}
