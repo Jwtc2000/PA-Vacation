@@ -48,7 +48,7 @@ interface Bus { g: THREE.Group; v: BusView; open: number; roll: number; last: nu
 export class Transit {
   buses: Bus[] = []; /** On board: which bus, local x and z, seat or -1. */ on: { b: number; x: number; z: number; seat: number; yaw: number } | null = null; private walk = 0; private want = 0;
   get clock() { return (G.net.on ? G.net.now() : Date.now()) / 1000; }
-  /** A region's real buses, from its timetable (src/regions/pa/buses.ts), loaded only there. */ private real: RealBuses | null = null;
+  /** A region's real buses, from its timetable (src/regions/pa/buses.ts), loaded only there. */ private real: RealBuses | null = null; /** The ones that are drawn. */ get near() { return this.real?.near ?? []; }
   init() {
     if (REGION.timetable) import('../regions/pa/buses').then(m => m.realBuses()).then(r => { this.real = r; }, e => console.warn('No buses:', e));
     const make = busMaker(); for (let i = 0; i < BUSES; i++) { const v = make(), g = v.g; G.scene.add(g); const body = G.phys.createRigidBody(G.R.RigidBodyDesc.kinematicPositionBased()); G.phys.createCollider(G.R.ColliderDesc.cuboid(WID / 2, 1.4, LEN / 2).setTranslation(0, 1.6, 0).setCollisionGroups(grp(CG.CAR, CG.CHAR)), body); this.buses.push({ g, v, open: 0, roll: 0, last: 0, col: body, p: new V3(), yaw: 0, pitch: 0, stop: -1, s: 0, m: new THREE.Matrix4() }); }

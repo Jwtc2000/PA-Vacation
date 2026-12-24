@@ -27,6 +27,7 @@ export class RealBuses {
     for (const { b, far } of all) { const s = this.seats.find(q => q.key === b.key) ?? (this.room(b) ? this.free(b) : null); if (s) this.place(s, b, far, dt); }
     if ((this.tick -= dt) < 0) { this.tick = 2; this.boards(ms); }
   }
+  /** The buses that are drawn, for their sound: where they are and whether the doors are open. */ get near() { return this.seats.filter(s => s.key).map(s => ({ key: s.key, x: s.v.g.position.x, z: s.v.g.position.z, open: s.open > .5 })); }
   /** A bus that comes into view waits until no drawn bus is where it would be: one still easing out of a bay is drawn a little off where queue() has it. */
   private room(b: Bus) { return !this.seats.some(q => q.key && touches(b.x, b.z, { x: q.v.g.position.x, z: q.v.g.position.z, yaw: q.v.g.rotation.y })); }
   /** A bus model not in use, made the first time one is needed. */

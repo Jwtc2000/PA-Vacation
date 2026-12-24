@@ -15,6 +15,7 @@ class Eagle {
       const mat = q.material as THREE.MeshStandardMaterial, half = q.geometry.boundingBox ?? (q.geometry.computeBoundingBox(), q.geometry.boundingBox!), w = half.max.x; mat.onBeforeCompile = s => { s.uniforms.uFlap = this.flap; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlap;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{float k=max(0.,abs(transformed.x)/${w.toFixed(4)}-.12);transformed.y+=uFlap*k*k*${w.toFixed(4)};transformed.x*=1.-abs(uFlap)*k*.18;}`); }; });
     g.add(m); G.scene.add(g); this.root = g;
   }
+  /** Where it is, while it is out. */ get at() { return this.root?.visible ? this.root.position : null; }
   /** A new circle near a point. */
   private roost(x: number, z: number) { const a = Math.random() * 6.283, d = NEAR + Math.random() * (FAR - NEAR); this.r = 28 + Math.random() * 26; this.dir = Math.random() < .5 ? 1 : -1; this.c.set(x + Math.sin(a) * d, 0, z + Math.cos(a) * d); this.y = G.world.T.at(this.c.x, this.c.z) + 45; }
   update(dt: number) {
