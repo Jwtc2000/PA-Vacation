@@ -31,3 +31,9 @@ export function homesHaveTheirMeasuredHeight() {
   ok(n > 7000 && off < n * .02, `${off} of ${n} homes are not as high as measured: run tools/pa/make_roofs.py`);
   const box = [...B.values()].filter(b => b.s === 'house' && b.e === 9 && b.r.t === 'f'); ok(box.length < 4, `${box.length} homes are nine metre boxes: ${box.map(b => b.i)}`); return `${n} homes`;
 }
+/** Greenhouses have a pitched roof at the height on the list, and are not drawn as offices again after another tool ran. */
+export function greenhousesAreGreenhouses() {
+  const H = (JSON.parse(fs.readFileSync('tools/regions/pa-greenhouses.json', 'utf8')) as { at: Record<string, [number, number]> }).at;
+  for (const [i, [e, top]] of Object.entries(H)) { const b = B.get(+i); ok(b?.gh && b.s === 'shed' && b.e === e && b.tp === top && b.r.t === 'g' && b.r.r.length === 1, `building ${i}: run tools/pa/make_greenhouses.py`); }
+  return `${Object.keys(H).length} greenhouses`;
+}
