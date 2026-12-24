@@ -39,6 +39,10 @@ await test('chat is cleaned, shared and limited', {}, async ({ join }) => { cons
 await test('voice is closed unless the server turns it on', {}, async ({ join }) => { const a = await join(), b = await join(); let n = 0; b.s.on('rtc', () => n++); a.s.emit('rtc', { to: b.r.pid, d: {} }); await wait(120); assert.equal(n, 0); assert.equal(a.r.voice, false); });
 await test('voice messages only reach players on the same campus', { voiceEnabled: true }, async ({ join }) => { const a = await join(), b = await join(), c = await join({ make: 'open' }); let leak = 0; c.s.on('rtc', () => leak++); c.s.on('vr', () => leak++); const g = next(b.s, 'rtc'), v = next(b.s, 'vr'); a.s.emit('rtc', { to: b.r.pid, d: { hello: 1 } }); a.s.emit('rtc', { to: c.r.pid, d: { hello: 1 } }); a.s.emit('vr', { to: [b.r.pid, c.r.pid], b: Buffer.alloc(100) }); assert.equal((await g).from, a.r.pid); assert.equal((await v).from, a.r.pid); await wait(100); assert.equal(leak, 0); });
 await test('a private campus is not listed or matched', {}, async ({ join, dial }) => { const p = await join({ make: 'private' }), q = await join(); assert.notEqual(p.r.code, q.r.code); const l = await ask(await dial(), 'servers'); assert.deepEqual(l.list.map(e => e.code), [q.r.code]); });
+await test('a returning player cannot take over another player\'s name', {}, async ({ join }) => {
+  const a = await join({ name: 'Alice' }), b = await join({ name: 'Mallory' }); b.s.disconnect(); await wait(100);
+  const c = await join({ name: 'Alice', token: b.r.token }); assert.equal(c.r.pid, b.r.pid, 'same seat back'); assert.notEqual(c.r.name, a.r.name, 'cannot clone the name'); assert.ok(c.r.name.startsWith('Alice'));
+});
 await test('an idle player loses the seat only when someone waits', { idleMs: 200, softCap: 2, hardCap: 2, maxServers: 1 }, async ({ join }) => { const a = await join(), b = await join(); await wait(1300); assert.ok(a.s.connected); const ping = setInterval(() => b.s.emit('m', state(Math.random(), 1, 1)), 60), bye = next(a.s, 'bye'), c = await join(); assert.equal(c.r.err, 'queue'); const seat = next(c.s, 'seat'); assert.equal((await bye).why, 'idle'); assert.ok((await seat).ok); clearInterval(ping); });
 await test('names, chat and looks are cleaned', {}, async () => { assert.equal(cleanName('  Dubs  W '), 'Dubs W'); assert.match(cleanName('fuckface'), /^Dawg \d+$/); assert.match(cleanName(''), /^Dawg/); assert.equal(cleanChat('this exam is fucking hard'), 'this exam is fucking hard'); assert.ok(cleanChat('you faggot').includes('*')); assert.deepEqual(cleanLook({ shape: 'x', outfit: 1e9, tint: 'url(x)', h: 50 }), { shape: 'f0', outfit: 40, hair: 0, skin: 0, h: 1.1 }); });
 await test('two players race the loop and only scooters count', { moveCheck: false }, async ({ join, S }) => { const a = await join(), b = await join(), seen = []; b.s.on('race', r => seen.push(r)); a.s.emit('race', { op: 'join' }); await wait(60); b.s.emit('race', { op: 'join' }); await wait(120); assert.deepEqual(seen.at(-1).racers.map(r => r.slot), [0, 1]); const race = [...S.lobby.all.values()][0].race; race.startAt = Date.now(); await wait(400); assert.equal(seen.at(-1).phase, 'run');
@@ -145,8 +149,12 @@ await test('flying is refused outside flying modes', {}, async ({ join, S }) => 
   } finally { RULES.hoverMs = keep; }
 });
 await test('a player who keeps cheating is removed', {}, async ({ join }) => { const a = await join(); a.s.emit('m', stand(0, 0)); await wait(80); const bye = next(a.s, 'bye'); for (let i = 0; i < RULES.strikes + 2; i++) a.s.emit('m', stand(i % 2 ? 900 : -900, 0)); assert.equal((await bye).why, 'cheat'); });
-await test('private codes are six letters and guessing is slowed down', {}, async ({ join, dial }) => {
-  const p = await join({ make: 'private' }), o = await join({ make: 'open' }); assert.equal(p.r.code.length, 6); assert.equal(o.r.code.length, 4);   const guess = async code => ask(await dial(), 'join', { name: 'G', look, code }); for (let i = 0; i < 8; i++) assert.equal((await guess('ZZZZZZ')).err, 'none'); assert.equal((await guess(p.r.code)).err, 'slow', 'even the right code waits after many wrong ones');
+await test('private codes are six letters, wrong guesses are slowed, but a correct code still works', {}, async ({ join, dial }) => {
+  const p = await join({ make: 'private' }), o = await join({ make: 'open' }); assert.equal(p.r.code.length, 6); assert.equal(o.r.code.length, 4);
+  const guess = async code => ask(await dial(), 'join', { name: 'G', look, code });
+  for (let i = 0; i < 8; i++) assert.equal((await guess('ZZZZZZ')).err, 'none');
+  assert.equal((await guess('ZZZZZZ')).err, 'slow', 'wrong guesses are slowed once the budget is spent');
+  assert.equal((await guess(p.r.code)).code, p.r.code, 'a correct code is never held back by earlier wrong guesses');
 });
 await test('models are sent compressed, as models', {}, async ({ url }) => {
   if (!fs.existsSync(new URL('../dist/assets/chars/ss.glb.br', import.meta.url))) return console.log('     (no compressed models in dist: run npm run build first. Skipped)');
