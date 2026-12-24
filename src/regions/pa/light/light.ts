@@ -22,7 +22,7 @@ import { CHEERS, NAME, PARTS, SAY } from './words';
 
 /** Where the story stands: not begun, listening, looking for the box, finding Walt, collecting brass, fetching the lens, carrying it, lighting the lamp, Josie ashore, over. */
 export const enum At { New, Listen, Box, Walt, Brass, Lens, Carry, Lamp, Shore, Done }
-const PAY = 600, COLOR = '#ffd98a', DEG = 180 / Math.PI, CRAB_HOME = 5;
+const PAY = 500, COLOR = '#ffd98a', DEG = 180 / Math.PI, CRAB_HOME = 5;
 /** The people with brass, by bit. */
 const GUS_BIT = 1, OPAL_BIT = 2, DOT_BIT = 4, ALL = 7;
 const EVENING = { hour: 20.4, fog: .0032 };
