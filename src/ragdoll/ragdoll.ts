@@ -136,7 +136,7 @@ export class Rags {
       if (c.y < ty - 4 || d.t > (n ? 4.5 : 7) || (d.t > (n ? 1.1 : 1.5) && d.settled(dt))) {
         const x = c.x, z = c.z, ground = n ? ty : P.floor(x, c.y + .6, z, 3), yaw = n ? n.yaw : P.yaw; d.rise();
         if (n) { n.y = ground; n.p.play('Idle_Loop', 0); n.until = G.t + 2 + Math.random() * 3; }
-        else { let gx = x, gz = z, gy = Math.max(ground, ty); if (ty < G.world.meta.lake - .3) { gx = G.s.x; gz = G.s.z; gy = G.world.T.at(gx, gz) + .2; } P.mode = 'foot'; P.col.setEnabled(true); P.teleport(gx, gy, gz, yaw); P.person.play('Idle_Loop', 0); }
+        else { let gx = x, gz = z, gy = Math.max(ground, ty); if (ty < G.world.meta.lake - .3 && ground < G.world.meta.lake) { /* in the water, not on a dock or a boat */ gx = G.s.x; gz = G.s.z; gy = G.world.T.at(gx, gz) + .2; } P.mode = 'foot'; P.col.setEnabled(true); P.teleport(gx, gy, gz, yaw); P.person.play('Idle_Loop', 0); }
       }
       return false;
     }

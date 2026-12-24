@@ -10,6 +10,7 @@ import { atFront } from '../game/front/keep';
 import { pierFoot } from '../regions/pa/shopfronts';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
+import { cleared, paths } from '../regions/pa/nature/ground';
 import { isRamp } from '../regions/pa/fleet/ramps';
 import { beach } from '../regions/pa/shore/beach';
 import { layLots, lotsIn, type Lots } from '../regions/pa/ridgelots';
@@ -354,12 +355,12 @@ const openLand = () => land ??= (async () => {
   return { ph, roads, lots: w.a ?? [], ridge, lay: ridge && layLots((w.a ?? []).map(l => l.p), up.map(e => e[2]), (x, z) => T.at(x, z)) };
 })();
 async function open(cx: number, cz: number): Promise<ChunkData> {
-  const { ph, roads, lots, lay } = await openLand(), park = lay && lotsIn(lay, cx, cz), r = roads.get(cx + '_' + cz) ?? [], t: number[] = [], a = lots.filter(l => { const q = pts(l.p); return q.some(([x, z]) => x > cx * CH - 60 && x < cx * CH + CH + 60 && z > cz * CH - 60 && z < cz * CH + CH + 60); });
+  const { ph, roads, lots, lay } = await openLand(), park = lay && lotsIn(lay, cx, cz), pa = R.id === 'pa', r = [...roads.get(cx + '_' + cz) ?? [], ...(pa ? paths(cx, cz) : [])], t: number[] = [], a = lots.filter(l => { const q = pts(l.p); return q.some(([x, z]) => x > cx * CH - 60 && x < cx * CH + CH + 60 && z > cz * CH - 60 && z < cz * CH + CH + 60); });
   for (let i = 0; i < 170; i++) {
     const s = cx * 7919 + cz * 104729 + i * 31, x = (cx + hash(s, 1)) * CH, z = (cz + hash(s, 2)) * CH, y = T.at(x, z); if (y > 2250 || y < 1.6 || Math.abs(y - W.lake) < 1.7) continue;
     const p = ph.find(q => Math.abs(x - q.x) < q.s * .48 && Math.abs(z - q.z) < q.s * .48); if (!p) continue; const o = (Math.min(p.n - 1, ((z - p.z) / p.s + .5) * p.n | 0) * p.n + Math.min(p.n - 1, ((x - p.x) / p.s + .5) * p.n | 0)) * 4, [R, G, B] = [p.d[o], p.d[o + 1], p.d[o + 2]], l = R * .3 + G * .5 + B * .2, want = l < 62 ? 1 : l < 82 && G >= R - 4 ? .5 : l < 120 && G >= R ? .12 : .015; if (hash(s, 3) > want * (y > 1900 ? .35 : 1)) continue;
-    if (a.some(l => inPoly(x, z, l.p)) || park?.p?.some(q => Math.hypot(q[1] - x, q[2] - z) < 4.5) || park?.l?.some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
-    if (r.some(q => { for (let i = 0; i + 3 < q.p.length; i += 2) { const ax = q.p[i], az = q.p[i + 1], dx = q.p[i + 2] - ax, dz = q.p[i + 3] - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * u, z - az - dz * u) < q.w / 2 + 5) return true; } return false; })) continue;
+    if (a.some(l => inPoly(x, z, l.p)) || pa && cleared(x, z) || park?.p?.some(q => Math.hypot(q[1] - x, q[2] - z) < 4.5) || park?.l?.some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
+    if (r.some(q => { for (let i = 0; i + 3 < q.p.length; i += 2) { const ax = q.p[i], az = q.p[i + 1], dx = q.p[i + 2] - ax, dz = q.p[i + 3] - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * u, z - az - dz * u) < q.w / 2 + (q.c === 'pat' ? 1.4 : 5)) return true; } return false; })) continue;
     const h = (12 + 20 * hash(s, 4)) * (y > 1500 ? .6 : 1); t.push(Math.round(x * 10) / 10, Math.round(z * 10) / 10, h, hash(s, 5) < .88 || y > 500 ? 1 : 0, h * .16 + 1);
   }
   return { r, t, a, ...park };
@@ -391,7 +392,7 @@ async function gen(q: GenReq): Promise<GenRes> {
 const post = postMessage as (m: unknown, t?: Transferable[]) => void;
 let around: ReturnType<typeof lampsAround> | undefined;
 onmessage = async (e: MessageEvent) => {
-  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd), e.data.p && new Patch(W.ridge!, e.data.p)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; if (!R.uw) around = lampsAround(new Set(e.data.has), (cx, cz) => fetch(`${data}c/${cx}_${cz}.json`).then(r => r.json())); return; }
+  if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd, W.outer), e.data.p && new Patch(W.ridge!, e.data.p)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; if (!R.uw) around = lampsAround(new Set(e.data.has), (cx, cz) => fetch(`${data}c/${cx}_${cz}.json`).then(r => r.json())); return; }
   const q = e.data as GenReq;
   try { const r = await gen(q); post(r, [r.terrain.pos.buffer, r.terrain.nor.buffer, r.terrain.idx.buffer, r.t1.buffer, r.t2.buffer, r.t3.buffer, ...Object.values(r.arch).map(a => a.buffer), ...(r.col ? [r.col.v.buffer, r.col.i.buffer] : [])]); }
   catch (err) { post({ id: q.id, cx: q.cx, cz: q.cz, error: String(err) + (err as Error).stack }); }

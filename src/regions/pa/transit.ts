@@ -4,6 +4,7 @@
  * (as the UW's route 45 does) and it can be tested on its own. Time is the real time of day in Port Angeles: a bus that
  * leaves Gateway Transit Center at 7:25 in life leaves it at 7:25 in the game, and after the last run the streets are empty.
  * The buses and stop boards on the map are drawn by buses.ts. */
+import { OURS } from '../../pa/brands';
 
 export interface Run { s: number[]; p: number[] }
 /** A trip: service, start in seconds after midnight (may pass 24 h), arrival at each stop after the start, wait at each stop, vehicle block. */
@@ -14,7 +15,7 @@ export interface Service { days: number[]; from: string; to: string; add: string
 export interface TransitData { agency: string; source: { agency: string; feed: string; version: string; valid: string[] }; tz: string; services: Record<string, Service>; /** id, name, x, z */ stops: [string, string, number, number][]; routes: Route[] }
 
 /** Clam Transit's look, after the real buses: white body, navy skirt and window band, a light blue stripe. No real logo. */
-export const LIVERY = { name: 'Clam Transit', web: 'clamtransit.example', body: '#f4f6f8', navy: '#1f3c88', stripe: '#59b4e3', skirt: '#1a2f66', sign: '#ffb21a' } as const;
+export const LIVERY = { name: OURS.transit as string, web: 'clamtransit.example', body: '#f4f6f8', navy: '#1f3c88', stripe: '#59b4e3', skirt: '#1a2f66', sign: '#ffb21a' } as const;
 
 /** Where a bus is now. */
 export interface Bus { key: string; route: Route; pat: Pattern; x: number; z: number; /** Heading: atan2(dx, dz), as the game's yaw. */ yaw: number; /** Stop it waits at (index into stops), or -1 while moving. */ at: number; /** Next stop on the map, or -1. */ next: number; /** Seconds until it leaves the stop it waits at. */ leaves: number; /** Metres along the path. */ s: number; /** What the front sign says. */ sign: string; /** Metres to its right, when queue() put it in the next bay. */ off?: number; /** Metres along before queue() held it back. */ raw?: number }

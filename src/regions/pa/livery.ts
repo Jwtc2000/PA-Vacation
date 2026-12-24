@@ -1,5 +1,6 @@
 /** What a city bus says and wears in each region (src/vehicles/busmodel.ts). The campus keeps Dawg Metro; Port Angeles gets Clam Transit:
  *  the same painted bus with its purple turned navy and its gold turned the light-blue stripe (LIVERY in transit.ts), parody names, no logo. */
+import { shopName } from '../../pa/brands';
 import { REGION } from '../../core/region';
 import { LIVERY } from './transit';
 type R4 = [number, number, number, number];
@@ -16,6 +17,6 @@ export function clamPixel(r: number, g: number, b: number): [number, number, num
 }
 export function clamPaint(g: CanvasRenderingContext2D, rects: R4[]) { for (const [x, y, w, h] of rects) { const im = g.getImageData(x, y, w, h), d = im.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const [r, gg, b] = clamPixel(d[i], d[i + 1], d[i + 2]); d[i] = r; d[i + 1] = gg; d[i + 2] = b; } g.putImageData(im, x, y); } }
 export const busTextOf = (uw: boolean): BusText => uw ? { name: 'Dawg Metro', paw: true, rear: 'How is my barking?', left: 'Off the leash since 1861', right: 'Good dogs ride free', ad: ['Pagliacheese', 'Hot pizza. Cold regrets. On The Ave.'] }
-  : { name: LIVERY.name, paw: false, rear: 'How is my clamming?', left: 'Shell out less. Ride more.', right: 'Clams ride free', ad: ['Hook, Line & Pizza', 'Hot pizza. Cold Strait. Downtown.'], paint: clamPaint,
+  : { name: LIVERY.name, paw: false, rear: 'How is my clamming?', left: 'Shell out less. Ride more.', right: 'Clams ride free', ad: [shopName('Geoduck Pizza'), 'Hot pizza. Cold Strait. Downtown.'], paint: clamPaint,
     cards: [['#1f6f8b', '#fff', 'Mind the gulls'], ['#f2c230', '#1f3c88', 'Ridge Road: bring a coat'], ['#7c2d3b', '#fff', 'Lost a crab pot? Ask at the pier'], ['#2f7a56', '#fff', 'Elwha River trail runs: this way'], ['#e8e2d2', '#1f3c88', 'Ferry dreams: Victoria is right there'], ['#3b3f4a', '#ffd66b', 'Bungle Games is hiring testers']] };
 export const BUS_TEXT: BusText = busTextOf(REGION.uw);

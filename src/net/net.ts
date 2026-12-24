@@ -39,7 +39,7 @@ export class Net {
   /** A link such as /ABCD, or ?join=ABCD, asks for a certain campus. */
   static invite() { const m = location.pathname.match(/\/([A-Za-z]{6}|[A-Za-z]{4})$/) ?? location.search.match(/[?&]join=([A-Za-z]{6}|[A-Za-z]{4})\b/); return m ? m[1].toUpperCase() : ''; }
   /** Outside the campus the link keeps the map, so a friend lands on the same one. */
-  link() { return `${HOST || location.origin}/${this.code}${REGION.id === 'uw' ? '' : `?region=${REGION.id}`}`; }
+  link() { return `${HOST || location.origin}/${this.code}?region=${REGION.id}`; }
   private dial(): Promise<boolean> {
     if (this.sock?.connected) return Promise.resolve(true); if (!this.sock) { this.sock = io(HOST || undefined, { transports: ['websocket', 'polling'], reconnectionDelay: 600, reconnectionDelayMax: 4000, timeout: 8000, auth: ok => void token().then(t => ok(t ? { token: t } : {})) }); this.wire(this.sock); } else this.sock.connect();
     const s = this.sock; return new Promise(ok => { let n = 0; const end = (r: boolean) => { s.off('connect', yes); s.off('connect_error', no); clearTimeout(t); if (!r && !this.on) s.disconnect(); ok(r); }, yes = () => end(true), no = () => { if (++n > 1) end(false); }, t = setTimeout(() => end(false), 9000); s.on('connect', yes); s.on('connect_error', no); });
