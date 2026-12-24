@@ -47,7 +47,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 
 - **Explore the town.** Downtown, the waterfront, Ediz Hook, the neighborhoods above the bluff: about 7 by 5 km and more than 11,000 buildings.
 - **Drive to Hurricane Ridge.** Roughly 30 km of mountain road, with no loading screen. Watch for deer.
-- **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. You can't ride them yet.
+- **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. Get on where one is waiting, find a seat, and get off at any stop. In a hurry, nap to a later one.
 - **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. You can't board or steer anything yet.
 - **Mind the log trucks.** They share the main roads with a lot of pickups, and there is a log ship loading at the port.
 - **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too.
@@ -121,7 +121,6 @@ npm run dev
 - **Downtown landmarks.** Most buildings have the right footprint and height but a generic front.
 - **Things to do.** Port Angeles needs jobs, races and missions of its own.
 - **Hurricane Ridge.** Guardrails, road signs, real tunnels and something to find at the top.
-- **Buses you can ride.** They keep to the timetable but don't take passengers yet.
 - **Streets.** Traffic lights and more footpaths and sidewalks.
 - **School campuses.** Dry Creek Elementary is still outside the map.
 
@@ -139,7 +138,7 @@ Some links in the guides and issue forms still lead to the original project. For
 
 - [x] Port Angeles map: terrain, streets and buildings, out to Ediz Hook
 - [x] Real time, daylight and weather
-- [x] Bus routes and timetables
+- [x] Bus routes and timetables, and riding them
 - [x] Drive to Hurricane Ridge
 - [x] Peninsula College and the town's school campuses
 - [x] Online play in Port Angeles

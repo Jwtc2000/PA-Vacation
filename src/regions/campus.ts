@@ -50,7 +50,7 @@ export function offCampus() {
   // jobs and the two kitchens behind them, errands, the secret car's garage, time trials, the Ave neighbours and stalls, campus events and the statue
   off(Jobs, 'init', 'prompts'); off(Errands, 'init', 'prompts'); off(Secret, 'init', 'prompts'); off(Trials, 'init', 'prompts'); off(Neighbors, 'init', 'prompts'); off(Extras, 'init', 'prompts', 'update');
   // the mog rivals and chess players on the Quad, the geese and their Goosefather (the seagulls that steal from you still fly), pizza runs, the barbershop, football at the stadium, street races
-  off(Mog, 'place'); off(Chess, 'place'); off(Geese, 'init'); off(Thieves, 'prompts'); off(PizzaRun, 'init', 'prompts', 'marks'); off(Barber, 'init', 'prompts', 'marks'); off(Foot, 'init', 'prompts', 'mapMarks'); off(Races, 'prompts', 'toggle');
+  off(Mog, 'place'); off(Chess as unknown as { prototype: { place(): void; hint(): void } }, 'place', 'hint'); off(Geese, 'init'); off(Thieves, 'prompts'); off(PizzaRun, 'init', 'prompts', 'marks'); off(Barber, 'init', 'prompts', 'marks'); off(Foot, 'init', 'prompts', 'mapMarks'); off(Races, 'prompts', 'toggle');
   // Zoke Jogger and the Tumbling, the side missions (Gubby's cups by the fountain, the Rainier viewfinder), the Undead's dance and the wet-brick fall on Red Square
   off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Undead, 'init', 'prompts'); off(Slip, 'update');
   // the race items and ramps (races and trials are off above), the Pets ’R’ Ours stall (a pet bought in the shop app still follows you), Husk and Bob, who stroll the Quad and Red Square
