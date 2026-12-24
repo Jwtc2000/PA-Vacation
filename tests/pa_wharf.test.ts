@@ -4,7 +4,7 @@ import { ok } from 'node:assert/strict';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { R, STAND } from '../src/player/crouch';
 import { COLUMNS, structure } from '../src/regions/pa/wharf';
-import { deckY, onDeck, place, RAMPS, rampY, STALLS, topAt } from '../src/regions/pa/wharfdeck';
+import { deckY, DOOR, IN0, IN1, onDeck, place, RAMPS, rampY, STALLS, topAt } from '../src/regions/pa/wharfdeck';
 import { readGrid } from '../server/grid.js';
 import type { ChunkData } from '../src/world/types';
 
@@ -24,7 +24,12 @@ export function mapIsCleared() {
   for (const c of C) { ok(!(c.d ?? []).some(d => onDeck(d.p[0], d.p[2], 1) || rampY(UPC, d.p[0], d.p[2]) !== undefined)); for (let i = 0; i < (c.t ?? []).length; i += 5) ok(topAt(c.t![i], c.t![i + 1]) === undefined);
     for (const [x, z] of c.v ?? []) { for (const k of COLUMNS) { const p = place(k[0], k[1]); ok(Math.hypot(p[0] - x, p[1] - z) > 1.2, 'a column stands in a parked car'); } ok(onDeck(x, z) || rampY(UPC, x, z) === undefined && rampY(DOWN, x, z) === undefined, `a car at ${x}, ${z} is under a ramp`); } }
   for (const c of C) for (const r of c.r ?? []) if (r.c === 'ser' && !r.sv) for (let i = 0; i < r.p.length; i += 2) ok(rampY(DOWN, r.p[i], r.p[i + 1]) === undefined && Math.hypot(r.p[i] - 47.4, r.p[i + 1] + 226.4) > 6, 'a kerb lies across the foot of a ramp');
-  for (const s of STALLS) ok(onDeck(s.x, s.z)); ok(STALLS.length === 32);
+  for (const s of STALLS) ok(onDeck(s.x, s.z)); ok(STALLS.length === 29);
+}
+/** The building ends beside the tower and steps back there, and its front wall runs along the edge of the deck without a gap. */
+export function buildingMeetsTower() {
+  const b = C[0].b!.find(q => q.i === 224)!, p = b.p as number[], near = (s: number, o: number) => { const [x, z] = place(s, o); return Math.min(...Array.from({ length: p.length / 2 }, (_, i) => Math.hypot(p[i * 2] - x, p[i * 2 + 1] - z))); };
+  ok(near(IN0 + .1, -1.45) < .1 && near(IN0 + .1, -7.9) < .1, 'run tools/pa/make_wharf.py'); ok(DOOR > -7.9 && IN1 > IN0 + 5);
 }
 /** A car as wide as a pickup goes up the ramp by the water, along the deck and down on the left, then the covered level is driven through, all with the real collision. */
 export async function carsDriveUpAndDown() {
@@ -44,5 +49,7 @@ export async function carsDriveUpAndDown() {
     const below = go([place(58.5, 9), place(-3, 10.8), [40, -231.7], [47.4, -226.4]], .95); ok(Math.max(...below) < 5.6, `${Math.max(...below)}`);
     const steps = go([[67.3, -270.5], [67.3, -279.3], place(47, 17)], .3); ok(steps[0] < 5 && Math.abs(steps[steps.length - 1] - deckY(47, 17)) < .15, 'the stairs do not reach the deck'); go([place(3, 1), [20, -247.6], [13, -248.8]], .3);
     let shut = 0; for (let s = 1; s < 50; s += 1.5) { const [x, z] = place(s, 18.5), y = deckY(s, 18.5) + .9, [a, b] = place(s, 19.5); if (free(x, y, z, a - x, b - z, 4) < 2) shut++; } ok(shut >= 28, `${shut} of 33 places along the water side have a railing`); // open only at the ramp and the stairs
+    const door = go([place(41, 8), place(40.75, -6.9)], .3); ok(Math.abs(door[door.length - 1] - deckY(40.75, -1.5)) < .15, 'nobody can walk to the tower door'); { const [x, z] = place(40.75, -6), [a, b] = place(40.75, -7); ok(free(x, deckY(40.75, -1.5) + 1, z, a - x, b - z, 4) < 2, 'the tower has no front'); }
+    for (let s = 44.6; s < 55; s += 1.3) { const [x, z] = place(s, 0), [a, b] = place(s, -1); ok(free(x, deckY(s, 0) + .9, z, a - x, b - z, 4) < 2, `no railing at ${s.toFixed(1)}, where the building steps back`); }
   } finally { W.free(); }
 }

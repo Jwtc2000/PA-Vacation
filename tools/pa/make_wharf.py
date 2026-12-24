@@ -1,9 +1,11 @@
 """Clears the map for The Wharf's parking deck, which src/regions/pa/wharf.ts builds from src/regions/pa/wharf.json: takes off the two loose ramps, the footbridge that hung at roof height,
 the paths and steps that belong upstairs but were drawn on the ground, and two "trees" that were really the edge of the deck in the lidar. The lanes across the lot lose their street kerbs, which lay across the foot of the ramp down.
+It also gives the building its real outline and roofs beside the entrance tower.
 Run from the repository root after clear_trees.py and before make_drives.py, then tools/skate/make_rails.py pa; safe to repeat.   python tools/pa/make_wharf.py"""
 import collections, json, math
 W = json.load(open('src/regions/pa/wharf.json', encoding='utf8')); (X, Z), (AX, AZ) = W['at'], W['along']
 MEET, LANE, SPLIT = [47.4, -226.42], [31.35, -237.97], -212.0
+HALL, YARD = 224, [round(v, 2) for s, o in ((37.8, 1.5), (55.5, 1.5), (55.5, -7.9), (37.8, -7.9)) for v in (X + AX * s - AZ * o, Z + AZ * s + AX * o)]
 
 
 def local(x, z): return (x - X) * AX + (z - Z) * AZ, -(x - X) * AZ + (z - Z) * AX
@@ -39,6 +41,16 @@ def main():
                 c['r'].append({**r, 'p': q + p[i:], 'sv': 'par'}); r['p'] = p[:i] + q
             else: r['sv'] = 'par'
             n['lanes'] += 1
+        for b in c.get('b', []):      # the building steps back beside the entrance tower, and has a second, lower gable along the deck
+            if b['i'] != HALL: continue
+            at = lambda s, o: [round(X + AX * s - AZ * o, 2), round(Z + AZ * s + AX * o, 2)]; a = b['r']['r'][0][4]; was_b = json.dumps(b)
+            b['p'][12:16] = at(37.8, -1.45) + at(37.8, -7.9); (mx, mz), (fx, fz) = at(30.35, -18), at(18.75, -5.4)
+            b['r']['r'] = [[mx, mz, 76.0, 16.8, a, 16.9, 0, 13.2], [fx, fz, 38.1, 8.4, a, 14.65, 0, 12.75]]
+            b['bk'] = [i for i in b['bk'] if i != 6]      # the short wall beside the tower door is no back wall: no meter and pipe there
+            for e in b['en']:
+                if local(e[0], e[1])[0] > 38: e[:2] = at(47, -7.9)
+            n['building'] += was_b != json.dumps(b)
+            if not any(q.get('p') == YARD for q in c['a']): c['a'].append({'k': 'P', 'p': YARD})
         s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
         if s != was: open(f, 'w', encoding='utf8').write(s)
     print('taken off:', dict(n))

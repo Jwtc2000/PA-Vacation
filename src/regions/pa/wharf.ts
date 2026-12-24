@@ -7,12 +7,25 @@ import { archMesh, type Landmark } from '../../world/landmarks';
 import { layer, PLAIN } from '../../world/spec';
 import type { Terrain } from '../../world/types';
 import W from './wharf.json';
-import { DEEP, deckY, edge, END, EAST, LONG, onDeck, OUT, place, RAMPS, rampY, ROWS, STALL, TIP, UP, WEST, type Cut } from './wharfdeck';
+import { DEEP, deckY, DOOR, edge, END, IN0, IN1, EAST, LONG, onDeck, OUT, place, RAMPS, rampY, ROWS, STALL, TIP, UP, WEST, type Cut } from './wharfdeck';
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l), TOP: V3 = [150, 148, 141], ROAD: V3 = [126, 125, 121], EDGE: V3 = [138, 134, 126], PAINT: V3 = [206, 206, 198], YELLOW: V3 = [204, 160, 44], BLUE: V3 = [116, 128, 138], SLAB = .5, RAIL = 1.07;
 type Ground = Pick<Terrain, 'at'>;
 /** Columns: along the edge over the water side and at the head of the stalls under it, always between two stalls. */
 export const COLUMNS = [0, 3, 6, 9, 12, 15, 18].flatMap(k => { const s = 3.78 + k * STALL; return [[s, Math.min(19.6, edge(s) - .5)], [s, 14.1]]; }).filter(([s, o]) => s < 50 || o > 14.5);
+
+const { eave: EAVE, ridge: RIDGE, o: [BACK] } = W.tower, MID = (IN0 + IN1) / 2, WIDE = IN1 - IN0;
+/** The entrance tower: pale boards with white corners under a steep white roof, its gable dark behind the sign. */
+function tower(g: Geo, col: Col, T: Ground) {
+  const at = (s: number, o: number, y: number): V3 => { const [x, z] = place(s, o); return [x, y, z]; }, [x, z] = place(MID, (BACK + DOOR) / 2), foot = T.at(...place(MID, DOOR)) - .4, long = DOOR - BACK, slope = (RIDGE - EAVE) / (WIDE / 2), n = Math.hypot(1, slope);
+  g.set(P('siding'), [176, 178, 185]); g.box(x, foot, z, long, EAVE - foot, WIDE, OUT[0], OUT[1]); col.box(x, foot, z, long, EAVE - foot, WIDE, OUT[0], OUT[1]);
+  g.set(P('siding'), [40, 46, 52]); g.tri(at(IN0, DOOR, EAVE), at(IN1, DOOR, EAVE), at(MID, DOOR, RIDGE), [OUT[0], 0, OUT[1]], [0, 0, WIDE, 0, WIDE / 2, RIDGE - EAVE]);
+  for (const k of [-1, 1]) { const low = WIDE / 2 + .35, y = RIDGE - low * slope, up = .16, f = DOOR + .4, q = (e: number, o: number, d: number) => at(MID + k * e, o, (e ? y : RIDGE) + d), nx = UP[0] * k * slope / n, nz = UP[1] * k * slope / n, L = low * n;
+    g.set(P('shingle'), [196, 197, 195]); g.quad(q(0, BACK, up), q(low, BACK, up), q(low, f, up), q(0, f, up), [nx, 1 / n, nz], [0, 0, L, 0, L, f - BACK, 0, f - BACK]); col.quad(q(0, BACK, up), q(low, BACK, up), q(low, f, up), q(0, f, up));
+    g.set(P('plaster'), [232, 233, 231]); g.quad(q(low, BACK, -.08), q(low, f, -.08), q(low, f, up), q(low, BACK, up), [UP[0] * k, 0, UP[1] * k], [0, 0, long, 0, long, .24, 0, .24]); g.quad(q(0, f, -.12), q(low, f, -.12), q(low, f, up), q(0, f, up), [OUT[0], 0, OUT[1]], [0, 0, L, 0, L, .28, 0, .28]);
+    g.quad(q(0, DOOR, -.08), q(low, DOOR, -.08), q(low, f, -.08), q(0, f, -.08), [-nx, -1 / n, -nz], [0, 0, L, 0, L, .4, 0, .4]);
+    const [cx, cz] = place(MID + k * (WIDE / 2 - .1), DOOR + .02); g.box(cx, foot, cz, .14, EAVE - foot, .32, OUT[0], OUT[1]); }
+}
 
 /** Everything of concrete, the collision, and the lines the railings follow. */
 export function structure(T: Ground) {
@@ -25,7 +38,8 @@ export function structure(T: Ground) {
   // ---- the deck: top, underside and the edge all round
   const S = [...Array.from({ length: 27 }, (_, i) => LONG * i / 26), (LONG + END) / 2, END], O = [WEST, 0, 2.5, 5, 7.5, 10, 12.5, 15, 17.5, EAST];
   for (let i = 0; i + 1 < S.length; i++) for (let j = 0; j + 1 < O.length; j++) { const c = (s: number, o: number, y = 0) => at(s, Math.min(o, edge(s)), y), a = S[i], b = S[i + 1]; if (O[j] >= edge(a) && O[j] >= edge(b)) continue; g.set(P('concrete'), TOP); face(c(a, O[j]), c(b, O[j]), c(b, O[j + 1]), c(a, O[j + 1])); g.set(P('concrete'), [112, 111, 107]); face(c(a, O[j], -SLAB), c(b, O[j], -SLAB), c(b, O[j + 1], -SLAB), c(a, O[j + 1], -SLAB), -1); }
-  const ring = [[0, WEST], [0, EAST], [LONG, EAST], [END, TIP], [END, WEST]], [lx0, lz0, lx1, lz1] = W.landing, open = (x: number, y: number, z: number) => [RAMPS.up, RAMPS.down].some(r => Math.abs((rampY(r.cuts, x, z, .1) ?? 99) - y) < .5) || (x > lx0 && x < lx1 && z > lz0 && z < lz1); let run: V3[] = [];
+  for (const [s0, s1] of [[IN0, (IN0 + IN1) / 2], [(IN0 + IN1) / 2, IN1]]) { g.set(P('concrete'), TOP); face(at(s0, DOOR), at(s1, DOOR), at(s1, WEST), at(s0, WEST)); g.set(P('concrete'), [112, 111, 107]); face(at(s0, DOOR, -SLAB), at(s1, DOOR, -SLAB), at(s1, WEST, -SLAB), at(s0, WEST, -SLAB), -1); }
+  const ring = [[0, WEST], [0, EAST], [LONG, EAST], [END, TIP], [END, WEST], [IN1, WEST], [IN1, DOOR]], [lx0, lz0, lx1, lz1] = W.landing, open = (x: number, y: number, z: number) => [RAMPS.up, RAMPS.down].some(r => Math.abs((rampY(r.cuts, x, z, .1) ?? 99) - y) < .5) || (x > lx0 && x < lx1 && z > lz0 && z < lz1); let run: V3[] = [];
   for (let i = 0; i + 1 < ring.length; i++) {
     const [a, b] = [ring[i], ring[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / .5), os = -(b[1] - a[1]) / L, oo = (b[0] - a[0]) / L, nx = UP[0] * os + OUT[0] * oo, nz = UP[1] * os + OUT[1] * oo; // n points off the deck
     for (let k = 0; k < n; k++) { const p = at(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n), q = at(a[0] + (b[0] - a[0]) * (k + 1) / n, a[1] + (b[1] - a[1]) * (k + 1) / n), mx = (p[0] + q[0]) / 2, mz = (p[2] + q[2]) / 2; g.set(P('concrete'), EDGE); side(p, q, -SLAB, 0, nx, nz); const shut = open(mx, (p[1] + q[1]) / 2, mz) || !i && L * (k + .5) / n < W.walk[2][0] - W.walk[1][0] + .6;
@@ -56,6 +70,9 @@ export function structure(T: Ground) {
   { const c = RAMPS.down.cuts.find(q => q.z > -235.2)!; post(c.x + c.nx * (c.r - .4), c.z + c.nz * (c.r - .4), c.y - SLAB + .02); }
   { const s = .22, o0 = 14.3, o1 = 19.9, o = (o0 + o1) / 2, [x, z] = place(s, o), y = T.at(x, z) - .2, h = deckY(s, o) - SLAB - y + .02; g.set(P('plaster'), BLUE); g.box(x, y, z, o1 - o0, h, .2, OUT[0], OUT[1]); col.box(x, y, z, o1 - o0, h, .2, OUT[0], OUT[1]); }
 
+  for (const o of [-5, -2]) { const [x, z] = place(IN1 - .4, o); post(x, z, deckY(IN1, o) - SLAB + .02); }
+  tower(g, col, T);
+
   // ---- the walkway along the shops' front, from the deck to the doors upstairs
   { const w = W.walk as [number, number][], y = deckY(0, WEST), f = w.flat(); g.set(P('concrete'), TOP); g.flat(f, undefined, y); col.flat(f, undefined, y); g.set(P('concrete'), [112, 111, 107]); g.flat(f, undefined, y - .3, -1);
     for (const [a, b] of [[w[2], w[3]], [w[3], w[4]], [w[4], w[0]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; g.set(P('concrete'), EDGE); side([a[0], y, a[1]], [b[0], y, b[1]], -.3, 0, nx, nz); }
@@ -79,6 +96,20 @@ function wire() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); for (const [a, b, p, q] of [[-4, 28, 36, 68], [28, -4, 68, 36], [-4, 36, 36, -4], [28, 68, 68, 28]]) { g.moveTo(a, b); g.lineTo(p, q); } g.stroke();
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
+/** The red letters in the tower's gable. The name is made up. */
+const NAME = 'PILINGS';
+function letters() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 176; const g = c.getContext('2d')!; g.fillStyle = '#17090a'; g.fillRect(0, 0, 512, 176); g.font = '900 128px "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff2f2a'; g.shadowColor = '#ff2f2a'; g.shadowBlur = 16; g.fillText(NAME, 256, 94, 476);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+/** What hangs on the tower's front: windows, the pale board between them, the doors and the sign. `a` runs from its left corner, as you stand before it. */
+function front(k: Kit, obj: THREE.Group, X: number, Z: number) {
+  const r: [number, number, number] = [0, Math.atan2(OUT[0], OUT[1]), 0], put = (a: number, y: number, w: number, h: number, c: string, out: number, g = .8, d = .06) => { const [x, z] = place(IN0 + a, DOOR + out); k.box(w, h, d, { p: [x - X, y, z - Z], r, c, g }); }, deck = deckY(MID, WEST);
+  const pane = (a: number, y: number, w: number, h: number) => { put(a, y, w + .16, h + .16, '#e6e7e4', .03); put(a, y, w, h, '#1b252c', .06, .12); };
+  for (const [a, w] of [[.62, .5], [1.75, .5], [2.35, .5], [3.45, .5], [4.05, .5]]) { pane(a, EAVE - 1.45, w, 1.6); pane(a, EAVE - 4.1, w, .9); }
+  put(2.95, EAVE - 2.95, 3.1, .95, '#d3d6d6', .08, .7, .12); put(MID - IN0, deck + 1.12, 2.1, 2.24, '#e6e7e4', .03); for (const e of [-.49, .49]) { put(MID - IN0 + e, deck + 1.08, .9, 2.04, '#22303a', .06, .12); put(MID - IN0 + e * .3, deck + 1.05, .04, .5, '#b8bcbd', .12, .3); }
+  const [x, z] = place(MID, DOOR + .14), t = letters(), s = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.065), new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.3, roughness: .5 })); s.position.set(x, EAVE + .62, z); s.rotation.y = r[1]; put(MID - IN0, EAVE + .62, 3.2, 1.16, '#1c1f22', .08, .6, .1); obj.add(s);
+}
 export function buildWharf(T: Terrain, arch: THREE.Material): Landmark {
   const X = 45, Z = -258, { g, col, rails, feet, posts } = structure(T), obj = new THREE.Group(), k = new Kit(), pos: number[] = [], uv: number[] = [], S = { c: '#8d9395', m: .5, g: .5 };
   for (const l of rails) { let run = 0; const q = stepped(l, 2.4), fine = stepped(l, .8);
@@ -89,6 +120,7 @@ export function buildWharf(T: Terrain, arch: THREE.Material): Landmark {
   // lamps: under the deck, and on poles over it
   for (const s of [6, 16, 26, 36, 46, 53]) for (const o of [4.2, 10.4]) { const [x, z] = place(s, o); k.box(.34, .1, .34, { p: [x - X, deckY(s, o) - SLAB - .05, z - Z], c: '#fff1cf', g: .4, e: 2.4 }); }
   for (const [s, o] of [[9.55, 19.6], [25.2, 19.6], [44.35, 19.6], [55.1, 6.5]]) { const [x, z] = place(s, o), y = deckY(s, o); posts.push([x, y, z, 5.4, .1]); k.cyl(.055, .075, 5.4, { p: [x - X, y + 2.7, z - Z], c: '#4a4f52', m: .4, g: .5 }, 10); k.cyl(.17, .2, .3, { p: [x - X, y + .15, z - Z], c: '#b9b6ad' }, 12); for (const e of [-1, 1]) { const [hx, hz] = [x + OUT[0] * e * .5 - X, z + OUT[1] * e * .5 - Z], r: [number, number, number] = [0, Math.atan2(OUT[0], OUT[1]), 0]; k.box(.3, .12, .62, { p: [hx, y + 5.42, hz], r, c: '#3a3f42', m: .3, g: .5 }); k.box(.22, .02, .46, { p: [hx, y + 5.35, hz], r, c: '#fff1cf', e: 3 }); } }
+  front(k, obj, X, Z);
   const m = new THREE.Mesh(k.geo(), KM); m.position.set(X, 0, Z); m.castShadow = m.receiveShadow = true; obj.add(archMesh(g, arch), m);
   const n = new THREE.BufferGeometry(); n.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); n.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); n.computeVertexNormals(); const net = new THREE.Mesh(n, new THREE.MeshStandardMaterial({ color: '#8d9395', alphaMap: wire(), transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: .5, metalness: .4 })); net.position.set(X, 0, Z); net.receiveShadow = true; obj.add(net);
   return { name: 'The Wharf parking', x: X, z: Z, r: 48, obj, col, far: 750, posts };
