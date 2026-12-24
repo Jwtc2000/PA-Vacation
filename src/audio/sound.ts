@@ -70,6 +70,8 @@ export class Sound {
   }
   /** Gubby: water into a cup, a swallow, a spill, the jet he flies on, his landing in the fountain, his stomach. */
   water(n: 'pour' | 'gulp' | 'spill' | 'geyser' | 'plunge' | 'rumble') { if (n === 'rumble') this.smp('drone', 1.1, undefined, 1.3, .02, 0, 1.4); else { this.smp(n, 1); if (n === 'geyser') this.smp('hero_launch', .7); } }
+  /** Port Angeles: a gull's cry, a whale's breath, and a whale falling back into the sea. */
+  shore(n: 'gull' | 'blow' | 'splash', v: number) { if (n === 'gull') this.smp('gull', v, this.bus.amb, 1, .1); else if (n === 'blow') this.smp('spray', v, this.bus.amb, .55, .08); else this.smp('plunge', v, this.bus.amb, .75); }
   /** The eruption, a rock going past, and a rock breaking. v: how loud. */
   rock(n: 'erupt' | 'break' | 'meteor', v = 1) { if (n === 'break') { this.smp('rock_break', v); this.smp('rage_boom', v * .6, undefined, 1.1); } else { this.smp(n, v); if (n === 'erupt') this.smp('rage_boom', v * .8, undefined, .7, .02); } }
   /** The ground shaking, 0 to 1. */

@@ -61,6 +61,10 @@ await test('mute, block and silence hold on the server', VOICE, async t => {
 await test('voice packets are checked and limited', VOICE, async t => { const a = await talker(t, 0), b = await talker(t, 5); for (const bad of [sound(FRAME - 1), sound(FRAME + 1), sound(4096), 'x', null, {}, { to: [b.pid], b: sound() }]) a.s.emit('vc', bad); for (const bad of [{ on: true, mute: 'x' }, { on: true, mute: [1, null, 'y'.repeat(999)] }]) await ask(a.s, 'voice', bad); await say(a); assert.equal(b.got.length, 1); await say(a, 200); assert.ok(b.got.length > 5 && b.got.length < 40, 'got ' + b.got.length); });
 await test('all voices together stay under the bandwidth limit', { ...VOICE, voiceMbps: 1 }, async t => { const a = await talker(t, 0), b = await talker(t, 5); t.S.lobby.cfg.voiceOut.left = 1000; t.S.lobby.cfg.voiceOut.rate = 0; await say(a, 5); assert.equal(b.got.length, 2); });
 await test('a private campus is not listed or matched', {}, async ({ join, dial }) => { const p = await join({ make: 'private' }), q = await join(); assert.notEqual(p.r.code, q.r.code); const l = await ask(await dial(), 'servers'); assert.deepEqual(l.list.map(e => e.code), [q.r.code]); });
+await test('a returning player cannot take over another player\'s name', {}, async ({ join }) => {
+  const a = await join({ name: 'Alice' }), b = await join({ name: 'Mallory' }); b.s.disconnect(); await wait(100);
+  const c = await join({ name: 'Alice', token: b.r.token }); assert.equal(c.r.pid, b.r.pid, 'same seat back'); assert.notEqual(c.r.name, a.r.name, 'cannot clone the name'); assert.ok(c.r.name.startsWith('Alice'));
+});
 await test('a socket from another website is refused, and the game\'s own page is let in', {}, async ({ url }) => {
   const { WebSocket } = await import('ws'), wsUrl = url.replace('http', 'ws') + '/socket.io/?EIO=4&transport=websocket', host = new URL(url).host;
   const tryOrigin = origin => new Promise(ok => { const w = new WebSocket(wsUrl, origin === null ? {} : { headers: { Origin: origin } }); const done = v => { try { w.close(); } catch { /* already closed */ } ok(v); }; w.on('open', () => done(true)); w.on('error', () => done(false)); w.on('unexpected-response', () => done(false)); });
@@ -186,8 +190,12 @@ await test('flying is refused outside flying modes', {}, async ({ join, S }) => 
   } finally { RULES.hoverMs = keep; }
 });
 await test('a player who keeps cheating is removed', {}, async ({ join }) => { const a = await join(); a.s.emit('m', stand(0, 0)); await wait(80); const bye = next(a.s, 'bye'); for (let i = 0; i < RULES.strikes + 2; i++) a.s.emit('m', stand(i % 2 ? 900 : -900, 0)); assert.equal((await bye).why, 'cheat'); });
-await test('private codes are six letters and guessing is slowed down', {}, async ({ join, dial }) => {
-  const p = await join({ make: 'private' }), o = await join({ make: 'open' }); assert.equal(p.r.code.length, 6); assert.equal(o.r.code.length, 4);   const guess = async code => ask(await dial(), 'join', { adult: true, name: 'G', look, code }); for (let i = 0; i < 8; i++) assert.equal((await guess('ZZZZZZ')).err, 'none'); assert.equal((await guess(p.r.code)).err, 'slow', 'even the right code waits after many wrong ones');
+await test('private codes are six letters, wrong guesses are slowed, but a correct code still works', {}, async ({ join, dial }) => {
+  const p = await join({ make: 'private' }), o = await join({ make: 'open' }); assert.equal(p.r.code.length, 6); assert.equal(o.r.code.length, 4);
+  const guess = async code => ask(await dial(), 'join', { adult: true, name: 'G', look, code });
+  for (let i = 0; i < 8; i++) assert.equal((await guess('ZZZZZZ')).err, 'none');
+  assert.equal((await guess('ZZZZZZ')).err, 'slow', 'wrong guesses are slowed once the budget is spent');
+  assert.equal((await guess(p.r.code)).code, p.r.code, 'a correct code is never held back by earlier wrong guesses');
 });
 await test('models are sent compressed, as models', {}, async ({ url }) => {
   if (!fs.existsSync(new URL('../dist/assets/chars/ss.glb.br', import.meta.url))) return console.log('     (no compressed models in dist: run npm run build first. Skipped)');
