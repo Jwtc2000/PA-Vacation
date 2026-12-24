@@ -29,3 +29,27 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+  # Opens the game in a browser and plays it: walk aboard the ferry, skip ahead, get off the bus, walk, drive, use the menu's shortcut (tests/play/play.mjs).
+  # Runs beside `test`, and is not a required check. When it fails, its pictures and logs are under Artifacts on the run's page.
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node tools/build.mjs
+        env:
+          QUICK_BUILD: 1
+      - run: npm run play
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: failure()
+        with:
+          name: play-results
+          path: play-results
+          retention-days: 7
