@@ -59,3 +59,5 @@ export function theGroundUnderBrushIsNotLawn() {
   let n = 0; const o = shaded(-1408, -512, 128, b); for (let i = 0; i < o.length; i += 3) { assert.ok(o[i] >= -1408 && o[i] + o[i + 2] <= -1280 && o[i + 1] >= -512 && o[i + 1] < -384); for (let e = 1; e < o[i + 2]; e += 2) { n++; assert.ok(tall(b, o[i] + e, o[i + 1] + 1)); } }
   let all = 0; for (let i = 1; i < 128; i += 2) for (let j = 1; j < 128; j += 2) if (tall(b, -1408 + i, -512 + j)) all++; assert.ok(all > 100); assert.equal(n, all); assert.deepEqual(shaded(0, 0, 128, undefined), [], 'none before the map of brush is read');
 }
+/** Both are easily lost: read_brush.py writes the whole map of brush again, and clear_bridges.py has to run after it. */
+export function newBeachesStayClear() { const { rows } = JSON.parse(readFileSync('tools/regions/pa-shore-bare.json', 'utf8')) as { rows: number[][] }; assert.ok(rows.length > 300); for (const [x, z, l] of rows) for (let e = 1; e < l; e += 2) assert.equal(tall(b, x + e, z + 1), 0, `${x + e}, ${z}`); }
