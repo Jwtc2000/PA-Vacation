@@ -109,7 +109,7 @@ class Guide implements Thing {
   }
   private async end() {
     await this.say(['There you are! Best view in town, and I’ve seen it from every bus stop.', `That’s a tour. The rest is yours: ${K('map')} for the map, ${K('phone')} for your phone. Jobs are in Gigs, and Today has three small things to do each day.`, ...caper.at === 0 ? ['One more thing. That’s Nettie at the end there, looking at an empty stand. Something has gone missing. She could use good legs.'] : [], 'Here, for the maple bars. Everybody needs a maple bar.']); if (this.at !== At.Pier) return;
-    const paid = G.s.firsts.includes('job:pa:guide'); this.go(At.Done); this.hud(); let got = 'You know your way around now.'; if (!paid) { const r = G.econ.reward('job', 'pa:guide'); G.econ.money(PAY, 'From Dot'); got = `+${r.xp} XP, +${usd(r.money + PAY)}`; } G.ui.banner('Welcome to Port Angeles', got, true);
+    const paid = G.s.firsts.includes('job:pa:guide'); this.go(At.Done); this.hud(); let got = 'You know your way around now.'; if (!paid) { const r = G.econ.reward('job', 'pa:guide'); G.econ.money(PAY, 'From Dot', 'dot'); got = `+${r.xp} XP, +${usd(r.money + PAY)}`; } G.ui.banner('Welcome to Port Angeles', got, true);
     const n = caper.at === 0 && caper.way && caper.next(); if (n) { G.game.mark(n.x, n.z, n.n); G.ui.toast('Talk to Nettie on the pier when you’re ready.', 'note', MISSION); }
   }
 

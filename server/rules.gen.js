@@ -3376,6 +3376,242 @@ function slot(ms) {
 		on: ms >= from
 	};
 }
+// src/regions/pa/races.ts
+const RACES = [
+	{
+		id: "pa-hook",
+		n: "Ediz Hook Run",
+		t: "From the marina, past the mill and out along the sand spit.",
+		via: [[-1417, -571], [314, -2600]],
+		cut: [40, 100],
+		top: 29
+	},
+	{
+		id: "pa-loop",
+		n: "Downtown Loop",
+		t: "Out on First Street, back on Front Street, the way the one-ways run.",
+		via: [
+			[-68, 5],
+			[877, 589],
+			[937, 492],
+			[-290, -267],
+			[-351, -171],
+			[-68, 5]
+		],
+		cut: [40, 12],
+		top: 24
+	},
+	{
+		id: "pa-climb",
+		n: "Mountain Road Climb",
+		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
+		via: [[430, 2215], [1, 8946]],
+		cut: [150, 200],
+		top: 27
+	}
+];
+// src/regions/pa/work.ts
+const SPOT = {
+	sail: {
+		x: -1008.9,
+		z: -2517,
+		n: "Sail and Paddle Park",
+		who: [-1008.4, -2514.6]
+	},
+	hook: {
+		x: 159.1,
+		z: -2601,
+		n: "Harborview Park, Ediz Hook",
+		who: [159.1, -2598.3]
+	},
+	court: {
+		x: -216.6,
+		z: 254.5,
+		n: "Clallam County Courthouse",
+		who: [-214.2, 256]
+	},
+	veterans: {
+		x: -165.1,
+		z: 172.1,
+		n: "Veterans Memorial Park",
+		who: [-162.7, 173.6]
+	},
+	salmon: {
+		x: -279.3,
+		z: 36.9,
+		n: "Salmonberry Inn",
+		who: [-281.7, 35.4]
+	},
+	otter: {
+		x: -165,
+		z: -152.4,
+		n: "Sea Otter Hotel",
+		who: [-167.2, -153.8]
+	},
+	college: {
+		x: 1291.4,
+		z: 1956.2,
+		n: "Peninsula College",
+		who: [1292.4, 1958.8]
+	},
+	park: {
+		x: -3321.7,
+		z: 407,
+		n: "Lincoln Park",
+		who: [-3321, 404.4]
+	}
+};
+const GIGS = [
+	{
+		id: "pizza",
+		n: "Pizza delivery",
+		place: shopName("Geoduck Pizza"),
+		t: "Three houses, three hot pizzas. Hot ones tip better.",
+		big: "DRIVERS WANTED",
+		at: [-28.6, -75],
+		board: [
+			-30.6,
+			-76.2,
+			1.04
+		],
+		each: 12,
+		km: 14,
+		hand: "Pizza delivered",
+		stops: () => houses(3, [-28.6, -75], 250, 900)
+	},
+	{
+		id: "flowers",
+		n: "Flower delivery",
+		place: shopName("Puffin Flowers"),
+		t: "Three bouquets up Lincoln Street and around the corner. Short enough to walk.",
+		big: "FLOWERS TO GO",
+		at: [-99.8, 40.4],
+		board: [
+			-101.3,
+			39.6,
+			1.02
+		],
+		each: 12,
+		km: 14,
+		hand: "Flowers delivered",
+		stops: () => [
+			SPOT.veterans,
+			SPOT.court,
+			SPOT.salmon
+		]
+	},
+	{
+		id: "parts",
+		n: "Boat parts run",
+		place: "Cormorant Marine & RV",
+		t: "Two stranded boats out on Ediz Hook. It is a long way around the harbor, so bring wheels.",
+		big: "PARTS RUNNER WANTED",
+		at: [-1362.2, -682.3],
+		board: [
+			-1364.2,
+			-683.4,
+			1.09
+		],
+		need: "wheels",
+		each: 20,
+		km: 14,
+		hand: "Parts handed over",
+		stops: () => [SPOT.sail, SPOT.hook]
+	},
+	{
+		id: "ride",
+		n: "Ride from the ferry",
+		place: "Ferry Landing",
+		t: "Someone off the boat needs a lift. Needs a car, and every bump comes out of the tip.",
+		big: "RIDES WANTED",
+		at: [-96.3, -242.9],
+		board: [
+			-93.8,
+			-241.4,
+			-2.12
+		],
+		need: "car",
+		each: 25,
+		km: 16,
+		hand: "Dropped off",
+		stops: () => [pick([
+			SPOT.court,
+			SPOT.college,
+			SPOT.park,
+			SPOT.salmon
+		])]
+	},
+	{
+		id: "beach",
+		n: "Beach cleanup",
+		place: "Hollywood Beach",
+		t: "Ten bits of litter on the sand. Walk over each to bag it.",
+		big: "BEACH CLEANUP",
+		at: [119, -147],
+		board: [
+			119,
+			-147,
+			.6
+		],
+		need: "foot",
+		each: 2,
+		km: 0,
+		hand: "Bagged",
+		stops: () => litter(10)
+	}
+];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+function houses(n, [x, z], lo, hi, E = G.veh.car.e) {
+	const L = [], o = {
+		x: 0,
+		z: 0,
+		dx: 0,
+		dz: 0
+	}, C = E.filter((e) => {
+		if (e.c !== "res" || !e.n || e.l < 40) return false;
+		along(e, e.l / 2, o);
+		const d = Math.hypot(o.x - x, o.z - z);
+		return d > lo && d < hi;
+	});
+	for (let i = 0; i < 400 && L.length < n && C.length; i++) {
+		const e = pick(C);
+		along(e, e.l / 2, o);
+		const w = e.w / 2, r = [-o.dz, o.dx], s = {
+			x: o.x + r[0] * (w - 2),
+			z: o.z + r[1] * (w - 2),
+			n: `a house on ${e.n}`,
+			who: [o.x + r[0] * (w + 1.5), o.z + r[1] * (w + 1.5)]
+		};
+		if (!L.some((q) => q.n === s.n || gap(q, s) < 150)) L.push(s);
+	}
+	const out = [];
+	let at = {
+		x,
+		z
+	};
+	while (L.length) {
+		L.sort((a, b) => gap(a, at) - gap(b, at));
+		at = L[0];
+		out.push(L.shift());
+	}
+	return out;
+}
+function litter(n, high = (x, z) => G.world.T.at(x, z), lake = G.world?.meta.lake ?? .96) {
+	const L = [];
+	for (let i = 0; i < 3e3 && L.length < n; i++) {
+		const x = 112 + Math.random() * 53, z = -182 + Math.random() * 46, y = high(x, z);
+		if (y > lake + .35 && y < lake + 2.7 && !L.some((q) => gap(q, {
+			x,
+			z
+		}) < 6)) L.push({
+			x,
+			z,
+			n: "litter"
+		});
+	}
+	return L;
+}
 // src/regions/pa/life/today.ts
 const mi = (m) => {
 	const q = Math.round(m / 1609.34 * 10) / 10;
@@ -3991,240 +4227,4 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-// src/regions/pa/races.ts
-const RACES = [
-	{
-		id: "pa-hook",
-		n: "Ediz Hook Run",
-		t: "From the marina, past the mill and out along the sand spit.",
-		via: [[-1417, -571], [314, -2600]],
-		cut: [40, 100],
-		top: 29
-	},
-	{
-		id: "pa-loop",
-		n: "Downtown Loop",
-		t: "Out on First Street, back on Front Street, the way the one-ways run.",
-		via: [
-			[-68, 5],
-			[877, 589],
-			[937, 492],
-			[-290, -267],
-			[-351, -171],
-			[-68, 5]
-		],
-		cut: [40, 12],
-		top: 24
-	},
-	{
-		id: "pa-climb",
-		n: "Mountain Road Climb",
-		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
-		via: [[430, 2215], [1, 8946]],
-		cut: [150, 200],
-		top: 27
-	}
-];
-// src/regions/pa/work.ts
-const SPOT = {
-	sail: {
-		x: -1008.9,
-		z: -2517,
-		n: "Sail and Paddle Park",
-		who: [-1008.4, -2514.6]
-	},
-	hook: {
-		x: 159.1,
-		z: -2601,
-		n: "Harborview Park, Ediz Hook",
-		who: [159.1, -2598.3]
-	},
-	court: {
-		x: -216.6,
-		z: 254.5,
-		n: "Clallam County Courthouse",
-		who: [-214.2, 256]
-	},
-	veterans: {
-		x: -165.1,
-		z: 172.1,
-		n: "Veterans Memorial Park",
-		who: [-162.7, 173.6]
-	},
-	salmon: {
-		x: -279.3,
-		z: 36.9,
-		n: "Salmonberry Inn",
-		who: [-281.7, 35.4]
-	},
-	otter: {
-		x: -165,
-		z: -152.4,
-		n: "Sea Otter Hotel",
-		who: [-167.2, -153.8]
-	},
-	college: {
-		x: 1291.4,
-		z: 1956.2,
-		n: "Peninsula College",
-		who: [1292.4, 1958.8]
-	},
-	park: {
-		x: -3321.7,
-		z: 407,
-		n: "Lincoln Park",
-		who: [-3321, 404.4]
-	}
-};
-const GIGS = [
-	{
-		id: "pizza",
-		n: "Pizza delivery",
-		place: shopName("Geoduck Pizza"),
-		t: "Three houses, three hot pizzas. Hot ones tip better.",
-		big: "DRIVERS WANTED",
-		at: [-28.6, -75],
-		board: [
-			-30.6,
-			-76.2,
-			1.04
-		],
-		each: 12,
-		km: 14,
-		hand: "Pizza delivered",
-		stops: () => houses(3, [-28.6, -75], 250, 900)
-	},
-	{
-		id: "flowers",
-		n: "Flower delivery",
-		place: shopName("Puffin Flowers"),
-		t: "Three bouquets up Lincoln Street and around the corner. Short enough to walk.",
-		big: "FLOWERS TO GO",
-		at: [-99.8, 40.4],
-		board: [
-			-101.3,
-			39.6,
-			1.02
-		],
-		each: 12,
-		km: 14,
-		hand: "Flowers delivered",
-		stops: () => [
-			SPOT.veterans,
-			SPOT.court,
-			SPOT.salmon
-		]
-	},
-	{
-		id: "parts",
-		n: "Boat parts run",
-		place: "Cormorant Marine & RV",
-		t: "Two stranded boats out on Ediz Hook. It is a long way around the harbor, so bring wheels.",
-		big: "PARTS RUNNER WANTED",
-		at: [-1362.2, -682.3],
-		board: [
-			-1364.2,
-			-683.4,
-			1.09
-		],
-		need: "wheels",
-		each: 20,
-		km: 14,
-		hand: "Parts handed over",
-		stops: () => [SPOT.sail, SPOT.hook]
-	},
-	{
-		id: "ride",
-		n: "Ride from the ferry",
-		place: "Ferry Landing",
-		t: "Someone off the boat needs a lift. Needs a car, and every bump comes out of the tip.",
-		big: "RIDES WANTED",
-		at: [-96.3, -242.9],
-		board: [
-			-93.8,
-			-241.4,
-			-2.12
-		],
-		need: "car",
-		each: 25,
-		km: 16,
-		hand: "Dropped off",
-		stops: () => [pick([
-			SPOT.court,
-			SPOT.college,
-			SPOT.park,
-			SPOT.salmon
-		])]
-	},
-	{
-		id: "beach",
-		n: "Beach cleanup",
-		place: "Hollywood Beach",
-		t: "Ten bits of litter on the sand. Walk over each to bag it.",
-		big: "BEACH CLEANUP",
-		at: [119, -147],
-		board: [
-			119,
-			-147,
-			.6
-		],
-		need: "foot",
-		each: 2,
-		km: 0,
-		hand: "Bagged",
-		stops: () => litter(10)
-	}
-];
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-function houses(n, [x, z], lo, hi, E = G.veh.car.e) {
-	const L = [], o = {
-		x: 0,
-		z: 0,
-		dx: 0,
-		dz: 0
-	}, C = E.filter((e) => {
-		if (e.c !== "res" || !e.n || e.l < 40) return false;
-		along(e, e.l / 2, o);
-		const d = Math.hypot(o.x - x, o.z - z);
-		return d > lo && d < hi;
-	});
-	for (let i = 0; i < 400 && L.length < n && C.length; i++) {
-		const e = pick(C);
-		along(e, e.l / 2, o);
-		const w = e.w / 2, r = [-o.dz, o.dx], s = {
-			x: o.x + r[0] * (w - 2),
-			z: o.z + r[1] * (w - 2),
-			n: `a house on ${e.n}`,
-			who: [o.x + r[0] * (w + 1.5), o.z + r[1] * (w + 1.5)]
-		};
-		if (!L.some((q) => q.n === s.n || gap(q, s) < 150)) L.push(s);
-	}
-	const out = [];
-	let at = {
-		x,
-		z
-	};
-	while (L.length) {
-		L.sort((a, b) => gap(a, at) - gap(b, at));
-		at = L[0];
-		out.push(L.shift());
-	}
-	return out;
-}
-function litter(n, high = (x, z) => G.world.T.at(x, z), lake = G.world?.meta.lake ?? .96) {
-	const L = [];
-	for (let i = 0; i < 3e3 && L.length < n; i++) {
-		const x = 112 + Math.random() * 53, z = -182 + Math.random() * 46, y = high(x, z);
-		if (y > lake + .35 && y < lake + 2.7 && !L.some((q) => gap(q, {
-			x,
-			z
-		}) < 6)) L.push({
-			x,
-			z,
-			n: "litter"
-		});
-	}
-	return L;
-}
 export { BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, price, realClock, roll, sell, pay$1 as skillPay, weigh };
