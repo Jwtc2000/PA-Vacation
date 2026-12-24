@@ -5,9 +5,10 @@ import * as THREE from 'three';
 import { Relief, type ReliefInfo, type Terrain, type WorldMeta } from './types';
 import { PHOTO, PHOTOS } from './materials';
 import type { Sky } from './sky';
+import { MEADOW } from '../regions/pa/meadow';
 import { loadBaked } from '../core/assets';
 interface Info extends ReliefInfo { roads: { p: number[]; b: number; w: number; n: string }[] }
-const NS = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}`;
+const NS = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}` + MEADOW;
 /** Curvature plus normal refraction, so far peaks sit at the height they really appear. */
 const CURVE = 'vec3 crv(vec3 q){vec2 d=q.xz-cameraPosition.xz;q.y-=dot(d,d)/(2.*7320000.);return q;}';
 const HAZE = REGION.realSea ? FAR_HAZE : 'uniform vec3 haze,sunC,ambC,sun;uniform float hz,night,wet;vec3 hazed(vec3 c,float d,float y){float k=1.-exp(-d*hz*exp(-max(y,0.)*.00028));return mix(c,haze,clamp(k,0.,.985));}';
@@ -29,6 +30,7 @@ export class Far {
     const land = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `varying vec3 w,nr;varying float fl;attribute float flat_;${CURVE}void main(){w=(modelMatrix*vec4(position,1.)).xyz;nr=normal;fl=flat_;gl_Position=projectionMatrix*viewMatrix*vec4(crv(w),1.);}`, fragmentShader: `varying vec3 w,nr;varying float fl;uniform float t;${HAZE}${NS}${PHOTO}${REGION.realSea ? FAR_SEA : ''}
 void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.xz),y=w.y;vec3 c=photo(w.xz);float urb=(1.-smoothstep(9000.,26000.,r))*(1.-smoothstep(150.,260.,y));c*=mix(1.,.82+.36*n(w.xz*.09),1.-smoothstep(300.,2600.,d));
  float lit=max(dot(N,sun),0.);c*=sunC*lit*.32+ambC*(.55+.45*N.y);float W=smoothstep(.75,.97,fl);
+ ${REGION.uw ? '' : 'vec3 L=sunC*lit*.32+ambC*(.55+.45*N.y);c=meadow(c/max(L,1e-4),w)*L;' /* the grade is for the ground's own color, before the light */}
  ${REGION.realSea ? 'if(W>.01){float a;c=mix(c,seaAt(w,normalize(cameraPosition-w),d,vec2(8.,64.),a),W);}else ' : ''}if(W>.01){vec3 V=normalize(cameraPosition-w);vec2 q=w.xz*.02+t*.05;vec3 M=normalize(vec3((n(q)-.5)*.07,1.,(n(q+9.)-.5)*.07));float f=.03+.97*pow(1.-max(dot(M,V),0.),5.);vec3 R=reflect(-V,M);vec3 wc=mix(vec3(.015,.05,.065)*ambC,haze*.92,f)+sunC*pow(max(dot(R,sun),0.),180.)*.35;c=mix(c,wc,W);}
  float li=step(.82,h(floor(w.xz/34.)))*(1.-W)*urb*night;c+=vec3(1.,.72,.42)*li*.5*(1.-smoothstep(4000.,16000.,d));
  gl_FragColor=vec4(hazed(c,d,y),1.);}` });

@@ -3,6 +3,7 @@ import { RINGS, SEA } from '../regions/pa/sea';
 import { REGION } from '../core/region';
 import * as THREE from 'three';
 import { G } from '../core/ctx';
+import { MEADOW } from '../regions/pa/meadow';
 import { LAYERS, STYLES, SID } from './spec';
 import { ground, texName } from '../regions/pa/surfaces';
 
@@ -34,8 +35,9 @@ async function arr(names: readonly string[], sz: number, suffix: string, srgb: b
 }
 
 /** Port Angeles, open country close by. The aerial photograph shows forest from above, blue and dark, and that is no colour for the ground between the trees: near the camera the
- *  shady parts turn into needles and moss, and low land into the same grass the town has, so no line shows where the town map ends. Dry meadows up high keep the photograph's colour. */
-const WILD = `{float nr=1.-smoothstep(150.,400.,distance(vWP,cameraPosition)),sh=smoothstep(-.012,.012,ph.b-ph.r+.012),lw=1.-smoothstep(160.,420.,vWP.y),l=dot(c,vec3(.3,.5,.2));vec3 fl=mix(vec3(.052,.056,.026),vec3(.088,.066,.040),smoothstep(.35,.75,mac))*clamp(l/.11,.6,1.6);ph=mix(ph,mix(fl,c*(.8+.35*mac),max(lw,.25)),nr*max(sh,lw));dt=mix(dt,1.,nr*max(sh,lw));}`;
+ *  shady parts turn into needles and moss, and low land into the same grass the town has, so no line shows where the town map ends. The high meadows have their own grade (src/regions/pa/meadow.ts).
+ *  The soil's pattern repeats every 3 m, which from afar was a grid of ribs across the slopes, so it fades out with distance. */
+const WILD = `{float dg=dryGrass(ph,vWP.y),fd=distance(vWP,cameraPosition);ph=meadow(ph,vWP);snow*=1.-dg;n.xy*=1.-.5*dg;dt=mix(dt,1.,max(dg*.9,smoothstep(15.,60.,fd)));ph*=mix(1.,.7+.36*vn(vWP.xz*2.3)+.24*vn(vWP.zx*.47),dg*(1.-smoothstep(30.,110.,fd)));float nr=1.-smoothstep(150.,400.,distance(vWP,cameraPosition)),sh=smoothstep(-.012,.012,ph.b-ph.r+.012),lw=1.-smoothstep(160.,420.,vWP.y),l=dot(c,vec3(.3,.5,.2));vec3 fl=mix(vec3(.052,.056,.026),vec3(.088,.066,.040),smoothstep(.35,.75,mac))*clamp(l/.11,.6,1.6);ph=mix(ph,mix(fl,c*(.8+.35*mac),max(lw,.25)),nr*max(sh,lw));dt=mix(dt,1.,nr*max(sh,lw));}`;
 /** Tints of the ground layers on the campus. Another region can bring its own (src/regions/pa/surfaces.ts). */
 const TINT = ground({ asphalt: 'vec3(.62)', concrete: 'vec3(1.5,1.5,1.52)', soil: 'vec3(.62,.5,.4)', gravel: 'vec3(.95)', turf: 'vec3(.5,1.05,.5)', grass: 'mix(vec3(.42,.60,.23),vec3(.70,.74,.33),mac*.9)', court: 'vec3(.10,.065,.2)', after: '' });
 const NOISE = /* glsl */`
@@ -159,7 +161,7 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;uniform sampler2D t1,t2,t3;uniform sampler2DArray uG,uGN;uniform float uSz,uWet,uTime,uNight;varying vec2 vL;varying vec3 vWP;varying vec3 vWN;float gRough;vec3 gN,gEm;
 ${NOISE}
-${PHOTO}${near && REGION.realSea ? RINGS + 'uniform vec3 seaX;uniform float seaT;' : ''}
+${PHOTO}${MEADOW}${near && REGION.realSea ? RINGS + 'uniform vec3 seaX;uniform float seaT;' : ''}
 vec4 gx,gy;
 void lay(float w,float l,float sc,vec3 tint,float rg,inout vec3 c,inout vec3 n,inout float r){if(w<.004)return;vec2 u=vWP.xz/sc;c+=w*textureGrad(uG,vec3(u,l),gx.xy/sc,gy.xy/sc).rgb*tint;${near ? 'vec3 q=textureGrad(uGN,vec3(u,l),gx.xy/sc,gy.xy/sc).xyz;n.xy+=w*(q.xy*2.-1.);r+=w*rg;' : 'r+=w*rg;'}}`)
         .replace('#include <map_fragment>', `{
