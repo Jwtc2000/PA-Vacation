@@ -16,7 +16,7 @@ import { Voice } from './voice.js';
 
 const id = n => crypto.randomBytes(n).toString('base64url');
 export class Member {
-  constructor(slot, socket, name, look, region = 'uw') { this.pid = id(6); this.token = id(18); this.slot = slot; this.socket = socket; this.name = name; this.look = look; this.state = null; this.fresh = false; this.leftAt = 0; this.activeAt = Date.now(); this.ref = new Referee(ground(region)); this.fixAt = 0; }
+  constructor(slot, socket, name, look, region = 'uw') { this.pid = id(6); this.token = id(18); this.slot = slot; this.socket = socket; this.name = name; this.look = look; this.uid = null; /* the account behind the player (server/accounts.js), never sent out */ this.state = null; this.fresh = false; this.leftAt = 0; this.activeAt = Date.now(); this.ref = new Referee(ground(region)); this.fixAt = 0; }
   get on() { return !!this.socket; }
   info() { return { pid: this.pid, slot: this.slot, name: this.name, look: this.look, on: this.on }; }
 }
@@ -48,7 +48,7 @@ export class Campus {
     const m = new Member(slot, null, n, look, this.region); this.members.set(m.pid, m); this.seat(m, socket); return m;
   }
   /** Connects a socket to a member, new or returning. */
-  seat(m, socket) { const old = m.socket; if (old && old !== socket) { old.data.member = old.data.campus = null; old.leave(this.code); old.emit('bye', { why: 'elsewhere' }); old.disconnect(true); } m.socket = socket; m.leftAt = 0; m.activeAt = Date.now(); socket.data.member = m; socket.data.campus = this; socket.join(this.code); this.emit('in', m.info(), socket); }
+  seat(m, socket) { const old = m.socket; if (old && old !== socket) { old.data.member = old.data.campus = null; old.leave(this.code); old.emit('bye', { why: 'elsewhere' }); old.disconnect(true); } m.socket = socket; m.uid = socket.data.uid ?? null; m.leftAt = 0; m.activeAt = Date.now(); socket.data.member = m; socket.data.campus = this; socket.join(this.code); this.emit('in', m.info(), socket); }
   /** The line dropped. The seat stays theirs for a while. */
   drop(m) { this.voice.off(m.pid); if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); m.socket = null; m.state = null; m.leftAt = Date.now(); this.emit('off', { pid: m.pid }); }
   remove(m) { if (!this.members.delete(m.pid)) return; this.voice.forget(m.pid); if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); if (this.race.leave(m.pid)) this.sendRace(); if (this.pizza.quit(m.pid)) this.sendPizza(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (m.socket) { m.socket.data.member = m.socket.data.campus = null; m.socket.leave(this.code); m.socket = null; } this.emit('out', { pid: m.pid }); if (!this.size) this.emptyAt = Date.now(); }

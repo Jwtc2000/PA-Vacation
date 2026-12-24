@@ -25,7 +25,7 @@ export class Lobby {
   dequeue(socket) { const i = this.queue.findIndex(q => q.socket === socket); if (i >= 0) { this.queue.splice(i, 1); this.tellQueue(); } }
   tellQueue() { this.queue.forEach((q, i) => q.socket.emit('queue', { pos: i + 1, of: this.queue.length })); }
   /** Seats the front of the line whenever a place opens. */
-  drain() { let n = 0; while (this.queue.length) { const c = this.auto(this.queue[0].region); if (!c) break; const q = this.queue.shift(); if (!q.socket.connected) continue; const m = c.add(q.socket, q.name, q.look); q.socket.emit('seat', this.welcome(c, m)); n++; } if (n) this.tellQueue(); }
+  drain() { let n = 0; while (this.queue.length) { const c = this.auto(this.queue[0].region); if (!c) break; const q = this.queue.shift(); if (!q.socket.connected) continue; const m = c.add(q.socket, q.name, q.look); q.socket.emit('seat', this.welcome(c, m)); this.seated?.(q.socket); n++; } if (n) this.tellQueue(); }
   welcome(c, m) { this.peak = Math.max(this.peak, this.players); return { ok: true, code: c.code, open: c.open, pid: m.pid, token: m.token, name: m.name, max: c.cap, mode: c.mode, tick: this.cfg.tickRate, now: Date.now(), voice: !!this.cfg.voiceEnabled, members: [...c.members.values()].map(q => q.info()), snap: c.snapshot(Date.now()), race: c.race.state(), pizza: c.pizza.state(), barber: c.barber.state(), kits: c.kit.list(), foot: c.foot.state(), pals: c.pals.state(), mis: c.mis.state(), roy: c.roy?.state() ?? null }; }
   leave(socket) { const { campus, member } = socket.data; if (campus && member) campus.remove(member); this.drain(); }
 
@@ -33,7 +33,7 @@ export class Lobby {
   /** Server load since the last call: snapshot time per tick and processor use. For /health. */
   loadStats() { const L = this.load, now = performance.now(), cpu = process.cpuUsage(L.cpu), r = { tickAvgMs: L.n ? +(L.sum / L.n).toFixed(3) : 0, tickMaxMs: +L.max.toFixed(2), cpuPct: +((cpu.user + cpu.system) / 1000 / Math.max(1, now - L.at) * 100).toFixed(1) }; this.load = { n: 0, sum: 0, max: 0, at: now, cpu: process.cpuUsage() }; return r; }
   sweep() {
-    const t = Date.now(); for (const c of this.all.values()) {
+    const t = Date.now(); this.swept?.(t); for (const c of this.all.values()) {
       for (const m of c.members.values()) if (!m.socket && t - m.leftAt > this.cfg.graceMs) c.remove(m); else if (m.socket && this.queue.length && t - m.activeAt > this.cfg.idleMs) { const s = m.socket; c.remove(m); s.emit('bye', { why: 'idle' }); }
       if (!c.size && t - c.emptyAt > this.cfg.emptyMs) this.all.delete(c.code);
     } this.drain();
