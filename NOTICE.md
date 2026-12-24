@@ -21,7 +21,7 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 | Port Angeles people and animals | Deer "Little Buck 2.0" by TheCaitasaurus, "American Bald Eagle" by OscarWW, hoodie and shirt by Elvaerwyn, sweater by Mindfront: all CC BY 4.0. Older bodies, skins and beards from MakeHuman: CC0 | [docs/assets.json](docs/assets.json) |
 | Port Angeles ferry, boats, docks and log trucks | Modelled in code for this game under made-up names; no outside models or textures. Docks and the ferry's route © OpenStreetMap contributors, ODbL, with the rest traced from USGS National Map imagery (public domain). Sailing times from the ferry line's published schedule. Shapes were drawn after photos on Wikimedia Commons by Gordon Leggett and Chris Light (CC BY-SA 4.0, CC BY 4.0); no photo is included | [src/regions/pa/fleet](src/regions/pa/fleet) |
 | Live weather in Port Angeles | National Weather Service observations (public domain); fallback [Weather data by Open-Meteo.com](https://open-meteo.com/), CC BY 4.0 | [src/regions/live.ts](src/regions/live.ts) |
-| Fonts | Bricolage Grotesque and Figtree, SIL Open Font License | npm packages `@fontsource-variable/*` |
+| Fonts | National Park, Bricolage Grotesque and Figtree, SIL Open Font License | npm packages `@fontsource-variable/*` |
 | Libraries | Their own licenses | [package.json](package.json) |
 
 **The secret car in this fork:** upstream's secret car model is all rights reserved and is not included here. `public/assets/models/x/uwfm.glb` is a repainted copy of a coupe from the "Generic passenger car pack" by Comrade1280 (CC BY 4.0), made by `tools/make_secret_car.mjs`. After merging from upstream, run that script again if the file changed.
@@ -35,6 +35,8 @@ Three licenses ask something of you:
 ## Trademarks
 
 UW Simulator is an unofficial, student-made parody. It is not affiliated with, endorsed by or sponsored by the University of Washington. University names and marks belong to the university, and the MIT License gives no rights to them. The same is true of the UW Simulator name and logo: if you run a changed version, please give it a name of its own.
+
+This changed version is called Strait Up: Port Angeles. Its name, its logo (`src/pa/logo.ts`, `brand/`) and its made-up shops are its own; `brand/uw-sim-pfp.png` is the original project's and is not used here. The words of the logo are set in National Park (SIL Open Font License).
 
 Businesses, products, teams and people in the game are invented or parodies.
 

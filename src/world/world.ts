@@ -1,4 +1,5 @@
 /** Streams the city in 128 m chunks around the player: near chunks carry colliders and detail, far chunks are light. */
+import { branded, signsNear } from '../pa/signs';
 import { REGION } from '../core/region';
 import * as THREE from 'three';
 import { readGrid } from '../../server/grid.js';
@@ -57,9 +58,9 @@ export class World {
   async init(progress: (p: number, s: string) => void) {
     const J = (f: string) => fetch(REGION.data + f).then(r => { if (!r.ok) throw new Error(`Missing game data: ${f}`); return r.json(); });
     progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch(REGION.data + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v));
-    const pois: Poi[] = allPois.filter((p: Poi) => !REGION.uw || !AVE[p.b]); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb), pd = meta.ridge ? readGrid(await B('ridge.bin')) : undefined; this.T = new Terrain(meta, h, o16, rel, pd && new Patch(meta.ridge!, pd)); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
-    pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
-    progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1 })), ...(REGION.uw ? AVE_TEXT : [])]);
+    const pois: Poi[] = await branded(allPois.filter((p: Poi) => !REGION.uw || !AVE[p.b])); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb), pd = meta.ridge ? readGrid(await B('ridge.bin')) : undefined; this.T = new Terrain(meta, h, o16, rel, pd && new Patch(meta.ridge!, pd)); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
+    pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: p.look?.c ?? SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
+    progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1, look: p.look })), ...(REGION.uw ? AVE_TEXT : [])]);
     progress(.45, 'Planting trees'); const tl = new THREE.TextureLoader(), bark = await Promise.all(['bark', 'bark2'].map(n => tl.loadAsync(`assets/tex/${n}.webp`))); for (const b of bark) { b.wrapS = b.wrapT = THREE.RepeatWrapping; b.colorSpace = THREE.SRGBColorSpace; b.anisotropy = 4; }
     if (REGION.realSea) initSea(meta, h); this.sky = new Sky(this.scene, this.r, meta.lake, this.far.scene); await Promise.all([loadPhotos(this.r), this.far.init(meta, this.T, info, (x, z) => this.exists.has(key(Math.floor(x / CH), Math.floor(z / CH))))]); (this.sky.water.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.mask; if (this.far.seaMask) (this.sky.sea.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.seaMask; if (REGION.streams) this.scene.add(streams((await J('streams.json')).s, this.sky.water.material as THREE.ShaderMaterial)); this.trees = new Trees(this.scene, this.r, bark, await Trees.models()); this.grass = new Grass(this.scene, this);
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
@@ -79,7 +80,7 @@ export class World {
 
   private request(cx: number, cz: number, near: boolean) {
     const k = key(cx, cz); let w = 0; for (let i = 1; i < this.ws.length; i++) if (this.load[i] < this.load[w]) w = i; if (this.load[w] >= 2) return false;
-    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : [], signs: near ? this.signs.get(k) ?? [] : [] } satisfies GenReq); return true;
+    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : [], signs: near ? signsNear(this.signs, cx, cz, k) : [] } satisfies GenReq); return true;
   }
   private install(q: GenRes) {
     const k = key(q.cx, q.cz); this.pend.delete(k); const old = this.chunks.get(k); if (old) this.drop(old, false);

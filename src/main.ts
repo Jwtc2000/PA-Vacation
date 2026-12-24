@@ -67,6 +67,7 @@ import { WORDS } from './regions/words';
 import { update as life } from './regions/pa/life/life';
 import { titleCamera } from './pa/titleCam';
 import './pa/title.css';
+import './pa/theme';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;

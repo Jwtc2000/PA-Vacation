@@ -36,7 +36,7 @@ export function createServer(over = {}) {
   return { app, server, io, lobby, cfg, social, accounts };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { server, io, lobby, cfg, social } = createServer(); server.listen(cfg.port, cfg.host, () => console.log(`PA-Vacation on http://localhost:${cfg.port} · ${cfg.hardCap} players per campus, ${cfg.maxServers} campuses`));
+  const { server, io, lobby, cfg, social } = createServer(); server.listen(cfg.port, cfg.host, () => console.log(`Strait Up: Port Angeles on http://localhost:${cfg.port} · ${cfg.hardCap} players per campus, ${cfg.maxServers} campuses`));
   let off = false; const stop = () => { if (off) return; off = true; io.emit('bye', { why: 'restart' }); void social.store.flush?.(); lobby.close(); setTimeout(() => { io.close(); server.close(() => process.exit(0)); }, 300); setTimeout(() => process.exit(0), 4000).unref(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop); process.on('unhandledRejection', e => console.error('unhandled rejection', e));
 }

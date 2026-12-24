@@ -1178,6 +1178,39 @@
   "changes": "converted to an 88 kbps MP3"
  },
  {
+  "id": "Cattails",
+  "use": "sound music",
+  "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100743",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kevin MacLeod (incompetech.com)"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Clear Air",
+  "use": "sound music",
+  "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100626",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kevin MacLeod (incompetech.com)"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Surf Shimmy",
+  "use": "sound music",
+  "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700018",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kevin MacLeod (incompetech.com)"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
   "id": "Chess Pieces Move (Far)",
   "use": "sound chess_place, chess_setup",
   "source": "https://freesound.org/people/JJTaynos/sounds/733932/",
