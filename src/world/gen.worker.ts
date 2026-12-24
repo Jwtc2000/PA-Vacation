@@ -1,6 +1,6 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
 import { ramps } from '../regions/pa/ramps';
-import { divide, painted, worn } from '../regions/pa/kerbs';
+import { divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
 import { paintLines, paintMarks } from '../regions/pa/lanes';
 import { lampsAround } from '../regions/pa/lamps';
 import { regionOf, type Region } from '../core/region';
@@ -335,7 +335,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
   }
   // curbs
   const roads = (d.r ?? []).filter(r => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)), segs = roads.flatMap((r, ri) => { const q = pts(r.p); return q.slice(1).map((b, i) => [q[i][0], q[i][1], b[0], b[1], r.w / 2, ri] as const); });
-  const x0 = cx * CH, z0 = cz * CH, drives = (d.a ?? []).filter(a => a.dw); g.set(P('concrete'), [188, 186, 179]);
+  const x0 = cx * CH, z0 = cz * CH, drives = (d.a ?? []).filter(a => a.dw), kerb = (x: number, z: number) => g.set(P('concrete'), R.uw ? [188, 186, 179] : oldKerb(x, z)); kerb(0, 0);
   roads.forEach((r, ri) => {
     if (r.sv || r.mt || r.c[0] === 'm' || r.k !== 'A') return; const q = pts(r.p);
     for (let i = 0; i + 1 < q.length; i++) {
@@ -347,8 +347,8 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
         if (ok) { for (const c of d.r ?? []) if (c.x) { for (let m = 0; m < c.p.length; m += 2) if (Math.abs(c.p[m] - x) < 1.9 && Math.abs(c.p[m + 1] - z) < 1.9) ok = false; } }
         if (!ok || drives.some(a => inPoly(x - uz * .7 * sd, z + ux * .7 * sd, a.p)) || ramp(x, z)) continue; // PA-Vacation: the kerb is dropped at a driveway and a ramp
         const ya = T.at(x - ux * s / 2, z - uz * s / 2), yb = T.at(x + ux * s / 2, z + uz * s / 2), h = ramp(x - ux * s, z - uz * s) ? 0 : .14, H = ramp(x + ux * s, z + uz * s) ? 0 : .14 /* it comes down to a ramp */, e = (a: number, b: number, y: number): V3 => [x + ux * a * s / 2 - uz * b * sd, y, z + uz * a * s / 2 + ux * b * sd];
-        const paint = d.kp && painted(d.kp, x, z, ux, uz); if (paint) g.set(P('plaster'), worn(paint, x, z));
-        g.quad(e(-1, -.08, ya + h), e(1, -.08, yb + H), e(1, .1, yb + H), e(-1, .1, ya + h), [0, 1, 0], [0, 0, s, 0, s, .2, 0, .2]); g.quad(e(-1, -.08, ya - .1), e(1, -.08, yb - .1), e(1, -.08, yb + H), e(-1, -.08, ya + h), [uz * sd, 0, -ux * sd], [0, 0, s, 0, s, .2, 0, .2]); if (paint) g.set(P('concrete'), [188, 186, 179]);
+        const paint = d.kp && painted(d.kp, x, z, ux, uz); if (paint) g.set(P('plaster'), worn(paint, x, z)); else kerb(x, z);
+        g.quad(e(-1, -.08, ya + h), e(1, -.08, yb + H), e(1, .1, yb + H), e(-1, .1, ya + h), [0, 1, 0], [0, 0, s, 0, s, .2, 0, .2]); g.quad(e(-1, -.08, ya - .1), e(1, -.08, yb - .1), e(1, -.08, yb + H), e(-1, -.08, ya + h), [uz * sd, 0, -ux * sd], [0, 0, s, 0, s, .2, 0, .2]);
       }
     }
   });
