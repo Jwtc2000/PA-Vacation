@@ -1,14 +1,15 @@
 /** Where things stand in the city's parks: ball fields, courts, play equipment and benches. Positions, turns and heights are read from the 2017 USGS lidar (fences, dugouts, nets and swings
  *  all show in it) and the outlines of the bare ground from its echo (pads.ts). No three.js here: the ground worker reads this too. */
-import type { AData, ChunkData } from '../../../world/types';
+import type { AData, ChunkData, Prop, RData } from '../../../world/types';
 import { PADS } from './pads';
+import { BENCHES, offWay, WAYS } from './ways';
 
 export type P2 = [number, number];
 /** A roofed bench: middle, the way its open side looks, length, depth, height. */
 export interface Dugout { x: number; z: number; to: P2; w: number; d: number; h: number }
 export interface Field { id: string; home: P2; /** Along the two foul lines. */ a: P2; b: P2; base: number; line: number; pitch: number; /** Fence behind home plate, and how high. */ back: P2[]; h: number; /** Low fences on from there. */ low: P2[][]; lowH: number; dug: Dugout[]; hood?: { front: P2[]; h: number } }
-/** Map "buildings" that are really dugouts, a backstop and play equipment: left out, and built here as what they are. */
-export const STAND_INS: Record<number, P2> = { 3841901: [-2477, -632], 3677249: [-2482, -657], 3308652: [-1650, 715], 3774012: [-1646, 737], 1269562: [-1675, 708], 541: [800, 770], 906: [786, 792], 693: [838, 779], 1203033: [1156, 522] };
+/** Map "buildings" that are really dugouts, a backstop, play equipment, a reservoir and a lookout: left out, and built here as what they are. */
+export const STAND_INS: Record<number, P2> = { 3841901: [-2477, -632], 3677249: [-2482, -657], 3308652: [-1650, 715], 3774012: [-1646, 737], 1269562: [-1675, 708], 541: [800, 770], 906: [786, 792], 693: [838, 779], 1203033: [1156, 522], 15: [868.7, 1607], 3940302: [-422.6, -450] };
 
 const u = (x: number, z: number): P2 => { const l = Math.hypot(x, z); return [x / l, z / l]; };
 export const FIELDS: Field[] = [
@@ -102,10 +103,12 @@ const offLine = (q: P2[], x: number, z: number) => { let m = 1e9; for (let i = 0
 let lines: [0, number[]][] | undefined;
 /** Lays the parks' ground into a square of the map: once per load, in the worker. */
 export function lay(d: ChunkData, cx: number, cz: number, size: number) {
-  const x0 = cx * size, z0 = cz * size, x1 = x0 + size, z1 = z0 + size, mine = (q: number[]) => near(q, x0 - 2, z0 - 2, x1 + 2, z1 + 2), over = OVER.filter(a => mine(a.p)), under = UNDER.filter(a => mine(a.p)); if (!over.length && !under.length) return;
+  const x0 = cx * size, z0 = cz * size, x1 = x0 + size, z1 = z0 + size, mine = (q: number[]) => near(q, x0 - 2, z0 - 2, x1 + 2, z1 + 2), over = OVER.filter(a => mine(a.p)), under = UNDER.filter(a => mine(a.p)), ways = WAYS.filter(w => mine(w.p)), seats = BENCHES.filter(b => b.x >= x0 && b.x < x1 && b.z >= z0 && b.z < z1); if (!over.length && !under.length && !ways.length && !seats.length && !d.d) return;
   let a = d.a ?? []; a = a.map(q => q.fr && (q.sp === 'baseball' && FIELDS.some(f => inside(q.p, ...f.home) || Math.hypot(q.p[0] - f.home[0], q.p[1] - f.home[1]) < 95) || q.sp === 'pickleball') ? { ...q, fr: undefined } : q); // the map's own guess at the lines is a box round the whole field
   const i = a.findIndex(q => q.k === 'N'); d.a = i < 0 ? [...a, ...under, ...over] : [...a.slice(0, i), ...under, ...a.slice(i), ...over];
   const pt = (lines ??= paint()).filter(q => mine(q[1])); if (pt.length) d.pt = [...d.pt ?? [], ...pt];
-  if (d.t) { const t = d.t, keep: number[] = []; for (let k = 0; k < t.length; k += 5) if (!bare(t[k], t[k + 1])) keep.push(...t.slice(k, k + 5)); d.t = keep; }
+  if (ways.length) d.r = [...d.r ?? [], ...ways.map(w => ({ k: 'D', c: 'pat', w: w.w, p: w.p }) as RData)]; if (seats.length) d.p = [...d.p ?? [], ...seats.map(b => ['bench', b.x, b.z, Math.atan2(b.to[0], b.to[1])] as Prop)];
+  if (d.d) d.d = d.d.filter(b => !(b.c === 'cyc' && Math.hypot(b.p[0] + 604.07, b.p[2] + 404.4) < .5)); // the map took the roof of the footbridge for its deck
+  if (d.t && (over.length || under.length || ways.length)) { const t = d.t, keep: number[] = []; for (let k = 0; k < t.length; k += 5) if (!bare(t[k], t[k + 1]) && offWay(t[k], t[k + 1]) > .7) keep.push(...t.slice(k, k + 5)); d.t = keep; }
   if (d.w) d.w = d.w.filter(w => w.k !== 'fence' || !CAGES.some(c => c.h > 2 && w.p.every((_, i) => i % 2 || offLine(c.p, w.p[i], w.p[i + 1]) < 1))); // the courts' fences are built with their gates
 }
