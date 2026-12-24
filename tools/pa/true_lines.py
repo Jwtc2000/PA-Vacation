@@ -1,7 +1,7 @@
 """Moves a few streets of Port Angeles onto their real roadbed (tools/regions/pa-street-lines.json), in the chunks and in nav.json. Poles, lamps and trees that would
 then stand in the road step off it, and cars that were parked along the old line go. Run once from the repo root; it stops when the streets are there already.
-Afterwards run apply_signals.py, paint_lanes.py nav, make_signs.py and road_rules.py. The ground follows with `python tools/pa/true_lines.py ground <ungraded terrain.bin>`:
-that grades the survey twice, with the streets of the last commit and with those of now, and adds the difference to terrain.bin, so that other work on the ground stays."""
+Afterwards run apply_signals.py, paint_lanes.py nav, make_signs.py and road_rules.py. The ground follows with `python tools/pa/true_lines.py ground <ungraded terrain.bin> <commit with the old streets>`:
+that grades the survey twice, with the streets of that commit and with those of now, and adds the difference to terrain.bin, so that other work on the ground stays."""
 import collections, glob, json, math, os, shutil, subprocess, sys, tempfile
 import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box
@@ -9,9 +9,9 @@ from shapely.geometry import LineString, Point, Polygon, box
 D = 'public/data-pa'; CH = 128; OVER = 13.5; pairs = lambda p: list(zip(p[::2], p[1::2])); line = lambda p: LineString(pairs(p)); FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc')
 
 
-def ground(survey):
+def ground(survey, before='HEAD'):
     out = []
-    for ref in ('HEAD', None):
+    for ref in (before, None):
         t = tempfile.mkdtemp(); os.makedirs(f'{t}/{D}/c'); subprocess.run(['cp', '-r', 'tools', t], check=True)
         if ref: subprocess.run(f'git archive {ref} {D}/c {D}/world.json | tar x -C {t}', shell=True, check=True)
         else: shutil.copytree(f'{D}/c', f'{t}/{D}/c', dirs_exist_ok=True); shutil.copy(f'{D}/world.json', f'{t}/{D}/world.json')
@@ -26,7 +26,7 @@ def ground(survey):
 
 
 S = json.load(open('tools/regions/pa-street-lines.json', encoding='utf8'))
-if sys.argv[1:2] == ['ground']: ground(sys.argv[2]); sys.exit()
+if sys.argv[1:2] == ['ground']: ground(*sys.argv[2:4]); sys.exit()
 nav = json.load(open(f'{D}/nav.json', encoding='utf8')); E = nav['car']['e']; N = nav['car']['n']; by = {(e['a'], e['b']): e for e in E if e.get('n')}
 for s in S['streets']: s['e'] = by[tuple(s['edge'])]; s['old'] = list(s['e']['p'])
 for s in S['streets']:      # corners that stay keep their exact place
