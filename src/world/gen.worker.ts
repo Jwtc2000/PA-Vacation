@@ -5,7 +5,7 @@ import { ownDeck, paving } from '../regions/pa/landmarks/lots';
 import { POOL } from '../regions/pa/lamps';
 import { ramps } from '../regions/pa/ramps';
 import { bedCurbs } from '../regions/pa/beds';
-import { divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
+import { crumbs, divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
 import { cutsLines, paintLines, paintMarks } from '../regions/pa/lanes';
 import { paintShapes } from '../regions/pa/airfield';
 import { dormers } from '../regions/pa/dormers';
@@ -280,6 +280,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
     }
   }
   if (shade.length) { b.fillStyle = K2.S; b.beginPath(); for (let i = 0; i < shade.length; i += 3) b.rect(shade[i] - .3, shade[i + 1] - .3, shade[i + 2] + .6, 2.6); b.fill(); } // PA-Vacation: dead leaves and soil under the brambles, no lawn
+  if (d.kp) { const q = crumbs(d.kp); for (let i = 0; i < q.length; i += 3) both('S', c => { c.beginPath(); c.arc(q[i], q[i + 1], q[i + 2], 0, 7); c.fill(); }); } // PA-Vacation: soil where a street has no curb
   const road = (r: RData) => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c), rs = (d.r ?? []).slice().sort((u, v) => (road(u) ? 1 : 0) - (road(v) ? 1 : 0) || u.w - v.w);
   // U District shopping streets are paved from the kerb to the shop fronts, with no planting strip
   if (R.uw) for (const r of rs) if (['sec', 'ter', 'pri'].includes(r.c) && r.p[0] < -520 && r.p[1] < 330 && r.p[1] > -760) both('C', c => { c.lineWidth = r.w + 9; c.lineCap = 'butt'; c.lineJoin = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); });
@@ -399,7 +400,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
         if (ok && r.c === 'ser' && lots.some(a => inPoly(x - uz * .6 * sd, z + ux * .6 * sd, a.p) && !a.h?.some(h => inPoly(x - uz * .6 * sd, z + ux * .6 * sd, h)))) continue; // PA-Vacation: no curb between an aisle and the stalls beside it
         if (!ok || drives.some(a => inPoly(x - uz * .7 * sd, z + ux * .7 * sd, a.p)) || ramp(x, z)) continue; // PA-Vacation: the kerb is dropped at a driveway and a ramp
         const ya = T.at(x - ux * s / 2, z - uz * s / 2), yb = T.at(x + ux * s / 2, z + uz * s / 2), h = ramp(x - ux * s, z - uz * s) ? 0 : .14, H = ramp(x + ux * s, z + uz * s) ? 0 : .14 /* it comes down to a ramp */, e = (a: number, b: number, y: number): V3 => [x + ux * a * s / 2 - uz * b * sd, y, z + uz * a * s / 2 + ux * b * sd];
-        const paint = d.kp && painted(d.kp, x, z, ux, uz); if (paint) g.set(P('plaster'), worn(paint, x, z)); else kerb(x, z);
+        const paint = d.kp && painted(d.kp, x, z, ux, uz); if (paint === 'n') continue; if (paint) g.set(P('plaster'), worn(paint, x, z)); else kerb(x, z);
         g.quad(e(-1, -.08, ya + h), e(1, -.08, yb + H), e(1, .1, yb + H), e(-1, .1, ya + h), [0, 1, 0], [0, 0, s, 0, s, .2, 0, .2]); g.quad(e(-1, -.08, ya - .1), e(1, -.08, yb - .1), e(1, -.08, yb + H), e(-1, -.08, ya + h), [uz * sd, 0, -ux * sd], [0, 0, s, 0, s, .2, 0, .2]);
       }
     }
