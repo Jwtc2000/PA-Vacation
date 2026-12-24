@@ -17,6 +17,13 @@ export function streetsAreSmoothAndLevel() {
   const pc = (a: number[], q: number) => a.sort((x, y) => x - y)[Math.floor(a.length * q)], b99 = pc(bend, .99), b999 = pc(bend, .999), l90 = pc(lean, .9);
   ok(b99 < .1 && b999 < .22, `bumps over 4 m: 99% under ${b99.toFixed(3)}, 99.9% under ${b999.toFixed(3)}`); ok(l90 < .045, `sideways slope: 90% under ${l90.toFixed(3)}`); return `${bend.length} places, 99% under ${(b99 * 100).toFixed(1)} cm per 4 m`;
 }
+/** The road is flat out to its kerbs. The city's maps made many streets wider after the ground was first graded: a failure means tools/grade_roads.py is due again. */
+export function streetsAreGradedToTheirFullWidth() {
+  const M = J('world.json'), d = readGrid(fs.readFileSync(O + 'terrain.bin')), at = (x: number, z: number) => { const c = (x - M.x0) / 2 - .5, r = (z - M.z0) / 2 - .5, i = c | 0, j = r | 0, a = c - i, b = r - j, k = j * M.w + i; return M.hmin + M.hs * ((d[k] * (1 - a) + d[k + 1] * a) * (1 - b) + (d[k + M.w] * (1 - a) + d[k + M.w + 1] * a) * b); }, kink: number[] = [];
+  for (const r of chunks().flatMap(c => c.r ?? []) as { c: string; w: number; p: number[]; x?: number }[]) if (['pri', 'sec', 'ter', 'res', 'unc'].includes(r.c) && !r.x) for (let i = 0; i + 3 < r.p.length; i += 2) {
+    const [x0, z0, x1, z1] = r.p.slice(i, i + 4), l = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / l, uz = (z1 - z0) / l, e = r.w / 2 - .2, m = r.w * .275; for (let t = 6; t < l - 6; t += 8) for (const s of [1, -1]) { const h = (o: number) => at(x0 + ux * t - uz * o * s, z0 + uz * t + ux * o * s), a = h(0), b = h(m); kink.push(Math.abs(h(e) - b - (b - a) * (e - m) / m)); } }
+  kink.sort((a, b) => a - b); const p = kink[kink.length * .95 | 0]; ok(p < .025, `the edge of a street breaks away from its middle by ${p.toFixed(2)} m`); return `${kink.length} places, 95% within ${(p * 100).toFixed(1)} cm`;
+}
 export function busStopSignsStandOffTheRoad() {
   const roads = chunks().flatMap(c => c.r ?? []).filter((r: { c: string }) => !FOOT.includes(r.c));
   for (const [, n, x, z] of J('transit.json').stops) { const g = Math.min(...roads.map((r: { p: number[]; w: number }) => off(x, z, r.p) - r.w / 2)); ok(g > .3, `${n} is ${g.toFixed(2)} m from the tarmac`); }
