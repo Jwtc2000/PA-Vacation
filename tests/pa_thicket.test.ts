@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CELL, FULL, REACH, kept, plants, tall, unpack, wider } from '../src/regions/pa/thicket';
+import { CELL, FULL, LOW, REACH, bent, kept, plants, tall, unpack, wider } from '../src/regions/pa/thicket';
 
 const raw = readFileSync('public/data-pa/brush.bin'), b = unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer);
 const DIR = 'public/data-pa/c/', chunks = readdirSync(DIR).map(f => JSON.parse(readFileSync(DIR + f, 'utf8')));
@@ -28,3 +28,7 @@ export function farHillsidesStayCovered() {
   for (let d = FULL; d < REACH; d += 10) { const k = kept(d); assert.ok(k <= last); last = k; assert.ok(k * wider(d) ** 2 > .7, 'fewer but wider plants cover nearly as much'); assert.ok(wider(d) < 2.5); }
 }
 export function damagedFilesAreNoticed() { const v = new Uint8Array(12); new Int16Array(v.buffer, 0, 4).set([0, 0, 2, 2]); v.set([0x30, 0, 0, 0x20], 8); assert.throws(() => unpack(v.buffer)); }
+export function brushBendsAwayFromTheCameraAndPlayer() {
+  const at = (x: number, z: number, h = 3) => bent(x, z, 1.5, h, 0, 0, 0, 5); for (const [x, z] of [[0, 0], [0, 2.5], [1, 5], [-1.3, 3]]) assert.equal(at(x, z), LOW, `${x}, ${z}`);
+  assert.equal(at(5, 2), 3); assert.equal(at(0, 9), 3); assert.equal(at(0, 2, .4), .4, 'low brush is left alone'); let was = LOW; for (let x = 0; x < 6; x += .1) { const h = at(x, 2); assert.ok(h >= was && h - was < .5, 'no jump'); was = h; }
+}

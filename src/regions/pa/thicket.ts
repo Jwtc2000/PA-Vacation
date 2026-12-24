@@ -1,8 +1,9 @@
 /** The undergrowth of Port Angeles: brambles, salal and bare winter shrubs on the bluffs, down the creek ravines and along the edges of the woods.
  *  Where it stands and how high comes from the 2017 lidar (public/data-pa/brush.bin, made by tools/pa/read_brush.py), in 2 m squares. Which plant
  *  each one is, its turn and its shade are made up. Far off there are fewer, larger plants, so a hillside stays covered for a fraction of the cost.
- *  Nothing here is solid: a player can push through. */
+ *  Nothing here is solid: a player can push through, and the plants around them bend down so that the camera is not buried in leaves. */
 import * as THREE from 'three';
+import { G, clamp } from '../../core/ctx';
 import { REGION } from '../../core/region';
 import { hidden } from '../../core/lod';
 import { Pool } from '../../world/kit';
@@ -26,6 +27,12 @@ export const tall = (b: Brush, x: number, z: number) => { const i = Math.floor((
 /** Which plants stay at a distance (those ranked under this), and how much wider the ones left must be to cover the same ground. */
 export const kept = (d: number) => d <= FULL ? 1 : Math.max(.14, (FULL / d) ** 1.4);
 export const wider = (d: number) => kept(d) ** -.42;
+
+/** The line from the camera (ax, az) to the player: brush whose leaves reach into it is trodden down to LOW metres. Returns the height to draw. */
+export const LOW = .55, CLEARING = 1.1;
+export function bent(x: number, z: number, w: number, h: number, ax: number, az: number, bx: number, bz: number) {
+  if (h <= LOW) return h; const ex = bx - ax, ez = bz - az, t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1), 0, 1), gap = Math.hypot(x - ax - ex * t, z - az - ez * t) - w - CLEARING, k = clamp(gap / 1.2 + 1, 0, 1); return LOW + (h - LOW) * k * k * (3 - 2 * k);
+}
 
 /** One plant is x, y, z, turn, width, height, shade, rank, and they come in order of rank. `bare` picks the leafless ones, which stand in drifts among the rest. */
 export function plants(b: Brush, tx: number, tz: number, bare: boolean, at: (x: number, z: number) => number): Float32Array {
@@ -85,13 +92,13 @@ export class Thicket extends Pool {
   override update(cx: number, cz: number, fx: number, fz: number, scale = 1) {
     const S = CELL * TILE, b = this.b, R = Math.ceil(REACH / S), ax = Math.floor((cx - b.x0) / S), az = Math.floor((cz - b.z0) / S), here = ax * 4096 + az;
     if (here !== this.seen) { this.seen = here; for (const k of [...this.items.keys()]) { const [x, z] = k.split(':').map(Number); if (Math.abs(x - ax) > R + 1 || Math.abs(z - az) > R + 1) this.items.delete(k); } }
-    const a = this.meshes[0].instanceMatrix.array as Float32Array, c = this.meshes[0].instanceColor!.array as Float32Array, D = REACH * scale; let n = 0, made = this.items.size ? 0 : -400;
+    const a = this.meshes[0].instanceMatrix.array as Float32Array, c = this.meshes[0].instanceColor!.array as Float32Array, D = REACH * scale, me = G.player?.p, P = me && Math.hypot(me.x - cx, me.z - cz) < 12 ? me : { x: cx, z: cz }; let n = 0, made = this.items.size ? 0 : -400;
     for (let ring = 0; ring <= R; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : ring * 2 || 1) { // nearest tiles first, so a full pool drops the far ones
       const tx = ax + i, tz = az + j; if (tx < 0 || tz < 0 || tx * TILE >= b.w || tz * TILE >= b.h) continue; const mx = b.x0 + (tx + .5) * S - cx, mz = b.z0 + (tz + .5) * S - cz, md = Math.hypot(mx, mz); if (md - S * .71 > D || (md > S && hidden(mx, mz, md, fx, fz, S * .75))) continue;
       const k = tx + ':' + tz; let it = this.items.get(k); if (!it) { if (made++ > 3) continue; this.items.set(k, it = plants(b, tx, tz, this.bare, this.at)); }
       const most = kept(md - S * .71); for (let e = 0; e < it.length && n < this.max; e += 8) {
         if (it[e + 7] > most) break; const dx = it[e] - cx, dz = it[e + 2] - cz, d = Math.hypot(dx, dz), grow = Math.min(1, d < FULL ? 1 : (kept(d) - it[e + 7]) / kept(d) * 6, (D - d) / 25); if (grow <= .05 || (d > 12 && hidden(dx, dz, d, fx, fz, 5))) continue;
-        const w = it[e + 4] * wider(d) * (.4 + .6 * grow) * (this.full ? 1.3 : 1), h = it[e + 5] * grow * (this.full ? .6 : 1), q = Math.cos(it[e + 3]) * w, s = Math.sin(it[e + 3]) * w, o = n * 16;
+        const w = it[e + 4] * wider(d) * (.4 + .6 * grow) * (this.full ? 1.3 : 1), tall = it[e + 5] * grow * (this.full ? .6 : 1), h = d < 16 ? bent(it[e], it[e + 2], w, tall, cx, cz, P.x, P.z) : tall, q = Math.cos(it[e + 3]) * w, s = Math.sin(it[e + 3]) * w, o = n * 16;
         a[o] = q; a[o + 1] = 0; a[o + 2] = -s; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = h; a[o + 6] = 0; a[o + 7] = 0; a[o + 8] = s; a[o + 9] = 0; a[o + 10] = q; a[o + 11] = 0; a[o + 12] = it[e]; a[o + 13] = it[e + 1]; a[o + 14] = it[e + 2]; a[o + 15] = 1; const v = it[e + 6], warm = it[e + 3] * .06; c[n * 3] = v * (.86 + warm); c[n * 3 + 1] = v; c[n * 3 + 2] = v * (1.05 - warm); n++;
       }
     }
