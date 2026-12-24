@@ -1,4 +1,4 @@
-/** Lamp posts and stop signs that break off. A car that runs into one at more than a crawl shears it at the base, as real breakaway posts do, and the
+/** Lamp posts, stop signs and street-name signs that break off. A car that runs into one at more than a crawl shears it at the base, as real breakaway posts do, and the
  *  post becomes a loose body: it falls, rolls, lies in the road, gets shoved about by the player's car and by traffic, and knocks over people it hits.
  *  Ragdolls and the player on foot bump into it. Slower than BREAK the post is as solid as before. Posts stand again once nobody is near.
  *  Local to each player, like the traffic. drive.ts calls ram() before its bumper probes; main.ts calls update(). Not on the campus. */
@@ -11,7 +11,7 @@ import type { Box } from '../../vehicles/hit';
 
 /** What breaks: height, pole radius, mass in kg, and the arm that carries the light (how far out along +z, at what height). */
 export const POSTS: Record<string, { h: number; r: number; m: number; arm?: [number, number] }> = {
-  streetlamp: { h: 8.6, r: .11, m: 95, arm: [2.2, 8.9] }, lamp: { h: 4.2, r: .09, m: 45 }, avelamp: { h: 4.8, r: .1, m: 55 }, stop: { h: 2.7, r: .05, m: 14 },
+  streetlamp: { h: 8.6, r: .11, m: 95, arm: [2.2, 8.9] }, lamp: { h: 4.2, r: .09, m: 45 }, avelamp: { h: 4.8, r: .1, m: 55 }, stop: { h: 2.7, r: .05, m: 14 }, nameplate: { h: 3, r: .05, m: 13 },
 };
 /** Slowest hit that breaks a post (m/s, about 8 mph); posts lying about at once; seconds and metres before one stands again. */
 export const BREAK = 3.5, KEEP = 24, BACK_T = 45, BACK_D = 90;

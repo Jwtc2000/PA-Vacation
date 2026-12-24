@@ -1,6 +1,6 @@
 """Lays the driveways of Port Angeles: the city has drawn the edges of about 8,000, each open where it meets the street, a garage or a wall.
 They are closed there, checked to be driveways and not the lawns between them, and added to the map's areas with `dw` set: A asphalt, C concrete, D gravel.
-A third of those with room for it get a parked car (`v` with 2 as its fourth number), up by the house.
+Trees, poles and lamps that stood in one go beside it. A third of those with room for it get a parked car (`v` with 2 as its fourth number), up by the house.
 Run from the repository root, after anything that moves buildings or streets and before make_wires.py; safe to repeat.
 Needs data/raw-pa/city.json (REGION=pa python ../../tools/fetch_city.py, from data/raw-pa).   python tools/pa/make_drives.py"""
 import collections, glob, hashlib, json, math, sys
@@ -93,6 +93,24 @@ def main():
                 q = [round(to.x, 2), round(to.y, 2), *q[2:]]; n['trees moved aside'] += 1
             o += q
         if 't' in c: c['t'] = o
+    # ---- the city draws some poles and lamps a little off, in a driveway: they go beside it, never so far that make_wires.py would lose them
+    UP = ('pole', 'polelamp', 'streetlamp', 'lamp'); feet = [LineString(pairs(r['p'])).buffer(r['w'] / 2, cap_style='flat') for c in C.values() for r in c.get('r', []) if r['c'] in FOOT and len(r['p']) > 3]
+    city = STRtree([Point(q['p']) for q in D['pole']]); trunk = STRtree([Point(t[i], t[i + 1]) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)]); TF = STRtree(feet); move = []
+    tar = STRtree([LineString(pairs(r['p'])).buffer(r['w'] / 2) for c in C.values() for r in c.get('r', []) if r['c'] not in FOOT and len(r['p']) > 3])       # round at the ends, for corners
+    near = lambda s: city.geometries[city.nearest(s)].distance(s) < 4.5
+    stand = [Point(q[1], q[2]) for c in C.values() for q in c.get('p', [])]; TS = STRtree(stand)
+    for f, c in C.items():
+        for q in c.get('p', []):
+            p = Point(q[1:3])
+            if q[0] not in UP or not TD.query(p, predicate='intersects').size: continue
+            ring = [Point(q[1] + r * math.cos(a * math.pi / 12), q[2] + r * math.sin(a * math.pi / 12)) for r in (.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5) for a in range(24)]
+            to = next((s for walk in (True, False) for s in ring if free(s, .3) and not tar.query(s, predicate='intersects').size and all(s.distance(m[2]) > .8 for m in move) and not trunk.query(s.buffer(.6), predicate='intersects').size and not (walk and TF.query(s, predicate='intersects').size)
+                       and all(stand[j].distance(p) < .01 for j in TS.query(s.buffer(.8), predicate='intersects')) and ('pole' not in q[0] or near(s)) and f'{OUT}/{math.floor(s.x / CH)}_{math.floor(s.y / CH)}.json' in C), None)
+            if to is None: n['poles and lamps with nowhere to go'] += 1; continue
+            move.append((f, q, to)); n['poles and lamps moved aside'] += 1
+    for f, q, to in move:
+        C[f]['p'].remove(q); g = f'{OUT}/{math.floor(to.x / CH)}_{math.floor(to.y / CH)}.json'; C[g].setdefault('p', []).append([q[0], round(to.x, 2), round(to.y, 2), *q[3:]])
+        if not C[f]['p']: del C[f]['p']
     # ---- a car in some of them: lengthways, as near the house as it fits, clear of the street, the sidewalk, trees, poles and other cars
     things = [Point(t[i], t[i + 1]).buffer(.5) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(q[1], q[2]).buffer(.45) for c in C.values() for q in c.get('p', [])]
     things += [Point(v[0], v[1]).buffer(2.6) for c in C.values() for v in c.get('v', [])]; feet = [LineString(pairs(r['p'])).buffer(r['w'] / 2 + .3, cap_style='flat') for c in C.values() for r in c.get('r', []) if r['c'] in FOOT and len(r['p']) > 3]
