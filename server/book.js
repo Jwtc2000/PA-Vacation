@@ -70,7 +70,7 @@ function did(b, k, n, now) {
 
 // ---------------- where the player is, from the checked movement (server/move.js)
 const at = m => m.state ? [m.state.readFloatLE(0), m.state.readFloatLE(8)] : null, near = (m, x, z, r = NEAR) => { const p = at(m); return !!p && Math.hypot(p[0] - x, p[1] - z) < r; };
-const HOW = { 0: 'foot', 1: 'ride', 2: 'ride', 3: 'ride', 8: 'drive' }, went = m => m.went ??= { foot: 0, ride: 0, drive: 0, all: 0, from: {} };
+const DRIVING = 8, HOW = { 0: 'foot', 1: 'ride', 2: 'ride', 3: 'ride', 8: 'drive' }, went = m => m.went ??= { foot: 0, ride: 0, drive: 0, all: 0, from: {} };
 /** Counts the metres of an accepted movement. Called before m.state becomes q. */
 export function moved(m, q) { const p = at(m); if (!p) return; const d = Math.hypot(q.readFloatLE(0) - p[0], q.readFloatLE(8) - p[1]), w = went(m), k = HOW[q[16]]; if (d > 60) return; w.all += d; if (k) w[k] += d; }
 /** Metres since this was last asked for k. */
@@ -98,6 +98,8 @@ function home(b, v) {
 
 // ---------------- what may be asked. b: the record. m: the member. d: the request. Each returns an answer, or nothing for a plain yes.
 const spot = (m, d) => { const s = R.SPOTS.find(q => q.id === d.s); return s && near(m, s.x, s.z, 12) ? s : null; }, land = (b, f, lb) => { const t = b.trade, o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = r1(o.lb + lb); };
+/** Open water a pot can lie in, for someone out there in a boat (src/regions/pa/boats/pots.ts): where, and how many crabs it holds. The buoy is a little way from the boat, and what the server saw is a moment old. */
+const SEA_NEAR = R.SEA_POT.reach + 12, sea = (m, d) => { const p = typeof d.s === 'string' ? R.potPlace(d.s) : null; if (!p || m.state?.[16] !== DRIVING || !near(m, ...p, SEA_NEAR)) return null; const deep = ground('pa').depth(...p); return deep !== null && deep >= R.SEA_POT.least - .5 ? { id: d.s, x: p[0], z: p[1], full: R.holds(deep) } : null; };
 const PA = {
   /** Metres covered, photos and time in company, as counted by the browser, held to what the server saw. */
   did(b, m, d, now, c) {
@@ -122,8 +124,8 @@ const PA = {
   cast(b, m, d, now) { const s = spot(m, d); m.line = s ? { s, at: now } : null; if (!s) return no('far'); },
   bite(b, m, d, now) { const L = m.line; if (!L || L.f || now - L.at < 3000) return no('early'); const month = new Date((dayOf(now) + 4) * 864e5).getUTCMonth() + 1; L.f = R.bite(L.s.w, { month, night: d.n === true }, b.trade.rod); L.lb = R.weigh(L.f); L.at = now; return { ok: true, r: { f: L.f.id, lb: L.lb } }; },
   land(b, m, d, now) { const L = m.line; m.line = null; if (!L?.f || now - L.at < 2000 || !near(m, L.s.x, L.s.z, 14)) return no('gone'); const t = b.trade, one = !t.best[L.f.id]; if (L.lb > (t.best[L.f.id] ?? 0)) t.best[L.f.id] = L.lb; if (L.f.usd) land(b, L.f, L.lb); b.stats.fished = (b.stats.fished ?? 0) + 1; xp(b, one ? 25 : 6); did(b, 'fish', 1, now); },
-  sink(b, m, d, now) { const t = b.trade, s = spot(m, d); if (!s) return no('far'); if (t.out.length >= t.pots) return no('no'); if (!pay(b, R.POT.bait, 'Crab bait', now)) return no('poor'); t.out.push({ at: s.id, t: now }); },
-  haul(b, m, d, now) { const t = b.trade, s = spot(m, d); if (!s) return no('far'); const up = t.out.filter(o => o.at === s.id && now - o.t >= R.POT.least * 6e4); if (!up.length) return no('early'); t.out = t.out.filter(o => !up.includes(o)); const L = up.flatMap(o => R.haul((now - o.t) / 6e4, Math.floor(o.t / 1000))); for (const { f, lb } of L) { land(b, f, lb); if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } xp(b, 4 * L.length); did(b, 'fish', L.length, now); },
+  sink(b, m, d, now) { const t = b.trade, s = spot(m, d) ?? sea(m, d); if (!s) return no('far'); if (t.out.length >= t.pots || s.full && t.out.some(o => { const p = R.potPlace(o.at); return p && Math.hypot(p[0] - s.x, p[1] - s.z) < R.SEA_POT.apart - 3; })) return no('no'); if (!pay(b, R.POT.bait, 'Crab bait', now)) return no('poor'); t.out.push({ at: s.id, t: now }); },
+  haul(b, m, d, now) { const t = b.trade, s = spot(m, d) ?? sea(m, d); if (!s) return no('far'); const up = t.out.filter(o => o.at === s.id && now - o.t >= R.POT.least * 6e4); if (!up.length) return no('early'); t.out = t.out.filter(o => !up.includes(o)); const L = up.flatMap(o => R.haul((now - o.t) / 6e4, Math.floor(o.t / 1000), s.full)); for (const { f, lb } of L) { land(b, f, lb); if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } xp(b, 4 * L.length); did(b, 'fish', L.length, now); },
   // the pier
   sell(b, m, d, now) { if (!near(m, ...R.BUYER, 12)) return no('far'); const t = b.trade, L = Object.entries(t.fish); if (!L.length) return no('no'); const day = dayOf(now), v = Math.round(L.reduce((a, [id, q]) => a + q.lb * R.price(id, day), 0)), lb = L.reduce((a, [, q]) => a + q.lb, 0); t.fish = {}; cash(b, Math.max(1, v), `Sold ${r1(lb)} lb of catch at City Pier`, now); b.stats.catch$ = (b.stats.catch$ ?? 0) + v; },
   cook(b, m, d) { if (!near(m, ...R.BUYER, 12)) return no('far'); const t = b.trade, ids = Object.keys(t.fish).filter(id => R.kind(id)?.make === d.g), n = ids.length ? R.makes(ids[0], ids.reduce((a, id) => a + t.fish[id].lb, 0))[1] : 0; if (!n) return no('no'); for (const id of ids) delete t.fish[id]; give(t.store, d.g, n); },

@@ -2432,6 +2432,397 @@ const PETS = [
 		shop: "pet-corgi"
 	}
 ];
+// src/regions/pa/trade/rooms.ts
+const HOMES = [
+	{
+		n: "The Crow’s Nest studio",
+		t: "One small room over First Street. Everything is within reach, because it has to be.",
+		rent: 180,
+		b: 357,
+		door: [
+			-161.6,
+			-64.2,
+			2.6
+		],
+		wall: [
+			-164.46,
+			-67.1,
+			-157.76,
+			-63.01
+		],
+		at: 3.92,
+		w: 6.4,
+		d: 6.4,
+		h: 2.7,
+		up: 4.5,
+		g: 6.82,
+		windows: 2
+	},
+	{
+		n: "Laurel Street flat",
+		t: "Room for a table and friends, with three windows over the street.",
+		rent: 320,
+		b: 322,
+		door: [
+			-190.15,
+			-143.02,
+			2.6
+		],
+		wall: [
+			-200.49,
+			-150.2,
+			-179.1,
+			-137.02
+		],
+		at: 12.5,
+		w: 9,
+		d: 7.6,
+		h: 2.8,
+		up: 4.9,
+		g: 5.55,
+		windows: 3
+	},
+	{
+		n: "Harbor loft",
+		t: "The top floor. The whole harbor out of the window, and a long way to carry a sofa.",
+		rent: 650,
+		b: 302,
+		door: [
+			-63.3,
+			-22.1,
+			-2.1
+		],
+		wall: [
+			-56.69,
+			-34.95,
+			-83.4,
+			-51.02
+		],
+		at: 17.15,
+		w: 12.4,
+		d: 9.6,
+		h: 3.1,
+		up: 14.7,
+		g: 10.72,
+		windows: 4
+	}
+];
+const GAP = .3;
+function frame(u) {
+	const [a, b, c, d] = u.wall, l = Math.hypot(c - a, d - b), dx = (c - a) / l, dz = (d - b) / l, nx = -dz, nz = dx, k = u.d / 2 + GAP;
+	return {
+		x: a + dx * u.at - nx * k,
+		y: u.g + u.up,
+		z: b + dz * u.at - nz * k,
+		yaw: Math.atan2(nx, nz)
+	};
+}
+const doorX = (u) => u.w / 2 - .95;
+const kitchen = (u) => [Math.min(3.4, u.w - 3.2), .68];
+const PIECES = {
+	bed: {
+		n: "Bed",
+		usd: 320,
+		w: 1.5,
+		d: 2.05,
+		h: .55,
+		sit: [.5, .75]
+	},
+	sofa: {
+		n: "Sofa",
+		usd: 380,
+		w: 2,
+		d: .9,
+		h: .8,
+		sit: [.44, .12]
+	},
+	armchair: {
+		n: "Armchair",
+		usd: 190,
+		w: .9,
+		d: .9,
+		h: .9,
+		sit: [.44, .1]
+	},
+	table: {
+		n: "Dining table",
+		usd: 160,
+		w: 1.5,
+		d: .85,
+		h: .76
+	},
+	chair: {
+		n: "Kitchen chair",
+		usd: 45,
+		w: .46,
+		d: .48,
+		h: .9,
+		sit: [.46, .04]
+	},
+	coffee: {
+		n: "Coffee table",
+		usd: 90,
+		w: 1.1,
+		d: .55,
+		h: .42
+	},
+	desk: {
+		n: "Desk",
+		usd: 170,
+		w: 1.3,
+		d: .65,
+		h: .76
+	},
+	shelf: {
+		n: "Bookshelf",
+		usd: 140,
+		w: .95,
+		d: .34,
+		h: 1.9
+	},
+	dresser: {
+		n: "Dresser",
+		usd: 150,
+		w: 1.1,
+		d: .5,
+		h: .85
+	},
+	nightstand: {
+		n: "Nightstand",
+		usd: 55,
+		w: .45,
+		d: .42,
+		h: .55
+	},
+	lamp: {
+		n: "Floor lamp",
+		usd: 65,
+		w: .36,
+		d: .36,
+		h: 1.65
+	},
+	plant: {
+		n: "Big fern",
+		usd: 40,
+		w: .6,
+		d: .6,
+		h: 1.1
+	},
+	rug: {
+		n: "Round rug",
+		usd: 70,
+		w: 2.2,
+		d: 2.2,
+		h: .02,
+		flat: true
+	},
+	tv: {
+		n: "Television",
+		usd: 420,
+		w: 1.3,
+		d: .42,
+		h: 1.2
+	},
+	record: {
+		n: "Record player",
+		usd: 210,
+		w: .8,
+		d: .45,
+		h: .8
+	},
+	tank: {
+		n: "Fish tank",
+		usd: 260,
+		w: 1.1,
+		d: .45,
+		h: 1.25
+	},
+	stove: {
+		n: "Wood stove",
+		usd: 480,
+		w: .7,
+		d: .6,
+		h: 1.1
+	},
+	guitar: {
+		n: "Guitar on a stand",
+		usd: 180,
+		w: .45,
+		d: .4,
+		h: 1.05
+	},
+	kayak: {
+		n: "Kayak for the wall",
+		usd: 350,
+		w: 2.9,
+		d: .34,
+		h: .5,
+		wall: true
+	},
+	trophy: {
+		n: "Mounted salmon",
+		usd: 240,
+		w: .95,
+		d: .14,
+		h: .4,
+		wall: true
+	},
+	clock: {
+		n: "Tide clock",
+		usd: 60,
+		w: .4,
+		d: .08,
+		h: .4,
+		wall: true
+	},
+	potlamp: {
+		n: "Crab pot lamp",
+		usd: 120,
+		w: .6,
+		d: .6,
+		h: .75
+	},
+	quilt: {
+		n: "Patchwork quilt rug",
+		usd: 0,
+		w: 1.8,
+		d: 1.2,
+		h: .02,
+		flat: true,
+		shop: true
+	},
+	drift: {
+		n: "Driftwood lamp",
+		usd: 0,
+		w: .4,
+		d: .4,
+		h: 1.3,
+		shop: true
+	},
+	print: {
+		n: "Ferry print",
+		usd: 0,
+		w: .8,
+		d: .05,
+		h: .6,
+		wall: true,
+		shop: true
+	}
+};
+const corners = ([x, z, w, d, r]) => [
+	[-1, -1],
+	[1, -1],
+	[1, 1],
+	[-1, 1]
+].map(([a, b]) => {
+	const p = a * w / 2, q = b * d / 2;
+	return [x + p * Math.cos(r) + q * Math.sin(r), z - p * Math.sin(r) + q * Math.cos(r)];
+});
+function hits(a, b) {
+	const A = corners(a), B = corners(b);
+	for (const r of [a[4], b[4]]) for (const [ux, uz] of [[Math.cos(r), -Math.sin(r)], [Math.sin(r), Math.cos(r)]]) {
+		const p = A.map((c) => c[0] * ux + c[1] * uz), q = B.map((c) => c[0] * ux + c[1] * uz);
+		if (Math.max(...p) < Math.min(...q) + .02 || Math.max(...q) < Math.min(...p) + .02) return false;
+	}
+	return true;
+}
+const fixed = (u) => {
+	const [l, d] = kitchen(u);
+	return [[
+		doorX(u),
+		-u.d / 2 + .5,
+		1,
+		1,
+		0
+	], [
+		-u.w / 2 + l / 2,
+		-u.d / 2 + d / 2,
+		l,
+		d,
+		0
+	]];
+};
+function fits(u, q, others) {
+	const p = PIECES[q.k];
+	if (!p) return false;
+	const b = [
+		q.x,
+		q.z,
+		p.w,
+		p.d,
+		q.r
+	], F = fixed(u);
+	if (hits(b, F[1]) || !p.flat && hits(b, F[0])) return false;
+	return !others.some((o) => {
+		const e = PIECES[o.k];
+		return e && !!e.flat === !!p.flat && !!e.wall === !!p.wall && hits(b, [
+			o.x,
+			o.z,
+			e.w,
+			e.d,
+			o.r
+		]);
+	});
+}
+// src/regions/pa/trade/save.ts
+const num = (v, or = 0, lo = 0, hi = 1e15) => typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or;
+const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+const counts = (v) => {
+	const o = {};
+	for (const [k, n] of Object.entries(obj(v))) {
+		const q = Math.floor(num(n, 0, 0, 9999));
+		if (q) o[k] = q;
+	}
+	return o;
+};
+function mend(v) {
+	const o = obj(v), s = obj(o.shop), h = obj(o.home), fish = {}, best = {}, clean = o.home ? cleanHome({
+		...h,
+		open: h.open === true,
+		items: Array.isArray(h.items) ? h.items.slice(0, THINGS) : []
+	}) : null;
+	for (const [k, q] of Object.entries(obj(o.fish))) {
+		const n = Math.floor(num(obj(q).n)), lb = num(obj(q).lb);
+		if (n > 0) fish[k] = {
+			n,
+			lb
+		};
+	}
+	for (const [k, q] of Object.entries(obj(o.best))) best[k] = num(q);
+	const items = (Array.isArray(s.items) ? s.items : []).map(obj).filter((q, i, L) => String(q.k) in GOODS && L.findIndex((e) => e.k === q.k) === i).slice(0, KINDS$1).map((q) => ({
+		k: q.k,
+		n: Math.floor(num(q.n, 0, 0, MOST)),
+		p: Math.round(num(q.p, GOODS[q.k].f, 1, GOODS[q.k].f * 3)),
+		c: num(q.c, 0, 0, 1)
+	}));
+	const name = (Array.isArray(s.name) ? s.name : [3, 1]).slice(0, 2).map((q) => Math.floor(num(q, 0, 0, 11)));
+	while (name.length < 2) name.push(0);
+	return {
+		fish,
+		best,
+		rod: Math.floor(num(o.rod, 0, 0, 2)),
+		pots: Math.floor(num(o.pots, 0, 0, 3)),
+		out: (Array.isArray(o.out) ? o.out : []).map(obj).filter((q) => typeof q.at === "string").slice(0, 3).map((q) => ({
+			at: q.at,
+			t: num(q.t)
+		})),
+		store: Object.fromEntries(Object.entries(counts(o.store)).filter(([k]) => k in GOODS)),
+		shop: {
+			name,
+			open: num(s.open),
+			seen: num(s.seen),
+			items,
+			sold: num(s.sold),
+			took: num(s.took),
+			all: num(s.all)
+		},
+		home: clean && clean.unit < UNITS ? {
+			...clean,
+			until: num(h.until)
+		} : null,
+		have: counts(o.have)
+	};
+}
 // src/vehicles/vehicles.ts
 function along(e, s, o) {
 	const p = e.p;
@@ -2779,9 +3170,19 @@ const POT = {
 	least: 10,
 	full: 6
 };
-function haul(min, seed) {
+function potPlace(at) {
+	const m = /^sea:(-?\d{1,5}),(-?\d{1,5})$/.exec(at);
+	return m ? [+m[1], +m[2]] : null;
+}
+const holds = (depth) => 6 + Math.round(Math.max(0, Math.min(1, (depth - 2) / 2.8)) * 4);
+const SEA_POT = {
+	least: 2,
+	reach: 4.2,
+	apart: 15
+};
+function haul(min, seed, full = POT.full) {
 	if (min < POT.least) return [];
-	const most = POT.full * (.6 + .4 * roll(seed, 1)), n = Math.max(1, Math.round(most * (1 - Math.exp(-min / 75))));
+	const most = full * (.6 + .4 * roll(seed, 1)), n = Math.max(1, Math.round(most * (1 - Math.exp(-min / 75))));
 	return Array.from({ length: n }, (_, i) => {
 		const f = CRABS[roll(seed, 10 + i) < .62 ? 0 : 1];
 		return {
@@ -2838,397 +3239,6 @@ function sell(s, now, day, boost = 1) {
 	return out;
 }
 const over = (s, now) => !!s.open && now >= s.open + 288e5;
-// src/regions/pa/trade/save.ts
-const num = (v, or = 0, lo = 0, hi = 1e15) => typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or;
-const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
-const counts = (v) => {
-	const o = {};
-	for (const [k, n] of Object.entries(obj(v))) {
-		const q = Math.floor(num(n, 0, 0, 9999));
-		if (q) o[k] = q;
-	}
-	return o;
-};
-function mend(v) {
-	const o = obj(v), s = obj(o.shop), h = obj(o.home), fish = {}, best = {}, clean = o.home ? cleanHome({
-		...h,
-		open: h.open === true,
-		items: Array.isArray(h.items) ? h.items.slice(0, THINGS) : []
-	}) : null;
-	for (const [k, q] of Object.entries(obj(o.fish))) {
-		const n = Math.floor(num(obj(q).n)), lb = num(obj(q).lb);
-		if (n > 0) fish[k] = {
-			n,
-			lb
-		};
-	}
-	for (const [k, q] of Object.entries(obj(o.best))) best[k] = num(q);
-	const items = (Array.isArray(s.items) ? s.items : []).map(obj).filter((q, i, L) => String(q.k) in GOODS && L.findIndex((e) => e.k === q.k) === i).slice(0, KINDS$1).map((q) => ({
-		k: q.k,
-		n: Math.floor(num(q.n, 0, 0, MOST)),
-		p: Math.round(num(q.p, GOODS[q.k].f, 1, GOODS[q.k].f * 3)),
-		c: num(q.c, 0, 0, 1)
-	}));
-	const name = (Array.isArray(s.name) ? s.name : [3, 1]).slice(0, 2).map((q) => Math.floor(num(q, 0, 0, 11)));
-	while (name.length < 2) name.push(0);
-	return {
-		fish,
-		best,
-		rod: Math.floor(num(o.rod, 0, 0, 2)),
-		pots: Math.floor(num(o.pots, 0, 0, 3)),
-		out: (Array.isArray(o.out) ? o.out : []).map(obj).filter((q) => typeof q.at === "string").slice(0, 3).map((q) => ({
-			at: q.at,
-			t: num(q.t)
-		})),
-		store: Object.fromEntries(Object.entries(counts(o.store)).filter(([k]) => k in GOODS)),
-		shop: {
-			name,
-			open: num(s.open),
-			seen: num(s.seen),
-			items,
-			sold: num(s.sold),
-			took: num(s.took),
-			all: num(s.all)
-		},
-		home: clean && clean.unit < UNITS ? {
-			...clean,
-			until: num(h.until)
-		} : null,
-		have: counts(o.have)
-	};
-}
-// src/regions/pa/trade/rooms.ts
-const HOMES = [
-	{
-		n: "The Crow’s Nest studio",
-		t: "One small room over First Street. Everything is within reach, because it has to be.",
-		rent: 180,
-		b: 357,
-		door: [
-			-161.6,
-			-64.2,
-			2.6
-		],
-		wall: [
-			-164.46,
-			-67.1,
-			-157.76,
-			-63.01
-		],
-		at: 3.92,
-		w: 6.4,
-		d: 6.4,
-		h: 2.7,
-		up: 4.5,
-		g: 6.82,
-		windows: 2
-	},
-	{
-		n: "Laurel Street flat",
-		t: "Room for a table and friends, with three windows over the street.",
-		rent: 320,
-		b: 322,
-		door: [
-			-190.15,
-			-143.02,
-			2.6
-		],
-		wall: [
-			-200.49,
-			-150.2,
-			-179.1,
-			-137.02
-		],
-		at: 12.5,
-		w: 9,
-		d: 7.6,
-		h: 2.8,
-		up: 4.9,
-		g: 5.55,
-		windows: 3
-	},
-	{
-		n: "Harbor loft",
-		t: "The top floor. The whole harbor out of the window, and a long way to carry a sofa.",
-		rent: 650,
-		b: 302,
-		door: [
-			-63.3,
-			-22.1,
-			-2.1
-		],
-		wall: [
-			-56.69,
-			-34.95,
-			-83.4,
-			-51.02
-		],
-		at: 17.15,
-		w: 12.4,
-		d: 9.6,
-		h: 3.1,
-		up: 14.7,
-		g: 10.72,
-		windows: 4
-	}
-];
-const GAP = .3;
-function frame(u) {
-	const [a, b, c, d] = u.wall, l = Math.hypot(c - a, d - b), dx = (c - a) / l, dz = (d - b) / l, nx = -dz, nz = dx, k = u.d / 2 + GAP;
-	return {
-		x: a + dx * u.at - nx * k,
-		y: u.g + u.up,
-		z: b + dz * u.at - nz * k,
-		yaw: Math.atan2(nx, nz)
-	};
-}
-const doorX = (u) => u.w / 2 - .95;
-const kitchen = (u) => [Math.min(3.4, u.w - 3.2), .68];
-const PIECES = {
-	bed: {
-		n: "Bed",
-		usd: 320,
-		w: 1.5,
-		d: 2.05,
-		h: .55,
-		sit: [.5, .75]
-	},
-	sofa: {
-		n: "Sofa",
-		usd: 380,
-		w: 2,
-		d: .9,
-		h: .8,
-		sit: [.44, .12]
-	},
-	armchair: {
-		n: "Armchair",
-		usd: 190,
-		w: .9,
-		d: .9,
-		h: .9,
-		sit: [.44, .1]
-	},
-	table: {
-		n: "Dining table",
-		usd: 160,
-		w: 1.5,
-		d: .85,
-		h: .76
-	},
-	chair: {
-		n: "Kitchen chair",
-		usd: 45,
-		w: .46,
-		d: .48,
-		h: .9,
-		sit: [.46, .04]
-	},
-	coffee: {
-		n: "Coffee table",
-		usd: 90,
-		w: 1.1,
-		d: .55,
-		h: .42
-	},
-	desk: {
-		n: "Desk",
-		usd: 170,
-		w: 1.3,
-		d: .65,
-		h: .76
-	},
-	shelf: {
-		n: "Bookshelf",
-		usd: 140,
-		w: .95,
-		d: .34,
-		h: 1.9
-	},
-	dresser: {
-		n: "Dresser",
-		usd: 150,
-		w: 1.1,
-		d: .5,
-		h: .85
-	},
-	nightstand: {
-		n: "Nightstand",
-		usd: 55,
-		w: .45,
-		d: .42,
-		h: .55
-	},
-	lamp: {
-		n: "Floor lamp",
-		usd: 65,
-		w: .36,
-		d: .36,
-		h: 1.65
-	},
-	plant: {
-		n: "Big fern",
-		usd: 40,
-		w: .6,
-		d: .6,
-		h: 1.1
-	},
-	rug: {
-		n: "Round rug",
-		usd: 70,
-		w: 2.2,
-		d: 2.2,
-		h: .02,
-		flat: true
-	},
-	tv: {
-		n: "Television",
-		usd: 420,
-		w: 1.3,
-		d: .42,
-		h: 1.2
-	},
-	record: {
-		n: "Record player",
-		usd: 210,
-		w: .8,
-		d: .45,
-		h: .8
-	},
-	tank: {
-		n: "Fish tank",
-		usd: 260,
-		w: 1.1,
-		d: .45,
-		h: 1.25
-	},
-	stove: {
-		n: "Wood stove",
-		usd: 480,
-		w: .7,
-		d: .6,
-		h: 1.1
-	},
-	guitar: {
-		n: "Guitar on a stand",
-		usd: 180,
-		w: .45,
-		d: .4,
-		h: 1.05
-	},
-	kayak: {
-		n: "Kayak for the wall",
-		usd: 350,
-		w: 2.9,
-		d: .34,
-		h: .5,
-		wall: true
-	},
-	trophy: {
-		n: "Mounted salmon",
-		usd: 240,
-		w: .95,
-		d: .14,
-		h: .4,
-		wall: true
-	},
-	clock: {
-		n: "Tide clock",
-		usd: 60,
-		w: .4,
-		d: .08,
-		h: .4,
-		wall: true
-	},
-	potlamp: {
-		n: "Crab pot lamp",
-		usd: 120,
-		w: .6,
-		d: .6,
-		h: .75
-	},
-	quilt: {
-		n: "Patchwork quilt rug",
-		usd: 0,
-		w: 1.8,
-		d: 1.2,
-		h: .02,
-		flat: true,
-		shop: true
-	},
-	drift: {
-		n: "Driftwood lamp",
-		usd: 0,
-		w: .4,
-		d: .4,
-		h: 1.3,
-		shop: true
-	},
-	print: {
-		n: "Ferry print",
-		usd: 0,
-		w: .8,
-		d: .05,
-		h: .6,
-		wall: true,
-		shop: true
-	}
-};
-const corners = ([x, z, w, d, r]) => [
-	[-1, -1],
-	[1, -1],
-	[1, 1],
-	[-1, 1]
-].map(([a, b]) => {
-	const p = a * w / 2, q = b * d / 2;
-	return [x + p * Math.cos(r) + q * Math.sin(r), z - p * Math.sin(r) + q * Math.cos(r)];
-});
-function hits(a, b) {
-	const A = corners(a), B = corners(b);
-	for (const r of [a[4], b[4]]) for (const [ux, uz] of [[Math.cos(r), -Math.sin(r)], [Math.sin(r), Math.cos(r)]]) {
-		const p = A.map((c) => c[0] * ux + c[1] * uz), q = B.map((c) => c[0] * ux + c[1] * uz);
-		if (Math.max(...p) < Math.min(...q) + .02 || Math.max(...q) < Math.min(...p) + .02) return false;
-	}
-	return true;
-}
-const fixed = (u) => {
-	const [l, d] = kitchen(u);
-	return [[
-		doorX(u),
-		-u.d / 2 + .5,
-		1,
-		1,
-		0
-	], [
-		-u.w / 2 + l / 2,
-		-u.d / 2 + d / 2,
-		l,
-		d,
-		0
-	]];
-};
-function fits(u, q, others) {
-	const p = PIECES[q.k];
-	if (!p) return false;
-	const b = [
-		q.x,
-		q.z,
-		p.w,
-		p.d,
-		q.r
-	], F = fixed(u);
-	if (hits(b, F[1]) || !p.flat && hits(b, F[0])) return false;
-	return !others.some((o) => {
-		const e = PIECES[o.k];
-		return e && !!e.flat === !!p.flat && !!e.wall === !!p.wall && hits(b, [
-			o.x,
-			o.z,
-			e.w,
-			e.d,
-			o.r
-		]);
-	});
-}
 // src/regions/pa/trade/pier.ts
 const BUYER = [181, -257], [SX, SZ] = TABLES[0];
 const crate = (k) => GOODS[k].home ? 3 : 10;
@@ -4263,4 +4273,4 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-export { BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, price, realClock, roll, sell, pay$1 as skillPay, weigh };
+export { BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };

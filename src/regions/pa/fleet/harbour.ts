@@ -1,6 +1,6 @@
 /** Port Angeles harbour's boats: the ferry to Victoria on its real timetable, the marina with its floating docks, and the big ships at the port.
  *  Only in Port Angeles, and nothing here is built until someone comes within sight of the water. main.ts calls update() once a frame.
- *  The boats are scenery with solid hulls and docks you can walk on; none of them can be steered or boarded yet. */
+ *  The boats are scenery with solid hulls and docks you can walk on. The ones to steer are in boats/. */
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G } from '../../../core/ctx';

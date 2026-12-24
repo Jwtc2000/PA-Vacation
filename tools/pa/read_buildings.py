@@ -17,7 +17,9 @@ from read_outlines import C, H, STAY, W, X0, Z0, fill, pairs, poly
 J, MADE, FRONT = ('tools/regions/pa-%s.json' % k for k in ('outlines', 'roofs', 'porches')); CITY = 3_000_000; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc')
 GONE = {108, 264, 336, 372, 712, 719, 844, 869, 881, 921, 1201,         # traced in 2015, bare ground in 2017
         10056, 4185, 4164, 7103, 2481, 894, 5375,                        # demolished, says the city
-        1251565, 1016386, 1638670, 1683453, 1538658, 1004917}   # shapes a computer took for buildings: a lawn, a lot, a parked truck
+        1251565, 1016386, 1638670, 1683453, 1538658, 1004917,    # shapes a computer took for buildings: a lawn, a lot, a parked truck
+        3161497,                                                 # a strip of lawn along the end of the flats
+        4191, 11469}                                             # drawn twice: 279 and 245 are the same buildings
 OUTSIDE = {(3637, 1602): ('industrial', '#8a3a30')}      # beyond the play area but in plain sight from it: red storage sheds
 WATER = ('Boathouse',); NOT = ('Deck', 'Pier', 'Dock', 'Tank', 'Pump station', 'Control')
 HOUSE = ['#8fa0a6', '#c9c3b2', '#6d7f72', '#b9a488', '#7a5f52', '#dcd8cc', '#556573', '#a77b5d', '#8a8f7d', '#e3dccb', '#4d5a55', '#b0b7b5', '#7d8ea3', '#c2b280']; ROOFS = ['#5d5f62', '#6a655f', '#4f5357', '#74706a']
