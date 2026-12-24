@@ -87,7 +87,7 @@ One owner per file. A thread that needs something in another's file asks for it 
 | `server/skate/score.js`, `score.d.ts`, `tricks.js`, `tricks.d.ts`, `tests/pa_skate_score.test.ts` | 2 Scoring | 1 |
 | `src/skate/input/`, `tests/pa_skate_input.test.ts` | 3 Input | 1 |
 | `src/skate/space/`, `src/skate/lab/`, `tools/skate/`, `public/data-pa/skate/`, `public/data-edmonds/skate/`, `src/regions/pa/skate/`, `src/regions/edmonds/skate/`, `tests/pa_skate_space.test.ts`, `tests/pa_skate_rails.test.ts` | 4 Test park and rails | 1 |
-| `src/skate/play.ts` (joins the four), and every shared file below | Orchestrator | 1 sync |
+| `src/skate/play.ts` (joins the four), `look.ts` (poses and board), `hud.ts` (score on screen), `tests/pa_skate_play.test.ts`, and every shared file below | Orchestrator | 1 sync |
 | `src/skate/foot/` | 5 Off the board | 2 |
 | `src/skate/town/`, `src/skate/ui/`, `src/skate/save/progress.ts` | 6 Progress, goals and pause menu | 2 |
 | `src/skate/save/ugc/`, `src/skate/music/`, `src/skate/replay/` | 7 Player-made content and music | 2 |
@@ -162,6 +162,8 @@ Every thread finishes with `npm run check` and the full `npm test` green, touche
 | flat | flip (X) | RT | Flat |
 | focus | horn (H) | press both sticks | Focus |
 | dismount | ride (F) | LB and RB together | Exit |
+
+Holding low while popping gives a nollie, since forward is already the push.
 
 Keys go through the existing actions, so a player's own bindings carry over and no new default key is needed. `sense` was made for a campus game: if the campus removal takes that action out, the orchestrator adds a `grind` action on R in its place.
 

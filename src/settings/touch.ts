@@ -12,13 +12,13 @@ export function spot(b: Spot, t: Pick<TouchPrefs, 'size' | 'lefty'>, by: readonl
   const w = b.w * t.size, q = b.h * t.size, right = (W - b.x - b.w) * t.size + (by?.[0] ?? 0), up = (H - b.y - b.h) * t.size + (by?.[1] ?? 0);
   return { x: clamp(t.lefty ? right : W - right - w, 0, Math.max(0, W - w)), y: clamp(H - up - q, 0, Math.max(0, H - q)), w, h: q };
 }
-export const layoutOf = (kind?: string): Layout => !kind ? 'foot' : kind === 'car' ? 'car' : 'ride';
+export const layoutOf = (kind?: string, skate = false): Layout => !kind ? 'foot' : skate && kind === 'board' ? 'skate' : kind === 'car' ? 'car' : 'ride';
 const usual = (t: TouchPrefs, L: Layout) => t.size === 1 && !t.lefty && !Object.keys(t.at[L] ?? {}).length;
 const STYLE = ['left', 'top', 'right', 'bottom', 'width', 'height', 'fontSize'] as const;
 const done = new WeakMap<HTMLElement, string>();
 /** Puts the buttons on show where they belong. Cheap to call every frame: it only works when something changed. */
-export function arrange(el: HTMLElement, all: Map<string, HTMLElement>, shown: Partial<Record<string, string>>, kind?: string) {
-  const t = G.set.touch, L = layoutOf(kind), sig = [L, Object.keys(shown).join(), JSON.stringify(t), innerWidth, innerHeight].join('|'); if (done.get(el) === sig) return; done.set(el, sig);
+export function arrange(el: HTMLElement, all: Map<string, HTMLElement>, shown: Partial<Record<string, string>>, kind?: string, skate = false) {
+  const t = G.set.touch, L = layoutOf(kind, skate), sig = [L, Object.keys(shown).join(), JSON.stringify(t), innerWidth, innerHeight].join('|'); if (done.get(el) === sig) return; done.set(el, sig);
   el.classList.toggle('lefty', t.lefty); el.style.setProperty('--ta', String(t.alpha)); const on = [...all].filter(([, k]) => !k.hidden); for (const [, k] of all) for (const p of STYLE) k.style[p] = ''; if (usual(t, L)) return;
   const was = on.map(([a, k]) => ({ a, k, b: { x: k.offsetLeft, y: k.offsetTop, w: k.offsetWidth, h: k.offsetHeight }, f: parseFloat(getComputedStyle(k).fontSize) })); // all are read before any is moved
   for (const { a, k, b, f } of was) { const s = spot(b, t, t.at[L]?.[a], el.clientWidth, el.clientHeight); Object.assign(k.style, { left: `${s.x}px`, top: `${s.y}px`, right: 'auto', bottom: 'auto', width: `${s.w}px`, height: `${s.h}px`, fontSize: `${f * t.size}px` }); }
@@ -28,13 +28,14 @@ const SETS: Record<Layout, { n: string; kind?: string; b: () => Partial<Record<s
   foot: { n: 'Walking', b: () => buttons({ mode: 'foot', use: true, ride: true, sab: 'Pick up' }) },
   car: { n: 'Driving', kind: 'car', b: () => buttons({ mode: 'vehicle', kind: 'car' }) },
   ride: { n: 'On wheels', kind: 'bike', b: () => buttons({ mode: 'vehicle', kind: 'bike' }) },
+  skate: { n: 'Skateboard', kind: 'board', b: () => buttons({ mode: 'vehicle', kind: 'board', skate: true }) },
 };
 /** The buttons, to be dragged where the player wants them. Arrow keys move the one in focus. */
 export function touchEditor(ui: UI, closed: () => void) {
   const v = ui.modal('touchedit', closed), el = h('div', 'tc tedit'), stick = h('div', 'tstick'), bar = h('div', 'tebar'); let L: Layout = 'foot'; v.classList.add('clear'); stick.append(h('i')); v.append(el, bar);
   const draw = () => {
-    const S = SETS[L], b = S.b(), all = new Map<string, HTMLElement>(); el.replaceChildren(stick); done.delete(el);
-    for (const a of ['gas', 'brake', ...Object.keys(b).filter(k => k !== 'gas' && k !== 'brake')]) { if (!b[a]) continue; const k = h('button', `tb tb-${a}`, b[a]); k.type = 'button'; all.set(a, k); el.append(k); hold(k, a); } arrange(el, all, b, S.kind); redo = () => arrange(el, all, b, S.kind);
+    const S = SETS[L], b = S.b(), all = new Map<string, HTMLElement>(); el.replaceChildren(stick); done.delete(el); el.classList.toggle('skate', L === 'skate');
+    for (const a of ['gas', 'brake', ...Object.keys(b).filter(k => k !== 'gas' && k !== 'brake')]) { if (!b[a]) continue; const k = h('button', `tb tb-${a}`, b[a]); k.type = 'button'; all.set(a, k); el.append(k); hold(k, a); } redo = () => arrange(el, all, b, S.kind, L === 'skate'); redo();
   }; let redo = () => { };
   /** dx toward the middle of the screen, dy up. */
   const move = (a: string, dx: number, dy: number) => { const t = G.set.touch, M = t.at[L] ??= {}, m = M[a] ?? [0, 0]; M[a] = [m[0] + dx, m[1] + dy]; redo(); }, side = () => G.set.touch.lefty ? 1 : -1;
@@ -44,5 +45,5 @@ export function touchEditor(ui: UI, closed: () => void) {
     k.onpointerup = k.onpointercancel = () => { if (!at) return; at = null; k.classList.remove('dn'); applySettings(); };
     k.onkeydown = e => { const d = ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<string, [number, number]>)[e.code]; if (!d) return; e.preventDefault(); e.stopPropagation(); move(a, d[0] * 8 * side(), -d[1] * 8); applySettings(); };
   };
-  bar.append(h('p', '', 'Drag the buttons where you want them.'), seg(L, (Object.keys(SETS) as Layout[]).map(k => [k, SETS[k].n]), q => { L = q as Layout; draw(); }), btn('Put these back', () => { delete G.set.touch.at[L]; applySettings(); draw(); }, 'btn alt'), btn('Done', () => ui.close())); draw(); (bar.lastChild as HTMLElement).focus();
+  bar.append(h('p', '', 'Drag the buttons where you want them.'), seg(L, (Object.keys(SETS) as Layout[]).filter(k => k !== 'skate' || G.veh?.nu).map(k => [k, SETS[k].n]), q => { L = q as Layout; draw(); }), btn('Put these back', () => { delete G.set.touch.at[L]; applySettings(); draw(); }, 'btn alt'), btn('Done', () => ui.close())); draw(); (bar.lastChild as HTMLElement).focus();
 }

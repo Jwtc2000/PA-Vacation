@@ -37,7 +37,7 @@ export function songsAreSkipped() { const S = ['a', 'b', 'c', 'd'].map(f => ({ n
 /** Touch buttons mirror for a stick on the right, grow from their corner, and cannot leave the screen. */
 export function touchButtonsStay() {
   const W = 800, H = 360, b = { x: 702, y: 262, w: 80, h: 80 }, a = spot(b, { size: 1, lefty: false }, undefined, W, H); ok(a.x === 702 && a.y === 262, 'moved for nothing'); ok(spot(b, { size: 1, lefty: true }, undefined, W, H).x === 18, 'mirror'); const big = spot(b, { size: 1.3, lefty: false }, undefined, W, H); ok(big.x + big.w <= W && big.w === 104, 'size');
-  for (const by of [[9999, 9999], [-9999, -9999]] as [number, number][]) for (const lefty of [false, true]) { const s = spot(b, { size: 1.3, lefty }, by, W, H); ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= W && s.y + s.h <= H, 'left the screen'); } ok(layoutOf() === 'foot' && layoutOf('car') === 'car' && layoutOf('board') === 'ride', 'layout');
+  for (const by of [[9999, 9999], [-9999, -9999]] as [number, number][]) for (const lefty of [false, true]) { const s = spot(b, { size: 1.3, lefty }, by, W, H); ok(s.x >= 0 && s.y >= 0 && s.x + s.w <= W && s.y + s.h <= H, 'left the screen'); } ok(layoutOf() === 'foot' && layoutOf('board', true) === 'skate' && layoutOf('board') === 'ride' && layoutOf('bike', true) === 'ride' && layoutOf('car') === 'car', 'layout');
 }
 /** The controller: a changed button works, the old one does not, and a button asked for by the settings does nothing in the game. */
 export function controllerFollowsItsButtons() {

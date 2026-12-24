@@ -2,8 +2,8 @@
 import type { Action } from '../core/input';
 import { newAccess, type AccessibilityConfig } from '../skate/contracts/settings';
 
-/** The touch screen's three sets of buttons. */
-export const LAYOUTS = ['foot', 'car', 'ride'] as const;
+/** The touch screen's sets of buttons. */
+export const LAYOUTS = ['foot', 'car', 'ride', 'skate'] as const;
 export type Layout = typeof LAYOUTS[number];
 export interface TouchPrefs { /** Of the usual size. */ size: number; /** How solid the buttons are. */ alpha: number; /** Stick on the right, buttons on the left. */ lefty: boolean; /** How far a button was moved: away from its own side of the screen, and up, in CSS pixels. */ at: Partial<Record<Layout, Record<string, [number, number]>>> }
 
