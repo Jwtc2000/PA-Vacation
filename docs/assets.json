@@ -1358,6 +1358,16 @@
   "changes": "lidar read from NOAA Digital Coast's COPC copy on AWS; resampled to 1 m rasters"
  },
  {
+  "id": "Copernicus Sentinel-2 level 2A true colour, summers 2024 and 2025",
+  "use": "Port Angeles: Vancouver Island and other far land that USGS imagery leaves blank",
+  "source": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
+  "license": "Free, full and open access (Copernicus Sentinel data legal notice)",
+  "authors": [
+   "European Union, Copernicus programme / ESA"
+  ],
+  "changes": "contains modified Copernicus Sentinel data 2024 and 2025: clearest scenes combined and toned to match the USGS photographs"
+ },
+ {
   "id": "Clallam Transit System GTFS feed",
   "use": "Port Angeles bus routes, stops and timetables (buses carry a parody name)",
   "source": "https://storage.googleapis.com/mobilitydata-datasets-prod/mdb-279/latest.zip",
@@ -1455,5 +1465,190 @@
    "Comrade1280"
   ],
   "changes": "simplified, textures resized, paint recoloured"
+ },
+ {
+  "id": "asphalt_04",
+  "use": "texture pa_asphalt",
+  "source": "https://polyhaven.com/a/asphalt_04",
+  "license": "CC0 1.0",
+  "authors": [
+   "Jenelle van Heerden",
+   "Sergej Majboroda"
+  ]
+ },
+ {
+  "id": "concrete_floor_worn_02",
+  "use": "texture pa_g_concrete",
+  "source": "https://polyhaven.com/a/concrete_floor_worn_02",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dimitrios Savva"
+  ]
+ },
+ {
+  "id": "roof_slates_03",
+  "use": "texture pa_shingle",
+  "source": "https://polyhaven.com/a/roof_slates_03",
+  "license": "CC0 1.0",
+  "authors": [
+   "Rob Tuytel"
+  ]
+ },
+ {
+  "id": "exterior_wall_cladding_03",
+  "use": "texture pa_siding",
+  "source": "https://polyhaven.com/a/exterior_wall_cladding_03",
+  "license": "CC0 1.0",
+  "authors": [
+   "Charlotte Baglioni"
+  ]
+ },
+ {
+  "id": "Grass004",
+  "use": "texture pa_grass",
+  "source": "https://ambientcg.com/a/Grass004",
+  "license": "CC0 1.0",
+  "authors": [
+   "ambientCG"
+  ]
+ },
+ {
+  "id": "Moss001",
+  "use": "texture pa_soil",
+  "source": "https://ambientcg.com/a/Moss001",
+  "license": "CC0 1.0",
+  "authors": [
+   "ambientCG"
+  ]
+ },
+ {
+  "id": "Gravel041",
+  "use": "texture pa_gravel",
+  "source": "https://ambientcg.com/a/Gravel041",
+  "license": "CC0 1.0",
+  "authors": [
+   "ambientCG"
+  ]
+ },
+ {
+  "id": "lifted",
+  "use": "the lifted pickup in Port Angeles",
+  "title": "Lightbody Pickup '85 - Low poly model",
+  "source": "https://sketchfab.com/3d-models/67beae18c3d24be68f9c8f0ec382d8e3",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Daniel Zhabotinsky"
+  ],
+  "changes": "simplified, textures combined and resized, paint recoloured"
+ },
+ {
+  "id": "bokaroo",
+  "use": "the old off-roader in Port Angeles",
+  "title": "Bokaroo '67 - Low poly model",
+  "source": "https://sketchfab.com/3d-models/22015d1863d6455aa31cfd738b972c50",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Daniel Zhabotinsky"
+  ],
+  "changes": "simplified, textures combined and resized, paint recoloured"
+ },
+ {
+  "id": "doutrive",
+  "use": "the car with a truck bed in Port Angeles",
+  "title": "Doutrive '78 - Low poly model",
+  "source": "https://sketchfab.com/3d-models/30700a84311c4bea9ef722f0773ce92a",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Daniel Zhabotinsky"
+  ],
+  "changes": "simplified, textures combined and resized, paint recoloured"
+ },
+ {
+  "id": "lct07",
+  "use": "the delivery truck in Port Angeles",
+  "title": "LCT 3000 '07- Low poly model",
+  "source": "https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Daniel Zhabotinsky"
+  ],
+  "changes": "simplified, textures combined and resized, paint recoloured"
+ },
+ {
+  "id": "civilpack",
+  "use": "the school bus, garbage truck, tow truck, road service truck and fire engine in Port Angeles",
+  "title": "Generic civil service vehicles pack",
+  "source": "https://sketchfab.com/3d-models/8ff2a13f30914932a70c7950cfa58465",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Comrade1280"
+  ],
+  "changes": "simplified, textures combined and resized, lettering removed"
+ },
+ {
+  "id": "Little Buck 2.0",
+  "use": "the deer of the Hurricane Ridge road",
+  "title": "Little Buck 2.0",
+  "source": "https://sketchfab.com/3d-models/little-buck-20-339b8902625e4f458882aeb764ecfb0c",
+  "license": "CC BY 4.0",
+  "authors": [
+   "TheCaitasaurus"
+  ],
+  "changes": "simplified, scaled, brightened, given a skeleton, antlers made a separate piece"
+ },
+ {
+  "id": "American Bald Eagle",
+  "use": "the eagle over Port Angeles",
+  "title": "American Bald Eagle",
+  "source": "https://sketchfab.com/3d-models/american-bald-eagle-ae252eac5e2e4299be268aa0b320cd8a",
+  "license": "CC BY 4.0",
+  "authors": [
+   "OscarWW"
+  ],
+  "changes": "simplified, textures resized, legs folded back for flight"
+ },
+ {
+  "id": "elvs_hooded_sweat_jacket1",
+  "use": "the hoodie of the people of Port Angeles",
+  "title": "Hooded sweat jacket (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
+ },
+ {
+  "id": "elvs_male_shirt_untucked_bd1",
+  "use": "the flannel shirt of the people of Port Angeles",
+  "title": "Untucked button-down shirt (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral with a checked weave"
+ },
+ {
+  "id": "mindfront_knitted_sweater_02",
+  "use": "the cable sweater of the people of Port Angeles",
+  "title": "Knitted Sweater 02 (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Mindfront"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
+ },
+ {
+  "id": "Beard and Moustache Viking",
+  "use": "beards of the people of Port Angeles",
+  "title": "Beard Viking, Moustache Viking (MakeHuman bodyparts05 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html",
+  "license": "CC0 1.0",
+  "authors": [
+   "Rehman Polanski"
+  ],
+  "changes": "beard shortened, texture made neutral for dyeing"
  }
 ]
