@@ -7,6 +7,7 @@ import { REGION } from '../core/region';
 import { CAST, DUCKS, PHOTO_SPOTS } from '../game/data';
 import { SHOP, UNLOCKS } from '../game/econ.data';
 import { carLot, carPrompts } from './pa/dealer';
+import { storeMarks, storePrompts, updateStores } from './pa/stores/stores';
 import { town } from './pa/town';
 import { townApps } from './pa/apps';
 import { edmonds } from './edmonds/crossing';
@@ -60,6 +61,8 @@ export function offCampus() {
   off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init');
   // cars are sold at Jerimiah's lot, once his errand is done (off above); Port Angeles has its own car lot on East First Street in their place
   if (REGION.id === 'pa') Object.assign(Errands.prototype, { init: carLot, prompts: carPrompts });
+  // the stores people can walk into take the barbershop's place in the prompts, on the map and after each frame's light
+  if (REGION.id === 'pa') Object.assign(Barber.prototype, { prompts: storePrompts, marks: storeMarks, light: updateStores });
   // and its own things to do, in place of the campus events
   if (REGION.id === 'pa') { Object.assign(Extras.prototype, town); Object.assign(Trials.prototype, { prompts: town.prompts }); townApps(); } // from the driver's seat the game asks only the time trials for prompts
   // Edmonds has its ferry
