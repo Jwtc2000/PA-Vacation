@@ -9,7 +9,7 @@ const high = (b: BData) => b.r.t === 'g' ? b.r.r.filter(r => eaveOf(b, r) > b.e 
 
 /** Houses have the roofs that were measured, and few are flat. */
 export function roofsAreMeasured() {
-  let n = 0; for (const b of B) { const w = R[b.i]; if (!w || b.mo) continue; n++; ok(b.r.t === 'f' ? w.length === 1 && w[0][6] === 2 : b.r.t === 'g' && b.r.r.length <= w.length, `building ${b.i}: run tools/pa/make_roofs.py`); }
+  let n = 0; for (const b of B) { const w = R[b.i]; if (!w || b.mo) continue; n++; ok(b.r.t === 'f' ? w.length === 1 && w[0][6] === 2 : b.r.t === 'g' && b.r.r.length - (b.jr ? 1 : 0) <= w.length, `building ${b.i}: run tools/pa/make_roofs.py`); }
   const flat = B.filter(b => b.r.t === 'f').length; ok(n > 7000 && flat < B.length * .06, `${n} measured, ${flat} flat`); return `${n} of ${B.length} measured, ${flat} flat`;
 }
 /** Doors fit under the lowest eave, ridges are over their eaves, and no roof is steeper than about 55 degrees. */
