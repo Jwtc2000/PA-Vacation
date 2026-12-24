@@ -9,10 +9,17 @@ import type { BData } from '../../world/types';
  *  R a railing: how far out. L a bar from (a, lo) to (b, hi): thickness, how far out. M a sloped skirt of roof, lo to hi: how far out below, start and end of its top.
  *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below; windows and boxes after it stand on it until the next F or -.
  *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones.
+ *  O open parking under the storeys above: how deep it goes in. The wall and what stops people are left out there (`openBays`).
  *  S where the shop's sign goes: how far out. */
 export type Piece = [kind: string, a: number, b: number, lo: number, hi: number, c: string, ...more: (number | string)[]];
 export const drawn = (b: BData, i: number) => !!b.fa?.[i];
 
+/** The stretches of a wall with open parking behind them: from, to, up to which height, how deep. */
+export const openBays = (b: BData, i: number): [number, number, number, number][] => (b.fa?.[i] ?? []).filter(k => k[0] === 'O').map(k => [k[1], k[2], k[4], k[6] as number]);
+/** A wall with those stretches left out, as from, to, foot and top. */
+export function around(b: BData, i: number, L: number, low: number, hi: number, base: number): [number, number, number, number][] {
+  const O = openBays(b, i), up = base + Math.max(...O.map(o => o[2])), out: [number, number, number, number][] = [[0, L, up, hi]]; let a = 0; for (const o of [...O].sort((p, q) => p[0] - q[0])) { if (o[0] - a > .01) out.push([a, o[0], low, up]); a = o[1]; } if (L - a > .01) out.push([a, L, low, up]); return out;
+}
 type Mat = Parameters<typeof layer>[0];
 const P = (l: string) => PLAIN + layer(l as Mat), UV: [number, number, number, number, number, number, number, number] = [0, 0, 1, 0, 1, 1, 0, 1];
 /** The wall from (ax, az) to (bx, bz), outward (nx, nz); low: foot of the building.  */
@@ -37,6 +44,12 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
       if (m[0]) { g.set(GLASS, [58, 64, 68], c - a - .24, hi - lo - .4, 1.7); g.quad(at(a + .12, lo + .26, .09), at(c - .12, lo + .26, .09), at(c - .12, hi - .14, .09), at(a + .12, hi - .14, .09), n, [0, 0, c - a - .24, 0, c - a - .24, hi - lo - .4, 0, hi - lo - .4]); }
       if (near) { g.set(P('metal'), [184, 182, 174]); box(c - .16, c - .1, lo + 1, lo + 1.12, .08, .13); }
     } else if (k === 'B') { const [mat = 'plaster', o0 = 0, o1 = .1] = m as [string, number, number]; g.set(P(mat), fc); box(a, c, lo <= 0 ? -9 : lo, hi, o0, o1, o1 > .3 && lo < 5); }
+    else if (k === 'O') {
+      const d = m[0] as number, q = (o: number, h: number, e: number): V3 => at(o, h, -e), G = (o: number, e: number): V3 => { const v = at(o, 0, -e); return [v[0], ground(v[0], v[2]) + .05, v[2]]; }, w = c - a, uv: typeof UV = [0, 0, w, 0, w, hi, 0, hi]; g.set(P('stucco'), fc); g.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d), [nx, 0, nz], uv);
+      for (const [e, t] of [[a, 1], [c, -1]]) { g.quad(q(e, -9, 0), q(e, -9, d), q(e, hi, d), q(e, hi, 0), [ux * t, 0, uz * t], uv); col?.quad(q(e, -9, 0), q(e, -9, d), q(e, hi, d), q(e, hi, 0)); } col?.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d)); col?.quad(q(a, hi, 0), q(c, hi, 0), q(c, hi, d), q(a, hi, d));
+      g.set(P('plaster'), [150, 144, 134]); g.quad(q(a, hi, 0), q(c, hi, 0), q(c, hi, d), q(a, hi, d), [0, -1, 0], UV); g.set(P('gravelroof'), [74, 74, 76]); const n = Math.max(1, Math.round(w / 3)); for (let x = 0; x < n; x++) { const p = a + w * x / n, r = a + w * (x + 1) / n; g.quad(G(p, -.3), G(r, -.3), G(r, d), G(p, d), [0, 1, 0], [p, 0, r, 0, r, d, p, d]); }
+      if (near) for (let p = a + 2.7; p < c - 1; p += 2.7) { g.set(P('plaster'), [206, 204, 196]); const A = G(p - .05, .2), B = G(p + .05, .2), C = G(p + .05, d - .8), D = G(p - .05, d - .8); for (const v of [A, B, C, D]) v[1] += .015; g.quad(A, B, C, D, [0, 1, 0], UV); }
+    }
     else if (k === 'E') { g.set(P('plaster'), fc); box(a, c, top + lo, top + hi, 0, m[0] as number); }
     else if (k === 'H') { const [o0, o1] = m as [number, number], j = Math.max(1, Math.round((c - a) / .45)), s = (c - a) / j; for (let x = 0; x < j; x++) { const r = any(x), t = .8 + .4 * any(x + 50), p = a + (x + .5) * s; g.set(P('carpet'), fc.map(v => v * t) as V3); const h = (hi - lo) * (.7 + .45 * r), w = s * .68, d = (o1 - o0) * (.42 + .16 * any(x + 99)), N = near ? 7 : 4;
       const ring = (k: number, y: number) => Array.from({ length: N }, (_, q) => { const e = q / N * 6.283 + r * 6; return at(p + Math.cos(e) * w * k, lo + h * y, (o0 + o1) / 2 + Math.sin(e) * d * k); }), R = [ring(.9, -.15), ring(1.05, .5), ring(.6, .9)], m = at(p, lo + h, (o0 + o1) / 2);
@@ -70,5 +83,6 @@ export function boardAt(b: BData, s: { x: number; z: number; nx: number; nz: num
   }
   return { on: false };
 }
+export { baseOf as footing };
 /** Heights are from the ground a step out from the wall, its middle value along it. */
 function baseOf(ax: number, az: number, bx: number, bz: number, nx: number, nz: number, ground: (x: number, z: number) => number) { return Array.from({ length: 9 }, (_, k) => ground(ax + (bx - ax) * (k + .5) / 9 + nx, az + (bz - az) * (k + .5) / 9 + nz)).sort((p, q) => p - q)[4]; }

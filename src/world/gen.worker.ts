@@ -34,7 +34,7 @@ import { townRails } from '../regions/pa/rails';
 import { inTunnel, plan, ridgeRoad, type Plan } from '../regions/pa/ridgeroad';
 import { onHill } from '../regions/pa/events/hill';
 import { clad, siding, SMOOTH, STEP } from '../regions/pa/walls';
-import { boardAt, drawn, facade } from '../regions/pa/facades';
+import { around as aroundBays, boardAt, drawn, facade, footing, openBays } from '../regions/pa/facades';
 import { BARE, FLATS, motelWall, REST } from '../regions/pa/motels';
 import { frontDoor, garageDoor, walkOf } from '../regions/pa/porch';
 import { attic, eaveOf, rises, roofAt } from '../regions/pa/wings';
@@ -125,7 +125,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
         if (near) { const k = Math.round(L / 5.8); for (let j = 0; j <= k; j++) { const t = j / k, x = ax + (bx - ax) * t + nx * .45, z = az + (bz - az) * t + nz * .45; g.box(x, foot, z, .55, m - foot, .6, ux, uz); g.box(x, m - 1, z, 1.5, .7, .6, ux, uz, true); } const f = Math.round(L / 1.45); for (let j = 0; j <= f; j++) { const t = j / f; g.box(ax + (bx - ax) * t + nx * .95, m, az + (bz - az) * t + nz * .95, .14, hi - m - .4, .5, ux, uz); } } continue;
       }
       const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : p === b.p && b.mo?.cs?.[i] ? rgb(b.mo.cs[i]) : c, L, fh, seed + t, floors, !hole && p === b.p && drawn(b, i) ? BARE : !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
-      if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else if (shops.length < 2) g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
+      if (!hole && p === b.p && openBays(b, i).length) { for (const [p0, p1, h0, h1] of aroundBays(b, i, L, lo, hi, footing(ax, az, bx, bz, nx, nz, (x, z) => T.at(x, z)))) g.wall(ax + ux * p0, az + uz * p0, ax + ux * p1, az + uz * p1, h0, h1, nx, nz, y); }
+      else if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else if (shops.length < 2) g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
       else for (const [p0, p1, t] of shops) { const P = (d: number, h: number): V3 => [ax + ux * d, h, az + uz * d]; face(t); g.quad(P(p0, lo), P(p1, lo), P(p1, hi), P(p0, hi), [nx, 0, nz], [p0, lo - y, p1, lo - y, p1, hi - y, p0, hi - y]); }
       if (parapet || hi > roofY) {
         const t = .28; g.set(P('concrete'), shade(trim, .92));
@@ -197,7 +198,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   }
   if (b.s !== 'canopy') b.h?.forEach(h => ring(h, foot, wallTop, y0, true, top, nf, near));
   if (b.s === 'workshop' || b.s === 'firehall') rollups(b, g, y0, roomy(b));
-  if (col && b.s !== 'canopy') for (const r of [ov?.p ?? b.p, ...(b.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length], way = gaps(W, b, x, z, x2, z2); if (way.length) openCol(col, way, x, z, x2, z2, foot, wallTop); else col.wall(x, z, x2, z2, r === ov?.p && high.has(i) ? under : foot, wallTop); }); }
+  if (col && b.s !== 'canopy') for (const r of [ov?.p ?? b.p, ...(b.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length], way = gaps(W, b, x, z, x2, z2); if (way.length) openCol(col, way, x, z, x2, z2, foot, wallTop); else if (r === b.p && openBays(b, i).length) { const L = Math.hypot(x2 - x, z2 - z), k = areaOf(r) > 0 ? 1 : -1, ux = (x2 - x) / L, uz = (z2 - z) / L; for (const [p0, p1, h0, h1] of aroundBays(b, i, L, foot, wallTop, footing(x, z, x2, z2, uz * k, -ux * k, (p, q) => T.at(p, q)))) col.wall(x + ux * p0, z + uz * p0, x + ux * p1, z + uz * p1, h0, h1); } else col.wall(x, z, x2, z2, r === ov?.p && high.has(i) ? under : foot, wallTop); }); }
   col?.flat(b.p, b.h, top); // roofs are solid: people land on them
   if (R.uw) extrasOf(b, g, col, T, near);
   if (b.r.t === 'f') {
