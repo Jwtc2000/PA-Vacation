@@ -20,6 +20,7 @@ export function buttons(n: Now): Partial<Record<Action | Pedal, string>> {
   if (n.photo) return { use: 'Shoot', photo: 'Done' };
   if (n.mode === 'sit') return { jump: 'Stand' };
   if (n.mode === 'vehicle' && n.kind === 'car') return { gas: 'Gas', brake: 'Brake', jump: 'Hand­brake', sprint: 'Fast', horn: 'Horn', ride: 'Exit' };
+  if (n.mode === 'vehicle' && n.kind === 'boat') return { sprint: 'Fast', ...n.use ? { use: 'Use' } : {}, ...n.ride ? { ride: 'Ashore' } : {} };
   if (n.mode === 'vehicle' && n.kind === 'board' && n.skate) return touchButtons();
   if (n.mode === 'vehicle' && n.kind === 'board') return { jump: 'Ollie', use: 'Trick', flip: 'Flip', sprint: 'Push', ride: 'Exit' };
   if (n.mode === 'vehicle') return { jump: 'Jump', flip: 'Flip', sprint: n.kind === 'scooter' ? 'Drift' : 'Fast', horn: 'Bell', ride: 'Exit' };

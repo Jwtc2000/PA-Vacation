@@ -18,11 +18,13 @@ const SHOWN = ['money', 'xp', 'wallet', 'firsts', 'owned', 'worn', 'carPaint', '
 export const OURS = /^(sk|td|bf|gt):|^(homes|shop|catch\$|fished|jigsaws)$/;
 const NEAR = 8, MAX = 1e9, SAVE_MS = 10000, DAY_CASH = 'cash';
 
+/** The townspeople who have a name (src/regions/pa/folk/cast.ts). */
+const FOLK = ['hazel', 'bram', 'mabel', 'desmond', 'ines', 'winslow', 'greta', 'rufus', 'yolanda', 'clement', 'bea', 'otto', 'priscilla', 'hollis', 'vera', 'teo', 'simone', 'percy', 'noreen', 'jasper'];
 /** The most that one report of something only the browser saw may bring. cash, xp: each time. day: times a day. cashDay: the same for money alone. gap: seconds between two. once: only ever once. in: the source has a name after the colon, one of these. */
 export const EARN = {
-  caper: { cash: 250, once: true }, hush: { cash: 60, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
+  caper: { cash: 250, once: true }, hush: { cash: 60, once: true }, light: { cash: 500, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
   whole: { cash: 600, once: true, in: ['hikes', 'animals', 'views', 'orcas', 'pools'] }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, crow: { cash: 1, day: 60, gap: 40 },
-  guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
+  guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK, if: (b, id) => (b._.folk?.[id] ?? 0) >= 4 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
 };
 /** The same for things paid from the tables of first and later times (XP and PAY in econ.data.ts). What is not here belongs to the campus and pays nothing. */
 const REWARD = { place: { day: 80 }, trick: { day: 400 }, race: { day: 30, gap: 40 }, raceWin: { day: 30, gap: 40 }, job: { day: 60, gap: 15 }, chessWin: { day: 8, gap: 60 }, chessDraw: { day: 8, gap: 60 }, chessLoss: { day: 8, gap: 30 }, mogWin: { day: 8, gap: 60 }, mogLoss: { day: 8, gap: 30 }, help: { day: 10, gap: 20 } };
@@ -68,7 +70,7 @@ function did(b, k, n, now) {
 
 // ---------------- where the player is, from the checked movement (server/move.js)
 const at = m => m.state ? [m.state.readFloatLE(0), m.state.readFloatLE(8)] : null, near = (m, x, z, r = NEAR) => { const p = at(m); return !!p && Math.hypot(p[0] - x, p[1] - z) < r; };
-const HOW = { 0: 'foot', 1: 'ride', 2: 'ride', 3: 'ride', 8: 'drive' }, went = m => m.went ??= { foot: 0, ride: 0, drive: 0, all: 0, from: {} };
+const DRIVING = 8, HOW = { 0: 'foot', 1: 'ride', 2: 'ride', 3: 'ride', 8: 'drive' }, went = m => m.went ??= { foot: 0, ride: 0, drive: 0, all: 0, from: {} };
 /** Counts the metres of an accepted movement. Called before m.state becomes q. */
 export function moved(m, q) { const p = at(m); if (!p) return; const d = Math.hypot(q.readFloatLE(0) - p[0], q.readFloatLE(8) - p[1]), w = went(m), k = HOW[q[16]]; if (d > 60) return; w.all += d; if (k) w[k] += d; }
 /** Metres since this was last asked for k. */
@@ -96,6 +98,8 @@ function home(b, v) {
 
 // ---------------- what may be asked. b: the record. m: the member. d: the request. Each returns an answer, or nothing for a plain yes.
 const spot = (m, d) => { const s = R.SPOTS.find(q => q.id === d.s); return s && near(m, s.x, s.z, 12) ? s : null; }, land = (b, f, lb) => { const t = b.trade, o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = r1(o.lb + lb); };
+/** Open water a pot can lie in, for someone out there in a boat (src/regions/pa/boats/pots.ts): where, and how many crabs it holds. The buoy is a little way from the boat, and what the server saw is a moment old. */
+const SEA_NEAR = R.SEA_POT.reach + 12, sea = (m, d) => { const p = typeof d.s === 'string' ? R.potPlace(d.s) : null; if (!p || m.state?.[16] !== DRIVING || !near(m, ...p, SEA_NEAR)) return null; const deep = ground('pa').depth(...p); return deep !== null && deep >= R.SEA_POT.least - .5 ? { id: d.s, x: p[0], z: p[1], full: R.holds(deep) } : null; };
 const PA = {
   /** Metres covered, photos and time in company, as counted by the browser, held to what the server saw. */
   did(b, m, d, now, c) {
@@ -120,8 +124,8 @@ const PA = {
   cast(b, m, d, now) { const s = spot(m, d); m.line = s ? { s, at: now } : null; if (!s) return no('far'); },
   bite(b, m, d, now) { const L = m.line; if (!L || L.f || now - L.at < 3000) return no('early'); const month = new Date((dayOf(now) + 4) * 864e5).getUTCMonth() + 1; L.f = R.bite(L.s.w, { month, night: d.n === true }, b.trade.rod); L.lb = R.weigh(L.f); L.at = now; return { ok: true, r: { f: L.f.id, lb: L.lb } }; },
   land(b, m, d, now) { const L = m.line; m.line = null; if (!L?.f || now - L.at < 2000 || !near(m, L.s.x, L.s.z, 14)) return no('gone'); const t = b.trade, one = !t.best[L.f.id]; if (L.lb > (t.best[L.f.id] ?? 0)) t.best[L.f.id] = L.lb; if (L.f.usd) land(b, L.f, L.lb); b.stats.fished = (b.stats.fished ?? 0) + 1; xp(b, one ? 25 : 6); did(b, 'fish', 1, now); },
-  sink(b, m, d, now) { const t = b.trade, s = spot(m, d); if (!s) return no('far'); if (t.out.length >= t.pots) return no('no'); if (!pay(b, R.POT.bait, 'Crab bait', now)) return no('poor'); t.out.push({ at: s.id, t: now }); },
-  haul(b, m, d, now) { const t = b.trade, s = spot(m, d); if (!s) return no('far'); const up = t.out.filter(o => o.at === s.id && now - o.t >= R.POT.least * 6e4); if (!up.length) return no('early'); t.out = t.out.filter(o => !up.includes(o)); const L = up.flatMap(o => R.haul((now - o.t) / 6e4, Math.floor(o.t / 1000))); for (const { f, lb } of L) { land(b, f, lb); if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } xp(b, 4 * L.length); did(b, 'fish', L.length, now); },
+  sink(b, m, d, now) { const t = b.trade, s = spot(m, d) ?? sea(m, d); if (!s) return no('far'); if (t.out.length >= t.pots || s.full && t.out.some(o => { const p = R.potPlace(o.at); return p && Math.hypot(p[0] - s.x, p[1] - s.z) < R.SEA_POT.apart - 3; })) return no('no'); if (!pay(b, R.POT.bait, 'Crab bait', now)) return no('poor'); t.out.push({ at: s.id, t: now }); },
+  haul(b, m, d, now) { const t = b.trade, s = spot(m, d) ?? sea(m, d); if (!s) return no('far'); const up = t.out.filter(o => o.at === s.id && now - o.t >= R.POT.least * 6e4); if (!up.length) return no('early'); t.out = t.out.filter(o => !up.includes(o)); const L = up.flatMap(o => R.haul((now - o.t) / 6e4, Math.floor(o.t / 1000), s.full)); for (const { f, lb } of L) { land(b, f, lb); if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } xp(b, 4 * L.length); did(b, 'fish', L.length, now); },
   // the pier
   sell(b, m, d, now) { if (!near(m, ...R.BUYER, 12)) return no('far'); const t = b.trade, L = Object.entries(t.fish); if (!L.length) return no('no'); const day = dayOf(now), v = Math.round(L.reduce((a, [id, q]) => a + q.lb * R.price(id, day), 0)), lb = L.reduce((a, [, q]) => a + q.lb, 0); t.fish = {}; cash(b, Math.max(1, v), `Sold ${r1(lb)} lb of catch at City Pier`, now); b.stats.catch$ = (b.stats.catch$ ?? 0) + v; },
   cook(b, m, d) { if (!near(m, ...R.BUYER, 12)) return no('far'); const t = b.trade, ids = Object.keys(t.fish).filter(id => R.kind(id)?.make === d.g), n = ids.length ? R.makes(ids[0], ids.reduce((a, id) => a + t.fish[id].lb, 0))[1] : 0; if (!n) return no('no'); for (const id of ids) delete t.fish[id]; give(t.store, d.g, n); },
@@ -156,7 +160,7 @@ const ANY = {
     if (k === 'place') { if (!one) return; if (!id.startsWith('store-')) { const P = spots(c.region); if (P && !P.get(id)?.some(p => near(m, p.x, p.z, 60))) return no('far'); } else if (b.firsts.filter(f => f.startsWith('place:store-')).length > 40) return no('no'); }
     if (k === 'trick' && one && b.firsts.filter(f => f.startsWith('trick:')).length >= 120) return no('no');
     if (k === 'race' || k === 'raceWin') { const r = R.RACES.find(e => 'trial:' + e.id === id), p = r?.via.at(-1); if (!r || !near(m, p[0], p[1], r.cut[1] + 80) || since(m, 'race') < 1200) return no('far'); }
-    if (k === 'job') { const g = id.replace(/^pa:/, ''); if (b._.job === g) b._.job = ''; else if (!one || g !== 'caper' && !EARN.tale.in.some(t => g === 'tale:' + t)) return no('no'); }
+    if (k === 'job') { const g = id.replace(/^pa:/, ''); if (b._.job === g) b._.job = ''; else if (!one || g !== 'caper' && g !== 'light' && !EARN.tale.in.some(t => g === 'tale:' + t)) return no('no'); }
     if (!may(b, k === 'raceWin' ? 'race' : k, q, now)) return no('slow'); if (k === 'raceWin') b._.won = id.slice(6); first(b, key); const i = one ? 0 : 1; cash(b, R.PAY[k]?.[i] ?? 0, d.w || k, now); xp(b, R.XP[k][i]);
   },
   earn(b, m, d, now, c) {
@@ -168,7 +172,7 @@ const ANY = {
       const h = R.HIKES.find(q => q.n === id), f = money ? 'guide$' : 'guide'; if (h) { let n = Infinity; const p = at(m); if (p) for (let j = 0; j < h.p.length; j += 2) n = Math.min(n, Math.hypot(h.p[j] - p[0], h.p[j + 1] - p[1])); if (n > 80) return no('far'); const one = may(b, `${f}:${id}`, { once: true }, now); if (!one && !may(b, `${f}:${id}`, { day: 1 }, now)) return no('slow'); take(money ? one ? R.hikePay(h) : Math.round(R.hikePay(h) / 4) : one ? 40 : 10); }
       else { const left = 900 - (b._.n[DAY_CASH] ?? 0); if (money && left <= 0 || !may(b, f, EARN.guide, now)) return no('slow'); const n = money ? Math.min(EARN.guide.cash, left) : EARN.guide.xp; if (money) b._.n[DAY_CASH] = (b._.n[DAY_CASH] ?? 0) + Math.min(d.d, n); take(n); } if (!money) did(b, 'wild', 1, now); return;
     }
-    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b)) return no('no'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max);
+    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b, id)) return no('no'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max); if (k === 'folk') give(b._.folk ??= {}, id, 1); // a present comes only after talks on four days
   },
   /** Things worth nothing by themselves. */
   note(b, m, d) {

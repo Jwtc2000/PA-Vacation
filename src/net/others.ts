@@ -1,6 +1,7 @@
 /** Everyone else on campus: smooth movement between updates, name tags, speech bubbles and what they ride. */
 import { helm } from '../vehicles/racer';
 import { CARS, SECRET, WIRE, PAINT } from '../vehicles/models';
+import { theirCrew } from '../regions/pa/boats/crew';
 import { SEAT } from '../vehicles/jokes';
 import { sitOn } from '../vehicles/drive';
 import { trails } from '../vehicles/trail';
@@ -23,7 +24,7 @@ import { frame } from './frame';
 const N = new THREE.Vector3(), DELAY = 170, TURN = Math.PI * 2;
 export class Other {
   x = 0; y = 0; z = 0; yaw = 0; dist = 999; /** A building or hill stands between them and the camera. */ hid = false; seen = false; /** A chess game or mog battle has this person and places them itself. */ taken = false; person?: Person; buf: State[] = []; s?: State; talk = 0; dead = false; private tag: HTMLElement; private say: HTMLElement; private sayT = 0;
-  /** Their whole body, while they ragdoll or are in a scene. */ puppet = new Puppet(); private flip = new Flip(); private pose = ''; private veh?: { kind: string; g: THREE.Group; free: () => void }; private st: RideState = { roll: 0, lean: 0, speed: 0, pushing: 0, air: 0, trick: 0, t: 0, vy: 0, land: 0, pop: 0 }; private vy = 0; private sp = 0; private rayT = Math.random() * .3; private tick = 0; private hold = 0; private sitting = false;
+  /** Their whole body, while they ragdoll or are in a scene. */ puppet = new Puppet(); private flip = new Flip(); private pose = ''; private veh?: { kind: string; g: THREE.Group; free: () => void }; private st: RideState = { roll: 0, lean: 0, speed: 0, pushing: 0, air: 0, trick: 0, t: 0, vy: 0, land: 0, pop: 0 }; private vy = 0; /** Metres a second. */ sp = 0; private rayT = Math.random() * .3; private tick = 0; private hold = 0; private sitting = false;
   constructor(public info: Info, root: HTMLElement) { const mk = (c: string) => { const e = document.createElement('div'); e.className = c; return e; }; this.tag = mk('tag'); this.say = mk('say'); const n = mk('nm'); n.textContent = info.name; this.tag.append(this.say, n); root.append(this.tag); }
   get name() { return this.info.name; }
   /** Metres per second over the ground. */
@@ -63,7 +64,7 @@ export class Other {
     // in a car only the car shows, at the shared position
     if (s.mode === 'transit' && s.car === 255) { const w = G.pizza.seat(this.info.pid); R.visible = this.seen; if (w) { R.position.copy(w.p); this.x = w.p.x; this.y = w.p.y; this.z = w.p.z; } else R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play('Idle_Loop', .2); p.update(dt); p.stands(false); return; }
     if (s.mode === 'transit') { R.visible = this.seen; const w = G.transit.remote(s.car ?? 0, s.x, s.y, s.z, s.yaw, now / 1000, s); R.position.copy(w.p); R.rotation.set(0, w.yaw, 0); p.play(s.paint !== undefined && s.paint < 255 ? 'Sitting_Idle_Loop' : 'Idle_Loop', .2); p.update(dt); return; }
-    if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); sitOn(p, this.veh.g, seat, G.t, this.sp, WIRE[s.car ?? 0] === SECRET); p.update(dt); } return; }
+    if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); if (theirCrew(p, WIRE[s.car ?? 0], this.veh.g, this.sp, dt)) { this.pose = 'boat'; return; } sitOn(p, this.veh.g, seat, G.t, this.sp, WIRE[s.car ?? 0] === SECRET); p.update(dt); } return; }
     if (this.puppet.has(now - DELAY, s.body)) { if (!this.puppet.on) this.unpose(); this.puppet.show(p, now - DELAY); R.position.x += fx; R.position.z += fz; p.stands(false); this.hold = 0; return; } this.puppet.stop();
     this.hold += dt; if (!this.seen) return; const slow = this.dist > 60 ? 3 : this.dist > 20 && !ride && s.mode !== 'fly' && !s.wall && !s.flip ? 2 : 1; if (++this.tick % slow) { if (!ride && s.mode !== 'fly') { R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); } return; } const step = Math.min(.2, this.hold); this.hold = 0;
     if (ride) {
@@ -114,5 +115,5 @@ export class Others {
 export function readState(): State { const s = ownState(), [fx, fz] = frame.here(); s.x -= fx; s.z -= fz; return s; }
 function ownState(): State {
   const P = G.player, v = G.veh.cur, w = P.wr, q = G.veh.rideState(), r = P.person.root.position, s: State = { t: G.net.now(), x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw, clip: P.person.cur, rate: P.person.rate, mode: 'foot', ground: P.ground, talk: !!G.voice?.talking, busy: G.ui.blocking, away: document.hidden, drift: !!v?.marking, flip: 0, lean: 0, push: 0, trick: 0, pitch: 0, wall: 0, wn: 0, wd: 0, body: puppet(), gear: !!(G.titan?.gear?.flying || G.titan?.air) };
-  const rw = G.royale?.on ? G.royale.wire() : ''; const tw = G.transit?.wire() ?? G.pizza?.wire(); if (rw) s.mode = rw; else if (tw) Object.assign(s, tw, { mode: 'transit' }); else if (G.duel?.hidden || G.kitchen?.on || G.foot?.on) s.mode = 'bus'; else if (G.mission?.flying) s.mode = 'fly'; else if (G.ss.flying) { s.mode = 'fly'; s.x = r.x; s.y = r.y; s.z = r.z; s.yaw = G.ss.yaw; } else if (v && q) Object.assign(s, q, { mode: v.kind, yaw: v.yaw + v.slip }); else if (P.mode === 'sit') s.mode = 'sit'; else if (P.flip.on) s.flip = P.flip.a; else if (w.k > .02) { s.wall = w.side as 1; s.push = w.k; s.wn = Math.atan2(w.n.x, w.n.z); s.wd = w.d; } return s;
+  const rw = G.royale?.on ? G.royale.wire() : ''; const tw = G.transit?.wire() ?? G.pizza?.wire(); if (rw) s.mode = rw; else if (tw) Object.assign(s, tw, { mode: 'transit' }); else if (G.duel?.hidden || G.kitchen?.on || G.foot?.on) s.mode = 'bus'; else if (G.mission?.flying) s.mode = 'fly'; else if (G.ss.flying) { s.mode = 'fly'; s.x = r.x; s.y = r.y; s.z = r.z; s.yaw = G.ss.yaw; } else if (v && q) Object.assign(s, q, { mode: v.kind === 'boat' ? 'car' : v.kind, yaw: v.yaw + v.slip }); else if (P.mode === 'sit') s.mode = 'sit'; else if (P.flip.on) s.flip = P.flip.a; else if (w.k > .02) { s.wall = w.side as 1; s.push = w.k; s.wn = Math.atan2(w.n.x, w.n.z); s.wd = w.d; } return s;
 }

@@ -6,7 +6,7 @@ lane by the kerb is), `lf` and `lb` (every lane along the street and against it,
 `tf` and `tb` (which way the arrows of each lane point, by the next corner), and it moves the spot where cars wait at a red light to the painted stop line.
 `python tools/pa/paint_lanes.py nav` does only the part in nav.json and leaves the chunks alone.
 Then it parks cars where people park along the street (which spaces are taken is made up) and takes away any that stood in a painted lane.
-Run from the repo root after make_signs.py, so that the hydrants stay clear. Reads tools/regions/pa-lanes.json; `python tools/pa/paint_lanes.py fetch` makes that anew and needs
+Run from the repo root after make_signs.py, so that the hydrants stay clear. Run raised_markers.py right after (not after `nav`). Reads tools/regions/pa-lanes.json; `python tools/pa/paint_lanes.py fetch` makes that anew and needs
 MAPILLARY_TOKEN and, for the crosswalks, the map_features saved by read_signs.py."""
 import collections, glob, json, math, os, sys
 from shapely.geometry import LineString, Point, Polygon
