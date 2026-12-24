@@ -13,7 +13,7 @@ const each = (f: (b: BData, e: number, w: ReturnType<typeof wallOf>) => void) =>
 /** Every piece is on its wall, the right way up, of a material there is, and no window or door is above the roof. */
 export function piecesFitTheirWalls() {
   let n = 0; ok(F.length >= 13, `${F.length}`);
-  each((b, e, { L }) => { ok(e < b.p.length / 2, `${b.i}`); const top = b.e + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHO'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WD'.includes(k)) ok(hi < top, `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
+  each((b, e, { L }) => { ok(e < b.p.length / 2, `${b.i}`); const top = Math.max(b.e, ...b.fa![e].filter(q => q[0] === 'G').map(q => q[4])) + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHO'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WD'.includes(k)) ok(hi < top, `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
   return `${n} pieces on ${F.length} buildings`;
 }
 /** They draw without a broken corner, near and far, and nothing reaches further out than a balcony or a skirt of roof. */

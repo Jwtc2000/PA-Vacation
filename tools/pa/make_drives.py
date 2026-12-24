@@ -10,7 +10,9 @@ from shapely.ops import polygonize, unary_union
 from shapely.strtree import STRtree
 
 OUT, RAW, CH = 'public/data-pa/c', 'data/raw-pa/city.json', 128
-KIND = {'Paved': 'A', 'Concrete': 'C', 'Stone': 'C', 'Gravel': 'D', 'Dirt': 'D'}; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc')
+KIND = {'Paved': 'A', 'Concrete': 'C', 'Stone': 'C', 'Gravel': 'D', 'Dirt': 'D'}
+SEALED = [(-715, -222)]      # gravel in the city's survey, asphalt in newer photos
+FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc')
 OPEN, REACH, MOST = 9., .7, 1500.     # an open end closes to another this near (m); how far an edge may stop short of what it meets; the largest one (m2)
 n = collections.Counter(); pairs = lambda p: list(zip(p[::2], p[1::2])); parts = lambda g: [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and not q.is_empty]
 
@@ -72,14 +74,14 @@ def main():
             cut = [houses[j] for j in TH.query(g)] + [lots[j] for j in TP.query(g)]; g = g.difference(unary_union(cut)) if cut else g
             for q in parts(g.buffer(-.25, join_style='mitre').buffer(.25, join_style='mitre').simplify(.08)):
                 if q.area < 3: continue
-                whole.append(q); n['driveways ' + k] += 1; n['m2'] += round(q.area); x0, z0, x1, z1 = q.bounds
+                kind = 'A' if any(q.contains(Point(v)) for v in SEALED) else k; whole.append(q); n['driveways ' + k] += 1; n['m2'] += round(q.area); x0, z0, x1, z1 = q.bounds
                 for i in range(math.floor((x0 - 2) / CH), math.floor((x1 + 2) / CH) + 1):
                     for j in range(math.floor((z0 - 2) / CH), math.floor((z1 + 2) / CH) + 1):
                         f = f'{OUT}/{i}_{j}.json'
                         if f not in C: continue
                         for s in parts(q.intersection(box(i * CH - 2, j * CH - 2, i * CH + CH + 2, j * CH + CH + 2))):
                             flat = lambda r: [round(float(v), 2) for c in r.coords[:-1] for v in c[:2]]; h = [flat(r) for r in s.interiors if Polygon(r).area > 1]
-                            if s.area > .5: C[f].setdefault('a', []).append(dict(k=k, p=flat(s.exterior), **({'h': h} if h else {}), dw=1))
+                            if s.area > .5: C[f].setdefault('a', []).append(dict(k=kind, p=flat(s.exterior), **({'h': h} if h else {}), dw=1))
     # ---- trees came from the canopy, so a trunk can stand in a driveway: it goes to the nearest free edge, or away when there is none
     lay = [Polygon(pairs(a['p']), [pairs(h) for h in a.get('h', [])]).buffer(0) for c in C.values() for a in c.get('a', []) if a.get('dw')]; TD = STRtree(lay)
     free = lambda p, m: not any(T.query(p.buffer(m), predicate='intersects').size for T in (TD, TH, TR, TP))
