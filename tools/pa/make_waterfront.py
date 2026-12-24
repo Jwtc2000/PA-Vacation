@@ -13,10 +13,16 @@ D, SHEDS = 'public/data-pa/', 'src/regions/pa/works/sheds.json'
 DOCKS = {3092426, 3631625}   # the east half of the marina, floats and all, as one outline; the west pier on Ediz Hook the same way
 # the closed paper mill's blocks and tanks, which the map had as houses with windows; works/mill.ts draws them
 WORKS = {*range(23, 29), 1455, 1456, *range(1994, 2014), 8174, 8703, 3743081, 3177425, 3975580}
+# outlines that were never houses: containers and a crane on the terminal, a boat on its stand, and the steel roof over the ferry's lanes
+BOXES = {4272, 4273, 4274, 4275, 1004917, 1234}
+# halls and sheds of sheet metal, which have no rows of windows, and their paint (a guess)
+HALLS = {1334: '#b4bbbc', 1335: '#bcc4c6', 1336: '#a9b1b0', 1337: '#b9bfbc', 1342: '#aab0ad', 4709: '#b3b7b1', 1538658: '#b0b3ad', 1557485: '#b0b3ad'}
+# Terminal 1's deck, as in works/yardplan.ts
+TERMINAL = Polygon([(-888.5, -720.9), (-766, -750.9), (-688, -770), (-638, -782.2), (-560.4, -801.2), (-556.9, -790.4), (-638, -770.9), (-677.9, -761.4), (-669.5, -728.4), (-766, -704.9), (-818.3, -692.2), (-817.4, -687.2), (-887.7, -670.4)])
 # No tree stands in these on the aerial photograph. Metres, x east and z south.
 YARD = Polygon([(-2400, -1700), (-2290, -1705), (-2170, -1500), (-1890, -1150), (-1925, -1040), (-2110, -1040), (-2250, -1120), (-2345, -1190), (-2225, -1330), (-2392, -1640)])
 MILL = Polygon([(-2880, -1840), (-2700, -1755), (-2580, -1800), (-2490, -1808), (-2250, -1890), (-2250, -2110), (-2330, -2115), (-2600, -1990), (-2880, -1860)])
-BARE = [YARD, MILL, Polygon([(-1620, -905), (-1130, -650), (-1130, -590), (-1290, -590), (-1400, -560), (-1460, -640)]), Polygon([(-1012, -672), (-915, -672), (-915, -598), (-960, -598), (-1012, -640)]),
+BARE = [YARD, MILL, Polygon([(-1620, -905), (-1130, -650), (-1130, -590), (-1290, -590), (-1400, -560), (-1460, -640)]), Polygon([(-1080, -650), (-1030, -672), (-915, -672), (-915, -598), (-960, -560), (-1015, -560), (-1035, -600), (-1080, -618)]),
         # the Coast Guard station: its radio mast, a flagpole, a lamp and the trailers by the runway
         Polygon([(1415, -2415), (1510, -2430), (1500, -2415), (1430, -2398)]), Polygon([(1425, -2480), (1435, -2480), (1435, -2470), (1425, -2470)]), Polygon([(900, -2540), (945, -2540), (945, -2518), (900, -2518)])]
 MARINA = Polygon([(-1930, -1010), (-1640, -905), (-1580, -800), (-1650, -745), (-1930, -930)])
@@ -36,6 +42,19 @@ def tidy(town):
     if len(dry) < len(spans): L['drops'] = [v for q in dry for v in q]; json.dump(L, open(D + 'wires.json', 'w'), separators=(',', ':'))
 
 
+def dig():
+    """Terminal 1 is a deck on piles, not a bank of earth. The ground keeps a core under the deck, for whatever drives there, and the sea comes in under its edges."""
+    n = 0; x0, z0, x1, z1 = TERMINAL.bounds; edge = TERMINAL.exterior
+    for j in range(int((z0 - 24 - W['z0']) / W['cell']), int((z1 + 4 - W['z0']) / W['cell'])):
+        for i in range(int((-866 - W['x0']) / W['cell']), int((x1 + 24 - W['x0']) / W['cell'])):
+            p = Point(W['x0'] + i * W['cell'], W['z0'] + j * W['cell']); d = edge.distance(p); inside = TERMINAL.contains(p)
+            if not inside and (d > 22 or p.y > -665 - (p.x + 866) * -.45 - 8): continue      # not the beach behind it
+            h = 4.8 if inside and d > 6 else -3.5; v = round((h - W['hmin']) / W['hs'])
+            if T[j, i] > v: T[j, i] = v; n += 1
+    if n: T.tofile(D + 'terrain.bin')
+    print(n, 'points of ground dug out')
+
+
 def main():
     files = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(D + 'c/*.json'))}; sheds = []; dirty = set(); trees = gone = areas = 0
     piers = prep(unary_union([poly(a['p']) for d in files.values() for a in d.get('a', []) if a['k'] == 'J'])); bare = prep(unary_union(BARE))
@@ -46,8 +65,11 @@ def main():
             if not all(keep): trees += len(t) - sum(keep); raw = d['t']; d['t'] = [v for i, k in enumerate(keep) if k for v in raw[i * 5:i * 5 + 5]]; dirty.add(f)
         left = []
         for b in d.get('b', []):
-            p = np.array(b['p'], np.float32).reshape(-1, 2); c = p.mean(0); own = b['i'] not in WORKS and MARINA.contains(Point(c)) and b['g'] < W['lake'] + .3 and ground(*c) < W['lake']
-            if b['i'] not in DOCKS | WORKS and not own: left.append(b); continue
+            p = np.array(b['p'], np.float32).reshape(-1, 2); c = p.mean(0); own = b['i'] not in WORKS | BOXES and MARINA.contains(Point(c)) and b['g'] < W['lake'] + .3 and ground(*c) < W['lake']
+            if b['i'] in HALLS:
+                bk = list(range(len(p)))
+                if b.get('bk') != bk or b['c'] != HALLS[b['i']]: b['bk'] = bk; b['c'] = HALLS[b['i']]; dirty.add(f)
+            if b['i'] not in DOCKS | WORKS | BOXES and not own: left.append(b); continue
             gone += 1; dirty.add(f)
             if not own: continue
             (x, z), (w, l), a = cv2.minAreaRect(p)
@@ -64,4 +86,5 @@ def main():
     print(trees, 'trees,', gone, 'buildings out,', areas, 'yards repaved,', len(sheds), 'boathouses,', len(dirty), 'chunks')
 
 
+dig()
 main()
