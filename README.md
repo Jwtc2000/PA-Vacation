@@ -50,7 +50,7 @@ UW Simulator did this for the University of Washington campus. Strait Up keeps t
 - **Explore the town.** Downtown, the waterfront, Ediz Hook, the neighborhoods above the bluff: about 7 by 5 km and more than 11,000 buildings.
 - **Drive to Hurricane Ridge.** Roughly 30 km of mountain road, with no loading screen. Watch for deer.
 - **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. Get on where one is waiting, find a seat, and get off at any stop. In a hurry, nap to a later one.
-- **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. You can't board or steer anything yet.
+- **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. Borrow a skiff or a kayak at the marina, City Pier or a beach, drop crab pots in deep water, and go slowly near the orcas or they dive.
 - **Walk the beach.** Driftwood piles up on Hollywood Beach and along Ediz Hook, and the gulls on it lift off when you get close.
 - **Look for orcas.** A family of five patrols the strait side of Ediz Hook, and a pair comes into the harbor now and then. Watch for their breath over the water.
 - **Meet the harbor seals.** They sleep on the docks at City Pier and Boat Haven and on the tip of Ediz Hook. Walk up and they slip into the water, then watch you from there.

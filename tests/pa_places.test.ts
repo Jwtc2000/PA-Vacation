@@ -1,5 +1,6 @@
 // Port Angeles's school and college grounds as place names (tools/regions/pa.json place_tags): the on-screen area, the GPS and the helper find them,
 // and walking onto one for the first time is a "New place" (src/ui/ui.ts area(): the nearest place within 46 m names the spot, within 30 m it counts as found).
+import { REACH } from '../src/regions/pa/reach';
 import fs from 'fs';
 import { regionOf } from '../src/core/region';
 import { readGrid } from '../server/grid.js';
@@ -22,4 +23,4 @@ export function schoolsAreOnDryLandInThePlayArea() { for (const s of SCHOOLS) { 
 /** Standing on a school's name point, the screen names that school and it counts as found: no other place is nearer. */
 export function standingAtASchoolNamesIt() { for (const s of SCHOOLS) { const p = P.find(q => q.n === s)!; for (const [dx, dz] of [[0, 0], [20, 0], [0, -20], [-14, 14]]) { const a = area(p.x + dx, p.z + dz); ok(a.n === s && a.d < 30, `${dx},${dz} m from ${s} the screen says "${a.n}" (${a.d.toFixed(0)} m)`); } } }
 /** Every place name the town has is somewhere a player can stand: inside the play area. */
-export function placesAreInThePlayArea() { const out = P.filter(p => !inside(p.x, p.z, PA.zone)).map(p => p.n); ok(!out.length, `outside the play area: ${out.join(', ')}`); return `${P.length} places`; }
+export function placesAreInThePlayArea() { const out = P.filter(p => !inside(p.x, p.z, REACH.pa)).map(p => p.n); ok(!out.length, `outside the play area: ${out.join(', ')}`); return `${P.length} places`; }
