@@ -13,6 +13,7 @@ const WX: Record<Weather, { cloud: number; rain: number; fog: number; wet: numbe
 const tl = new THREE.TextureLoader(); let ready = 0;
 function pano(n: string) { const t = tl.load(`assets/sky/${n}.webp`, () => { ready++; }); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return { value: t }; }
 export class Sky {
+  /** Under a roof: no rain falls past the camera this frame. */ shelter() { this.rain.visible = false; }
   sun = new THREE.DirectionalLight(0xffffff, 3); hemi = new THREE.HemisphereLight(0xbfd4e6, 0x6b6252, .25); dir = new THREE.Vector3(); night = 0; weather: Weather = 'clear'; /** UW Royale: a cloudless dry day whatever the forecast says. */ sunny = false; /** 0 to 1: the sky of the Tumbling. */ red = 0; /** 0 to 1: the stadium's floodlights, which only show after dark. */ flood = 0; cur = { cloud: .25, rain: 0, fog: .00045, wet: 0 }; sol = SPRING;
   private dome: THREE.Mesh; private mat: THREE.ShaderMaterial; private pm: THREE.PMREMGenerator; private envS = new THREE.Scene(); private envT = -99; private envR = -1; private rt?: THREE.WebGLRenderTarget; private rain: THREE.LineSegments; water: THREE.Mesh; /** Salt water lies lower than the lakes. */ sea: THREE.Mesh; private wm: THREE.ShaderMaterial; shadowR = 85;
   constructor(public scene: THREE.Scene, r: THREE.WebGLRenderer, lake: number, back: THREE.Scene) {

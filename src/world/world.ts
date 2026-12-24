@@ -17,6 +17,7 @@ import { streams } from './streams';
 import { initSea } from '../regions/pa/sea';
 import { ZONE, inside } from './bounds';
 import { Patch } from '../regions/pa/ridge';
+import { readyStores } from '../regions/pa/stores/ready';
 import { buildLandmarks, REPLACED, type Landmark } from './landmarks';
 import type { GenReq, GenRes } from './gen.worker';
 import { loadModel } from '../core/assets';
@@ -55,7 +56,7 @@ export class World {
   async init(progress: (p: number, s: string) => void) {
     const J = (f: string) => fetch(REGION.data + f).then(r => { if (!r.ok) throw new Error(`Missing game data: ${f}`); return r.json(); });
     progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch(REGION.data + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v));
-    const pois: Poi[] = allPois.filter((p: Poi) => !REGION.uw || !AVE[p.b]); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb), pd = meta.ridge ? readGrid(await B('ridge.bin')) : undefined; this.T = new Terrain(meta, h, o16, rel, pd && new Patch(meta.ridge!, pd)); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
+    const pois: Poi[] = allPois.filter((p: Poi) => !REGION.uw || !AVE[p.b]); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb), pd = meta.ridge ? readGrid(await B('ridge.bin')) : undefined; this.T = new Terrain(meta, h, o16, rel, pd && new Patch(meta.ridge!, pd)); if (REGION.id === 'pa') await readyStores(this.T, pois, REGION.data); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
     pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
     progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1 })), ...(REGION.uw ? AVE_TEXT : [])]);
     progress(.45, 'Planting trees'); const tl = new THREE.TextureLoader(), bark = await Promise.all(['bark', 'bark2'].map(n => tl.loadAsync(`assets/tex/${n}.webp`))); for (const b of bark) { b.wrapS = b.wrapT = THREE.RepeatWrapping; b.colorSpace = THREE.SRGBColorSpace; b.anisotropy = 4; }
