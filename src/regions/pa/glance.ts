@@ -17,7 +17,7 @@ export function deflect(fx: number, fz: number, nx: number, nz: number): { turn:
 export function glance(r: { yaw: number; speed: number }, me: Box, f: THREE.Vector3, dt: number) {
   rang = Math.max(0, rang - dt); if (REGION.uw || r.speed < SLOW) return; const far = me.l + r.speed * AHEAD + .1; let best = far, n: { x: number; y: number; z: number } | null = null;
   for (const k of [-.9, .9]) { const h = G.phys.castRayAndGetNormal(new G.R.Ray({ x: me.x + f.z * me.w * k, y: me.y + .75, z: me.z - f.x * me.w * k }, { x: f.x, y: 0, z: f.z }), far, true, undefined, grp(CG.CHAR, CG.BUILD | CG.PROP), G.player.col); if (h && h.timeOfImpact < best) { best = h.timeOfImpact; n = h.normal; } }
-  if (!n || Math.abs(n.y) > .5) return; const l = Math.hypot(n.x, n.z), d = deflect(f.x, f.z, n.x / l, n.z / l); if (!d) return;
+  if (!n || Math.abs(n.y) > .5) return; const l = Math.hypot(n.x, n.z); if (!l) return; /* a corner that starts inside something thin, such as a sign post, has no wall to scrape along */ const d = deflect(f.x, f.z, n.x / l, n.z / l); if (!d) return;
   const step = clamp(d.turn, -TURN * dt, TURN * dt), v = r.speed; r.yaw += step; me.yaw = r.yaw; f.set(Math.sin(r.yaw), 0, Math.cos(r.yaw)); if (d.turn) r.speed *= 1 - (1 - d.keep) * Math.abs(step / d.turn);
   if (rang <= 0 && Math.abs(d.turn) > .05) { G.snd.crash(clamp(v * Math.abs(d.turn) / 14, .12, .7)); G.player.shake = Math.max(G.player.shake, Math.min(.2, v * Math.abs(d.turn) / 40)); rang = .5; }
 }
