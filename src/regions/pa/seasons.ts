@@ -54,3 +54,9 @@ export function wear(s: Season | null, k: number, i: number): { tint: THREE.Colo
   if (s === 'winter') return { tint: new THREE.Color(1, 1, 1), bark: BARK[q], bare: { ...bare(101 + i * 7), wt: null, lt: twigs ??= twigTex() } };
   if (s === 'autumn') return { tint: TURNED[q], bark: BARK[q], green: k === 2 }; return k === 2 && s === 'summer' ? { tint: new THREE.Color(1, 1, 1), bark: BARK[q], green: true } : null;
 }
+/** What the season multiplies lawns by, as red, green and blue: a wet winter lawn is darker and duller than a summer one, but still green here. */
+const LAWN: Record<Season, number[]> = { winter: [.60, .66, .66], spring: [1, 1, 1], summer: [1, 1, 1], autumn: [.88, .87, .85] };
+/** The same as GLSL, or 1 where nothing changes. Shaders are written once, so this is read once too. */
+export const lawn = (s = season()): string => !s || LAWN[s][0] === 1 ? 'vec3(1.)' : `vec3(${LAWN[s].map(n => n.toFixed(2)).join()})`;
+/** What it multiplies the wild shrubs and ferns by. Many here are evergreen (salal, Oregon grape, sword fern), so they only dull and brown a little. */
+export const brush = (s = season()): THREE.Color | null => s === 'winter' ? new THREE.Color(.80, .68, .56) : s === 'autumn' ? new THREE.Color(1.12, .86, .56) : null;
