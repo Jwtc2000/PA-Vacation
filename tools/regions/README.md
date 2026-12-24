@@ -214,3 +214,5 @@ python tools/grade_roads.py
 (`src/regions/edmonds`), and writes `rails.json` for the railway and its level crossings. It is safe to repeat.
 
 `python tools/pa/split_courthouse.py` (after land_use.py) takes the 1914 courthouse off the plain building the map has there; `src/regions/pa/courthouse.ts` draws it.
+
+`python tools/pa/fill_woods.py` thickens the woods near streets, paths and houses: where the 2017 lidar shows leaves over 4.5 m but the map has no trunk near, it adds a thinner tree as high as the canopy there. Run it after `make_drives.py`, `make_signs.py` and `make_boxes.py`; it needs `data/cache/pa-brush.npz` from `read_brush.py`. It takes its own trees out first, which it knows by a crown radius that ends in a 1.

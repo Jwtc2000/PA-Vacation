@@ -37,10 +37,10 @@ def read():
             k = ~np.isin(c, (2, 6, 7, 9, 18)); keep.append((v[k], u[k], z[k]))      # not ground, building, water or noise
     a, b = ndi.gaussian_filter(zs, .6), ndi.gaussian_filter(ng.astype(float), .6); bad = b < .3
     g = np.where(bad, 0, a / np.maximum(b, 1e-6))[tuple(ndi.distance_transform_edt(bad, return_distances=False, return_indices=True))]
-    n = np.zeros((H, W, len(BANDS) - 1), np.uint16)
+    n, top = np.zeros((H, W, len(BANDS) - 1), np.uint16), np.zeros((H, W), np.float32)
     for v, u, z in keep:      # height over the sloping ground under each point, not over the lowest ground in its square
-        q = np.digitize(z - ndi.map_coordinates(g, [v - .5, u - .5], order=1, mode='nearest'), BANDS) - 1; k = (q >= 0) & (q < n.shape[2]); np.add.at(n, (v[k].astype(int), u[k].astype(int), q[k]), 1)
-    os.makedirs('data/cache', exist_ok=True); np.savez_compressed(CACHE, n=n, ground=ng, g=g.astype(np.float32), at=[x0 - ox, oz - y1])
+        h = z - ndi.map_coordinates(g, [v - .5, u - .5], order=1, mode='nearest'); ok = h < 60; np.maximum.at(top, (v[ok].astype(int), u[ok].astype(int)), h[ok]); q = np.digitize(h, BANDS) - 1; k = (q >= 0) & (q < n.shape[2]); np.add.at(n, (v[k].astype(int), u[k].astype(int), q[k]), 1)
+    os.makedirs('data/cache', exist_ok=True); np.savez_compressed(CACHE, n=n, top=top, ground=ng, g=g.astype(np.float32), at=[x0 - ox, oz - y1])
 
 
 if not os.path.exists(CACHE): read()
