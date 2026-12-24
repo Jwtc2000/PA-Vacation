@@ -8,3 +8,5 @@ export const cleanRegion = r => REGIONS.includes(r) ? r : 'uw';
 export const DATA = { uw: 'data', pa: 'data-pa' };
 /** Regions that follow real weather ask these from the browser (src/regions/live.ts), so the page's CSP lets them. */
 export const WEATHER_HOSTS = ['https://api.weather.gov', 'https://api.open-meteo.com'];
+/** Sends an address that names no map to the host's own (HOME_REGION), keeping the rest of it, such as an invite code. */
+export const homeRegion = id => (q, r, next) => { if (!REGIONS.includes(id) || id === 'uw' || q.query.region !== undefined) return next(); const at = new URL(q.originalUrl, 'http://x'); at.searchParams.set('region', id); r.setHeader('Cache-Control', 'no-cache'); r.redirect(302, '/' + at.pathname.replace(/^\/+/, '') + at.search); };

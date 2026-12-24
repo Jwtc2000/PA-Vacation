@@ -42,7 +42,8 @@ export function sunTimes(ms: number, p: Place) {
 /** NWS latest observation (properties of api.weather.gov/stations/X/observations/latest) to the game's weather. */
 export function fromNws(o: { textDescription?: string; presentWeather?: { intensity?: string | null; weather?: string }[]; cloudLayers?: { amount?: string }[]; visibility?: { value?: number | null } }): Weather | null {
   const wx = (o.presentWeather ?? []).map(w => `${w.intensity ?? ''} ${w.weather ?? ''}`).join(' ') + ' ' + (o.textDescription ?? ''), t = wx.toLowerCase(), vis = o.visibility?.value;
-  if (/thunder|heavy|rain|shower|snow|sleet|hail|ice pellets/.test(t)) return /light/.test(t) && !/thunder|heavy/.test(t) ? 'drizzle' : 'rain';
+  if (/snow|sleet|ice.pellets|wintry/.test(t)) return 'snow';
+  if (/thunder|heavy|rain|shower|hail/.test(t)) return /light/.test(t) && !/thunder|heavy/.test(t) ? 'drizzle' : 'rain';
   if (/drizzle/.test(t)) return 'drizzle';
   if (/fog/.test(t) || (vis != null && vis < 1600)) return 'fog';
   const amt = (o.cloudLayers ?? []).map(l => ['CLR', 'SKC', 'FEW', 'SCT', 'BKN', 'OVC', 'VV'].indexOf(l.amount ?? '')).reduce((a, b) => Math.max(a, b), -1);
@@ -54,7 +55,8 @@ export function fromNws(o: { textDescription?: string; presentWeather?: { intens
 /** WMO weather code (Open-Meteo's weather_code) to the game's weather. */
 export function fromWmo(c: number): Weather | null {
   if (!Number.isFinite(c)) return null; if (c <= 1) return 'clear'; if (c === 2) return 'partly'; if (c === 3) return 'cloudy'; if (c === 45 || c === 48) return 'fog';
-  if (c >= 51 && c <= 57) return 'drizzle'; if (c === 61 || c === 80 || c === 71 || c === 85) return 'drizzle'; return 'rain';
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+  if (c >= 51 && c <= 57) return 'drizzle'; if (c === 61 || c === 80) return 'drizzle'; return 'rain';
 }
 
 const FRESH = 2 * 3600000, EVERY = 10 * 60000;
