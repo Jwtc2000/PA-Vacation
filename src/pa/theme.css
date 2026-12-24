@@ -21,3 +21,7 @@
 .pav .home{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 260' preserveAspectRatio='none'%3E%3Cpath d='M0 120 40 84l22 16 38-52 34 40 20-14 44 34 30-24 72 44v132H0z' fill='%23205a68'/%3E%3Cpath d='M0 158l50-26 46 20 52-30 60 34 38-16 54 24v96H0z' fill='%23164a57'/%3E%3Cpath d='M0 190q37-12 75 0t75 0 75 0 75 0v70H0z' fill='%23103c4a'/%3E%3Cpath d='M0 222q37-10 75 0t75 0 75 0 75 0v38H0z' fill='%230b2530'/%3E%3C/svg%3E") 0 100%/100% 46% no-repeat,linear-gradient(180deg,#0f4354 0,#226c79 36%,#8a6463 56%,#c4664e 74%)}
 .pav #ui .home .ic button{text-shadow:0 1px 2px #0b2530b3}
 .pav .wid{background:#0b2530b3}.pav .fcs .av{border-color:#2f8f97}
+
+/* The kinds of music in the music app: as many small buttons to a row as fit. */
+.pav #ui .kinds{flex-wrap:wrap;gap:6px;margin-top:12px}
+.pav #ui .kinds .pb{flex:none;white-space:nowrap;padding:5px 10px!important;font-size:13px;border-radius:99px}
