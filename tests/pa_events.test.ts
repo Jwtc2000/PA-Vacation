@@ -7,6 +7,9 @@ import { atHill, DOWN, GATE, GATES, lift, LONG, onHill, onRun, RAMPS, spot, TOP,
 import { plan, Reach, siteAt, SITES, swim, worth } from '../src/regions/pa/events/salmon';
 import { slide, type Body } from '../src/regions/pa/events/sled';
 import { days } from '../src/regions/pa/events';
+import { BONUS, worthNow } from '../src/regions/pa/events/common';
+import { active, bestHour, ENCORE, showFor, snowAt, visit } from '../src/regions/pa/events/visit';
+import { awake } from '../src/regions/pa/nature/critters';
 import { along } from '../src/regions/pa/fleet/sailing';
 import { layLots } from '../src/regions/pa/ridgelots';
 import type { Stream } from '../src/world/streams';
@@ -74,3 +77,21 @@ export function theHillCanBeSledded() {
 }
 /** The ridge's parked cars and benches leave the start of the hill free. */
 export function nobodyParksOnTheHill() { const w = JSON.parse(fs.readFileSync('public/data-pa/roads_wide.json', 'utf8')) as { a: { p: number[] }[]; ridge: { e: number }; e: [unknown, unknown, number[]][] }, L = layLots(w.a.map(a => a.p), w.e.slice(w.ridge.e).map(e => e[2]), () => 0), [x, z] = spot(-10, -8); ok(atHill(x, z) && L.stalls.some(s => s.car), 'nothing to test'); ok(!L.stalls.some(s => s.car && atHill(s.x, s.z)) && !L.props.some(p => atHill(p[1], p[2])), 'something is in the way'); return `${L.stalls.filter(s => atHill(s.x, s.z)).length} stalls kept free`; }
+
+/** Every event can be played at any hour of any day of the year, and stops when asked to; the ridge is either snowy or full of marmots. */
+export function everythingPlaysOnAnyDay() {
+  try {
+    for (let d = 0; d < 366; d += 5) for (const h of [3, 9, 15, 22]) {
+      const ms = moment(2027, 1, 1, h) + d * 864e5; for (const e of EVENTS) { visit(null); ok(active(e.id, ms) === when(e.id, ms).on, `${e.id} left to the calendar`); visit(e.id); ok(active(e.id, ms), `${e.id} can't be played on day ${d}`); }
+      visit('snow'); ok(snowAt(ms, 1600) === 1 && snowAt(ms, 20) === 0 && !awake(), 'snow'); visit('marmot'); ok(snowAt(ms, 1600) === 0 && !active('snow', ms) && awake(), 'marmots');
+    }
+    for (const t of ['salmon', 'snow', 'marmot'] as const) ok(bestHour(t, true)! > 9 && bestHour(t, true)! < 16 && bestHour(t, false) === null, `${t} in daylight`); ok(bestHour('fourth', false) === 22 && bestHour('fourth', true) === null && bestHour('crab', true) === null, 'hours');
+  } finally { visit(null); }
+}
+/** A show someone asks for runs four minutes with the finale, at noon in March as well; at ten on the Fourth everyone sees the same one. */
+export function theShowStartsWhenAsked() {
+  const noon = moment(2027, 3, 3, 12), L = program(2027); ok(showFor(noon, null) === -1 && showFor(noon, 0) === SHOW - ENCORE && showFor(noon, ENCORE + 20) === -1, 'when'); ok(L.filter(s => s.t >= SHOW - ENCORE).length > 200 && L.some(s => s.t < SHOW - ENCORE + 8 && s.t >= SHOW - ENCORE), 'a dull start');
+  const real = moment(2027, 7, 4, 22, 5); ok(showFor(real, 10) === showAt(real) && showAt(real) === 300, 'the real one goes first');
+}
+/** Out of season everything pays its normal rate; in season more. */
+export function realDatesOnlyAddABonus() { const a = worthNow('crab', moment(2027, 3, 3), 40, 30), b = worthNow('crab', moment(2027, 10, 9), 40, 30); ok(!a.on && a.cash === 40 && a.xp === 30 && b.on && b.cash === 40 * BONUS && b.xp === 30 * BONUS && BONUS > 1, JSON.stringify([a, b])); }

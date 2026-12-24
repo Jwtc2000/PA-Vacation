@@ -50,11 +50,12 @@ const SECONDS = 60, SPEED = 1.1;
 
 class Salmon implements Part {
   private R: Reach[] = []; private asked = false; private mesh?: THREE.InstancedMesh; private dust?: Dust; private list: { r: Reach; k: number; n: number }[] = []; private look = 0; private boards = new Map<string, THREE.Group>(); private splashed = new Map<string, number>(); private hud = new Hud();
-  /** The count that is running. */ run: { s: Site; t: number; n: number; L: ReturnType<typeof plan>; pressed: number } | null = null; private o = new THREE.Object3D(); private spots: { s: Site; x: number; z: number }[] = [];
+  /** The count that is running. */ run: { s: Site; t: number; n: number; L: ReturnType<typeof plan>; pressed: number } | null = null; private o = new THREE.Object3D(); private spots: { s: Site; x: number; z: number; to: { x: number; z: number } }[] = [];
   private async load() { this.asked = true; try { this.set((await (await fetch(REGION.data + 'streams.json')).json()).s); } catch { this.asked = false; this.look = 20; } }
-  set(L: Stream[]) { this.R = L.map(s => new Reach(s)); this.spots = SITES.map(s => { const [x, z] = siteAt(this.R[s.stretch], s).bank(1.4); return { s, x, z }; }); }
+  /** The creeks are known, so that nearest() is right. */ async ready() { if (!this.R.length) await this.load(); }
+  set(L: Stream[]) { this.R = L.map(s => new Reach(s)); this.spots = SITES.map(s => { const q = siteAt(this.R[s.stretch], s), [x, z] = q.bank(1.4); return { s, x, z, to: q.c }; }); }
   /** The nearest place to count. */
-  nearest() { const L = this.spots.map(q => ({ x: q.x, z: q.z, n: q.s.n })); return L.sort((a, b) => far(a.x, a.z) - far(b.x, b.z))[0] ?? { x: -50, z: 166, n: 'Peabody Creek' }; }
+  nearest() { const L = this.spots.map(q => ({ x: q.x, z: q.z, n: q.s.n, to: q.to })); return L.sort((a, b) => far(a.x, a.z) - far(b.x, b.z))[0] ?? { x: -50, z: 166, n: 'Peabody Creek', to: { x: -50, z: 160 } }; }
   marks(): Mark[] { return this.spots.map(q => ({ x: q.x, z: q.z, n: `Salmon count: ${q.s.n}` })); }
   prompts(L: Prompt[]) {
     if (G.veh.cur) return; const r = this.run; if (r) { L.unshift({ label: `Count a fish · ${r.n}`, go: () => { r.n++; r.pressed = .25; }, d: -9 }); return; }
@@ -63,7 +64,7 @@ class Salmon implements Part {
   start(s: Site) { this.run = { s, t: 0, n: 0, L: plan(), pressed: 0 }; G.snd.ui('found'); G.ui.banner('Salmon count', 'Press once for every fish that passes the two stakes.', true); }
   private end(done: boolean) {
     const r = this.run!; this.run = null; this.hud.hide(); if (!done) { G.ui.toast('You walked away from the creek, so that count was dropped.', 'note', 'Salmon count'); return; }
-    const n = r.L.length, w = worth(Math.abs(n - r.n)), first = daily('count', 3); put('counts', st('counts') + 1); G.snd.ui(r.n === n ? 'found' : 'good'); G.ui.banner(w.say, `${n} coho went by and you counted ${r.n}${first ? pay(w.cash, w.xp, 'Salmon count') : ' · Paid three times a day'}`);
+    const n = r.L.length, w = worth(Math.abs(n - r.n)), first = daily('count', 3); put('counts', st('counts') + 1); G.snd.ui(r.n === n ? 'found' : 'good'); G.ui.banner(w.say, `${n} coho went by and you counted ${r.n}${first ? pay('salmon', w.cash, w.xp, 'Salmon count') : ' · Paid three times a day'}`);
   }
   update(dt: number, on: boolean) {
     if (!on) { if (this.mesh) this.mesh.visible = false; for (const b of this.boards.values()) b.visible = false; if (this.run) this.end(false); return; } if (!this.asked && this.look <= 0) void this.load(); const p = G.player.p;

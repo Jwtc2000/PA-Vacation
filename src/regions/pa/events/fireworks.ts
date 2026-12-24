@@ -1,12 +1,13 @@
-/** The Fourth of July over the harbor: a barge off City Pier and a sixteen minute show at 10 PM. The show is a list worked out from the year, and every shell is drawn from the time alone,
+/** The Fourth of July over the harbor: a barge off City Pier and a sixteen minute show at 10 PM. On any other day the last four minutes play for whoever asks, once they are at the pier. The show is a list worked out from the year, and every shell is drawn from the time alone,
  *  so all players see the same one, whenever they arrive. Stars and their reflections are points moved by the graphics card. Sound arrives late, at the speed of sound. */
 import * as THREE from 'three';
 import { G, clamp } from '../../../core/ctx';
 import { Kit, KM } from '../../../world/kit';
 import { Rng } from '../../../world/types';
-import { SHOW, showAt, when } from './calendar';
+import { SHOW, when } from './calendar';
 import { daily, eventMs, far, Folk, pay } from './common';
 import type { Part } from './index';
+import { showFor, visit, visiting } from './visit';
 
 /** Where the barge lies: open water, clear of the ferry's way in and out. */
 export const BARGE = { x: 420, z: -560 };
@@ -43,6 +44,8 @@ void main(){float lag=q.w,sd=q.z,ph=q.x,far_=0.,y=q.y*(1.-.97*flat_);vec3 d=vec3
 interface Slot { m: THREE.Points; r: THREE.Points; u: Record<string, THREE.IUniform>; s: Shell | null; popped: boolean }
 class Fireworks implements Part {
   private L: Shell[] = []; private year = 0; private slots: Slot[] = []; private g?: THREE.Group; private i = 0; private last = -1; private flash = 0; private tint = new THREE.Color(); private hemi = new THREE.Color(); private pend = false; private seen = 0; private near = false;
+  /** Seconds since the show someone asked for began; null before. */ private ran: number | null = null;
+  /** A show is in the sky over the player. */ get showing() { return this.last >= 0 && this.near && far(BARGE.x, BARGE.z) < 1500; }
   private folk = new Folk(WATCH.map(([x, z], i) => ({ id: 'sky' + i, n: ['Marlys', 'Walt', 'Junie', 'Osmo', 'Petra', 'Dale'][i], x, z, yaw: Math.atan2(BARGE.x - x, BARGE.z - z) + (i % 3 - 1) * .1, anim: i % 3 ? 'Idle_Loop' : 'Idle_FoldArms_Loop' })));
   private build() {
     const n = STARS * TAIL, q = new Float32Array(n * 4), R = new Rng(5), geo = new THREE.BufferGeometry(); for (let i = 0; i < STARS; i++) { const y = 1 - 2 * (i + .5) / STARS, ph = i * 2.39996, s = R.r(0, 1); for (let k = 0; k < TAIL; k++) q.set([ph + s * .2, y, s, k / TAIL], (i * TAIL + k) * 4); }
@@ -55,8 +58,10 @@ class Fireworks implements Part {
   }
   update(dt: number, on: boolean) {
     if (this.hemi.r) { G.world.sky.hemi.color.copy(this.hemi); this.hemi.r = 0; }
-    const d = far(BARGE.x, BARGE.z), near = on && d < 3300; this.folk.set(on && far(PLAZA.x, PLAZA.z) < 120); if (near !== this.near) { this.near = near; if (near && !this.g) this.build(); if (this.g) this.g.visible = near; } if (!near) return;
-    const ms = eventMs(), T = showAt(ms); if (T < 0) { if (this.last >= 0) { for (const s of this.slots) this.free(s); this.last = -1; } return; }
+    if (visiting() !== 'fourth') this.ran = null; const d = far(BARGE.x, BARGE.z), near = on && d < 3300; this.folk.set(on && far(PLAZA.x, PLAZA.z) < 120); if (near !== this.near) { this.near = near; if (near && !this.g) this.build(); if (this.g) this.g.visible = near; } if (!near) return;
+    const ms = eventMs(); if (this.ran !== null) this.ran += dt; else if (visiting() === 'fourth' && far(PLAZA.x, PLAZA.z) < 260 && !G.game.scene) this.ran = 0;
+    const T = showFor(ms, this.ran); if (T < 0 && this.ran) { this.ran = null; visit(null); G.ui.toast('That was the finale. Start it again any time from Events in the Today app.', 'note', 'Fireworks over the harbor'); G.ui.redial('today'); }
+    if (T < 0) { if (this.last >= 0) { for (const s of this.slots) this.free(s); this.last = -1; } return; }
     const y = when('fourth', ms).y; if (y !== this.year) { this.year = y; this.L = program(y); }
     // arriving in the middle: skip what is over
     if (this.last < 0 || T < this.last || T - this.last > 5) { for (const s of this.slots) this.free(s); this.i = 0; while (this.i < this.L.length && this.L[this.i].t + this.L[this.i].up < T) this.i++; } this.last = T;
@@ -65,7 +70,7 @@ class Fireworks implements Part {
     for (const q of this.slots) { const s = q.s; if (!s) continue; const t = T - s.t - s.up; q.u.T.value = t; q.u.px.value = px; if (t > s.life) { this.free(q); continue; } if (t >= 0 && !q.popped) { q.popped = true; this.flash = Math.min(.8, this.flash + clamp(s.r / 88, .3, .9) * clamp(900 / (300 + d), 0, 1)); this.tint.set(s.a); if (t < .5) this.boom(s); } }
     this.pend = this.flash > .01;
     // it pays to stay and watch
-    if (d < 1300 && !G.game.scene && (this.seen += dt) > 120 && this.seen < 1e6) { this.seen = 1e6; if (daily('fourth')) G.ui.toast(`Happy Fourth of July!${pay(100, 60, 'Fourth of July')}`, '', 'Fireworks over the harbor'); }
+    if (d < 1300 && !G.game.scene && (this.seen += dt) > 120 && this.seen < 1e6) { this.seen = 1e6; if (daily('fourth')) G.ui.toast(`${when('fourth', ms).on ? 'Happy Fourth of July!' : 'The whole harbor lit up.'}${pay('fourth', 100, 60, 'Fourth of July')}`, '', 'Fireworks over the harbor'); }
   }
   private free(q: Slot) { q.s = null; q.m.visible = q.r.visible = false; }
   private fire(q: Slot, s: Shell) {
