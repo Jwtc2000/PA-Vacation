@@ -10,6 +10,8 @@ const R = (a: number, b: number) => a + Math.random() * (b - a);
 export class Smash {
   private bits: Bit[] = []; private back: { x: number; z: number; t: number; put: () => void }[] = []; private glow?: Dust; private smoke?: Dust; /** Things hit since the count was last taken. */ n = 0;
   private fx() { this.glow ??= new Dust(700, true); this.smoke ??= new Dust(260, false); return this; }
+  /** Draws one speck of each kind out of sight, so that their shaders are built behind the loading screen and not at the first crash. */
+  warm() { const p = G.player.p, s = { x: p.x, y: p.y - 60, z: p.z, s: .01, T: .5, c: [1, 1, 1] as [number, number, number] }; this.fx(); this.glow!.add(s); this.smoke!.add(s); }
   private fling(o: THREE.Object3D, x: number, y: number, z: number, yaw: number, h: number, f: THREE.Vector3, sp: number, dx: number, dz: number, big: boolean, free: () => void) {
     const g = new THREE.Group(); o.position.set(0, -h, 0); g.add(o); g.position.set(x, y + h, z); g.rotation.y = yaw; G.scene.add(g); const l = Math.hypot(dx, dz) || 1, side = R(3, 9) * (big ? 1 : 1.3), s = Math.min(sp, 62);
     this.bits.push({ o: g, v: new V(f.x * s * R(.6, .95) + dx / l * side, R(5, 9) + s * R(.08, .2), f.z * s * R(.6, .95) + dz / l * side), ax: new V(R(-1, 1), R(-.6, .6), R(-1, 1)).normalize(), w: R(3, 8) * (big ? .8 : 1.6), h, t: 0, free, big }); if (this.bits.length > KEEP) this.drop(0); this.n++;
