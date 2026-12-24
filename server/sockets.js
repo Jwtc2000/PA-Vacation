@@ -4,6 +4,7 @@ import { cleanBeam, cleanMission } from './mission.js';
 import { toss } from './toss.js';
 import { trade } from './market.js';
 import { cleanRegion } from './regions.js';
+import { handle as ferry, holding } from './ferry.js';
 import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanPose, cleanState, cleanToken, isObj } from './validate.js';
 
 /** The address a request came from. Behind trusted proxies, x-forwarded-for is read trustProxy hops in from the right (the entry the nearest trusted proxy wrote); 0 or false means the socket's own address. Used for both the per-address limits and the connection cap, so they agree. */
@@ -17,7 +18,7 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
   io.on('connection', s => {
     // Everything one connection sends, whatever it is called: a flood is dropped before any handler runs.
     const all = new Bucket(150, 400); s.use((_p, next) => { if (all.take()) next(); });
-    const B = { tp: new Bucket(.25, 4), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), social: new Bucket(1, 12), look: new Bucket(.3, 4), voice: new Bucket(2, 12), vc: new Bucket(18, 24), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10), market: new Bucket(3, 12) };
+    const B = { tp: new Bucket(.25, 4), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), social: new Bucket(1, 12), look: new Bucket(.3, 4), voice: new Bucket(2, 12), vc: new Bucket(18, 24), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10), market: new Bucket(3, 12), ferry: new Bucket(3, 10), ferryh: new Bucket(12, 24) };
     /** Wraps a handler: rate limit, no exceptions out, and an answer when the browser asked for one. */
     const on = (ev, bucket, fn) => s.on(ev, (...a) => { const ack = typeof a.at(-1) === 'function' ? a.pop() : null; if (!B[bucket].take()) return ack?.({ ok: false, err: 'slow' }); const no = e => { console.error(ev, e); ack?.({ ok: false, err: 'server' }); }; try { const r = fn(a[0]); if (r instanceof Promise) r.then(q => ack?.(q ?? { ok: true }), no); else ack?.(r ?? { ok: true }); } catch (e) { no(e); } });
     const me = () => s.data.member, here = () => s.data.campus;
@@ -49,7 +50,7 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
     });
     on('tp', 'tp', d => { const m = me(); if (m && isObj(d)) m.ref.teleport(Number(d.x), Number(d.y), Number(d.z), Date.now()); });
     // Ragdolls, slips and cutscenes: the full pose goes to people close enough to see it, and is dropped when their line is busy.
-    on('pz', 'pose', b => { const m = me(), q = cleanPose(b, Date.now()); if (!m || !q) return; const x = q.readFloatLE(8), z = q.readFloatLE(16); for (const o of here().members.values()) if (o !== m && o.socket && o.state && Math.hypot(o.state.readFloatLE(0) - x, o.state.readFloatLE(8) - z) < 150) o.socket.volatile.emit('pz', { from: m.pid, b: q }); });
+    on('pz', 'pose', b => { const m = me(), q = cleanPose(b, Date.now()); if (!m || !q) return; const x = q.readFloatLE(8), z = q.readFloatLE(16); for (const o of here().members.values()) if (o !== m && o.socket && o.state && (o.sail || 0) === (m.sail || 0) && Math.hypot(o.state.readFloatLE(0) - x, o.state.readFloatLE(8) - z) < 150) o.socket.volatile.emit('pz', { from: m.pid, b: q }); });
     on('chat', 'chat', d => { const m = me(), t = cleanChat(d?.t); if (!m || !t) return; m.activeAt = Date.now(); social.chat(here(), m, t); });
     on('barber', 'barber', d => { const m = me(); if (!m) return; const c = here(), z = c.barber, now = Date.now(), i = d?.i; if (d?.op === 'sit' ? z.sit(m.pid, i, d.cut, now) : d?.op === 'barb' ? z.barb(m.pid, i, now) : d?.op === 'house' ? z.house(m.pid) : d?.op === 'done' ? z.done(m.pid, now) : d?.op === 'leave' && z.leave(m.pid, now)) c.sendBarber(); });
     on('foot', 'foot', d => { const m = me(); if (!m || here().mode === 'royale') return; const c = here(), f = c.foot, id = m.pid, o = d?.op; if (o === 'open' ? f.open(id, Date.now(), c.size < 2) : o === 'join' ? f.join(id) : o === 'quit' ? f.quit(id) : o === 'wish' ? f.wish(id, d.p) : o === 'vote' ? f.vote(id, d.p, d.who) : o === 'go' ? f.go(id) : o === 'pick' ? f.pick(id, d.p) : o === 'act' ? f.act(id, d.q) : o === 'throw' && f.throwTo(id, d.to)) c.sendFoot(); });
@@ -86,6 +87,9 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
     on('market', 'market', d => { const m = me(), c = here(); if (!m || !c || c.roy || c.region !== 'pa') return { ok: false }; m.activeAt = Date.now(); const [r, changed] = trade(c, m, d, (a, b) => social.apart(a, b)); if (changed) c.sendMarket(); return r; });
     on('misb', 'misb', d => { const m = me(), c = here(), b = cleanBeam(d); if (m && c && b !== undefined && c.mis.has(m.pid) === 'rainier') s.to(c.code).volatile.emit('misb', { from: m.pid, b }); });
     on('palp', 'palp', d => { const m = me(), c = here(); if (m && c?.pals.put(m.pid, d)) s.to(c.code).volatile.emit('palp', d); });
+    // The ferry from Edmonds (server/ferry.js): calling it, being aboard, the jigsaw, and where everyone aboard goes next.
+    on('ferry', 'ferry', d => { const m = me(); return m && isObj(d) ? ferry(lobby, here(), m, d, Date.now()) : { ok: false }; });
+    on('ferryh', 'ferryh', d => { const m = me(); if (m) holding(here(), m, d); });
     on('look', 'look', d => { const m = me(); if (!m) return; m.look = cleanLook(d?.look); here().emit('look', { pid: m.pid, look: m.look }, s); });
     // Voice (server/voice.js): turning it on or off, and the sound itself. The server picks the listeners.
     on('voice', 'voice', d => { const m = me(); return m ? here().voice.set(m, d) : { ok: false }; });

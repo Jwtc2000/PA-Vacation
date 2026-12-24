@@ -94,7 +94,7 @@ for r in R:
     k = surf(t, 'B') if t.get('highway') == 'pedestrian' else akind(t); P = poly_of(N, Wy, r) if k else None
     if P: ar.append(dict(k=k, P=P.buffer(0), t=t))
 ar = [a for a in ar if not a['P'].is_empty]
-_low = dtm2[dtm2 < REGION['water_below']]; lake = float(np.median(_low)) if _low.size else float(dtm2.min()) - 5; wm = ndi.binary_opening(dtm < lake + .12, iterations=2); lab, n = ndi.label(wm)
+_low = dtm2[dtm2 < REGION['water_below']]; lake = REGION.get('sea_level', float(np.median(_low)) if _low.size else float(dtm2.min()) - 5); wm = ndi.binary_opening(dtm < lake + .12, iterations=2); lab, n = ndi.label(wm)
 wm = np.isin(lab, 1 + np.where(np.array(ndi.sum(wm, lab, range(1, n + 1))) > 3000)[0])
 out = np.where(wm, lake - np.minimum(.25 + ndi.distance_transform_edt(wm) * .22, 4), dtm)
 print('lake', lake, 'water', wm.mean())

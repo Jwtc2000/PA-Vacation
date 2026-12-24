@@ -32,7 +32,7 @@ export class Voice {
   /** How long ago, in ms, this speaker's voice last went to this listener. Null when it never did. */
   heard(speaker, listener, now = Date.now()) { const t = this.got.get(listener)?.get(speaker); return t === undefined ? null : now - t; }
   /** Both turned voice on, stand close enough, and neither blocked the other. */
-  near(a, b) { return this.in.has(a.pid) && this.in.has(b.pid) && a !== b && !!a.socket && !!b.socket && !!a.state && !!b.state && dist(a.state, b.state) < RANGE && a.room === b.room /* walls of a home (market.js) */ && !this.blocks.has(`${a.pid} ${b.pid}`) && !this.blocks.has(`${b.pid} ${a.pid}`); }
+  near(a, b) { return this.in.has(a.pid) && this.in.has(b.pid) && a !== b && !!a.socket && !!b.socket && !!a.state && !!b.state && (a.sail || 0) === (b.sail || 0) /* the same ferry, or neither: server/ferry.js */ && dist(a.state, b.state) < RANGE && a.room === b.room /* walls of a home (market.js) */ && !this.blocks.has(`${a.pid} ${b.pid}`) && !this.blocks.has(`${b.pid} ${a.pid}`); }
   /** Passes one packet on. The packet names no listeners: that is never up to the sender. Returns how many got it. */
   pass(m, b, now = Date.now()) {
     if (!this.cfg.voiceEnabled || !this.in.has(m.pid) || !m.state || !Buffer.isBuffer(b) || b.length !== FRAME || (this.quiet.get(m.pid) ?? 0) > now) return 0;

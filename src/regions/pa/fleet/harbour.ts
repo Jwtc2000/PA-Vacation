@@ -57,7 +57,7 @@ function slip(land: number) {
   k.box(14.8, 1, 1.2, { p: [0, 11.6, -55.7], c: '#7c8281' }); return { g: k.geo(), slope: Math.atan2(y0 - y1, z0 - z1), y: (y0 + y1) / 2, z: (z0 + z1) / 2, l: Math.hypot(z0 - z1, y0 - y1) };
 }
 /** The white water a moving ship leaves: behind the stern and out along both sides. */
-function wake() {
+export function wake() {
   const L = 210, g = new THREE.PlaneGeometry(1, L, 1, 24).rotateX(-Math.PI / 2).translate(0, 0, -L / 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setX(i, P.getX(i) * (18 + 34 * -P.getZ(i) / L));
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), t: U.uTime, night: U.uNight, k: { value: 0 } }, vertexShader: 'varying vec2 v;\n#include <fog_pars_vertex>\nvoid main(){v=vec2(uv.x*2.-1.,-position.z);vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
     fragmentShader: `varying vec2 v;uniform float t,night,k;\n#include <fog_pars_fragment>\nfloat h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
