@@ -229,6 +229,7 @@ python tools/grade_roads.py
 
 `python tools/pa/split_courthouse.py` (after land_use.py) takes the 1914 courthouse off the plain building the map has there; `src/regions/pa/courthouse.ts` draws it.
 The 1921 Masonic Temple is building 1275 of the map. It stays in the chunks, so that every tool keeps clear of it, but `src/world/world.ts` leaves it out and `src/regions/pa/temple.ts` draws it. If a rebuild numbers the buildings anew, change the id in `src/regions/pa/temple_lot.ts`; tests/pa_temple.test.ts fails until you do.
+The landmarks of `src/regions/pa/landmarks` work the same way: `lots.ts` there lists the building each one stands in for, and `tests/pa_landmarks.test.ts` fails if the numbers no longer fit.
 
 `python tools/pa/fill_woods.py` thickens the woods near streets, paths and houses: where the 2017 lidar shows leaves over 4.5 m but the map has no trunk near, it adds a thinner tree as high as the canopy there. Run it after `make_drives.py`, `make_signs.py` and `make_boxes.py`; it needs `data/cache/pa-brush.npz` from `read_brush.py`. It takes its own trees out first, which it knows by a crown radius that ends in a 1.
 
