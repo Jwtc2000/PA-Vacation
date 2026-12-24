@@ -34,6 +34,9 @@ import { Slip } from '../ragdoll/slip';
 import { Kart } from '../game/kart';
 import { Pets } from '../game/pets';
 import { Pals } from '../pals/pals';
+import { setup } from './pa/life/life';
+import { skills, skillsPage } from './pa/life/skills';
+import { daily, todayPage } from './pa/life/today';
 
 /** Makes these methods do nothing for every object of the class: set-up resolves at once, map marks are an empty list, anything else returns nothing. */
 function off<T extends object>(c: { prototype: T }, ...names: (keyof T & string)[]) { for (const n of names) Object.defineProperty(c.prototype, n, { value: n === 'init' ? async () => undefined : /marks/i.test(n) ? () => [] : () => undefined, writable: true, configurable: true }); }
@@ -60,6 +63,8 @@ export function offCampus() {
   const suit = SHOP.findIndex(i => i.id === 'suit-husky'); if (suit >= 0) SHOP.splice(suit, 1); UNLOCKS.length = 0;
   // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
   const ui = Sound.prototype.ui; Sound.prototype.ui = function (this: Sound, n: string) { if (n !== 'bell') ui.call(this, n); };
+  // Port Angeles's skills and its three things a day
+  if (REGION.id === 'pa') setup([skills, daily], [todayPage, skillsPage]);
 }
 /* Left on outside the campus:
  * - The player's own pet (Pets.init, Pets.out): a crow or corgi bought in the shop app still follows them. Only its stall is gone.
