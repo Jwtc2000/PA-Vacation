@@ -5,7 +5,7 @@ import collections, glob, json, math
 from shapely.geometry import Polygon
 
 LOW = 2.45      # the lowest eave a door fits under
-KEEP = {74, 22, 107, 1310, 1001, 1369, 498, 246, 72, 402, 1318, 332, 423, 327, 433, 101}      # shops with rooms inside (stores/plans.ts), the theater, walls with a mural, and a roof the lidar cannot have seen
+KEEP = {357, 322, 302, 74, 22, 107, 1310, 1001, 1369, 498, 246, 72, 402, 1318, 332, 423, 327, 433, 101}      # shops and flats with rooms inside (stores/plans.ts, trade/rooms.ts), the theater, walls with a mural, and a roof the lidar cannot have seen
 
 
 def plain(b):
