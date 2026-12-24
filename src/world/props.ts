@@ -2,6 +2,7 @@
 import { REGION } from '../core/region';
 import { Kit } from './kit';
 import { trailers } from '../regions/pa/trailers';
+import { LAMPS } from '../regions/pa/lotlamps';
 const DK = '#24292b', PU = REGION.uw ? '#4b2e83' : '#1f4e5f' /* PA-Vacation: no campus purple on bins, bus shelters and vending machines */, STEEL = { c: '#9ba0a3', m: .85, g: .35 }, BLK = { c: DK, m: .5, g: .45 };
 export function propKits(): Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> {
   const o: Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> = {}, add = (n: string, dist: number, max: number, f: (k: Kit) => void) => { const k = new Kit(); f(k); o[n] = { k, dist, max }; };
@@ -9,6 +10,7 @@ export function propKits(): Record<string, { k: Kit; dist: number; max: number; 
   const pole = (k: Kit) => { const WD = { c: '#6b5a48', g: .95 }; k.cyl(.12, .17, 11, { p: [0, 5.5, 0], ...WD }); };
   add('pole', 420, 420, pole); // a wooden utility pole, whose crossarms and wires are in src/regions/pa/wires.ts; polelamp carries a street light on an arm
   add('polelamp', 420, 200, k => { pole(k); k.cyl(.035, .045, 2.2, { p: [0, 8.2, 1.1], r: [1.4, 0, 0], c: '#8b9194', m: .6, g: .45 }); k.rbox(.3, .12, .7, .05, { p: [0, 8.4, 2.25], c: '#5c6265', m: .5 }); k.box(.22, .02, .5, { p: [0, 8.33, 2.25], c: '#ffd9a3', e: 7 }); });
+  if (!REGION.uw) for (const [n, f] of Object.entries(LAMPS)) add(n, 420, 60, f);
   add('gassign', 420, 20, k => { // a fuel station's price sign
     for (const x of [-.95, .95]) k.box(.16, 5.6, .16, { p: [x, 2.8, 0], c: '#d9dad6', g: .6 }); k.box(2.3, 1.15, .3, { p: [0, 5.1, 0], c: '#b3262a', g: .5 }); k.box(2.3, .16, .32, { p: [0, 4.42, 0], c: '#f1efe8', g: .6 });
     const D = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011']; [[4, 5, 9], [4, 7, 9], [5, 1, 9]].forEach((n, r) => { const y = 3.9 - r * .85; k.box(2.1, .74, .24, { p: [0, y, 0], c: '#15181a', g: .5 });
