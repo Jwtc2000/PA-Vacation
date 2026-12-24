@@ -43,7 +43,7 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
       const m = me(), q = cleanState(b); if (!m || !q) return; const now = Date.now();
       if (cfg.moveCheck !== false) {
         const r = m.ref, held = r.tp;
-        if (!r.check(q, now)) { if (r.out) { s.emit('bye', { why: 'cheat' }); lobby.leave(s); s.disconnect(true); return; } const h = r.home; if (h && now - m.fixAt > 400) { m.fixAt = now; s.emit('fix', h); } return; }
+        if (!r.check(q, now)) { if (r.out) { s.emit('bye', { why: 'cheat' }); lobby.leave(s); s.disconnect(true); return; } const h = r.home; if (h && now - m.fixAt > 400) { m.fixAt = now; s.emit('fix', r.why ? { ...h, why: r.why } : h); } return; }
         // A teleport that was used takes the player out of a race.
         if (held && !r.tp && here().race.leave(m.pid)) here().sendRace();
       }
@@ -51,7 +51,7 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
     });
     on('tp', 'tp', d => { const m = me(); if (m && isObj(d)) m.ref.teleport(Number(d.x), Number(d.y), Number(d.z), Date.now()); });
     // Ragdolls, slips and cutscenes: the full pose goes to people close enough to see it, and is dropped when their line is busy.
-    on('pz', 'pose', b => { const m = me(), q = cleanPose(b, Date.now()); if (!m || !q) return; const x = q.readFloatLE(8), z = q.readFloatLE(16); for (const o of here().members.values()) if (o !== m && o.socket && o.state && (o.sail || 0) === (m.sail || 0) && Math.hypot(o.state.readFloatLE(0) - x, o.state.readFloatLE(8) - z) < 150) o.socket.volatile.emit('pz', { from: m.pid, b: q }); });
+    on('pz', 'pose', b => { const m = me(), q = cleanPose(b, Date.now()); if (!m || !q) return; const x = q.readFloatLE(8), z = q.readFloatLE(16); /* a body is drawn where its player is, not across town */ if (here().region !== 'uw' && (!m.state || Math.hypot(m.state.readFloatLE(0) - x, m.state.readFloatLE(8) - z) > 60)) return; for (const o of here().members.values()) if (o !== m && o.socket && o.state && (o.sail || 0) === (m.sail || 0) && Math.hypot(o.state.readFloatLE(0) - x, o.state.readFloatLE(8) - z) < 150) o.socket.volatile.emit('pz', { from: m.pid, b: q }); });
     on('chat', 'chat', d => { const m = me(), t = cleanChat(d?.t); if (!m || !t) return; m.activeAt = Date.now(); social.chat(here(), m, t); });
     on('barber', 'barber', d => { const m = me(); if (!m) return; const c = here(), z = c.barber, now = Date.now(), i = d?.i; if (d?.op === 'sit' ? z.sit(m.pid, i, d.cut, now) : d?.op === 'barb' ? z.barb(m.pid, i, now) : d?.op === 'house' ? z.house(m.pid) : d?.op === 'done' ? z.done(m.pid, now) : d?.op === 'leave' && z.leave(m.pid, now)) c.sendBarber(); });
     on('foot', 'foot', d => { const m = me(); if (!m || here().mode === 'royale') return; const c = here(), f = c.foot, id = m.pid, o = d?.op; if (o === 'open' ? f.open(id, Date.now(), c.size < 2) : o === 'join' ? f.join(id) : o === 'quit' ? f.quit(id) : o === 'wish' ? f.wish(id, d.p) : o === 'vote' ? f.vote(id, d.p, d.who) : o === 'go' ? f.go(id) : o === 'pick' ? f.pick(id, d.p) : o === 'act' ? f.act(id, d.q) : o === 'throw' && f.throwTo(id, d.to)) c.sendFoot(); });
@@ -99,4 +99,4 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
   });
 }
 /** Finishes a new seat: who sits there (for blocks and friends), that they passed the age question, and whether they want swearing hidden. Also for a seat that came up in the waiting line (lobby.js drain). */
-export function settle(s, social) { const m = s.data.member; if (!m) return; m.key = s.data.key; m.adult = !!(s.data.adult || s.data.account?.adult); m.strict = !!s.data.strict; void social.arrive(m, s.data.campus).catch(e => console.error('arrive', e)); }
+export function settle(s, social) { const m = s.data.member; if (!m) return; m.key = s.data.key; m.ref.trips = social.lobby.tripsOf(s.data.account ? 'u:' + s.data.account.id : s.data.ip); m.adult = !!(s.data.adult || s.data.account?.adult); m.strict = !!s.data.strict; void social.arrive(m, s.data.campus).catch(e => console.error('arrive', e)); }

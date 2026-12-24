@@ -1,5 +1,6 @@
 // Decides which campus each player lands on, opens new ones when they fill up, and runs the waiting line.
 import { Campus } from './campus.js';
+import { trips } from './move.js';
 import { CODE, PRIVATE_LEN } from './validate.js';
 
 export class Lobby {
@@ -10,6 +11,8 @@ export class Lobby {
   stats() { return { players: this.players, peak: this.peak, servers: this.all.size, maxServers: this.cfg.maxServers, maxPlayers: this.cfg.maxPlayers, perServer: this.cfg.hardCap, waiting: this.queue.length }; }
   /** Open campuses on one map (server/regions.js): a list never mixes regions. */
   list(region = 'uw') { return [...this.all.values()].filter(c => c.open && c.region === region).sort((a, b) => b.size - a.size).map(c => ({ code: c.code, n: c.size, max: c.cap, mode: c.mode })); }
+  /** PA-Vacation: the fast travel left to a player (move.js), kept from seat to seat. who is the account, or a guest's address. */
+  tripsOf(who) { const M = this.trips ??= new Map(); let b = M.get(who); if (!b) M.set(who, b = trips()); return b; }
   /** How many campuses one address has made and still holds open. */
   ownedBy(owner) { let n = 0; for (const c of this.all.values()) if (c.owner === owner) n++; return n; }
   /** owner is the address that asked for this campus, or null when the server opened it itself for automatic matching. A player's own campuses are capped per address (maxRoomsPerIp); the server's own are not. */
@@ -36,7 +39,7 @@ export class Lobby {
   /** Server load since the last call: snapshot time per tick and processor use. For /health. */
   loadStats() { const L = this.load, now = performance.now(), cpu = process.cpuUsage(L.cpu), r = { tickAvgMs: L.n ? +(L.sum / L.n).toFixed(3) : 0, tickMaxMs: +L.max.toFixed(2), cpuPct: +((cpu.user + cpu.system) / 1000 / Math.max(1, now - L.at) * 100).toFixed(1) }; this.load = { n: 0, sum: 0, max: 0, at: now, cpu: process.cpuUsage() }; return r; }
   sweep() {
-    const t = Date.now(); this.swept?.(t); for (const c of this.all.values()) {
+    const t = Date.now(); this.swept?.(t); for (const [k, b] of this.trips ?? []) if (b.idle) this.trips.delete(k); for (const c of this.all.values()) {
       for (const m of c.members.values()) if (!m.socket && t - m.leftAt > this.cfg.graceMs) c.remove(m); else if (m.socket && this.queue.length && t - m.activeAt > this.cfg.idleMs) { const s = m.socket; c.remove(m); s.emit('bye', { why: 'idle' }); }
       if (!c.size && t - c.emptyAt > this.cfg.emptyMs) this.all.delete(c.code);
     } this.drain();

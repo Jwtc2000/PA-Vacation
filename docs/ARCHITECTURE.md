@@ -66,7 +66,7 @@ Online, the server runs them and sends out the state. When you play alone, your 
 ## Multiplayer
 
 1. The browser sends its position as a 28 byte packet, up to 12 times a second (`src/net/proto.ts`).
-2. `server/move.js` checks speed, height, jumps and flight. A player who fails is moved back, and repeated failures end the connection.
+2. `server/move.js` checks speed, height, jumps and flight. A player who fails is moved back, and repeated failures end the connection. On our own maps `TOWN` in the same file is stricter: no gear, glider or secret car, a pace on foot that can be kept up, and a few fast trips at a time. `member.ref.straight(since)` says whether someone got here without fast travel or flying.
 3. The server sends everyone's packets to the campus.
 4. `src/net/others.ts` draws other players slightly in the past and smooths between packets.
 
