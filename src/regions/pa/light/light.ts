@@ -180,7 +180,7 @@ class Light implements Thing {
   }
   private async shore() {
     const n = await G.ui.dialogue(SAY.shore, 'Josie Pruitt', SAY.shoreAsks); if (n < 0) return; await G.ui.dialogue([...n === 0 ? SAY.nudge : SAY.minute, ...SAY.after], 'Josie Pruitt'); this.keep('end', n + 1); this.go(At.Done);
-    const r = G.econ.reward('job', 'pa:light'); G.econ.money(PAY, 'From everyone in the harbor'); G.ui.banner('The light is on', `It burns on the Hook every night now. Look for it from downtown.\n+${r.xp} XP, +${usd(r.money + PAY)}`, true); void G.game.save();
+    const r = G.econ.reward('job', 'pa:light'); G.econ.money(PAY, 'From everyone in the harbor', 'light'); G.ui.banner('The light is on', `It burns on the Hook every night now. Look for it from downtown.\n+${r.xp} XP, +${usd(r.money + PAY)}`, true); void G.game.save();
   }
 
   update(dt: number) {
