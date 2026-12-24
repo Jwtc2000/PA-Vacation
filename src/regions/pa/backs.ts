@@ -10,6 +10,8 @@ import { BOARD_AT } from './oldtown';
 /** Value of Geo's flag for a back wall, and the style number of a mural (its seed is the scene). */
 export const BACK = 2, MURAL = 93;
 export interface Mural { /** Building and wall. */ b: number; w: number; /** 0 ferry, 1 sunflowers, 2 mountains at sunset, 3 sun rays, 4 spray-paint tags, 5 a slice of pizza with a door in it, 6 a river under mountains on brick. */ scene: number; /** Middle along the wall (0 to 1), width, height and foot in metres. */ at: number; width: number; tall: number; foot: number; /** On a wall with shop windows, beside them. */ front?: boolean }
+/** Shops with a tall coloured band along the top of their walls, as street photos show: building, colour. */
+export const FASCIA: Record<number, string> = REGION.uw ? {} : { 4037: '#b06a2a' };
 export const MURALS: Mural[] = REGION.uw ? [] : [
   { b: 72, w: 1, scene: 0, at: .5, width: 15.4, tall: 4.9, foot: 1.5 }, { b: 402, w: 2, scene: 1, at: .5, width: 14.4, tall: 4.6, foot: .1 },
   { b: 1318, w: 3, scene: 2, at: .55, width: 8.4, tall: 1.7, foot: 2.7 }, { b: 332, w: 3, scene: 3, at: .16, width: 4.2, tall: 3.8, foot: .3 },
