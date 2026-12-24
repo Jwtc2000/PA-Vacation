@@ -1,4 +1,5 @@
 /** Small helpers for building the interface. */
+import { G } from '../core/ctx';
 export function h<K extends keyof HTMLElementTagNameMap>(t: K, c = '', txt?: string): HTMLElementTagNameMap[K] { const e = document.createElement(t); if (c) e.className = c; if (txt !== undefined) e.textContent = txt; return e; }
 export const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 export const btn = (t: string, f: () => void, c = 'btn') => { const b = h('button', c, t); b.onclick = f; return b; };
@@ -11,4 +12,4 @@ export function paged(box: HTMLElement, rows: HTMLElement[], at = 0, turned?: (p
 }
 /** A row of choices where one is on. */
 export function seg(v: string, O: [string, string][], f: (v: string) => void) { const s = h('div', 'seg'); for (const [k, n] of O) { const b = h('button', k === v ? 'on' : '', n); b.type = 'button'; b.setAttribute('aria-pressed', String(k === v)); b.onclick = e => { e.preventDefault(); for (const q of s.children) { q.className = q === b ? 'on' : ''; q.setAttribute('aria-pressed', String(q === b)); } f(k); }; s.append(b); } return s; }
-export const miles = (m: number) => m < 300 ? `${Math.round(m * 3.281 / 10) * 10} ft` : `${(m / 1609).toFixed(1)} mi`;
+export const miles = (m: number) => G.set?.units === 'kmh' ? m < 995 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km` : m < 300 ? `${Math.round(m * 3.281 / 10) * 10} ft` : `${(m / 1609).toFixed(1)} mi`;

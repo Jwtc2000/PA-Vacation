@@ -1,4 +1,5 @@
 /** Streams the city in 128 m chunks around the player: near chunks carry colliders and detail, far chunks are light. */
+import { TRAILERS } from '../regions/pa/trailers';
 import { branded, signsNear } from '../pa/signs';
 import { REGION } from '../core/region';
 import * as THREE from 'three';
@@ -17,9 +18,20 @@ import { view } from '../core/lod';
 import { Sky } from './sky';
 import { streams } from './streams';
 import { initSea } from '../regions/pa/sea';
+import { overgrown } from '../regions/pa/thicket';
 import { strung } from '../regions/pa/wires';
 import { fences } from '../regions/pa/fencecrash';
 import { lettering, letters } from '../regions/pa/names';
+import { buildCourthouse } from '../regions/pa/courthouse';
+import { buildWharf } from '../regions/pa/wharf';
+import { buildTemple } from '../regions/pa/temple';
+import { TEMPLE } from '../regions/pa/temple_lot';
+import { roadsigns } from '../regions/pa/roadsigns';
+import { polesigns } from '../regions/pa/polesigns';
+import { flags } from '../regions/pa/flags';
+import { buildGateway } from '../regions/pa/gateway';
+import { keepClear } from '../regions/pa/conifers';
+import { withBoard } from '../regions/pa/oldtown';
 import { covers } from '../regions/pa/covers';
 import { ZONE, inside } from './bounds';
 import { STRAY, nearTrail } from '../regions/pa/nature/ground';
@@ -33,6 +45,8 @@ import { loadModel } from '../core/assets';
 export const CG = { TERRAIN: 1, BUILD: 2, CHAR: 8, CAR: 16, PROP: 32 };
 /** A loose prop standing in the world: what it is, where, and the chunk it belongs to. */
 export interface Prop { n: string; x: number; z: number; key: string }
+/** The color a prop is painted over with, as the pools take it. */
+const tint = (c?: string) => { if (typeof c !== 'string' || c[0] !== '#') return [1, 1, 1]; const k = new THREE.Color(c); return [k.r, k.g, k.b]; };
 const pid = (n: string, x: number, z: number) => `${n}:${x.toFixed(1)}:${z.toFixed(1)}`;
 export const grp = (m: number, f: number) => ((m << 16) | f) >>> 0;
 interface Chunk { key: string; cx: number; cz: number; near: boolean; group: THREE.Group; arch?: THREE.Mesh; ground: THREE.Mesh; tex: THREE.DataTexture[]; bodies: RAPIER.Collider[]; data: ChunkData; ranges: number[]; res: GenRes; hiddenB: number[] }
@@ -58,6 +72,7 @@ export class World {
     const t = this.trees.find(x, y, z, r); if (!t) return null; const body = (on: boolean) => { for (const b of this.chunks.get(t.key)?.bodies ?? []) { const q = b.translation(); if (Math.abs(q.x - t.x) < .05 && Math.abs(q.z - t.z) < .05) b.setEnabled(on); } }, l = this.trees.copy(t); t.it[t.i + 3] = 0; body(false);
     return { o: l.o, free: l.free, x: t.x, y: t.y, z: t.z, h: t.h, put: () => { t.it[t.i + 3] = t.h; body(true); } };
   }
+  /** The color a prop is painted over with. */ hue(p: Prop) { const a = this.pools[p.n]?.items.get(p.key) ?? []; for (let i = 0; i < a.length; i += 8) if (Math.abs(a[i] - p.x) < .05 && Math.abs(a[i + 2] - p.z) < .05) return new THREE.Color(a[i + 5], a[i + 6], a[i + 7]); return new THREE.Color(1, 1, 1); }
   propMeshes(n: string) { return this.pools[n].meshes; }
   bush(x: number, z: number, r = .5): [number, number, number] | null { for (let t = 0; t < 4; t++) for (const a of this.scatter[t]?.items.values() ?? []) for (let i = 0; i < a.length; i += 8) { const d = Math.hypot(a[i] - x, a[i + 2] - z); if (d < r + a[i + 4] * .6) return [a[i], a[i + 2], a[i + 4]]; } return null; }
   async init(progress: (p: number, s: string) => void) {
@@ -65,17 +80,17 @@ export class World {
     progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch(REGION.data + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v), meta.outer);
     const pois: Poi[] = await branded(allPois.filter((p: Poi) => !REGION.uw || !AVE[p.b])); this.meta = meta; this.pois = pois; this.reg = reg; const h = readGrid(tb), pd = meta.ridge ? readGrid(await B('ridge.bin')) : undefined; this.T = new Terrain(meta, h, o16, rel, pd && new Patch(meta.ridge!, pd)); if (REGION.id === 'pa') await readyStores(this.T, pois, REGION.data); for (const [x, z] of meta.chunks) this.exists.add(key(x, z));
     pois.forEach((p: Poi, i: number) => { const k = key(Math.floor((p.x - p.nx) / CH), Math.floor((p.z - p.nz) / CH)); (this.signs.get(k) ?? this.signs.set(k, []).get(k)!).push({ b: p.b, x: p.x, z: p.z, nx: p.nx, nz: p.nz, c: p.look?.c ?? SIGNC[(hash(i, 2) * SIGNC.length) | 0], i }); });
-    progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), [...pois.map(p => ({ n: p.n, f: -1, look: p.look })), ...(REGION.uw ? AVE_TEXT : [])]);
+    progress(.15, 'Mixing concrete and brick'); await this.mats.load(Math.min(8, this.r.capabilities.getMaxAnisotropy()), REGION.id === 'pa' ? withBoard(pois.map(p => ({ n: p.n, f: -1, look: p.look }))) : [...pois.map(p => ({ n: p.n, f: -1, look: p.look })), ...(REGION.uw ? AVE_TEXT : [])]);
     progress(.45, 'Planting trees'); const tl = new THREE.TextureLoader(), bark = await Promise.all(['bark', 'bark2'].map(n => tl.loadAsync(`assets/tex/${n}.webp`))); for (const b of bark) { b.wrapS = b.wrapT = THREE.RepeatWrapping; b.colorSpace = THREE.SRGBColorSpace; b.anisotropy = 4; }
     if (REGION.realSea) initSea(meta, h); this.sky = new Sky(this.scene, this.r, meta.lake, this.far.scene); await Promise.all([loadPhotos(this.r), this.far.init(meta, this.T, info, (x, z) => this.exists.has(key(Math.floor(x / CH), Math.floor(z / CH))))]); (this.sky.water.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.mask; if (this.far.seaMask) (this.sky.sea.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.seaMask; if (REGION.streams) this.scene.add(streams((await J('streams.json')).s, this.sky.water.material as THREE.ShaderMaterial)); this.trees = new Trees(this.scene, this.r, bark, await Trees.models()); this.grass = new Grass(this.scene, this);
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
     const sc = await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
     const dull = brush(); if (dull) for (const q of sc) for (const { m } of q.parts) m.color.multiply(dull); // shrubs and ferns by the season
-    this.scatter.push(...await strung(this.scene, (x, z) => this.T.at(x, z))); await Promise.all([lettering, covers].map(f => f(this.scene, (x, z) => this.T.at(x, z))));
+    for (const f of [strung, overgrown]) this.scatter.push(...await f(this.scene, (x, z) => this.T.at(x, z))); await Promise.all([lettering, roadsigns, polesigns, flags, covers].map(f => f(this.scene, (x, z) => this.T.at(x, z))));
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, p: pd, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, has: REGION.uw ? [] : [...this.exists], base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
     for (const p of meta.places as { n: string; x: number; z: number }[]) if (ART.test(p.n)) arts.push({ ...p, r: hash(p.x | 0, p.z | 0) * 6.28 });
-    this.landmarks = REGION.uw ? buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }) : []; for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
+    this.landmarks = REGION.uw ? buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }) : REGION.id === 'pa' ? [buildCourthouse(this.T, this.mats.arch), buildTemple(this.T, this.mats.arch), buildGateway(this.T), buildWharf(this.T, this.mats.arch)] : []; for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
   }
   private mkJets(x: number, y: number, z: number) {
     const n = 9000, p = new Float32Array(n * 3), v = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const c = i < 3600, a = Math.random() * 6.28, rg = (i % 24) / 24 * 6.283; p.set(c ? [0, 0, 0] : [Math.cos(rg) * 15, 0, Math.sin(rg) * 15], i * 3); const s = c ? Math.random() ** 1.6 * 1.5 : .4; v.set(c ? [Math.cos(a) * s, 15.5 + Math.random() * 2, Math.sin(a) * s, Math.random()] : [-Math.cos(rg) * 3 + (Math.random() - .5) * .5, 7 + Math.random(), -Math.sin(rg) * 3 + (Math.random() - .5) * .5, Math.random()], i * 4); }
@@ -85,7 +100,7 @@ export class World {
 
   private request(cx: number, cz: number, near: boolean) {
     const k = key(cx, cz); let w = 0; for (let i = 1; i < this.ws.length; i++) if (this.load[i] < this.load[w]) w = i; if (this.load[w] >= 2) return false;
-    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : [], signs: near ? signsNear(this.signs, cx, cz, k) : [] } satisfies GenReq); return true;
+    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : REGION.id === 'pa' ? [TEMPLE.id] : [], signs: near ? signsNear(this.signs, cx, cz, k) : [] } satisfies GenReq); return true;
   }
   private install(q: GenRes) {
     const k = key(q.cx, q.cz); this.pend.delete(k); const old = this.chunks.get(k); if (old) this.drop(old, false);
@@ -99,8 +114,8 @@ export class World {
     }
     const c: Chunk = { key: k, cx: q.cx, cz: q.cz, near: q.near, group: g, arch, ground, tex, bodies: [], data: q.data, ranges: q.ranges, res: q, hiddenB: [] }; g.matrixAutoUpdate = false; g.updateMatrix(); g.traverse(o => { if (o !== g) { o.matrixAutoUpdate = false; o.updateMatrix(); } }); this.scene.add(g); this.chunks.set(k, c);
     for (const b of q.data.b ?? []) this.bmeta.set(b.i, b);
-    const tr = q.data.t ?? [], it = new Float32Array(tr.length / 5 * 7); for (let i = 0, j = 0; i < tr.length; i += 5, j += 7) it.set([tr[i], this.T.at(tr[i], tr[i + 1]) - .05, tr[i + 1], tr[i + 2] > 38 ? 38 + (tr[i + 2] - 38) * .25 : tr[i + 2], tr[i + 3], tr[i + 4], (hash(tr[i] * 10 | 0, tr[i + 1] * 10 | 0) * 97) | 0], j); this.trees.items.set(k, it);
-    const by: Record<string, number[]> = {}; for (const p of q.data.p ?? []) if (this.pools[p[0]]) { const s = this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2]))) ? 0 : p[0] === 'bench' || p[0] === 'signal' || p[0] === 'nameplate' ? 1 : .97 + hash(p[1] | 0, p[2] | 0) * .06; (by[p[0]] ??= []).push(p[1], this.T.at(p[1], p[2]), p[2], p[3], s, 1, 1, 1); } for (const n in this.pools) if (by[n]) this.pools[n].items.set(k, new Float32Array(by[n])); else this.pools[n].items.delete(k);
+    const tr = q.data.t ?? [], it = new Float32Array(tr.length / 5 * 7); for (let i = 0, j = 0; i < tr.length; i += 5, j += 7) it.set([tr[i], this.T.at(tr[i], tr[i + 1]) - .05, tr[i + 1], tr[i + 2] > 38 ? 38 + (tr[i + 2] - 38) * .25 : tr[i + 2], tr[i + 3], tr[i + 4], (hash(tr[i] * 10 | 0, tr[i + 1] * 10 | 0) * 97) | 0], j); if (REGION.live) keepClear(it, q.data.r); this.trees.items.set(k, it);
+    const by: Record<string, number[]> = {}; for (const p of q.data.p ?? []) if (this.pools[p[0]]) { const s = this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2]))) ? 0 : p[0] === 'bench' || p[0] === 'signal' || p[0] === 'nameplate' || p[0] === 'signpost' ? 1 : .97 + hash(p[1] | 0, p[2] | 0) * .06; (by[p[0]] ??= []).push(p[1], p[5] ?? this.T.at(p[1], p[2]), p[2], p[3], s, ...tint(p[4])); } for (const n in this.pools) if (by[n]) this.pools[n].items.set(k, new Float32Array(by[n])); else this.pools[n].items.delete(k);
     for (let t = 0; t < 5; t++) { const a: number[] = []; for (let i = 0; i < q.scatter.length; i += 5) if (q.scatter[i] === t) a.push(q.scatter[i + 1], this.T.at(q.scatter[i + 1], q.scatter[i + 2]) - .04, q.scatter[i + 2], q.scatter[i + 4], q.scatter[i + 3], 1, 1, 1); if (a.length) this.scatter[t].items.set(k, new Float32Array(a)); else this.scatter[t].items.delete(k); }
     if (q.near) { this.collide(c); } this.onChunk?.(c, q.near);
   }
@@ -109,8 +124,8 @@ export class World {
     const n = q.terrain.pos.length / 3, v = new Float32Array(n * 3); for (let i = 0; i < n; i++) { v[i * 3] = q.terrain.pos[i * 3] + c.cx * CH; v[i * 3 + 1] = q.terrain.pos[i * 3 + 1]; v[i * 3 + 2] = q.terrain.pos[i * 3 + 2] + c.cz * CH; } add(R.ColliderDesc.trimesh(v, q.terrain.idx), CG.TERRAIN);
     if (q.col && q.col.i.length) add(R.ColliderDesc.trimesh(q.col.v, q.col.i), CG.BUILD);
     const t = q.data.t ?? []; for (let i = 0; i < t.length; i += 5) { const y = this.T.at(t[i], t[i + 1]), h = Math.min(3, t[i + 2] * .4); add(R.ColliderDesc.cylinder(h / 2, Math.min(.45, .1 + t[i + 2] * .014)).setTranslation(t[i], y + h / 2, t[i + 1]), CG.PROP); }
-    const S: Record<string, [number, number, number]> = { gassign: [1.1, 2.8, .16], streetlamp: [.15, 4, .15], pole: [.16, 4, .16], polelamp: [.16, 4, .16], lamp: [.14, 1.9, .14], avelamp: [.16, 1.9, .16], redtable: [.5, .5, .5], aframe: [.3, .5, .25], aframe2: [.3, .5, .25], bench: [.9, .4, .28], bollard: [.12, .45, .12], bin: [.3, .55, .3], recycle: [.93, .6, .3], hydrant: [.16, .36, .16], postbox: [.28, .65, .28], padbox: [.5, .42, .42], padbox3: [.9, .8, .7], vending: [.48, .93, .4], picnic: [.92, .38, .8], signal: [.14, 3, .14], rock: [.8, .4, .7], block: [.75, .25, .3], stop: [.05, 1.2, .05], nameplate: [.05, 1.5, .05], bikerack: [1.4, .4, .3], bookcase: [.3, .8, .2], plaque: [.3, .5, .2] };
-    for (const p of q.data.p ?? []) { if (this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2])))) continue; const y = this.T.at(p[1], p[2]), s = S[p[0]], o = (x: number, yy: number, z: number, h: [number, number, number]) => { const a = p[3], X = p[1] + Math.cos(a) * x + Math.sin(a) * z, Z = p[2] - Math.sin(a) * x + Math.cos(a) * z; add(R.ColliderDesc.cuboid(...h).setTranslation(X, y + yy, Z).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }), CG.PROP); }; if (s) o(0, s[1], 0, s); else if (p[0] === 'busstop') { o(0, 1.3, -.72, [1.9, 1.2, .05]); o(-1.9, 1.3, -.1, [.05, 1.2, .6]); o(0, .25, -.45, [1.2, .25, .2]); } }
+    const S: Record<string, [number, number, number]> = { ...TRAILERS, gassign: [1.1, 2.8, .16], streetlamp: [.15, 4, .15], pole: [.16, 4, .16], polelamp: [.16, 4, .16], lamp: [.14, 1.9, .14], avelamp: [.16, 1.9, .16], arclamp: [.15, 4, .15], arclamp2: [.24, 4, .24], lotlamp: [.24, 4, .24], lotlamp2: [.24, 4, .24], lotdisc: [.24, 4, .24], mastlamp: [.24, 5, .24], windsock: [.1, 3, .1], copter: [1, 1.7, 3.6], redtable: [.5, .5, .5], aframe: [.3, .5, .25], aframe2: [.3, .5, .25], bench: [.9, .4, .28], bollard: [.12, .45, .12], bin: [.3, .55, .3], recycle: [.93, .6, .3], hydrant: [.16, .36, .16], postbox: [.28, .65, .28], padbox: [.5, .42, .42], padbox3: [.9, .8, .7], cart: [.3, .57, .36], cartblue: [.3, .57, .36], cartgreen: [.3, .57, .36], tub: [.42, .53, .42], dumpster: [.95, .7, .58], cabinet: [.3, .6, .2], cabinet2: [.6, .8, .36], vending: [.48, .93, .4], picnic: [.92, .38, .8], signal: [.14, 3, .14], rock: [.8, .4, .7], block: [.75, .25, .3], stop: [.05, 1.2, .05], nameplate: [.05, 1.5, .05], signpost: [.05, 1.5, .05], signfoot: [.14, 2.4, .14], bikerack: [1.4, .4, .3], mailblack: [.08, .6, .2], mailgrey: [.08, .6, .2], mailwhite: [.08, .6, .2], mailtint: [.08, .6, .2], mailtube: [.08, .6, .2], mailtube2: [.08, .6, .2], maillock: [.14, .67, .2], mailbank: [.8, .77, .23], booknook: [.25, .8, .2], bookcase: [.3, .8, .2], plaque: [.3, .5, .2] };
+    for (const p of q.data.p ?? []) { if (this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2])))) continue; const y = p[5] ?? this.T.at(p[1], p[2]), s = S[p[0]], o = (x: number, yy: number, z: number, h: [number, number, number]) => { const a = p[3], X = p[1] + Math.cos(a) * x + Math.sin(a) * z, Z = p[2] - Math.sin(a) * x + Math.cos(a) * z; add(R.ColliderDesc.cuboid(...h).setTranslation(X, y + yy, Z).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }), CG.PROP); }; if (s) o(0, s[1], 0, s); else if (p[0] === 'busstop') { o(0, 1.3, -.72, [1.9, 1.2, .05]); o(-1.9, 1.3, -.1, [.05, 1.2, .6]); o(0, .25, -.45, [1.2, .25, .2]); } }
     if (q.fences) fences.add(c.key, q.fences, c.arch!, d => { add(d, CG.BUILD); return c.bodies[c.bodies.length - 1]; });
   }
   private drop(c: Chunk, full: boolean) {
@@ -140,7 +155,7 @@ export class World {
     }
     while (this.wants.length) { const w = this.wants[0]; if (!this.pend.has(key(w.cx, w.cz)) && !this.request(w.cx, w.cz, w.near)) break; this.wants.shift(); }
     this.grass.update(p, true); this.far.update(this.sky, cam, this.view, t); ((this.sky.water.material as THREE.ShaderMaterial).uniforms.view).value = this.view; if (REGION.realSea) (this.sky.sea.material as THREE.ShaderMaterial).uniforms.view.value = this.view + 200; /* PA-Vacation: over the map squares that stick out past the view, or their sea floor shows */ if (this.turn = !this.turn) this.trees.update(c.x, c.z, f.x, f.z, this.view); else { for (const n in this.pools) this.pools[n].update(c.x, c.z, f.x, f.z); for (const s of this.scatter) s.update(c.x, c.z, f.x, f.z); } // turn about: a frame late is inside the slack of the view test
-    for (const l of this.landmarks) { const d = Math.hypot(l.x - p.x, l.z - p.z) - l.r; l.obj.visible = d < l.far; const on = d < 90, b = this.lmBody.get(l.name + l.x); if (on && !b) { const v = new Float32Array(l.col.v), q = new Uint32Array(l.col.i); if (q.length) this.lmBody.set(l.name + l.x, [this.phys.createCollider(this.R.ColliderDesc.trimesh(v, q).setCollisionGroups(grp(CG.BUILD, 0xffff)))]); } else if (!on && b && d > 130) { b.forEach(e => this.phys.removeCollider(e, false)); this.lmBody.delete(l.name + l.x); } }
+    for (const l of this.landmarks) { const d = Math.hypot(l.x - p.x, l.z - p.z) - l.r; l.obj.visible = d < l.far; const on = d < 90, b = this.lmBody.get(l.name + l.x); if (on && !b) { const v = new Float32Array(l.col.v), q = new Uint32Array(l.col.i); const D = this.R.ColliderDesc, all = [...q.length ? [D.trimesh(v, q)] : [], ...(l.posts ?? []).map(([x, y, z, h, r]) => D.cylinder(h / 2, r).setTranslation(x, y + h / 2, z))]; if (all.length) this.lmBody.set(l.name + l.x, all.map(e => this.phys.createCollider(e.setCollisionGroups(grp(CG.BUILD, 0xffff))))); } else if (!on && b && d > 130) { b.forEach(e => this.phys.removeCollider(e, false)); this.lmBody.delete(l.name + l.x); } }
     if (this.jets) { const u = (this.jets.m.material as THREE.ShaderMaterial).uniforms; u.t.value = t; u.l.value = 1 - this.sky.night * .8; this.jets.m.visible = Math.hypot(p.x - this.jets.m.position.x, p.z - this.jets.m.position.z) < 500; }
   }
   chunkOf(x: number, z: number) { return this.chunks.get(key(Math.floor(x / CH), Math.floor(z / CH))); }

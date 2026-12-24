@@ -17,6 +17,9 @@ const W = '#f2f3ef', GREEN = '#1c5a46', BLACK = '#15181a', DECK = '#5d6263', RAI
 /** Half the boat's width at the deck edge: straight sides, a little narrower towards the ends, then a round nose. */
 export const half = (z: number) => { const a = Math.abs(z); return a < 40 ? B2 : a < 62 ? B2 - 2.45 * ((a - 40) / 22) ** 2 : a < L2 ? 10.8 * Math.sqrt(1 - ((a - 62) / (L2 - 62)) ** 2) : 0; };
 
+/** The boat's outline as seen from above, between two places along it, drawn in from the deck edge by `inset`. */
+const outline = (z0: number, z1: number, inset: number): [number, number][] => { const n = Math.max(1, Math.ceil((z1 - z0) / 2)), R = Array.from({ length: n + 1 }, (_, i): [number, number] => { const z = z0 + (z1 - z0) * i / n; return [half(z) - inset, z]; }); return [...R, ...R.map(([x, z]): [number, number] => [-x, z]).reverse()]; };
+
 /** A solid the player stands on or bumps into: centre, half size, and a turn about y and then x. */
 export interface Solid { p: P3; h: P3; yaw?: number; pitch?: number }
 
@@ -36,7 +39,7 @@ function plate(k: Kit, s: number, z0: number, z1: number, y0: number, y1: number
 }
 /** A row of openings in the side: solid pieces between them. Centres are step apart, n on each side of the middle. */
 function row(k: Kit, s: number, z0: number, z1: number, y0: number, y1: number, step: number, size: number, n: number, o: PO, skip?: (z: number) => boolean) {
-  let a = z0; for (let i = -n; i <= n; i++) { const c = i * step; if (skip?.(c)) continue; plate(k, s, a, c - size / 2, y0, y1, o); a = c + size / 2; } plate(k, s, a, z1, y0, y1, o);
+  let a = z0; for (let i = -n; i <= n; i++) { const c = i * step; if (skip?.(c)) continue; plate(k, s, a, c - size / 2, y0, y1, o); a = c + size / 2; } if (a < z1) plate(k, s, a, z1, y0, y1, o); // the last opening may reach past the end
 }
 /** Green rails: posts, four bars. */
 function rail(k: Kit, a: P3, b: P3, h = 1.1, c = RAIL) { const l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.round(l / 1.9)); for (let i = 0; i <= n; i++) { const t = i / n, p: P3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; pole(k, p, [p[0], p[1] + h, p[2]], .035, { c }, 4); } for (const f of [1, .74, .48, .22]) pole(k, [a[0], a[1] + h * f, a[2]], [b[0], b[1] + h * f, b[2]], f === 1 ? .045 : .022, { c }, 4); }
@@ -60,7 +63,9 @@ export function boatGeo() {
     const at = (z: number, y: number): P3 => { const d = Math.max(0, (2.4 - y) / 7), e = Math.max(0, (Math.abs(z) - 22) / 45); return [half(z) * (1 - d ** .8 * (.12 + .82 * Math.min(1, e) ** 1.3)), y, z * (1 - .13 * d)]; };
     for (let j = 0; j < Y.length - 1; j++) { const c = Y[j + 1] <= 0 ? '#5b2a22' : BLACK, p: number[] = [], ix: number[] = []; for (const s of [1, -1]) { const o = p.length / 3; for (const z of Z) for (const y of [Y[j], Y[j + 1]]) { const q = at(z, y); p.push(q[0] * s, q[1], q[2]); } for (let i = 0; i < Z.length - 1; i++) { const a = o + i * 2; s > 0 ? ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) : ix.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); k.add(g, { c, g: .4 }); }
     // the car deck over it, with the worn nose the ramp lands on
-    const E: [number, number][] = []; for (const z of Z) E.push([half(z), z]); for (const z of [...Z].reverse()) if (half(z) > .5) E.push([-half(z), z]); slab(k, E, 2.38, CAR, { c: DECK, g: .92 });
+    const side = (z: number) => half(z) - (Math.abs(z) < 61.5 ? .05 : 0); // inside the green band, which would flicker with the deck's edge on the same line
+    for (const e of [1, -1]) { const z = [51, ...Z.filter(z => z > 51)], E = [...z.map((q): [number, number] => [side(q), e * q]), ...z.filter(q => half(q) > .5).reverse().map((q): [number, number] => [-side(q), e * q])]; if (e < 0) E.reverse(); slab(k, E, 2.38, CAR, { c: DECK, g: .92 }); }
+    slab(k, outline(-51, 51, .05), 2.38, CAR, { c: DECK, g: .92 }); // apart from the open ends, so that the lamplight stops in a straight line under the edge of the deck above
     for (const e of [1, -1]) { const N: [number, number][] = []; for (let i = -8; i <= 8; i++) { const x = i / 8 * 8.6; N.push([x, e * (62 + 5.05 * Math.sqrt(1 - (x / 10.8) ** 2) - .15)]); } for (let i = 8; i >= -8; i--) { const x = i / 8 * 8.6; N.push([x, e * (59.6 + 4.2 * Math.sqrt(1 - (x / 10.8) ** 2))]); } if (e < 0) N.reverse(); slab(k, N, CAR, CAR + .012, { c: RUST, g: .95 }); }
   }
   // lane lines on the car deck
@@ -74,7 +79,7 @@ export function boatGeo() {
     plate(k, s, -52, 52, 4.72, 6.4, w); row(k, s, -52, 52, 6.4, 7.6, 4.33, 3.8, 11, w); plate(k, s, -52, 52, 7.6, 9.4, w);
     row(k, s, -47, 47, 9.4, 10.75, 2.19, 1.72, 20, w); plate(k, s, -47, 47, 10.75, SUN, w);
     // the ends sweep in like a pair of brackets around the open bow
-    for (const e of [1, -1]) { const Y = [3.5, 4.4, 5.5, 6.6, 7.7, PAX], end = (y: number) => 61.9 - 1.7 * Math.sin(Math.PI * (y - 3.5) / (PAX - 3.5)); for (let i = 0; i < Y.length - 1; i++) { const a = end(Y[i]), b = end(Y[i + 1]); e > 0 ? plate(k, s, 52, a, Y[i], Y[i + 1], w, 52, b) : plate(k, s, -a, -52, Y[i], Y[i + 1], w, -b, -52); } plate(k, s, e > 0 ? 47 : -52, e > 0 ? 52 : -47, PAX, 9.4, w); }
+    for (const e of [1, -1]) { const Y = [3.5, 4.4, 5.5, 6.6, 7.7, PAX - .02 /* the fork's deck lies on top */], end = (y: number) => 61.9 - 1.7 * Math.sin(Math.PI * (y - 3.5) / (PAX - 3.5)); for (let i = 0; i < Y.length - 1; i++) { const a = end(Y[i]), b = end(Y[i + 1]); e > 0 ? plate(k, s, 52, a, Y[i], Y[i + 1], w, 52, b) : plate(k, s, -a, -52, Y[i], Y[i + 1], w, -b, -52); } plate(k, s, e > 0 ? 47 : -52, e > 0 ? 52 : -47, PAX, 9.4, w); }
     // window bars, and glazing for the passenger deck is a mesh of its own
     for (let i = -11; i <= 11; i++) for (const y of [6.85, 7.25]) k.box(.05, .05, 3.8, { p: [s * (half(i * 4.33) - .1), y, i * 4.33], c: W });
     // the rescue boat in its bay
@@ -87,28 +92,30 @@ export function boatGeo() {
     for (let i = -3; i <= 3; i++) { box(k, s * 7.1, i * 13.5, .5, 7.5, CAR, 8.5, { c: '#e3e4df', g: .6 }); box(k, s * 7.1, i * 13.5, .54, 7.54, CAR, CAR + .5, { c: '#c9a73a' }); }
     k.box(5.6, .16, 88, { p: [s * 10.2, WING - .08, 0], c: '#74797a', g: .85 }); for (let i = -10; i <= 10; i++) { k.box(.16, 3, .16, { p: [s * 7.5, (CAR + WING) / 2, i * 4.33], c: W }); }
     for (const e of [1, -1]) { // walls that lead the cars in from the nose, with their yellow kerbs
-      const A: P3 = [s * 6.9, CAR, e * 52], B: P3 = [s * 10.5, CAR, e * 61.6], up = (p: P3, y: number): P3 => [p[0], p[1] + y, p[2]]; quad(k, A, up(A, 1.9), up(B, 1.2), B, w); quad(k, B, up(B, 1.2), up(A, 1.9), A, w); quad(k, A, up(A, .35), up(B, .35), B, { c: '#d8ab2c' }); pole(k, up(A, .3), up(B, .3), .14, { c: '#d8ab2c' }); pole(k, up(A, 1.9), up(B, 1.2), .06, { c: '#fafafa' });
+      const A: P3 = [s * 6.9, CAR, e * 52], B: P3 = [s * 10.5, CAR, e * 61.6], up = (p: P3, y: number): P3 => [p[0], p[1] + y, p[2]]; quad(k, up(A, .35), up(A, 1.9), up(B, 1.2), up(B, .35), w); quad(k, B, up(B, 1.2), up(A, 1.9), A, w); quad(k, A, up(A, .35), up(B, .35), B, { c: '#d8ab2c' }); pole(k, up(A, .3), up(B, .3), .14, { c: '#d8ab2c' }); pole(k, up(A, 1.9), up(B, 1.2), .06, { c: '#fafafa' });
     }
   }
   for (let i = -11; i <= 11; i++) { k.box(26, .35, .22, { p: [0, 8.32, i * 4.33], c: CEIL }); for (const x of [-10, -3.2, 3.2, 10]) k.box(.22, .1, 1.3, { p: [x, 8.12, i * 4.33 + 2], c: '#fff6df', e: 5 }); }
   // ---- the passenger deck: floor, ceiling, the end walls with their doors
-  k.box(26.2, .3, 100, { p: [0, PAX - .15, 0], c: FLOOR, g: .55 }); k.box(26.1, .06, 99.6, { p: [0, 8.48, 0], c: '#c9cbc6' });
+  // they follow the hull and stop at the end walls: outside those, the corner decks lie at the same height
+  const inside = (inset: number, bay: number): [number, number][] => { const o = outline(-47, 47, inset), n = o.length / 2; return [...o.slice(0, n), [6.6, 47], [6.6, bay], [-6.6, bay], [-6.6, 47], ...o.slice(n), [-6.6, -47], [-6.6, -bay], [6.6, -bay], [6.6, -47]]; };
+  slab(k, inside(.13, 50), PAX - .3, PAX, { c: FLOOR, g: .55 }); slab(k, inside(.14, 49.8), 8.45, 8.49, { c: '#c9cbc6' });
   for (let i = -10; i <= 10; i++) for (const x of [-9.2, -3, 3, 9.2]) k.box(1.2, .05, .6, { p: [x, 11.44, i * 4.38 + 1], c: '#fff4dc', e: 3.2 });
-  k.box(26, .25, 94, { p: [0, SUN - .125, 0], c: '#8f9391', g: .9 }); k.box(25.8, .04, 93.8, { p: [0, 11.47, 0], c: '#e6e4dd', g: .8 });
+  slab(k, outline(-46.92, 46.92, .16), SUN - .25, SUN, { c: '#8f9391', g: .9 }); slab(k, outline(-46.9, 46.9, .17), 11.45, 11.49, { c: '#e6e4dd', g: .8 });
   for (const s of [1, -1]) k.box(1.5, .01, 88, { p: [s * 8.4, PAX + .006, 0], c: '#2f6f66', g: .7 }); // the two long aisles
   for (const e of [1, -1]) {
     // the middle bay, five windows wide, that looks out over the bow
-    k.box(13.2, .3, 3.2, { p: [0, SUN - .15, e * 48.4], c: '#8f9391', g: .9 }); const Z = e * 50, T = .16; k.box(13.2, .98, T, { p: [0, PAX + .49, Z], ...w }); k.box(13.2, .85, T, { p: [0, SUN - .425, Z], ...w }); for (let i = 0; i <= 5; i++) k.box(i % 5 ? .28 : .5, 1.15, T, { p: [-6.35 + i * 2.54, 10.35, Z], ...w }); // sill, head, posts
+    k.box(13.2, .3, 3, { p: [0, SUN - .15, e * 48.42], c: '#8f9391', g: .9 }); const Z = e * 50, T = .16; k.box(13.2, .98, T, { p: [0, PAX + .49, Z], ...w }); k.box(13.2, .85, T, { p: [0, SUN - .425, Z], ...w }); for (let i = 0; i <= 5; i++) k.box(i % 5 ? .28 : .5, 1.15, T, { p: [-6.35 + i * 2.54, 10.35, Z], ...w }); // sill, head, posts
     k.box(12.4, 1.35, .2, { p: [0, 8.1, e * 50.12], ...w }); for (const x of [-4, 4]) for (let i = 0; i < 4; i++) k.box(.18, .42, .02, { p: [x - .42 + i * .28, 7.95, e * 50.24], r: [0, 0, .6 * e], c: i % 2 ? '#16181a' : '#e0b32c' });
     for (const s of [1, -1]) {
       k.box(T, 2.95, 3.1, { p: [s * 6.6, PAX + 1.47, e * 48.5], ...w }); const X = half(47); // the corner decks: a wall with a wide doorway
       box(k, s * 7.4, e * 47, 1.4, T, PAX, SUN, w); box(k, s * (10.3 + X) / 2, e * 47, X - 10.3, T, PAX, SUN, w); box(k, s * 9.2, e * 47, 2.2, T, PAX + 2.15, SUN, w); for (const x of [8.08, 10.32]) k.box(.1, 2.15, .24, { p: [s * x, PAX + 1.07, e * 47], c: GREEN });
       // the fork's deck, its deep white edge and its rail
-      const O: [number, number][] = [], I: [number, number][] = []; for (let i = 0; i <= 8; i++) { const z = 47 + (FORK_END - 47) * i / 8; O.push([s * (half(z) - .02), e * z]); I.push([s * (z < 50 ? 6.6 : fork(z)), e * z]); } const F = [...O, [s * 9.6, e * (FORK_END + .55)] as [number, number], ...I.reverse()]; if (s * e < 0) F.reverse(); slab(k, F, PAX - .3, PAX, { c: '#8b9291', g: .85 }); slab(k, F, PAX - 1, PAX - .31, w);
+      const O: [number, number][] = [], I: [number, number][] = []; for (let i = 0; i <= 8; i++) { const z = 47 + (FORK_END - 47) * i / 8; O.push([s * (half(z) - .02), e * z]); if (z > 50.1) I.push([s * fork(z), e * z]); } I.unshift([s * 6.6, e * 47], [s * 6.6, e * 50.08], [s * fork(50.08), e * 50.08]); /* square round the middle bay, whose floor is at the same height */ const F = [...O, [s * 9.6, e * (FORK_END + .55)] as [number, number], ...I.reverse()]; if (s * e < 0) F.reverse(); slab(k, F, PAX - .3, PAX, { c: '#8b9291', g: .85 }); slab(k, F, PAX - 1, PAX - .31, w);
       const R: P3[] = [[s * 12.5, PAX, e * 47.2], ...[50, 56, 59.2, 61].map(z => [s * (half(z) - .15), PAX, e * z] as P3), [s * 9.7, PAX, e * (FORK_END + .4)], [s * (fork(61.4) + .3), PAX, e * 61.2], [s * (fork(56) + .15), PAX, e * 56], [s * (fork(50.4) + .15), PAX, e * 50.4]]; for (let i = 0; i < R.length - 1; i++) if (s > 0 && e < 0 && i === 2) /* the way ashore: a gate closes it at sea */ continue; else rail(k, R[i], R[i + 1]);
       // stairs from the fork to the sun deck, beside the front windows
       for (let i = 0; i < 15; i++) k.box(1.15, .05, .3, { p: [s * 7.5, PAX + .2 * (i + 1), e * (54 - i * .32)], c: '#2c6d55' }); for (const x of [6.88, 8.12]) { pole(k, [s * x, PAX, e * 54.2], [s * x, SUN, e * 49.4], .07, { c: RAIL }); pole(k, [s * x, PAX + 1, e * 54.2], [s * x, SUN + 1, e * 49.4], .035, { c: RAIL }); for (let i = 0; i <= 4; i++) { const t = i / 4; pole(k, [s * x, PAX + 2.95 * t, e * (54.2 - 4.8 * t)], [s * x, PAX + 1 + 2.95 * t, e * (54.2 - 4.8 * t)], .025, { c: RAIL }, 4); } }
-      k.box(1.7, .25, 2.7, { p: [s * 7.5, SUN - .125, e * 48.2], c: '#8f9391' });
+      k.box(1.6, .25, 2.47, { p: [s * 7.53, SUN - .125, e * 48.315], c: '#8f9391' });
       k.tor(.33, .07, { p: [s * 11.7, PAX + .75, e * 47.25], r: [0, 0, 0], c: '#e2572c' }); // life rings
       rail(k, [s * (X - .15), SUN, e * 47], [s * 8.4, SUN, e * 47]); rail(k, [s * 6.75, SUN, e * 49.9], [s * .02, SUN, e * 49.9]);
     }
@@ -137,7 +144,7 @@ export function boatGeo() {
   for (const s of [1, -1]) for (let i = -9; i < 9; i++) { k.box(1.7, .06, .72, { p: [s * 11.4, PAX + .74, i * 4.38 + 2.19 - 2.19], c: '#cdbf9f' }); k.box(.12, .72, .12, { p: [s * 11.4, PAX + .36, i * 4.38], c: '#55595a' }); }
   for (const e of [1, -1]) { box(k, 0, e * 17, 6.4, 6, PAX, 11.47, { c: '#d9d6cb' }); for (const s of [1, -1]) k.box(.06, 2, 1.1, { p: [s * 3.22, PAX + 1, e * 17], c: '#8d9794', m: .4 }); for (const z of [21.8, 42]) for (const x of [-5.6, 5.6]) k.cyl(.12, .12, 2.7, { p: [x, PAX + 1.33, e * z], c: '#c25a35' }, 8); }
   box(k, 0, 0, 4.4, 12, PAX, 11.47, { c: '#e7e1d2' }); for (const s of [1, -1]) { box(k, s * 3.6, 0, .7, 11, PAX, PAX + 1.02, { c: '#26645a' }); k.box(.95, .06, 11.2, { p: [s * 3.6, PAX + 1.05, 0], c: '#d8d3c7', g: .3 }); k.box(.06, .8, 9, { p: [s * 2.24, PAX + 2, 0], c: '#2a2f31', e: .6 }); for (let i = 0; i < 6; i++) k.box(.03, .5, 1.1, { p: [s * 2.28, PAX + 2, -3.6 + i * 1.45], c: ['#f0c95a', '#e8e4da', '#d96a3b'][i % 3], e: 1.4 }); for (const z of [-4, 3.4]) { k.box(.45, .4, .5, { p: [s * 3.6, PAX + 1.28, z], c: '#b9bdbd', m: .7, g: .3 }); } }
-  return lit(k.geo(), (x, y, z) => { const a = Math.abs(z), i = Math.abs(x) < half(z) - .1; return !i ? 0 : a < 49.9 && y >= PAX - .01 && y < 11.5 ? .5 : a < 51 && y > CAR - .05 && y < 8.5 ? .3 : 0; });
+  return lit(k.geo(), (x, y, z) => { const a = Math.abs(z), i = Math.abs(x) < half(z) - .1; return !i ? 0 : y >= PAX - .01 && y < 11.5 ? a < (Math.abs(x) < 6.6 ? 49.9 : 46.99) ? .5 : 0 : a < 51 && y > CAR - .05 && y < 8.5 ? .3 : 0; });
 }
 /** The see-through glass: the passenger deck's side and end windows and the sun deck shelter. */
 export function boatGlass() {

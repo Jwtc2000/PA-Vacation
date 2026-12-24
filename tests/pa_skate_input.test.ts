@@ -117,3 +117,7 @@ export function recordedRidePlaysBack() {
 }
 /** Hints name the right button for the device in use. */
 export function hintsNameTheButton() { rig(r => { const n = (b: SkateButton, m: 'keys' | 'pad' | 'touch') => buttonName(b, r.I, m); same([n('pop', 'keys'), n('grind', 'keys'), n('grind', 'pad'), n('dismount', 'pad'), n('pop', 'touch'), n('spinL', 'touch')], ['Space', 'R', 'Y', 'LB + RB', 'Ollie', 'Swipe left'], 'names'); }); }
+export function remappedControllerButtonsStillSkate() {
+  // jump moved to X and use to A: the board keeps its own layout, and neither press reaches the game
+  rig(r => { r.plug(); r.I.pads = { ...PAD, jump: 2, use: 0, ride: 1 }; const left: string[] = []; for (const [i, b] of [[0, 'pop'], [2, 'flip'], [1, 'grab']] as const) { r.pad(i, true); r.frame(2, () => { for (const a of ['jump', 'use', 'ride'] as const) if (r.I.pressed(a)) left.push(a); }); r.pad(i, false); r.frame(); r.frame(); same(count(r.all, b, 'hit'), 1, b); } same(left, [], 'reached the game'); });
+}

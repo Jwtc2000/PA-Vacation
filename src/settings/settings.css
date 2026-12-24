@@ -1,0 +1,30 @@
+/* the settings window (window.ts): pages down the side, the chosen page beside them */
+#ui .paper.sset{width:min(980px,94vw);height:min(720px,90vh)}
+#ui .sset>.bd{flex:1;display:grid;grid-template-columns:200px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:0 30px;overflow:hidden;padding:18px 0 0 28px}
+.sside{display:flex;flex-direction:column;gap:14px;min-height:0}.sfind{flex:none}#ui .sfind .fld{width:100%;padding:8px 12px;color:var(--ink);user-select:text}
+.sside .tabs{flex-direction:column;flex-wrap:nowrap;overflow-y:auto;gap:2px;padding:3px}#ui .sside .tabs button{text-align:left;padding:9px 14px;font-weight:650;flex:none}
+.smain{display:flex;flex-direction:column;min-width:0;min-height:0}.spane{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 28px 20px 4px;outline:none;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
+.spane section+section{margin-top:26px}.spane h3{font-size:calc(19px*var(--k));margin:0 0 2px}.spane h3+p.sub{margin:2px 0 4px;max-width:60ch}
+.spane .row{min-height:52px;padding:8px 0;scroll-margin:46px 0 14px}.spane section .row:last-child{border-bottom:0}.spane .row small{max-width:52ch;line-height:1.35}.spane .row.off{opacity:.55}.spane .row .where{font-weight:700}
+.spane .stp span{min-width:76px;text-align:right}.spane .seg{flex:none}#ui .spane .key{min-width:112px;text-align:center}#ui .spane .key.wait{background:var(--gold)!important;color:var(--ink)!important}#ui .spane .key:disabled{opacity:.6}
+#ui .spane a.btn{text-decoration:none;pointer-events:auto}#ui .spane kbd{color:var(--ink);background:var(--paper2)}
+.smain>footer{flex:none;display:flex;align-items:center;gap:10px;padding:12px 28px 16px 4px;border-top:1px solid var(--rule)}.smain>footer p{flex:1;margin:0;min-height:1.4em}
+#ui .sset :focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+#ui[data-input=pad] .sset .sfind:has(:placeholder-shown){display:none}
+#ui[data-input=touch] .sset :is(.tabs button,.seg button,.spane .btn){min-height:44px}#ui[data-input=touch] .sset>.bd{overflow:hidden}
+@media(max-width:900px){#ui .sset>.bd{grid-template-columns:150px minmax(0,1fr);gap:0 16px;padding-left:16px}.spane,.smain>footer{padding-right:16px}}
+/* a phone held sideways: the pages and the setting get the height */
+@media(max-height:480px){#ui .paper.sset{height:94vh;max-height:94vh;width:96vw}#ui .sset>.bd{padding-top:10px}.sside{gap:8px}.smain>footer{padding:6px 16px 8px 4px}#ui .sset .smain>footer .btn{padding:6px 12px!important}}
+@media(max-width:680px){#ui .sset>.bd{display:flex;flex-direction:column;gap:10px;padding:12px 0 0 16px}.sside .tabs{flex-direction:row;overflow-x:auto;padding-right:16px;scrollbar-width:none}.sfind{padding-right:16px}.smain{flex:1}.spane .row:not(:has(>input)){flex-wrap:wrap}.spane .row:not(:has(>input))>:first-child{flex:1 1 60%}.smain>footer{flex-wrap:wrap}.smain>footer p:empty{display:none}.smain>footer p{flex-basis:100%}}
+
+/* what the settings turn off, over the world */
+#ui.noMap .mini,#ui.noStats .stat,#ui.noHints .prm{display:none}
+#ui.calm *{animation-duration:.01s!important;transition-duration:.01s!important}
+#ui.solid :is(.stat,.place,.cid,.spd,.way,.log p,.ban){background:var(--ink);border-radius:8px;padding:6px 10px;text-shadow:none}#ui.solid :is(.prm div,.toast,.dlg,.micb,.tag .nm){background:var(--ink)}#ui.solid .spd:empty{padding:0}
+.fps{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:6px;padding:2px 8px;font-weight:700;font-variant-numeric:tabular-nums;z-index:45}
+
+/* touch buttons: how solid they are, the stick on the right, and the screen where they are moved */
+.tc .tb{opacity:var(--ta,1)}.tc.lefty .tstick:not(.on){left:calc(100% - var(--r) - 78px)}
+.tedit{background:var(--ink)}
+#ui:has(.sset) .tturn{display:none}#ui .tedit .tb{cursor:grab;touch-action:none;opacity:1}#ui .tedit .tb:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.tebar{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:94vw;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;background:var(--paper);color:var(--ink);border-radius:10px;padding:10px 14px;pointer-events:auto}.tebar p{flex-basis:100%;margin:0;text-align:center;font-weight:650}

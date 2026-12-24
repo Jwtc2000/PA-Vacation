@@ -7,7 +7,7 @@ const dir = 'public/data-pa/c/', chunks = () => fs.readdirSync(dir).map(f => ({ 
 
 /** Nearly every house gets a door, on its wall and facing out. */
 export function housesHaveFrontDoors() {
-  let n = 0, got = 0; for (const { d } of chunks()) for (const b of (d.b ?? []) as BData[]) if (b.s === 'house') { n++; const o = doorOf(b); if (!o) continue; got++; ok(!inPoly(o.x + o.nx * .4, o.z + o.nz * .4, b.p) && inPoly(o.x - o.nx * .2, o.z - o.nz * .2, b.p), 'door inside out on ' + b.i); }
+  let n = 0, got = 0; for (const { d } of chunks()) for (const b of (d.b ?? []) as BData[]) if (b.s === 'house') { n++; const o = doorOf(b); if (!o) continue; got++; const out = .4 + (b.po?.[3] ?? 0); ok(!inPoly(o.x + o.nx * out, o.z + o.nz * out, b.p) && inPoly(o.x - o.nx * .2, o.z - o.nz * .2, b.p), 'door inside out on ' + b.i); }
   ok(n > 7000 && got / n > .8, `${got} doors on ${n} houses`);
 }
 /** Front walks stay in their own square of the map and never go through a building. */

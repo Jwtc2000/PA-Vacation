@@ -24,6 +24,16 @@ Five lines. The lowest is the water, each one above it rises a little more, and 
 
 "Up" always sits higher than "Strait" and is always the warm colour. Don't put the mark on a busy photo without its dark tile. It is drawn once, in `src/pa/logo.ts`; `node tools/pa/make_brand.mjs` makes every file from it.
 
+## Title screen
+
+The menu is the logo at full size. Its line is the real climb by road from City Pier to Hurricane Ridge (`src/pa/climb.ts`, measured from the game's ground by `node tools/pa/make_climb.mjs`), and the choices are stops along it, with Play at sea level.
+
+- The sun, the one sockeye thing on the screen, rides to the choice. The camera behind climbs with it, and never stops floating.
+- Edmonds looks past the ferry to the Olympics, where the boat is going. Port Angeles looks over the harbour to town and the mountains.
+- Each stop up the line sounds one note higher, in the key of the title music. A ship's horn opens the screen and sees you off.
+- On a phone held upright the climb stands up, with Play by the thumb.
+- To add a choice, add one `bt(...)` line in `src/pa/title.ts`; the stops space themselves. `src/pa/titleCam.ts` has the views.
+
 ## Colours
 
 In `src/pa/palette.ts`, and as variables in `src/pa/theme.css`.
@@ -41,13 +51,24 @@ In `src/pa/palette.ts`, and as variables in `src/pa/theme.css`.
 
 Sockeye is for dark backgrounds and for fills with ink on top. It is too pale for text on snow; use Beacon.
 
+## The phone
+
+The first page shows one card in Sockeye, the newest message you have not read, and nothing else in that colour but the small counts. Under it: what to do next, who is here, search, four folders and a dock. No page scrolls.
+
+![The phone: first page, a folder, search, notifications, and held sideways](../images/pa/phone.webp)
+
+- **Every app is two taps away.** Put a new app in a folder and give it one line of words in `src/pa/phone/folders.ts`. Until then it lands in "Things to do" by itself.
+- **To say something on the first page**, add to `GLANCES` (`src/regions/pa/firstpage.ts`). Toasts with a heading are kept under Notifications (`src/pa/phone/notices.ts`).
+- **Only things you look up or choose from are apps.** What you do with your body, like walking or getting on a board, is always there and never on the phone.
+- Tabs in an app: a `.two` row of buttons with `aria-pressed`, so LB and RB turn them.
+
 ## Lettering
 
 - **National Park** for names and headings. It is drawn after the routed wooden signs at park entrances, which is the kind of sign this town has at the end of the road.
 - **Figtree** for everything you read or press.
-- **Bricolage Grotesque**, the original game's heading face, stays on the campus and on a few shop signs.
+- **Bricolage Grotesque**, the original game's heading face, stays on a few shop signs.
 
-The campus keeps the original game's look. `src/pa/recolor.ts` turns the colours in upstream's stylesheets into variables at build time, so its files are not edited and updates still merge.
+The original's campus is not in this game. `src/pa/recolor.ts` turns the colours in upstream's stylesheets into variables at build time, so its files are not edited and updates still merge. `src/pa/reword.ts` does the same for lines of upstream's text that only make sense on its campus.
 
 ## Pictures and 3D
 
@@ -58,7 +79,7 @@ The campus keeps the original game's look. `src/pa/recolor.ts` turns the colours
 
 ## Sound
 
-- **Title:** Chill Wave stays, wide and unhurried, to go with the slow glide over the harbour.
+- **Title:** a ship's horn, then Chill Wave, wide and unhurried, to go with the slow glide over the water.
 - **In town:** porch and pier music. Acoustic guitar, banjo, accordion, upright bass, brushed drums; reverb guitar for driving. 70 to 110 beats a minute, or up to 170 for surf.
 - **On the phone:** the rest of what people here play. Classic punk and hardcore next to 2000s pop-punk, post-hardcore and emo, then smaller sections of rock and hip-hop. Each kind has its own button. Garage recordings and small bands fit better than polished ones. No slurs.
 - **Up the ridge:** less and less. Single guitar or piano notes, then wind.

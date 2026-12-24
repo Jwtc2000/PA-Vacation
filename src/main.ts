@@ -51,7 +51,7 @@ import { Rags } from './ragdoll/ragdoll';
 import { Duels } from './net/duel';
 import { SideMissions } from './mission/missions';
 import { skids } from './vehicles/skid';
-import { Loading, applySettings, title } from './ui/menu'
+import { Loading, applySettings, title as campusTitle } from './ui/menu'
 import { capTextures } from './core/texcap';
 import { loadMap } from './ui/map';
 import { REGION } from './core/region';
@@ -62,16 +62,19 @@ import { posts } from './regions/pa/posts';
 import { fences } from './regions/pa/fencecrash';
 import { controls } from './controls/controls';
 import { harbour } from './regions/pa/fleet/harbour';
+import { past } from './regions/pa/past';
 import { shoreLife } from './regions/pa/shore';
 import { creative } from './creative/creative';
 import { offCampus } from './regions/campus';
 import { edmonds } from './regions/edmonds/crossing';
+import { landing } from './regions/stand';
 import { WORDS } from './regions/words';
 import { shadowsDue } from './core/shadows';
+import { pace, pictureChanged, skipFrame } from './settings/apply';
 import { arriving, ashore } from './regions/travel';
 import { update as life } from './regions/pa/life/life';
-import { titleCamera } from './pa/titleCam';
-import './pa/title.css';
+import { HOUR, titleCamera } from './pa/titleCam';
+import { title } from './pa/title';
 import './pa/theme';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
@@ -96,9 +99,9 @@ let last = performance.now(), titleT = 0, tick = 0; /** Where the player was las
 function frame(now: number) {
   const ms = now - last, dt = clamp(ms / 1000, .001, .1); last = now; const c0 = performance.now(); const w = G.world; G.t += dt; U.uTime.value = G.t;
   if (!G.playing) {
-    titleT += dt; const [tx, tz] = REGION.title; if (REGION.id === 'pa') titleCamera(G.cam, titleT, w.meta.lake); else { const [R, up, look, a0] = REGION.orbit ?? [44, 19, 11, 2.2], a = titleT * .035 + a0, x = tx + Math.sin(a) * R, z = tz + Math.cos(a) * R; /* 44 m keeps the campus circle clear of buildings and trees */
+    titleT += G.set.calm ? 0 : dt; const [tx, tz] = REGION.title; if (!REGION.uw) titleCamera(G.cam, titleT, w.meta.lake, dt); else { const [R, up, look, a0] = REGION.orbit ?? [44, 19, 11, 2.2], a = titleT * .035 + a0, x = tx + Math.sin(a) * R, z = tz + Math.cos(a) * R; /* 44 m keeps the campus circle clear of buildings and trees */
       G.cam.position.set(x, (REGION.orbit ? Math.max(w.T.at(tx, tz), w.T.at(x, z)) : w.T.at(tx, tz)) + up, z); G.cam.lookAt(tx, w.T.at(tx, tz) + look, tz); }
-    G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(tx, 60, tz), G.cam.position); if (G.ui) { G.input.poll(dt); controls.update(dt); G.ui.update(dt); G.input.end(); } G.snd.menu();
+    G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(REGION.uw ? 19.1 : HOUR, dt, V.set(tx, 60, tz), G.cam.position); if (G.ui) { G.input.poll(dt); controls.update(dt); G.ui.update(dt); G.input.end(); } G.snd.menu();
   } else {
     const I = G.input, ui = G.ui, P = G.player; I.poll(dt); I.sync(dt); controls.update(dt); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold || !!G.barber?.sit; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
     if (!hold) { const n = clamp(Math.ceil(dt / (1 / 50)), 1, 4); G.phys.timestep = dt / n; for (let i = 0; i < n; i++) { G.veh.pre(dt / n); G.phys.step(); } const sd = dt * G.mog.rate * G.chess.rage.rate; G.transit.update(dt); P.update(sd); G.undead.update(sd); G.veh.update(dt); G.crowd.update(sd); G.carry.update(sd); G.duel.update(sd); G.game.update(dt); G.ss.update(dt); G.mog.update(dt); G.sec.update(dt); G.errands.update(dt); G.secret.update(dt); G.trials.update(dt); G.hood.update(dt); G.thieves.update(dt); G.pets.update(dt); G.extras.update(dt); G.chess.update(dt); G.pals.update(sd); edge(dt); G.geese.update(dt); G.rag.update(dt); posts.update(dt); fences.update(dt); deer.update(dt); eagle.update(dt); /* Port Angeles only: deer along the road to Hurricane Ridge */ harbour.update(dt); /* and its ferry, marina and ships */ shoreLife(dt); /* driftwood, rocks, gulls and orcas */ creative.update(dt); /* flying and spawning, alone only */ }
@@ -106,10 +109,10 @@ function frame(now: number) {
     if (!hold) ridgeSigns(); // and the signs on the road to Hurricane Ridge
     G.race.update(dt); G.kart.update(dt); G.pizza.update(dt); G.barber.update(dt); G.foot.update(dt); G.jobs.update(dt); G.kitchen.update(dt); G.royale.update(dt); G.titan.update(dt); G.mission.update(dt); skids.update(G.t); trails.update();
     G.barber.late(dt); G.net.update(dt, readState); G.others.update(dt); G.foot.late(); G.mission.late(); G.pizza.late(dt); G.carry.late(); P.person.stands(P.mode === 'foot' && P.ground && P.wr.k < .02 && !P.flip.on && !G.veh.cur && !G.ss.flying);
-    if (G.rag.slip.camera(dt)) { /* the wet-brick fall */ } else if (G.royale.camera(dt)) { /* the bus or the winner's moment */ } else if (G.titan.camera(dt)) { /* the Tumbling */ } else if (G.secret.camera(dt)) { /* the garage on Jefferson Road */ } else if (G.mission.camera(dt)) { /* a side mission */ } else if (G.undead.camera(dt)) { /* the dance */ } else if (G.barber.camera(dt)) { /* a haircut */ } else if (G.foot.camera(dt)) { /* a football match */ } else if (G.mog.on) G.mog.camera(dt); else if (G.chess.on) G.chess.camera(dt); else G.ss.camera(dt); w.update(P.p, G.cam, G.t, 1); w.sky.sunny = G.royale.on || G.titan.air; w.sky.red = Math.max(G.titan.red, G.mission.red); w.sky.update(G.royale.on ? 13 : G.titan.air ? 14 : G.mog.on ? G.mog.hour : G.s.hour, dt, G.foot.focus ?? P.p, G.cam.position); if (w.far.clear > .01) (G.scene.fog as THREE.FogExp2).density *= 1 - w.far.clear * .9; G.mog.light(); G.barber.light(); G.others.labels(dt); G.voice.update(dt); G.snd.update(dt); I.end();
+    if (G.rag.slip.camera(dt)) { /* the wet-brick fall */ } else if (G.royale.camera(dt)) { /* the bus or the winner's moment */ } else if (G.titan.camera(dt)) { /* the Tumbling */ } else if (G.secret.camera(dt)) { /* the garage on Jefferson Road */ } else if (G.mission.camera(dt)) { /* a side mission */ } else if (G.undead.camera(dt)) { /* the dance */ } else if (G.barber.camera(dt)) { /* a haircut */ } else if (G.foot.camera(dt)) { /* a football match */ } else if (G.mog.on) G.mog.camera(dt); else if (G.chess.on) G.chess.camera(dt); else G.ss.camera(dt); w.update(P.p, G.cam, G.t, 1); w.sky.sunny = G.royale.on || G.titan.air || past.on; w.sky.red = Math.max(G.titan.red, G.mission.red); w.sky.update(G.royale.on ? 13 : G.titan.air ? 14 : G.mog.on ? G.mog.hour : G.s.hour, dt, G.foot.focus ?? P.p, G.cam.position); if (w.far.clear > .01) (G.scene.fog as THREE.FogExp2).density *= 1 - w.far.clear * .9; G.mog.light(); G.barber.light(); G.others.labels(dt); G.voice.update(dt); G.snd.update(dt); I.end();
   }
   const sm = G.r.shadowMap; sm.autoUpdate = false; { const p = G.playing ? G.player.p : V.set(0, 0, 0); if (shadowsDue(++tick, G.set.quality === 'low', perf.frame, p.distanceTo(was) / dt)) sm.needsUpdate = true; was.copy(p); }
-  const rg = G.chess?.rage, sp = rg?.view ?? G.jobs?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp; { const S = w.sky, m = S.sun; post.sun.dir.copy(S.dir); post.sun.color.copy(m.color); post.sun.k = sp || G.mog?.on ? 0 : Math.max(0, 1 - S.cur.cloud * 1.05) * THREE.MathUtils.smoothstep(S.dir.y, -.03, .08) * (1 - S.red); } post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else { hideSmall(G.cam); post.render(G.r, G.scene, G.cam, G.t, w.far); showSmall(); } G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
+  const rg = G.chess?.rage, sp = rg?.view ?? G.jobs?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp && G.set.ao; { const S = w.sky, m = S.sun; post.sun.dir.copy(S.dir); post.sun.color.copy(m.color); post.sun.k = sp || G.mog?.on ? 0 : Math.max(0, 1 - S.cur.cloud * 1.05) * THREE.MathUtils.smoothstep(S.dir.y, -.03, .08) * (1 - S.red); } post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else if (past.scene) { past.frame(); post.render(G.r, past.scene, G.cam, G.t, w.far); } else { hideSmall(G.cam); post.render(G.r, G.scene, G.cam, G.t, w.far); showSmall(); } G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
 }
 
 async function boot() {
@@ -120,11 +123,11 @@ async function boot() {
     const r = new THREE.WebGLRenderer({ canvas: cv, antialias: loadSettings().quality === 'low', /* otherwise the scene target is multisampled */ powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .95;
     G.r = r; G.scene = new THREE.Scene(); G.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .08, 3200); G.set = loadSettings(); G.t = 0; G.playing = false; G.R = RAPIER; await RAPIER.init(); G.phys = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); G.snd = new Sound(); G.input = new Input(cv, G.set.keys);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); const l = new Loading(root); l.fail('The graphics driver reset. Reload the page to carry on .'); });
-    const w = G.world = new World(G.scene, r, G.phys, RAPIER); await w.init((p, s) => load.set(p * .8, s)); load.set(.82, 'Casting the extras'); await initChars(); quality(); resize(); addEventListener('resize', resize); addEventListener('uw-settings', quality);
+    const w = G.world = new World(G.scene, r, G.phys, RAPIER); await w.init((p, s) => load.set(p * .8, s)); load.set(.82, 'Casting the extras'); await initChars(); quality(); resize(); addEventListener('resize', resize); addEventListener('uw-settings', () => { if (pictureChanged()) quality(); });
     w.onChunk = (c, near) => { G.veh?.addChunk(c.key, c.data, near); G.crowd?.addSeats(c.key, c.data); }; w.onDrop = k => { G.veh?.dropChunk(k); G.crowd?.dropSeats(k); };
-    G.net = new Net(); G.voice = new Voice(); const ui = G.ui = new UI(); controls.init(ui); G.input.gate = () => G.playing && !G.ui.blocking && !G.ui.hidden && !G.chess?.on && document.hasFocus(); last = performance.now(); r.setAnimationLoop(t => { adapt(t - last); frame(t); }); load.set(.95, 'Building the first few blocks'); await ui.wait(() => w.stats().chunks > 12, 9000); load.done();
+    G.net = new Net(); G.voice = new Voice(); const ui = G.ui = new UI(); controls.init(ui); applySettings(); G.input.gate = () => G.playing && !G.ui.blocking && !G.ui.hidden && !G.chess?.on && document.hasFocus(); last = performance.now(); r.setAnimationLoop(t => { if (skipFrame(t)) return; adapt((t - last) * pace()); frame(t); }); load.set(.95, 'Building the first few blocks'); await ui.wait(() => w.stats().chunks > 12, 9000); load.done();
     if (REGION.id === 'edmonds') edmonds.early(); /* the ferry is there behind the title screen */
-    if (!await arriving(ui)) await title(ui); ashore(); /* PA-Vacation: a trip from another map skips the title screen (src/regions/travel.ts) */ G.snd.start(); applySettings(); await start();
+    if (!await arriving(ui)) await (REGION.uw ? campusTitle : title)(ui); ashore(); /* PA-Vacation: a trip from another map skips the title screen (src/regions/travel.ts) */ G.snd.start(); applySettings(); await start();
   } catch (e) { console.error(e); load.fail(e instanceof Error && /webgl/i.test(e.message) ? 'This browser could not start WebGL 2. Try a current Chrome, Edge or Firefox with hardware acceleration on.' : `Could not start: ${e instanceof Error ? e.message : e}`); }
 }
 async function start() {
@@ -132,7 +135,7 @@ async function start() {
     l.set(.05, 'Loading'); G.crowd = new Crowd(); G.veh = new Vehicles(); await G.veh.init(); l.set(.2, 'Loading'); G.player = new Player(); await G.player.init(); l.set(.35, 'Loading'); G.game = new Game(); G.econ = new Econ(); G.sec = new Security(); G.carry = new Carry(); G.jobs = new Jobs(); G.errands = new Errands(); G.secret = new Secret(); G.transit = new Transit(); G.trials = new Trials(); G.hood = new Neighbors(); G.thieves = new Thieves(); G.pets = new Pets(); G.gear = new Gear(); trails.init(); G.extras = new Extras(); G.ss = new SS(); G.mog = new Mog(); G.chess = new Chess(); G.pals = new Pals(); await G.chess.init(); await G.game.init(); G.others = new Others(); G.geese = new Geese(); await G.geese.init(); skids.init(); G.kart = new Kart(); G.kart.init(); G.pizza = new PizzaRun(); G.pizza.init(); G.kitchen = new Kitchen(); G.barber = new Barber(); G.barber.init(); G.foot = new Foot(); G.foot.init(); G.race = new Races(); G.royale = new UWRoyale(); G.titan = new Tumbling(); await G.titan.init(); G.mission = new SideMissions(); await G.mission.init(); G.undead = new Undead(); await G.undead.init(); G.rag = new Rags(); G.duel = new Duels(); G.net.caughtUp(); await G.crowd.init(p => l.set(.35 + p * .3, 'Loading')); if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } G.game.weather();
     for (const c of w.chunks.values()) { G.veh.addChunk(c.key, c.data, c.near); G.crowd.addSeats(c.key, c.data); } const y = Math.max(w.T.at(s.x, s.z), w.meta.lake) + .3; G.player.teleport(s.x, y, s.z, s.yaw); G.player.cy = s.yaw + Math.PI; w.sky.set(s.weather as 'clear'); w.sky.update(s.hour, 5, G.player.p, G.cam.position);
     G.others.sync(); l.set(.72, 'Loading'); const t0 = performance.now(); await G.ui.wait(() => { w.update(G.player.p, G.cam, G.t, 4); l.set(Math.min(.97, .72 + (performance.now() - t0) / 60000), 'Loading'); return w.ready(s.x, s.z); }, 45000);
-    { const [x, z] = spread(s.x, s.z); G.player.teleport(x, x === s.x ? y : Math.max(y, w.T.at(x, z) + .3), z, s.yaw); } G.phys.step(); G.game.begin(); await G.veh.initTraffic();
+    { const [x, z] = spread(s.x, s.z); G.phys.step(); /* so that floors just loaded are found */ G.player.teleport(x, landing(x, z, x === s.x && s.y !== 50 /* a new game */ ? s.y : undefined), z, s.yaw); } G.phys.step(); G.game.begin(); await G.veh.initTraffic();
     // Shaders for everything already in the scene are built now, in parallel where the browser allows, instead of in the first frames of play.
     l.set(.98, 'Loading'); await Promise.all([G.pals.init(), G.ss.init(), G.sec.init(), G.errands.init(), G.secret.init()]); G.jobs.init(); G.transit.init(); G.trials.init(); G.thieves.init(); G.extras.init(); void G.pets.init().catch(e => console.warn('pets', e)); void G.hood.init().catch(e => console.warn('neighbors', e)); G.playing = true;
     // A few real frames behind the loading screen: shaders, shadow shaders and texture uploads happen here, not in the first second of play.

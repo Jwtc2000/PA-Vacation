@@ -101,15 +101,35 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/wall_colors.py` (from the root, after land_use.py) paints buildings in the wall colours kept in `tools/regions/pa-walls.json`. `python tools/pa/read_walls.py` makes that file: it finds the street photos on Mapillary that show each building, reads the colour of the wall and throws the photo away. It needs a free Mapillary client token in the `MAPILLARY_TOKEN` variable and takes about half an hour. Run it again only for newer photos.
 
+`python tools/pa/read_signs.py` makes `tools/regions/pa-signs.json` the same way: where the photos show traffic signs, hydrants and benches, and where they show that a corner has no stop sign. `tools/pa/make_signs.py` stands them.
+
+`python tools/pa/back_walls.py` (from the root, after land_use.py) marks the walls of shops that are not a front (`bk` on buildings), so that alleys get plain walls and not display windows. Two short lists in it hold walls that street photos showed otherwise.
+
 `python tools/pa/make_drives.py` from the repository root lays the driveways (areas with `dw` in the chunks) from the edges in `city.json`, moves trees out of them, and parks a car in about a third (`v` with 2 as its fourth number). Run it again after anything that moves buildings, streets or trees, and before the wires.
 
 `python tools/pa/make_signs.py` then puts a street-name sign on the corners and stop signs on the smaller streets (`nameplate` and `stop` props, and `names.json` with the lettering). It fetches the city's count of sign posts at each corner the first time.
+
+`python tools/pa/read_brush.py` finds the undergrowth on bluffs, in ravines and along the woods: squares where the 2017 lidar was stopped between knee and twice head height and the ground is green from the air. It writes `brush.bin`, which `src/regions/pa/thicket.ts` plants. Run it after anything that moves streets, driveways, signs or buildings, or brush will grow in them. The first run reads the lidar again (about 2 minutes, needs `laspy[lazrs]`) and keeps a summary in `data/cache`.
+
+`python tools/pa/paint_lanes.py` paints the main streets: bike lanes, centre turn lanes, edge lines, turn arrows, stop lines and the crosswalks the map lacks (`lm` on roads, `mk` in chunks, `ln` in `nav.json` for where cars keep). What goes where is in `tools/regions/pa-lanes.json`, from OpenStreetMap's lane tags and Mapillary's street photos. It also fills about 60% of the parking spaces along downtown's streets (which ones is made up) and takes away parked cars that stood in a painted lane. Run it after `place_city.py` or anything else that changes a street's line or width, and after `make_signs.py`, which places the hydrants.
 
 `python tools/pa/make_covers.py` lists the storm manholes and drains that lie on tarmac in `covers.json`.
 
 `python tools/pa/make_boxes.py` then stands the green transformer boxes (`padbox`, `padbox3` props) where the city's transformers are not on a pole.
 
-`python tools/pa/make_fences.py` puts fences round the back yards, on the lot lines in `parcels.json`. Which yards have one and of which kind is made up.
+`python tools/pa/make_fences.py` puts up the yard fences. Along streets and alleys they stand where `tools/regions/pa-fences.json` says: `tools/pa/read_fences.py` measured about 18 km of them in street photos (place, height, kind and colour; it needs `MAPILLARY_TOKEN` and about 15 minutes) and noted 19,000 places on lot lines that are open. Elsewhere in the back yards, where no photo looks, they run on the lot lines in `parcels.json`; a yard with a measured fence goes on in the same kind, and which other yards have one is made up. Then run `make_trailers.py`, `make_carts.py`, `make_shopsigns.py`, `make_flags.py`, `make_wires.py`, `make_gardens.py` and `tools/skate/make_rails.py pa` again.
+
+`python tools/pa/make_trailers.py` stands about 200 camping trailers, motorhomes, boats on trailers and other trailers in yards and along curbs, where street photos show them (`tools/regions/pa-trailers.json`). `tools/pa/read_trailers.py` lists the candidates; which of them are real, and of which kind, was sorted by eye. The models are in `src/regions/pa/trailers.ts`.
+
+`python tools/pa/make_carts.py` stands the trash carts, alley tubs, dumpsters and utility cabinets listed in `tools/regions/pa-carts.json`, and hangs power boxes on poles. `python tools/pa/read_carts.py` makes that list from street photos, as `read_signs.py` does (about 20 minutes).
+
+`python tools/pa/make_ramps.py` (after paint_lanes.py) puts curb ramps where the city's sidewalk lines meet the kerb, and the raised islands on Lauridsen Boulevard (`cr` and `ti` in the chunks). Which ramps have a yellow pad is a guess: those near a main street.
+
+`python tools/pa/make_kerbs.py` (after paint_lanes.py) puts the red and yellow curbs of `tools/regions/pa-kerbs.json` and Lincoln Street's raised middle curb in the chunks (`kp`), and takes away cars parked along a red curb. `python tools/pa/read_kerbs.py found.json` looks for painted curbs in street photos (about 5 minutes); its finds were sorted by eye.
+
+`python tools/pa/make_shopsigns.py` (after make_carts.py, before make_wires.py) stands the shop signs on poles listed in `tools/regions/pa-shopsigns.json`, gives each the made-up name of the shop beside it, and writes `shopsigns.json`. `python tools/pa/read_shopsigns.py found.json` measures the signs that street photos show (about 5 minutes); the list was then sorted by eye.
+
+`python tools/pa/make_flags.py` (after make_shopsigns.py) hangs the lamp post banners and stands the feather flags listed in `tools/regions/pa-flags.json`, and writes `flags.json`. Run it again when lamp posts move.
 
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
 the poles move; `tests/pa_wires.test.ts` fails if that was forgotten.
@@ -159,7 +179,8 @@ USGS photographs stop at the border, so `REGION=pa REGION_ANY_DIR=1 python tools
 
 The game plays one region per page: `?region=pa` in the address picks it, and its row in `src/core/region.ts` gives the data folder,
 where a visitor starts, the title view, the playable outline and its bus line (`transit`, none by default). Campus-only building
-looks, landmarks and the campus bus loop are off in other regions.
+looks, landmarks and the campus bus loop are off in other regions. The campus itself is not in the game: `uw` in an address opens Edmonds, the build
+leaves `public/data` out, and upstream's tests are all that still read it.
 
 ## Port Angeles buses
 
@@ -205,3 +226,14 @@ python tools/grade_roads.py
 
 `clear_terminal.py` takes the dock, its buildings and the names of real businesses out of the map, because the game models the terminal itself
 (`src/regions/edmonds`), and writes `rails.json` for the railway and its level crossings. It is safe to repeat.
+
+`python tools/pa/split_courthouse.py` (after land_use.py) takes the 1914 courthouse off the plain building the map has there; `src/regions/pa/courthouse.ts` draws it.
+The 1921 Masonic Temple is building 1275 of the map. It stays in the chunks, so that every tool keeps clear of it, but `src/world/world.ts` leaves it out and `src/regions/pa/temple.ts` draws it. If a rebuild numbers the buildings anew, change the id in `src/regions/pa/temple_lot.ts`; tests/pa_temple.test.ts fails until you do.
+
+`python tools/pa/fill_woods.py` thickens the woods near streets, paths and houses: where the 2017 lidar shows leaves over 4.5 m but the map has no trunk near, it adds a thinner tree as high as the canopy there. Run it after `make_drives.py`, `make_signs.py` and `make_boxes.py`; it needs `data/cache/pa-brush.npz` from `read_brush.py`. It takes its own trees out first, which it knows by a crown radius that ends in a 1.
+
+`python tools/pa/tree_kinds.py` (after fill_woods.py) makes each tree an evergreen or a tree that is bare in winter: about 1,850 as winter street photos show them (`tools/regions/pa-trees.json`, read by `tools/pa/read_trees.py`), the rest by how they look to the 2017 lidar. It needs `pip install scikit-learn` and data/cache/pa-brush.npz from read_brush.py.
+
+`python tools/pa/make_gardens.py` finds the shrubs and hedges round homes in 1 m squares and writes `garden.bin`, which `src/regions/pa/thicket.ts` plants. The 2017 lidar shows where something low stands; `tools/regions/pa-yards.json` (read by `tools/pa/read_yards.py` from the outlines in street photos) says what it is beside the streets, and a small model learned from those decides for the back yards. Run it after anything that moves streets, driveways, fences or buildings. `--test` checks the model on blocks it has not seen.
+
+`python tools/pa/small_roofs.py` (any time after land_use.py) gives garages, sheds and small houses the low pitched roofs that street photos show, and a way in on the wall nearest a driveway or street, where porch.ts hangs a door. Run make_wires.py after it.

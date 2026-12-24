@@ -1,5 +1,6 @@
 /** Two animals for the Field Guide: a great blue heron that fishes at the water's edge, and the Olympic marmots of the ridge, which sleep under their mounds from
  *  October to April and sit out on them in summer. Drawn in code, no colliders, and like the gulls each screen has its own. */
+import { visiting } from '../events/visit';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { G } from '../../../core/ctx';
@@ -69,8 +70,8 @@ export const herons = new Heron();
 
 /** Marmot mounds in the high meadows, beside the trails. */
 export const MOUNDS: [number, number][] = [[-4793, 16342], [-5089, 16320], [-5204, 16411], [-4640, 16250], [-6951, 15199], [-7287, 14983]];
-/** Awake from May to early October. */
-export const awake = () => season() === 'summer';
+/** Awake from May to early October, or whenever someone asks for them on the Events page. Not under the snow someone asked for. */
+export const awake = () => visiting() === 'marmot' || season() === 'summer' && visiting() !== 'snow';
 class Marmots {
   private body: THREE.Mesh[] = []; private earth: THREE.Mesh[] = []; private up = MOUNDS.map(() => 1); private t = 0;
   here() { return this.body.flatMap((m, i) => m.visible && this.up[i] > .7 ? [{ x: m.position.x, y: m.position.y + .22, z: m.position.z }] : []); }

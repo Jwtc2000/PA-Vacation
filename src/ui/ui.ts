@@ -9,10 +9,12 @@ import { G, clamp, emit } from '../core/ctx';
 import { CAST, DAYS } from '../game/data';
 import type { Info } from '../net/net';
 import { Phone } from './phone';
+import { TownPhone } from '../pa/phone/phone';
+import { notices } from '../pa/phone/notices';
 import { character, pauseMenu, settings } from './menu';
 import { minimap, openMap, type Pick } from './map';
 import { Social } from './social';
-import { h } from './dom';
+import { h, miles } from './dom';
 import { WORDS } from '../regions/words';
 export { h, esc } from './dom';
 
@@ -26,7 +28,7 @@ export class UI {
   get window() { return this.stack.at(-1); } onPad(f: (dt: number) => void) { const m = this.stack.at(-1); if (m) m.pad = f; }
   root = document.querySelector<HTMLElement>('#ui')!; private bot = h('div', 'bstack');
   /** Moves an element into the bottom stack. */
-  dock(el: HTMLElement) { const k = [...el.classList].find(c => c in DOCK); el.style.order = String(DOCK[k ?? 'low'] ?? 4); el.classList.add('bs'); this.bot.append(el); } private hud = h('div', 'hud'); private stack: Modal[] = []; private ph = new Phone(this); soc = new Social(this); photoMode = false; zoom = 50; private fadeEl = h('div', 'fade'); private feed = h('div', 'feed'); private barks: { o: THREE.Object3D; el: HTMLElement; t: number }[] = []; private ht = 0; private mt = 0; private mc = h('canvas'); private e: Record<string, HTMLElement> = {}; private banT = 0; private ban?: HTMLElement; private banQ: [string, string, boolean][] = []; private snap: (() => void) | null = null; private shotEl?: HTMLElement; hidden = false;
+  dock(el: HTMLElement) { const k = [...el.classList].find(c => c in DOCK); el.style.order = String(DOCK[k ?? 'low'] ?? 4); el.classList.add('bs'); this.bot.append(el); } private hud = h('div', 'hud'); private stack: Modal[] = []; private ph = REGION.uw ? new Phone(this) : new TownPhone(this); soc = new Social(this); photoMode = false; zoom = 50; private fadeEl = h('div', 'fade'); private feed = h('div', 'feed'); private barks: { o: THREE.Object3D; el: HTMLElement; t: number }[] = []; private ht = 0; private mt = 0; private mc = h('canvas'); private e: Record<string, HTMLElement> = {}; private banT = 0; private ban?: HTMLElement; private banQ: [string, string, boolean][] = []; private snap: (() => void) | null = null; private shotEl?: HTMLElement; hidden = false;
   constructor() {
     const k = (n: string) => this.e[n] = h('div', n), st = k('stat'); st.classList.add('sh'); st.append(k('clk'), k('day'), k('cash'), k('lvl'), k('stars')); this.e.cash.append(h('b')); this.e.lvl.append(h('b'), h('i')); const mini = h('div', 'mini'); this.mc.width = 424; this.mc.height = 300; const pl = k('place'); pl.classList.add('sh'); mini.append(pl, this.mc);
     this.hud.append(this.soc.id, st, mini, this.soc.log, this.soc.mic, k('prm'), k('spd'), k('way'), k('dot'), this.feed); this.e.spd.classList.add('sh'); this.e.way.classList.add('sh'); this.root.append(this.hud, this.bot, this.fadeEl); this.hud.classList.add('off'); this.dock(this.e.prm);
@@ -58,7 +60,7 @@ export class UI {
   private fit() { const p = this.stack.at(-1)?.el.querySelector<HTMLElement>('.paper'), b = p?.querySelector<HTMLElement>('.bd'); if (!p || !b) return; const z = +(p.style.zoom || 1), over = b.scrollHeight - b.clientHeight; const least = G.input.mode === 'touch' ? .8 : .45; /* a finger can scroll the rest (src/controls/controls.css), and needs buttons big enough to hit */ if (over > 2 && z > least) { const n = Math.max(least, z * Math.min(.97, p.clientHeight / (p.clientHeight + over))); p.style.zoom = String(n); p.style.maxHeight = `${90 / n}vh`; /* zoom shrinks this too, and then the window would never fit */ } }
 
   // ---------------- feedback
-  toast(t: string, k: '' | 'warn' | 'note' = '', head?: string) { if (!t) return; const e = h('div', 'toast ' + k); if (head) e.append(h('b', '', head)); e.append(t); this.feed.prepend(e); while (this.feed.children.length > 4) this.feed.lastChild!.remove(); setTimeout(() => e.remove(), 3200 + t.length * 42); }
+  toast(t: string, k: '' | 'warn' | 'note' = '', head?: string) { if (!t) return; notices.hear(t, head, k); const e = h('div', 'toast ' + k); if (head) e.append(h('b', '', head)); e.append(t); this.feed.prepend(e); while (this.feed.children.length > 4) this.feed.lastChild!.remove(); setTimeout(() => e.remove(), (3200 + t.length * 42) * G.set.linger); }
   /** Security stars under the level bar; they flash while an officer can see you. */
   stars(n: number, seen: boolean) { const t = n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '', e = this.e.stars; if (e.textContent !== t) e.textContent = t; e.classList.toggle('seen', seen && n > 0); }
   /** A short +$ or -$ next to the money on the HUD. */
@@ -66,12 +68,12 @@ export class UI {
   /** A short +XP next to the level bar. */
   xpPop(n: number) { this.pop(this.e.lvl, `+${n} XP`, true); }
   private pop(at: HTMLElement, t: string, up: boolean) { const e = h('span', 'pop ' + (up ? 'up' : 'dn'), t); at.append(e); setTimeout(() => e.parentNode?.removeChild(e), 1600); }
-  banner(t: string, s: string, low = false) { this.banQ.push([t, s, low]); }
-  bark(o: THREE.Object3D, t: string) { const old = this.barks.find(b => b.o === o); if (old) { old.el.remove(); this.barks.splice(this.barks.indexOf(old), 1); } if (this.barks.length > 4) this.barks.shift()!.el.remove(); const el = h('div', 'sayBox', t); this.hud.append(el); this.barks.push({ o, el, t: 2 + t.length * .045 }); }
+  banner(t: string, s: string, low = false) { notices.banner(t, s); this.banQ.push([t, s, low]); }
+  bark(o: THREE.Object3D, t: string) { const old = this.barks.find(b => b.o === o); if (old) { old.el.remove(); this.barks.splice(this.barks.indexOf(old), 1); } if (this.barks.length > 4) this.barks.shift()!.el.remove(); const el = h('div', 'sayBox', t); this.hud.append(el); this.barks.push({ o, el, t: (2 + t.length * .045) * G.set.linger }); }
   async fade(on: boolean) { this.fadeEl.classList.toggle('on', on); await new Promise(r => setTimeout(r, 300)); }
   /** Waits for a condition while frames keep running. */
   wait(f: () => boolean, ms: number) { const t = performance.now(); return new Promise<void>(ok => { const c = () => f() || performance.now() - t > ms ? ok() : void setTimeout(c, 60); c(); }); }
-  clock(x = G.royale?.on ? 13 : G.s.hour) { const m = Math.floor(x * 60) % 1440, H = Math.floor(m / 60); return `${H % 12 || 12}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`; }
+  clock(x = G.royale?.on ? 13 : G.s.hour) { const m = Math.floor(x * 60) % 1440, H = Math.floor(m / 60); if (G.set.clock24) return `${H}:${String(m % 60).padStart(2, '0')}`; return `${H % 12 || 12}:${String(m % 60).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`; }
   netChanged() { this.soc.changed(); }
   say(m: Info | null, t: string) { this.soc.say(m, t); }
   /** Redraws an open phone app whose contents changed. */
@@ -119,9 +121,9 @@ export class UI {
       if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast(`Voice chat works once you share a ${WORDS.one} with someone.`); } this.soc.tick(dt);
     }
     // banners one at a time
-    this.banT -= dt; if (this.banT < 0) { this.ban?.remove(); this.ban = undefined; if (this.banQ.length && !this.stack.length) { const [t, u, low] = this.banQ.shift()!; this.ban = h('div', low ? 'ban sh low' : 'ban sh'); this.ban.append(h('h2', '', t), h('p', '', u)); this.root.insertBefore(this.ban, this.fadeEl); this.banT = Math.max(2.9, 1.6 + u.length * .045); } }
+    this.banT -= dt; if (this.banT < 0) { this.ban?.remove(); this.ban = undefined; if (this.banQ.length && !this.stack.length) { const [t, u, low] = this.banQ.shift()!; this.ban = h('div', low ? 'ban sh low' : 'ban sh'); this.ban.append(h('h2', '', t), h('p', '', u)); this.root.insertBefore(this.ban, this.fadeEl); this.banT = Math.max(2.9, 1.6 + u.length * .045) * G.set.linger; } }
     for (const b of [...this.barks]) { b.t -= dt; if (b.t < 0 || !b.o.visible || !b.o.parent) { b.el.remove(); this.barks.splice(this.barks.indexOf(b), 1); continue; } const p = this.proj(b.o.position.x, b.o.position.y + 1.98, b.o.position.z), d = b.o.position.distanceTo(G.cam.position); b.el.style.display = p && d < 24 && G.set.subtitles ? '' : 'none'; if (p) b.el.style.transform = `translate(${p[0].toFixed(0)}px,${p[1].toFixed(0)}px) translate(-50%,-100%)`; }
-    if (!G.playing || this.photoMode || this.paused || this.film) return; const E = this.e, t = G.game.target, wy = t ? this.proj(t.x, Math.max(G.world.T.at(t.x, t.z), P.p.y - 8) + 3.4, t.z) : null; E.way.style.display = wy ? '' : 'none'; if (wy && t) { const d = Math.hypot(t.x - P.p.x, t.z - P.p.z); E.way.style.transform = `translate(${wy[0].toFixed(0)}px,${wy[1].toFixed(0)}px) translate(-50%,-50%)`; const q = d > 300 ? `${(d / 1609).toFixed(1)} mi` : `${Math.round(d * 3.281 / 10) * 10} ft`; if (E.way.textContent !== q) E.way.textContent = q; }
+    if (!G.playing || this.photoMode || this.paused || this.film) return; const E = this.e, t = G.game.target, wy = t ? this.proj(t.x, Math.max(G.world.T.at(t.x, t.z), P.p.y - 8) + 3.4, t.z) : null; E.way.style.display = wy ? '' : 'none'; if (wy && t) { const d = Math.hypot(t.x - P.p.x, t.z - P.p.z); E.way.style.transform = `translate(${wy[0].toFixed(0)}px,${wy[1].toFixed(0)}px) translate(-50%,-50%)`; const q = miles(d); if (E.way.textContent !== q) E.way.textContent = q; }
     this.mt -= dt; if (this.mt < 0) { this.mt = .05; minimap(this.mc); } this.ht -= dt; if (this.ht > 0) return; this.ht = .12; const put = (e: HTMLElement, x: string) => { if (e.textContent !== x) e.textContent = x; };
     put(E.clk, this.clock()); put(E.day, DAYS[s.day % 7]); put(E.cash.children[0] as HTMLElement, usd(s.money)); { const q = G.econ.progress(), t = `Level ${q.lvl}`; if (E.lvl.dataset.k !== t + q.into) { E.lvl.dataset.k = t + q.into; (E.lvl.children[0] as HTMLElement).textContent = t; (E.lvl.children[1] as HTMLElement).style.width = `${q.need ? Math.min(100, q.into / q.need * 100) : 100}%`; E.lvl.title = q.next.length ? `${q.need - q.into} XP to level ${q.lvl + 1}: ${q.next.join(', ')}` : ''; } } put(E.place, this.area()); const v = G.veh.cur, sp = v ? `<b>${Math.round(Math.abs(v.speed) * (G.set.units === 'mph' ? 2.237 : 3.6))}</b> ${G.set.units === 'mph' ? 'mph' : 'km/h'}` : ''; if (E.spd.dataset.k !== sp) { E.spd.dataset.k = sp; E.spd.innerHTML = sp; } E.dot.style.display = P.first ? '' : 'none';
     const pr = G.game.prompts, a = pr.find(e => e.key !== 'ride'), r = pr.find(e => e.key === 'ride'), c = G.carry.prompt(), sig = I.mode + (a?.label ?? '') + '|' + (r?.label ?? '') + '|' + c; if (E.prm.dataset.k !== sig) { E.prm.dataset.k = sig; E.prm.replaceChildren(...[G.carry.held ? null : a ? ['use', a.label] : null, r ? ['ride', r.label] : null, c ? ['sab', c] : null, G.carry.held ? ['flip', 'Set down'] : null].filter(Boolean).map(e => { const d = h('div'); d.dataset.a = e![0] as string; d.append(h('kbd', '', I.label(e![0] as 'use')), e![1]); return d; })); }

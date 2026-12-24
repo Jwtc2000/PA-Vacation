@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import { G } from '../../core/ctx';
 import { REGION, type Region } from '../../core/region';
 import { realClock } from '../live';
-import { ridgeSnow, SNOWLINE, soloMs, when } from './events/calendar';
+import { SNOWLINE, soloMs } from './events/calendar';
+import { snowAt } from './events/visit';
 import { ROOFED, shelter } from './shelter';
 import { localClock } from './transit';
 
@@ -27,13 +28,15 @@ export function settle(cover: number, fall: number, rain: number, already: numbe
 // ---------------- what it does to surfaces
 const ON = !!REGION.live, WHITE = 'vec3(.74,.79,.87)';
 /** Snow on the aerial photographs: open land turns white, forest stays dark between white crowns. */
-export const FAR_SNOW = ON ? `${ROOFED}uniform float uSnow;float snowOn(vec3 ph){return uSnow*mix(.34,.9,smoothstep(.05,.2,dot(ph,vec3(.3,.5,.2))));}` : '';
+export const FAR_SNOW = ON ? `${ROOFED}uniform float uSnow,uHigh;float snowOn(vec3 ph){return uSnow*mix(.34,.9,smoothstep(.05,.2,dot(ph,vec3(.3,.5,.2))));}` : '';
 /** far.ts, land: c is the photograph's colour. */
-export const FAR_LAND = ON ? `float sU=max(uSnow,${when('snow', soloMs()).on ? `smoothstep(${SNOWLINE.map(n => n.toFixed(1)).join()},w.y+(n(w.xz*.006)-.5)*220.)` : '0.'});if(sU>.004)c=mix(c,${WHITE},sU*mix(.34,.9,smoothstep(.05,.2,dot(c,vec3(.3,.5,.2))))*smoothstep(.45,.7,N.y));` : '';
+export const FAR_LAND = ON ? `float sU=max(uSnow,uHigh*smoothstep(${SNOWLINE.map(n => n.toFixed(1)).join()},w.y+(n(w.xz*.006)-.5)*320.));if(sU>.004){float far_=uSnow>.5?1.:0.,open_=mix(.34,.9,smoothstep(.05,.2,dot(ph,vec3(.3,.5,.2)))),lie=mix(open_*smoothstep(.56,.82,N.y+(n(w.xz*.02)-.5)*.22+(n(w.xz*.11)-.5)*.12),.08+.2*n(w.xz*.011)+.24*n(w.xz*.09)*(1.-smoothstep(5000.,12000.,d))+.12*smoothstep(5000.,12000.,d)+.18*smoothstep(1100.,1500.,w.y),wd);c=mix(c,vec3(.13,.135,.14)*(.6+.8*n(w.xz*.05)),sU*(1.-wd)*.85);c=mix(c,${WHITE},sU*mix(lie,mix(open_,.34,wd)*smoothstep(.45,.7,N.y),far_));}` : '';
 /** The cover down in town, which is what the far view shows below the snow line. */
 export const LOW: THREE.IUniform<number> = { value: 0 };
-/** Winter snow on the ground at a height, for this moment. */
-export const highSnow = (y: number) => ON ? ridgeSnow(G.net?.on ? G.net.now() : soloMs(), y) : 0;
+/** 1 while the mountains are in winter snow for this player, for the far view. */
+export const HIGH: THREE.IUniform<number> = { value: 0 };
+/** Winter snow on the ground at a height, for this moment. The sky asks every frame. */
+export function highSnow(y: number) { if (!ON) return 0; const ms = G.net?.on ? G.net.now() : soloMs(); HIGH.value = snowAt(ms, 1e4); return snowAt(ms, y); }
 /** far.ts, buildings: a is the roof's colour. */
 export const FAR_ROOF = ON ? `a=mix(a,${WHITE},uSnow*.92*smoothstep(.45,.75,N.y));` : '';
 /** materials.ts, ground: after the puddles. Lawns go white first; streets stay part bare, wet and dark where they are driven on, and paint still shows through. */

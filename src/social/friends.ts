@@ -16,7 +16,7 @@ const tone = REGION.id === 'pa' ? 'Meet at City Pier?' : 'Meet up?';
 export const QUICK = ['Hi!', 'Follow me', 'Want a ride?', tone, 'Race you!', 'Nice!', 'Thanks!', 'Be right back', 'Bye!'];
 
 class Friends {
-  list: List = { ok: false, friends: [], blocks: [] }; private asked = new Set<string>(); private wants = new Map<string, string>();
+  list: List = { ok: false, friends: [], blocks: [] }; private asked = new Set<string>(); private wants = new Map<string, string>(); /** How many people here have asked and wait for an answer. */ get waiting() { return [...this.wants.keys()].filter(p => G.net.members.has(p)).length; }
   /** Fetches the lists again and redraws whatever shows them. */
   async load() { const r = await G.net.social({ op: 'list', region: REGION.id }) as unknown as List; if (r.ok) { this.list = r; for (const p of r.hide ?? []) G.others?.hide(p, true); G.ui?.soc.again(); } return this.list; }
   /** The lists before a seat is taken, for the server list. */

@@ -10,6 +10,8 @@ import type { Npc } from '../npc/crowd';
 import { Kit, KM } from '../world/kit';
 import { REGION } from '../core/region';
 import { SPRING } from '../world/sky';
+import { landing } from '../regions/stand';
+import { past } from '../regions/pa/past';
 import { mustSnow, settled } from '../regions/pa/snow';
 import { PREVIEW, soloMs } from '../regions/pa/events/calendar';
 import { livePlace, liveWeather, pollWeather, realClock, sharedSky, sunOn } from '../regions/live';
@@ -62,7 +64,7 @@ export class Game {
   reroute() { this.routeT = 0; const t = G.s.waypoint, q = G.player.p; this.target = t; this.route = t ? this.gps.find(q.x, q.z, t.x, t.z) : null; }
   mark(x: number, z: number, n: string) { G.s.waypoint = { x, z, n }; this.reroute(); }
   /** Fades out, moves the player and waits for the streets to load. `settle` can then pick a better spot nearby, before the picture comes back. */
-  async travel(x: number, z: number, settle?: () => [number, number]) { if (this.scene || G.mission?.air || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); if (settle) [x, z] = settle(); G.player.teleport(x, y(), z); await G.ui.fade(false); } finally { this.scene = false; } }
+  async travel(x: number, z: number, settle?: () => [number, number]) { if (this.scene || G.mission?.air || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); if (settle) [x, z] = settle(); G.player.teleport(x, landing(x, z), z); await G.ui.fade(false); } finally { this.scene = false; } }
 
   // ---------------- people
   async talkTo(n: Npc) {
@@ -86,14 +88,14 @@ export class Game {
     const s = G.crowd.seatNear(p.x, p.z); if (s && G.others.free(s.x, s.z)) L.push({ label: 'Sit down', go: () => P.sit(s.x, s.y, s.z, s.yaw), d: 1.6 }); const v = G.veh.nearest(); if (v) L.push({ label: v.label, go: v.go, d: 5, key: 'ride' }); L.sort((a, b) => a.d - b.d);
   }
   update(dt: number) {
-    const s = G.s, P = G.player, p = P.p; s.playtime += dt; this.clock(dt); if (this.scene) this.prompts.length = 0;
+    const s = G.s, P = G.player, p = P.p; s.playtime += dt; this.clock(dt); past.time(); if (this.scene) this.prompts.length = 0;
     this.routeT -= dt; if (s.waypoint && Math.hypot(s.waypoint.x - p.x, s.waypoint.z - p.z) < 9) { G.ui.toast(`Arrived: ${s.waypoint.n}.`); s.waypoint = null; this.routeT = 0; } this.target = s.waypoint; if (this.routeT <= 0) { this.routeT = 2.5; this.route = this.target ? this.gps.find(p.x, p.z, this.target.x, this.target.z) : null; }
     const t = this.target; this.marker.visible = !!t; if (t) { this.marker.position.set(t.x, Math.max(G.world.T.at(t.x, t.z), G.world.meta.lake), t.z); this.marker.children[0].scale.setScalar(1 + Math.sin(G.t * 4) * .06); this.marker.children[1].rotation.y = G.t * 1.6; this.marker.children[1].position.y = Math.sin(G.t * 2.4) * .12; }
     DUCKS.forEach(([x, z, n], i) => { if (Math.abs(x - p.x) < 2 && Math.hypot(x - p.x, z - p.z) < 1.7 && !s.found.includes('d' + i)) { s.found.push('d' + i); G.econ.reward('duck', 'd' + i); this.syncDucks(); const c = DUCKS.filter((_, j) => s.found.includes('d' + j)).length; G.snd.ui('found'); G.ui.banner(`Duck ${c} of ${DUCKS.length}`, `Found by ${n}`); if (c === DUCKS.length) G.ui.toast('All ducks found'); } });
     this.saveT -= dt; if (this.saveT < 0) { this.saveT = 60; if (!this.scene && P.mode !== 'vehicle' && !G.ss.flying && !G.royale.air && !G.titan?.air && !G.mission?.air) void this.save(); }
     this.collectPrompts(); if (G.input.consume('use') && !G.ui.blocking) { const q = this.prompts.find(e => e.key !== 'ride'); if (q) { G.snd.ui('click'); q.go(); } } if (P.mode === 'foot' && G.input.consume('horn') && !G.ui.blocking) { G.others.emote(0); const n = G.crowd.near(7); if (n) G.crowd.bark(n, pick(['Hey!', 'Go Dawgs.'])); }
   }
-  async save() { const s = G.s, P = G.player; if (!G.world.outside(P.p.x, P.p.z) && !G.ss.flying && !G.titan?.air && !G.mission?.air) { s.x = P.p.x; s.y = P.p.y; s.z = P.p.z; s.yaw = P.yaw; } s.howl = { track: G.snd.track, on: G.snd.playing }; try { await writeSave(s); keep(s); return true; } catch (e) { console.error(e); G.ui.toast('Could not save. The browser blocked storage for this page.', 'warn'); return false; } }
+  async save() { const s = G.s, P = G.player; if (!past.on /* 1914 stands on the sea */ && !G.world.outside(P.p.x, P.p.z) && !G.ss.flying && !G.titan?.air && !G.mission?.air) { s.x = P.p.x; s.y = P.p.y; s.z = P.p.z; s.yaw = P.yaw; } s.howl = { track: G.snd.track, on: G.snd.playing }; try { await writeSave(s); keep(s); return true; } catch (e) { console.error(e); G.ui.toast('Could not save. The browser blocked storage for this page.', 'warn'); return false; } }
   private syncDucks() { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(); for (const m of this.ducks) { let n = 0; DUCKS.forEach(([x, z], i) => { if (G.s.found.includes('d' + i)) return; M.compose(new THREE.Vector3(x, G.world.T.at(x, z) + .02, z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), new THREE.Vector3().setScalar(m.userData.s)); m.setMatrixAt(n++, M); }); m.count = n; m.instanceMatrix.needsUpdate = true; } }
   /** Landmarks and people in frame for a photo. */
   inFrame(): string[] { const c = G.cam.position, f = G.cam.getWorldDirection(new THREE.Vector3()), o: string[] = [], h = Math.tan(G.cam.fov * Math.PI / 360) * G.cam.aspect; const see = (x: number, z: number, pad: number) => { const dx = x - c.x, dz = z - c.z, l = Math.hypot(f.x, f.z) || 1, a = (dx * f.x + dz * f.z) / l, b = Math.abs(dx * f.z - dz * f.x) / l; return a > 0 && b < a * h + pad; }; for (const q of G.others.list()) if (q.dist < 22 && see(q.x, q.z, 0)) o.push(q.name); for (const [n, x, z, r] of PHOTO_SPOTS) { const d = Math.hypot(x - c.x, z - c.z); if (d < r * 2.2 && (d < r * .5 || see(x, z, 4))) o.push(n); } for (const n of G.crowd.list) if (n.on && n.actor && n.dist < 14 && see(n.x, n.z, 0)) o.push(n.name); if (G.world.sky.night > .6) o.push('Night'); return o; }
