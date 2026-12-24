@@ -34,7 +34,7 @@ export const total = () => SKILLS.reduce((a, s) => a + level(s.id), 0);
 export function learn(s: Skill, n: number) {
   if (!(n > 0)) return; const was = level(s.id), k = 'sk:' + s.id; G.s.stats[k] = points(s.id) + n; const now = level(s.id); if (now === was) return;
   let cash = 0, xp = 0; for (let l = was + 1; l <= now; l++) { const p = pay(l); cash += p.cash; xp += p.xp; }
-  G.snd.ui('found'); G.econ.money(cash, `${s.n} level ${now}`); G.econ.xp(xp); const r = rank(now), up = r !== rank(was);
+  G.snd.ui('found'); G.econ.money(cash, `${s.n} level ${now}`, false); G.econ.xp(xp, false); const r = rank(now), up = r !== rank(was);
   if (up) G.ui.banner(`${s.n}: ${r}`, `Level ${now} · +${usd(cash)}`, true); else G.ui.toast(`${s.n} level ${now} · +${usd(cash)}`); G.ui.redial('today');
 }
 
