@@ -4,6 +4,7 @@ import { U } from './materials';
 import { SHADOW_ONLY } from '../core/lod';
 import { REGION } from '../core/region';
 import { seaMaterial, seaSky } from '../regions/pa/sea';
+import { shelter } from '../regions/pa/shelter';
 import { mustSnow, settle, settled, Snowfall } from '../regions/pa/snow';
 import { G } from '../core/ctx';
 
@@ -43,7 +44,7 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.),el=sun.
     const s = this.sun; s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -.0004; s.shadow.normalBias = .05; s.shadow.camera.near = 1; s.shadow.camera.far = 420; s.shadow.camera.layers.enable(SHADOW_ONLY); scene.add(s, s.target, this.hemi); scene.fog = new THREE.FogExp2(0xa8bac8, .0006);
     const N = 5200, p = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = Math.random() * 44 - 22, y = Math.random() * 22, z = Math.random() * 44 - 22; p.set([x, y, z, x + .03, y + .55, z], i * 6); }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    this.rain = new THREE.LineSegments(rg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.uTime, a: { value: 0 }, c: { value: new THREE.Vector3() }, l: { value: 1 } }, vertexShader: 'uniform float t;uniform vec3 c;varying float v;void main(){vec3 p=position;float e=fract(position.y*7.)+0.;p.y-=t*13.;p.x-=c.x;p.z-=c.z;p.y-=c.y;p.x=mod(position.x-c.x,44.)-22.;p.z=mod(position.z-c.z,44.)-22.;float y0=mod(floor(gl_VertexID==0?0.:float(gl_VertexID/2))*1.37-t*14.-c.y,22.)-8.;p.y=y0+float(gl_VertexID&1)*.5;v=1.-length(p.xz)/22.;gl_Position=projectionMatrix*viewMatrix*vec4(p+c,1.);}', fragmentShader: 'uniform float a,l;varying float v;void main(){gl_FragColor=vec4(vec3(.72,.78,.84)*l,a*.34*v);}' })); this.rain.frustumCulled = false; this.rain.renderOrder = 20; scene.add(this.rain);
+    this.rain = new THREE.LineSegments(rg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.uTime, a: { value: 0 }, c: { value: new THREE.Vector3() }, l: { value: 1 } }, vertexShader: 'uniform float t;uniform vec3 c;varying float v;void main(){vec3 p=position;float e=fract(position.y*7.)+0.;p.y-=t*13.;p.x-=c.x;p.z-=c.z;p.y-=c.y;p.x=mod(position.x-c.x,44.)-22.;p.z=mod(position.z-c.z,44.)-22.;float y0=mod(floor(gl_VertexID==0?0.:float(gl_VertexID/2))*1.37-t*14.-c.y,22.)-8.;p.y=y0+float(gl_VertexID&1)*.5;v=1.-length(p.xz)/22.;gl_Position=projectionMatrix*viewMatrix*vec4(p+c,1.);}', fragmentShader: 'uniform float a,l;varying float v;void main(){gl_FragColor=vec4(vec3(.72,.78,.84)*l,a*.34*v);}' })); this.rain.frustumCulled = false; this.rain.renderOrder = 20; shelter(this.rain, 'p+c'); scene.add(this.rain);
     this.flakes = new Snowfall(scene, U.uTime); if (mustSnow(REGION, false, Date.now())) { this.weather = 'snow'; this.snowed = settled(REGION, false, Date.now()); }
     this.wm = new THREE.ShaderMaterial({
       transparent: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), t: U.uTime, sun: { value: this.dir }, night: U.uNight, sk: { value: new THREE.Color() }, rn: { value: 0 }, view: { value: 900 }, mask: { value: null }, sw: { value: 0 } }, fog: true,
