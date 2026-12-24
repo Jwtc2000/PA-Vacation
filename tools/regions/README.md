@@ -161,7 +161,8 @@ USGS photographs stop at the border, so `REGION=pa REGION_ANY_DIR=1 python tools
 
 The game plays one region per page: `?region=pa` in the address picks it, and its row in `src/core/region.ts` gives the data folder,
 where a visitor starts, the title view, the playable outline and its bus line (`transit`, none by default). Campus-only building
-looks, landmarks and the campus bus loop are off in other regions.
+looks, landmarks and the campus bus loop are off in other regions. The campus itself is not in the game: `uw` in an address opens Edmonds, the build
+leaves `public/data` out, and upstream's tests are all that still read it.
 
 ## Port Angeles buses
 
