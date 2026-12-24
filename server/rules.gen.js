@@ -254,7 +254,7 @@ const PAY$2 = {
 	help: [25, 10]
 };
 POLICE.top;
-const JOBS$1 = [
+const JOBS$2 = [
 	{
 		id: "burger",
 		n: "Burger cook",
@@ -649,7 +649,7 @@ const MISSIONS = {
 	}
 };
 for (const k in MISSIONS) if (MISSIONS[k].lvl > 1) UNLOCKS.push(MISSIONS[k]);
-for (const j of JOBS$1) UNLOCKS.push({
+for (const j of JOBS$2) UNLOCKS.push({
 	lvl: j.lvl,
 	n: `Job: ${j.n} at ${j.place}`
 });
@@ -3382,7 +3382,7 @@ const mi = (m) => {
 	return `${q} mile${q === 1 ? "" : "s"}`;
 };
 const short = (m) => (m / 1609.34).toFixed(1);
-const JOBS = [
+const JOBS$1 = [
 	{
 		id: "foot",
 		k: "foot",
@@ -3468,7 +3468,7 @@ const EACH = {
 const STAMPS = 7;
 const CARD = 500;
 function draw(day) {
-	const L = JOBS.map((j, i) => ({
+	const L = JOBS$1.map((j, i) => ({
 		j,
 		r: roll(day, i + 1)
 	})).sort((a, b) => a.r - b.r).map(({ j }, i) => {
@@ -3991,41 +3991,7 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-// src/regions/pa/races.ts
-const RACES = [
-	{
-		id: "pa-hook",
-		n: "Ediz Hook Run",
-		t: "From the marina, past the mill and out along the sand spit.",
-		via: [[-1417, -571], [314, -2600]],
-		cut: [40, 100],
-		top: 29
-	},
-	{
-		id: "pa-loop",
-		n: "Downtown Loop",
-		t: "Out on First Street, back on Front Street, the way the one-ways run.",
-		via: [
-			[-68, 5],
-			[877, 589],
-			[937, 492],
-			[-290, -267],
-			[-351, -171],
-			[-68, 5]
-		],
-		cut: [40, 12],
-		top: 24
-	},
-	{
-		id: "pa-climb",
-		n: "Mountain Road Climb",
-		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
-		via: [[430, 2215], [1, 8946]],
-		cut: [150, 200],
-		top: 27
-	}
-];
-// src/regions/pa/work.ts
+// server/gigs.js
 const SPOT = {
 	sail: {
 		x: -1008.9,
@@ -4076,38 +4042,104 @@ const SPOT = {
 		who: [-3321, 404.4]
 	}
 };
+const JOBS = {
+	pizza: {
+		at: [-28.6, -75],
+		each: 12,
+		km: 14,
+		most: 4
+	},
+	flowers: {
+		at: [-99.8, 40.4],
+		each: 12,
+		km: 14,
+		most: 4
+	},
+	parts: {
+		at: [-1362.2, -682.3],
+		each: 20,
+		km: 14,
+		need: "wheels",
+		most: 2
+	},
+	ride: {
+		at: [-96.3, -242.9],
+		each: 25,
+		km: 16,
+		need: "car",
+		most: 4
+	},
+	beach: {
+		at: [119, -147],
+		each: 2,
+		km: 0,
+		need: "foot",
+		most: 4
+	}
+};
+// src/regions/pa/races.ts
+const RACES = [
+	{
+		id: "pa-hook",
+		n: "Ediz Hook Run",
+		t: "From the marina, past the mill and out along the sand spit.",
+		via: [[-1417, -571], [314, -2600]],
+		cut: [40, 100],
+		top: 29
+	},
+	{
+		id: "pa-loop",
+		n: "Downtown Loop",
+		t: "Out on First Street, back on Front Street, the way the one-ways run.",
+		via: [
+			[-68, 5],
+			[877, 589],
+			[937, 492],
+			[-290, -267],
+			[-351, -171],
+			[-68, 5]
+		],
+		cut: [40, 12],
+		top: 24
+	},
+	{
+		id: "pa-climb",
+		n: "Mountain Road Climb",
+		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
+		via: [[430, 2215], [1, 8946]],
+		cut: [150, 200],
+		top: 27
+	}
+];
+// src/regions/pa/work.ts
 const GIGS = [
 	{
 		id: "pizza",
+		...JOBS.pizza,
 		n: "Pizza delivery",
 		place: shopName("Geoduck Pizza"),
 		t: "Three houses, three hot pizzas. Hot ones tip better.",
 		big: "DRIVERS WANTED",
-		at: [-28.6, -75],
 		board: [
 			-30.6,
 			-76.2,
 			1.04
 		],
-		each: 12,
-		km: 14,
 		hand: "Pizza delivered",
 		stops: () => houses(3, [-28.6, -75], 250, 900)
 	},
 	{
 		id: "flowers",
+		...JOBS.flowers,
 		n: "Flower delivery",
 		place: shopName("Puffin Flowers"),
 		t: "Three bouquets up Lincoln Street and around the corner. Short enough to walk.",
 		big: "FLOWERS TO GO",
-		at: [-99.8, 40.4],
 		board: [
 			-101.3,
 			39.6,
 			1.02
 		],
-		each: 12,
-		km: 14,
 		hand: "Flowers delivered",
 		stops: () => [
 			SPOT.veterans,
@@ -4117,37 +4149,31 @@ const GIGS = [
 	},
 	{
 		id: "parts",
+		...JOBS.parts,
 		n: "Boat parts run",
 		place: "Cormorant Marine & RV",
 		t: "Two stranded boats out on Ediz Hook. It is a long way around the harbor, so bring wheels.",
 		big: "PARTS RUNNER WANTED",
-		at: [-1362.2, -682.3],
 		board: [
 			-1364.2,
 			-683.4,
 			1.09
 		],
-		need: "wheels",
-		each: 20,
-		km: 14,
 		hand: "Parts handed over",
 		stops: () => [SPOT.sail, SPOT.hook]
 	},
 	{
 		id: "ride",
+		...JOBS.ride,
 		n: "Ride from the ferry",
 		place: "Ferry Landing",
 		t: "Someone off the boat needs a lift. Needs a car, and every bump comes out of the tip.",
 		big: "RIDES WANTED",
-		at: [-96.3, -242.9],
 		board: [
 			-93.8,
 			-241.4,
 			-2.12
 		],
-		need: "car",
-		each: 25,
-		km: 16,
 		hand: "Dropped off",
 		stops: () => [pick([
 			SPOT.court,
@@ -4158,46 +4184,56 @@ const GIGS = [
 	},
 	{
 		id: "beach",
+		...JOBS.beach,
 		n: "Beach cleanup",
 		place: "Hollywood Beach",
 		t: "Ten bits of litter on the sand. Walk over each to bag it.",
 		big: "BEACH CLEANUP",
-		at: [119, -147],
 		board: [
 			119,
 			-147,
 			.6
 		],
-		need: "foot",
-		each: 2,
-		km: 0,
 		hand: "Bagged",
 		stops: () => litter(10)
 	}
 ];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-function houses(n, [x, z], lo, hi, E = G.veh.car.e) {
-	const L = [], o = {
+function house(e) {
+	const o = {
 		x: 0,
 		z: 0,
 		dx: 0,
 		dz: 0
-	}, C = E.filter((e) => {
+	};
+	along(e, e.l / 2, o);
+	const w = e.w / 2, r = [-o.dz, o.dx];
+	return {
+		x: o.x + r[0] * (w - 2),
+		z: o.z + r[1] * (w - 2),
+		n: `a house on ${e.n}`,
+		who: [o.x + r[0] * (w + 1.5), o.z + r[1] * (w + 1.5)]
+	};
+}
+const quiet = ([x, z], lo, hi, E) => {
+	const o = {
+		x: 0,
+		z: 0,
+		dx: 0,
+		dz: 0
+	};
+	return E.filter((e) => {
 		if (e.c !== "res" || !e.n || e.l < 40) return false;
 		along(e, e.l / 2, o);
 		const d = Math.hypot(o.x - x, o.z - z);
 		return d > lo && d < hi;
 	});
+};
+function houses(n, [x, z], lo, hi, E = G.veh.car.e) {
+	const L = [], C = quiet([x, z], lo, hi, E);
 	for (let i = 0; i < 400 && L.length < n && C.length; i++) {
-		const e = pick(C);
-		along(e, e.l / 2, o);
-		const w = e.w / 2, r = [-o.dz, o.dx], s = {
-			x: o.x + r[0] * (w - 2),
-			z: o.z + r[1] * (w - 2),
-			n: `a house on ${e.n}`,
-			who: [o.x + r[0] * (w + 1.5), o.z + r[1] * (w + 1.5)]
-		};
+		const s = house(pick(C));
 		if (!L.some((q) => q.n === s.n || gap(q, s) < 150)) L.push(s);
 	}
 	const out = [];

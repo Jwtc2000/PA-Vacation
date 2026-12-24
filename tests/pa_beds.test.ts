@@ -23,3 +23,8 @@ export function curbsAreDrawnOnce() {
   const lines = [[0, 0, 10, 0, 10, 6]], len = (mine: (x: number) => boolean) => { const g = new Geo(); bedCurbs(lines, g, () => 5, mine); ok(g.pos.every(Number.isFinite)); const y = g.pos.filter((_, i) => i % 3 === 1); if (y.length) ok(Math.abs(Math.max(...y) - 5 - HIGH) < 1e-6); return g.pos.length; };
   const all = len(() => true); ok(all > 0 && len(x => x < 4) + len(x => x >= 4) === all); return `${C.reduce((s, { c }) => s + (c.ck?.length ?? 0), 0)} curbs`;
 }
+/** No slab of concrete covers a whole block: land marked for shops is not drawn as pavement, and a sidewalk round a block keeps its hole. */
+export function noConcreteBlocks() {
+  let big = 0; const area = (q: number[]) => { let s = 0; for (let i = 0, j = q.length - 2; i < q.length; j = i, i += 2) s += q[j] * q[i + 1] - q[i] * q[j + 1]; return Math.abs(s) / 2; };
+  for (const { f, c } of C) for (const a of c.a ?? []) { ok(a.k !== 'U', `${f}: run tools/pa/make_lots.py`); if (a.k === 'C' && !a.dw) { const s = area(a.p) - (a.h ?? []).reduce((t, h) => t + area(h), 0); big = Math.max(big, s); ok(s < 6500, `${f}: ${Math.round(s)} m2 of concrete at ${a.p[0]}, ${a.p[1]}`); } } return `${Math.round(big)} m2 at most`;
+}
