@@ -43,7 +43,7 @@ export function eaves(b: BData, i: number, g: Geo, ground: (x: number, z: number
   for (const q of edges(r)) for (const [t0, t1] of runs(b, r, q, ey, (b.dm ?? []).filter(d => d[0] === i && d[1] === q.s && d[4] > r[3] / 2 - .2).map(d => [d[2] - d[3] / 2 - .3, d[2] + d[3] / 2 + .3]))) {
     const at = (t: number, d: number, y: number): V3 => [q.x + q.tx * t + q.nx * d, b.g + y, q.z + q.tz * t + q.nz * d], L = t1 - t0, m = (t0 + t1) / 2; g.set(PLASTER, trim);
     const A = at(t0, OUT + .005, ey - .17), B = at(t1, OUT + .005, ey - .17); g.quad(A, B, [B[0], B[1] + .19, B[2]], [A[0], A[1] + .19, A[2]], [q.nx, 0, q.nz], [0, 0, L, 0, L, .19, 0, .19]);
-    if (bare) continue; const c = at(m, OUT + .065, ey - .125); g.box(c[0], c[1], c[2], L, .115, .12, q.tx, q.tz, true);
+    if (bare || b.jr && i === b.r.r.length - 1) /* the little roof over a front door that stands out */ continue; const c = at(m, OUT + .065, ey - .125); g.box(c[0], c[1], c[2], L, .115, .12, q.tx, q.tz, true);
     // the downspouts: at the ends that stand over a corner of the walls, back under the eave and down
     for (const s of L > 9 ? [-1, 1] : [hash(b.i, 141 + i) < .5 ? -1 : 1]) {
       const end = s > 0 ? t1 : t0; if (Math.abs(Math.abs(end) - q.h) > .05) continue; const t = end - s * (OUT + .1), w = at(t, .06, 0), c2 = at(t + s * .02, 0, 0); if (!corner(b, c2[0], c2[2])) continue;

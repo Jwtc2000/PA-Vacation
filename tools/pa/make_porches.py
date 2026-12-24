@@ -2,6 +2,8 @@
 tools/regions/pa-porches.json holds what was read by eye from straightened photos (Mapillary contributors, CC BY-SA 4.0) and which houses were looked at. The others draw from the shares seen there,
 always the same ones. Front doors move to where the photos show them. Run from the repository root after make_dormers.py; safe to repeat.   python tools/pa/make_porches.py"""
 import collections, glob, json, math, random
+from shapely.geometry import LineString, Point, Polygon
+from shapely.strtree import STRtree
 
 PORCH, HOOD, SHUTTERS, DECK = .12, .16, .05, .02      # shares among houses in no photo
 
@@ -37,15 +39,58 @@ def porch(b, e, s0, s1, style):
     return None if depth < 1.1 else [e, round(s0, 2), round(s1, 2), depth, style]
 
 
+def juts(b):
+    """Short pieces that stand out from the house: (edge, how wide, how deep). On the street side they are nearly always the covered way in: 8 of 10 in the photos, the others bay windows and sun rooms."""
+    p = list(zip(b['p'][::2], b['p'][1::2])); m = len(p); s = 1 if sum(p[k][0] * p[(k + 1) % m][1] - p[(k + 1) % m][0] * p[k][1] for k in range(m)) > 0 else -1
+    def turn(i): a, o, c = p[(i - 1) % m], p[i % m], p[(i + 1) % m]; return s * ((o[0] - a[0]) * (c[1] - o[1]) - (o[1] - a[1]) * (c[0] - o[0])) / ((math.dist(a, o) * math.dist(o, c)) or 1)
+    for e in range(m if m >= 8 and not b.get('h') else 0):
+        W, d = math.dist(p[e], p[(e + 1) % m]), min(math.dist(p[e - 1], p[e]), math.dist(p[(e + 1) % m], p[(e + 2) % m]))
+        if turn(e) > .95 and turn(e + 1) > .95 and turn(e - 1) < -.9 and turn(e + 2) < -.9 and 1.7 <= W <= 5.5 and .75 <= d <= 2.8: yield e, W, math.floor(d * 100) / 100
+
+
+def ahead(x, z, nx, nz, streets, walls):
+    """How far it is straight out to a street, None when there is none within 45 m or a building stands before it."""
+    q = LineString([(x + nx * .3, z + nz * .3), (x + nx * 45, z + nz * 45)]); o = Point(x, z)
+    d = min((streets[0].geometries[j].distance(o) for j in streets[0].query(q, predicate='intersects')), default=None)
+    if d is None: return None
+    q = LineString([(x + nx * .3, z + nz * .3), (x + nx * d, z + nz * d)]); return None if len(walls.query(q, predicate='intersects')) > 0 else d
+
+
+def high(b, e, W):
+    """Whether a piece that stands out is part of a wing taller than the rest of the house."""
+    a, ux, uz, nx, nz, _ = wall(b, e); x, z = a[0] + ux * W / 2 - nx * .3, a[1] + uz * W / 2 - nz * .3
+    return any(len(r) > 7 and r[7] > b['e'] + .25 and abs((x - r[0]) * math.cos(r[4]) + (z - r[1]) * math.sin(r[4])) < r[2] / 2 + .05 and abs(-(x - r[0]) * math.sin(r[4]) + (z - r[1]) * math.cos(r[4])) < r[3] / 2 + .05 for r in b['r'].get('r', []))
+
+
+def gable(b, e, W, d):
+    """A little gabled roof over a piece that stands out, running back into the main one: a wing as in BData.r. None on a flat roof, or where the piece has a roof of its own."""
+    if b['r']['t'] != 'g': return None
+    a, ux, uz, nx, nz, _ = wall(b, e); mx, mz = a[0] + ux * W / 2, a[1] + uz * W / 2
+    def over(x, z):
+        for r in b['r']['r']:
+            c, s = math.cos(r[4]), math.sin(r[4]); u, v = (x - r[0]) * c + (z - r[1]) * s, -(x - r[0]) * s + (z - r[1]) * c
+            if abs(u) < r[2] / 2 + .05 and abs(v) < r[3] / 2 + .05: return r, abs(nx * c + nz * s)
+    if over(mx - nx * .3, mz - nz * .3): return None
+    q = over(mx - nx * (d + .4), mz - nz * (d + .4))
+    if not q: return None
+    r, along = q; eave = r[7] if len(r) > 7 else b['e']; high = r[5] - eave; rise = min(W * .24, high * .75)
+    if rise < .25: return None
+    back = .4 if along > .7 else min(rise / (2 * high / r[3]) + .5, r[3] / 2); deep_ = d + back          # under a gable, or up the slope until the main roof covers it
+    return [round(mx - nx * deep_ / 2, 2), round(mz - nz * deep_ / 2, 2), round(deep_, 2), round(W, 2), round(math.atan2(nz, nx), 3), round(eave + rise, 2), 0] + ([r[7]] if len(r) > 7 else [])
+
+
 def main():
     D = json.load(open('tools/regions/pa-porches.json', encoding='utf8')); R = collections.defaultdict(list); n = collections.Counter(); seen = set(D['seen'])
     for q in D['found']: R[q[0]].append(q[1:])
-    for f in sorted(glob.glob('public/data-pa/c/*.json')):
-        c = json.load(open(f, encoding='utf8')); had = False
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; pairs = lambda p: list(zip(p[::2], p[1::2])); every = {b['i']: b for c in C.values() for b in c.get('b', [])}
+    streets = [STRtree([LineString(q) for q in {tuple(pairs(r['p'])) for c in C.values() for r in c.get('r', []) if r['c'] in ('res', 'ter', 'sec', 'pri', 'unc', 'liv')}])]; walls = STRtree([Polygon(pairs(b['p'])) for b in every.values() if len(b['p']) > 5])
+    for f, c in C.items():
+        had = False
         for b in c.get('b', []):
             if b['s'] != 'house' or b.get('bg') or b.get('mo'): continue
             had = True
             for k in ('po', 'hd', 'dk', 'sh'): b.pop(k, None)
+            if (g := b.pop('jr', None)) and b['r'].get('r') and b['r']['r'][-1] == g: b['r']['r'].pop()
             L = R.get(b['i'], []); real = b['i'] in seen
             if not real and b.get('en'):
                 r = random.Random(b['i'] * 7919); x, z, *_ = next((q for q in b['en'] if q[4]), b['en'][0]); m = len(b['p']) // 2; at = lambda e: (lambda w: (x - w[0][0]) * w[1] + (z - w[0][1]) * w[2])(wall(b, e))
@@ -57,9 +102,19 @@ def main():
                     elif u < PORCH + HOOD: L = [['H', e, s, r.choice([1, 2])]]
                     if v < SHUTTERS: L = L + [['S', r.choice([0, 0, 1, 2, 3, 4, 5])]]
                     if w < DECK and b['e'] > 4.6 and not any(q[0] == 'P' for q in L): L = L + [['D', e, W * .1, min(W * .9, W * .1 + 6), r.choice([0, 0, 1, 2])]]
+            if not real or any(q[0] == 'J' for q in L):          # the way in is where the front stands out
+                J = next((q[1] for q in L if q[0] == 'J'), None); best = None
+                for e, W, d in juts(b):
+                    if e != J and high(b, e, W): continue
+                    a, ux, uz, nx, nz, _ = wall(b, e); out = 0 if e == J else ahead(a[0] + ux * W / 2, a[1] + uz * W / 2, nx, nz, streets, walls)
+                    if out is not None and (best is None or out < best[0]): best = (out, e, W, d)
+                if best:
+                    _, e, W, d = best; L = [q for q in L if q[0] == 'S']; g = gable(b, e, W, d); b['po'] = [e, 0, round(wall(b, e)[5], 2), d, 0 if W > 2.4 else 2]; door(b, e, W / 2); n['porches where the front stands out'] += 1
+                    if g: b['jr'] = g; b['r']['r'].append(list(g)); n['with a gable'] += 1
             for q in L:
                 if q[0] == 'S': b['sh'] = q[1]
                 elif q[0] == 'H': b['hd'] = q[3]; door(b, q[1], q[2])
+                elif q[0] == 'J': continue
                 elif q[0] == 'D': b['dk'] = [q[1], round(q[2], 2), round(q[3], 2), q[4]]
                 elif (p := porch(b, *q[1:])): b['po'] = p; door(b, p[0], (p[1] + p[2]) / 2)
                 else: n['porches with no room'] += 1; continue
