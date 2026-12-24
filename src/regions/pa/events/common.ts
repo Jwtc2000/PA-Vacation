@@ -3,7 +3,7 @@ import { G } from '../../../core/ctx';
 import type { Look } from '../../../npc/chars';
 import { usd } from '../../../game/econ';
 import { realClock } from '../../live';
-import { PREVIEW, soloMs } from './calendar';
+import { PREVIEW, soloMs, when, type EventId } from './calendar';
 
 /** The events' clock: the server's while online, this computer's alone (or the moment asked for with `&when`). */
 export const eventMs = () => G.net.on ? G.net.now() : soloMs();
@@ -17,9 +17,14 @@ export const st = (k: string) => (trying() ? pretend.get(k) : G.s.stats['ev:' + 
 export function put(k: string, v: number) { if (trying()) pretend.set(k, v); else G.s.stats['ev:' + k] = v; }
 /** True the first `n` times a day it is asked for k. */
 export function daily(k: string, n = 1) { const d = dayNow(); if (st(k + ':day') !== d) { put(k + ':day', d); put(k + ':n', 0); } if (st(k + ':n') >= n) return false; put(k + ':n', st(k + ':n') + 1); return true; }
+/** Everything pays on any day, and this much more while its real days last. */
+export const BONUS = 1.5;
+/** What a reward comes to, in its season or out of it. */
+export const worthNow = (id: EventId, ms: number, cash: number, xp: number) => { const on = when(id, ms).on, k = on ? BONUS : 1; return { on, cash: Math.round(cash * k), xp: Math.round(xp * k) }; };
 /** Pays, and says what was paid ('' for nothing). */
-export function pay(cash: number, xp: number, why: string) {
-  if (trying()) return cash ? ' · No pay while looking at another day' : ''; if (cash) G.econ.money(cash, why); if (xp) G.econ.xp(xp); void G.game.save(); return cash ? ` · +${usd(cash)}` : '';
+export function pay(id: EventId, cash0: number, xp0: number, why: string) {
+  const { on, cash, xp } = worthNow(id, eventMs(), cash0, xp0);
+  if (trying()) return cash ? ' · No pay while looking at another day' : ''; if (cash) G.econ.money(cash, why); if (xp) G.econ.xp(xp); void G.game.save(); return cash ? ` · +${usd(cash)}${on ? ' in season' : ''}` : '';
 }
 
 const pick = <T>(a: T[]) => a[Math.floor(Math.random() * a.length)];
