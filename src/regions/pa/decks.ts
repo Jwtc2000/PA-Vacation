@@ -1,8 +1,10 @@
 /** How high the road is on a bridge. The ground sampler only knows the ravine floor below, and a car that took its tilt and its pull downhill
  *  from there stood on its nose in the middle of a level bridge and could not climb off it. The decks are the ones src/world/gen.worker.ts builds. */
 import { G } from '../../core/ctx';
+import { REGION } from '../../core/region';
 import type { ChunkData } from '../../world/types';
 import { isRamp } from './fleet/ramps';
+import { topAt } from './wharfdeck';
 
 export type Deck = NonNullable<ChunkData['d']>[number];
 /** The deck is drawn this much above its surveyed line. */ const LIFT = .05;
@@ -29,7 +31,7 @@ function around() {
   for (const c of G.world.chunks.values()) for (const b of c.data.d ?? []) { if (isRamp(b)) continue; const m = b.w / 2 + SIDE, X = b.p.filter((_, i) => i % 3 === 0), Z = b.p.filter((_, i) => i % 3 === 2); list.push({ b, x0: Math.min(...X) - m, z0: Math.min(...Z) - m, x1: Math.max(...X) + m, z1: Math.max(...Z) + m }); }
   return list;
 }
-function find(x: number, z: number, ok: (q: { y: number; dx: number; dz: number }) => boolean) { let y: number | undefined; for (const n of around()) { if (x < n.x0 || x > n.x1 || z < n.z0 || z > n.z1) continue; const q = onDeck(n.b, x, z); if (q && ok(q) && (y === undefined || q.y > y)) y = q.y; } return y; }
+function find(x: number, z: number, ok: (q: { y: number; dx: number; dz: number }) => boolean) { let y: number | undefined; for (const n of around()) { if (x < n.x0 || x > n.x1 || z < n.z0 || z > n.z1) continue; const q = onDeck(n.b, x, z); if (q && ok(q) && (y === undefined || q.y > y)) y = q.y; } const w = REGION.id === 'pa' ? topAt(x, z) : undefined; /* the parking deck at The Wharf and its ramps */ if (w !== undefined && ok({ y: w, dx: 0, dz: 0 }) && (y === undefined || w > y)) y = w; return y; }
 
 /** The height under a wheel at (x, z) of something that stands at height y: the bridge it is on, or the ground. */
 export function under(x: number, z: number, y: number, tol = STOREY) { const g = G.world.T.at(x, z), d = find(x, z, q => Math.abs(q.y - y) < tol); return d === undefined ? g : Math.max(g, d); }
