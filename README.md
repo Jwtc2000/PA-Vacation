@@ -51,6 +51,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 - **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. You can't board or steer anything yet.
 - **Walk the beach.** Driftwood piles up on Hollywood Beach and along Ediz Hook, and the gulls on it lift off when you get close.
 - **Look for orcas.** A family of five patrols the strait side of Ediz Hook, and a pair comes into the harbor now and then. Watch for their breath over the water.
+- **Meet the harbor seals.** They sleep on the docks at City Pier and Boat Haven and on the tip of Ediz Hook. Walk up and they slip into the water, then watch you from there.
 - **Mind the log trucks.** They share the main roads with a lot of pickups, and there is a log ship loading at the port.
 - **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too. When it snows there, it snows here, and on Christmas Day it always does.
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.

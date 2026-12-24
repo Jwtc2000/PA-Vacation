@@ -1737,5 +1737,16 @@
    "Jamie McFarlane"
   ],
   "changes": "recolored, resized, skeleton replaced by a bend in the shader, second pose with folded wings and new legs"
+ },
+ {
+  "id": "Seal/Baikal",
+  "use": "the harbor seals of Port Angeles",
+  "title": "Seal/Baikal/Непра",
+  "source": "https://sketchfab.com/3d-models/sealbaikal-fb79ae1e6021481f819f34ebc2dcaecd",
+  "license": "CC BY 4.0",
+  "authors": [
+   "fedalina"
+  ],
+  "changes": "shape only: resized, made stouter and simplified, eyes and nose added, texture and skeleton replaced by a coat and a bend in the shader"
  }
 ]
