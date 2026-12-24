@@ -45,7 +45,7 @@ export function plants(b: Brush, tx: number, tz: number, bare: boolean, at: (x: 
 }
 
 /** A mound of leafy sprays, one unit in radius and height. */
-function mound(seed = 12): THREE.BufferGeometry {
+export function mound(seed = 12): THREE.BufferGeometry {
   const R = new Rng(seed), p: number[] = [], n: number[] = [], u: number[] = [], ix: number[] = [], V = THREE.Vector3;
   for (let i = 0; i < 17; i++) {
     const ring = i < 9 ? 0 : i < 15 ? 1 : 2, a = (ring ? (i - 9) / 6 : i / 9) * 6.283 + R.r(-.25, .25), r = [.62, .4, .08][ring], y = [.3, .66, .84][ring], out = new V(Math.cos(a), [.35, .9, 3][ring], Math.sin(a)).normalize();
@@ -73,7 +73,7 @@ function brambleTex(): THREE.CanvasTexture {
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-function cloth(map: THREE.Texture, color: string, cut: number, snow: number): THREE.MeshStandardMaterial {
+export function cloth(map: THREE.Texture, color: string, cut: number, snow: number): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ map, color, alphaTest: cut, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .7 });
   m.onBeforeCompile = s => {
     s.uniforms.uTime = U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vH;')
