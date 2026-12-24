@@ -1,7 +1,8 @@
 // Back-yard fences in Port Angeles (tools/pa/make_fences.py, src/regions/pa/fences.ts).
 import fs from 'fs';
-import { yardFence } from '../src/regions/pa/fences';
-import { Col, Geo } from '../src/world/geo';
+import { GIVE, touched } from '../src/regions/pa/fencecrash';
+import { PANEL, yardFence } from '../src/regions/pa/fences';
+import { Geo } from '../src/world/geo';
 import { inPoly, type ChunkData } from '../src/world/types';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const D = 'public/data-pa/c/', C = fs.readdirSync(D).map(f => JSON.parse(fs.readFileSync(D + f, 'utf8')) as ChunkData), K = ['board', 'link', 'picket'];
@@ -15,5 +16,11 @@ export function fencesKeepClear() {
 }
 /** Each kind is drawn and stops people, and far away it costs a fraction. */
 export function fencesAreSolidAndCheap() {
-  for (const k of K as ('board' | 'link' | 'picket')[]) { const near = new Geo(0, 0), far = new Geo(0, 0), col = new Col(); yardFence(k, near, col, true, 5, 5, 1, 0, 2.4, 1.5, 0, 3); yardFence(k, far, null, false, 5, 5, 1, 0, 2.4, 1.5, 0, 3); ok(near.idx.length > 0 && col.i.length > 0, `${k}: nothing there`); ok(far.idx.length <= 36, `${k}: ${far.idx.length / 3} triangles far away`); }
+  for (const k of K as ('board' | 'link' | 'picket')[]) { const near = new Geo(0, 0), far = new Geo(0, 0), list: number[] = []; yardFence(k, near, list, true, 5, 5, 1, 0, 2.4, 1.5, 0, 3); yardFence(k, far, null, false, 5, 5, 1, 0, 2.4, 1.5, 0, 3); ok(near.idx.length > 0 && list.length === PANEL && list[10] === near.idx.length, `${k}: nothing there`); ok(far.idx.length <= 36, `${k}: ${far.idx.length / 3} triangles far away`); }
+}
+/** A car touches the lengths in front of it and no others, whichever way the fence runs; chain link holds longer than boards. */
+export function carsTouchWhatTheyHit() {
+  const f: number[] = [], g = new Geo(); for (let i = 0; i < 6; i++) yardFence('board', g, f, true, i * 2.4, 5, 1, 0, 2.4, 1.8, 0, 1); for (let i = 0; i < 6; i++) yardFence('board', g, f, true, -5, i * 2.4, 0, 1, 2.4, 1.8, 0, 1);
+  const hit = (x: number, z: number, yaw: number) => touched(f, { x, y: .3, z, yaw, l: 2.2, w: .9 }).map(i => i / PANEL).join();
+  ok(hit(4.8, 3.2, 0) === '2', `head on: ${hit(4.8, 3.2, 0)}`); ok(hit(6, 3.2, 0) === '2,3', `between two: ${hit(6, 3.2, 0)}`); ok(hit(4.8, 0, 0) === '', 'too far away'); ok(hit(-3.2, 2.4, Math.PI / 2) === '7', `sideways: ${hit(-3.2, 2.4, Math.PI / 2)}`); ok(GIVE.link.v > GIVE.board.v && GIVE.board.v > GIVE.picket.v, 'order');
 }
