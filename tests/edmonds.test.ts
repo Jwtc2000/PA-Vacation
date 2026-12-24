@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { HOME, regionOf, regionSlot, slotOf } from '../src/core/region';
+import { HOME, pageRegion, regionOf, regionSlot, slotOf } from '../src/core/region';
 import { REGIONS } from '../server/regions.js';
 import { readGrid } from '../server/grid.js';
 import { NAMES } from '../src/regions/edmonds/names';
@@ -41,10 +41,10 @@ export function ferryIsSolid() {
   for (const s of SEATS) ok(floor(s.x, s.z, PAX), `no floor under the seat at ${s.x},${s.z}`); for (let z = -45; z <= 45; z += 5) { ok(floor(0, z, CAR), `a hole in the car deck at ${z}`); ok(floor(11, z, SUN), `a hole in the sun deck at ${z}`); }
   for (const s of S) ok([...s.p, ...s.h].every(Number.isFinite) && s.h.every(v => v > 0), 'a broken solid'); return `${g.attributes.position.count / 3} triangles`;
 }
-/** An address without a map opens Edmonds, and the campus and Port Angeles still open by name. */
-export function theGameOpensInEdmonds() { ok(regionOf(HOME).id === 'edmonds', `opens ${HOME}`); for (const r of ['uw', 'pa']) ok(regionOf(r).id === r, r); }
+/** An address without a map opens Edmonds, and so does the original's campus, which is not in this game. Port Angeles opens by name. */
+export function theGameOpensInEdmonds() { ok(regionOf(HOME).id === 'edmonds', `opens ${HOME}`); for (const [q, id] of [['', 'edmonds'], ['?region=pa', 'pa'], ['?region=edmonds&x=1', 'edmonds'], ['?region=uw', 'edmonds'], ['?region=nowhere', 'edmonds']]) ok(pageRegion(q).id === id, `${q} opens ${pageRegion(q).id}`); }
 /** Going between maps keeps the site's address, without a room code. */
-export function tripAddress() { ok(address('pa', 'https://x.test/play/?region=edmonds#a') === 'https://x.test/play/?region=pa', address('pa', 'https://x.test/play/?region=edmonds#a')); ok(address('pa', 'https://x.test/ABCDEF') === 'https://x.test/?region=pa', address('pa', 'https://x.test/ABCDEF')); ok(address('uw', 'https://x.test/?region=pa') === 'https://x.test/?region=uw', 'campus'); }
+export function tripAddress() { ok(address('pa', 'https://x.test/play/?region=edmonds#a') === 'https://x.test/play/?region=pa', address('pa', 'https://x.test/play/?region=edmonds#a')); ok(address('pa', 'https://x.test/ABCDEF') === 'https://x.test/?region=pa', address('pa', 'https://x.test/ABCDEF')); }
 /** Made-up names only: nothing in the ferry's words or on the Edmonds map is the real line, one of its boats or a shop by its real name. */
 export function madeUpNames() {
   const real = /washington state ferr|wsdot|\bwsf\b|walla walla|spokane|puyallup|sounder|amtrak|bnsf|starbucks|arnies|anthony'?s/i; for (const v of Object.values(NAMES)) ok(!real.test(String(v)), `${v} is a real name`);

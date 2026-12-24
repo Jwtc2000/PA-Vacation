@@ -4,6 +4,7 @@ import { G, clamp, damp, lerp } from '../core/ctx';
 import type { Person } from '../npc/chars';
 import type { Npc } from '../npc/crowd';
 import type { Match } from '../net/duel';
+import { ring } from '../regions/games';
 import type { Other } from '../net/others';
 import { lean } from '../npc/pose';
 import { FX } from '../hero/fx';
@@ -14,7 +15,7 @@ import { Stage, THEM, YOU } from './stage';
 
 /** Three different rounds for a battle from a seed, so both players in a match get the same ones. A rival's favourite rounds come up more. */
 function pickRounds(seed: number, fav: number[] = []) { let s = seed >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; const pool = ROUNDS.map((_, i) => i).flatMap(i => fav.includes(i) ? [i, i, i] : [i]), out: number[] = []; while (out.length < 3) { const i = pool[Math.floor(r() * pool.length)]; if (!out.includes(i)) out.push(i); } return out; }
-const V = THREE.Vector3, C = { x: -287, z: 238 }, BEAT = 60 / 130, ease = (k: number) => k * k * (3 - 2 * k), rnd = (a: number, b: number) => a + Math.random() * (b - a), pick = <T,>(l: readonly T[]) => l[(Math.random() * l.length) | 0], gauss = (a: number, s: number) => Math.exp(-a * a / (2 * s * s));
+const V = THREE.Vector3, C = ring({ x: -287, z: 238 }), BEAT = 60 / 130, ease = (k: number) => k * k * (3 - 2 * k), rnd = (a: number, b: number) => a + Math.random() * (b - a), pick = <T,>(l: readonly T[]) => l[(Math.random() * l.length) | 0], gauss = (a: number, s: number) => Math.exp(-a * a / (2 * s * s));
 /** One of the two people in the ring. s is the side of the ring along z: the player stands on +1 and faces -z. */
 interface Side { p: Person; f: Face; s: 1 | -1; gap: number; turn: THREE.Vector3; now: THREE.Vector3; base: THREE.Quaternion; set: THREE.Quaternion; w: number; c: THREE.Vector3 }
 interface Cam { p: THREE.Vector3; l: THREE.Vector3; fov: number; roll: number; dof: number; focus: number }

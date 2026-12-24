@@ -42,6 +42,8 @@ export const config = {
   voiceEnabled: process.env.VOICE_ENABLED === 'true', voiceMbps: clamp(int(process.env.VOICE_MBPS, 20), 1, 1000),
   /** PA-Vacation: the map the bare address opens (server/regions.js). Empty is the game's own default. */
   homeRegion: process.env.HOME_REGION || '',
+  /** PA-Vacation: opens the original game's campus, for its tests only (server/regions.js). There is no setting for it. */
+  campus: false,
   /** PA-Vacation: player accounts (server/accounts.js). Off without the SUPABASE_ settings. */
   accounts: accountSettings(),
 };
