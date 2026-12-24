@@ -24,3 +24,10 @@ export function missingBuildingsAreThere() {
   for (const [i] of there) { const b = B.get(+i)!; ok(b.e >= 2 && b.tp >= b.e - .1 && b.tp < 14 && Number.isFinite(b.g) && b.gm >= b.g, `building ${i}: eave ${b.e}, top ${b.tp}, ground ${b.g}`); }
   return `${there.length} new, ${redone.length} redrawn`;
 }
+/** Homes are as high as they were measured, and a house nothing is known of is not a tall box. */
+export function homesHaveTheirMeasuredHeight() {
+  const R = (JSON.parse(fs.readFileSync('tools/regions/pa-roofs.json', 'utf8')) as { roofs: Record<string, number[][]> }).roofs; let n = 0, off = 0;
+  for (const [i, w] of Object.entries(R)) { const b = B.get(+i); if (!b || b.s !== 'house' || b.mo) continue; n++; if (Math.abs(b.tp - Math.max(...w.map(q => Math.max(q[5], q[7])))) > .6) off++; }
+  ok(n > 7000 && off < n * .02, `${off} of ${n} homes are not as high as measured: run tools/pa/make_roofs.py`);
+  const box = [...B.values()].filter(b => b.s === 'house' && b.e === 9 && b.r.t === 'f'); ok(box.length < 4, `${box.length} homes are nine metre boxes: ${box.map(b => b.i)}`); return `${n} homes`;
+}

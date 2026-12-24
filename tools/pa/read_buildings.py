@@ -73,7 +73,8 @@ def main():
         if any(ways[k].intersects(g) for k in RT.query(g)) or any(q.intersection(g).area > .3 for q in taken): n['missing, but on a street or on another'] += 1; continue
         on, up, h = cover(g); thin = g.area / max(1e-6, g.length) < .55
         if thin: n['missing, but only a strip'] += 1; continue
-        if on > .45: how = 'roof in the lidar'
+        if any(g.contains(Point(q)) for q in OUTSIDE): how, h = 'beyond the play area', 4.5
+        elif on > .45: how = 'roof in the lidar'
         elif up < .06: how, h = 'built since 2017', 0
         else: n['missing, but the lidar is not clear'] += 1; continue
         c = g.representative_point(); i = CITY + zlib.crc32(('%d,%d' % (round(c.x * 2), round(c.y * 2))).encode()) % 1_000_000
