@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BED, CELL, FULL, LOW, REACH, bent, kept, plants, tall, unpack, wider } from '../src/regions/pa/thicket';
+import { BED, CELL, FULL, LOW, REACH, bent, kept, mown, plants, tall, unpack, wider } from '../src/regions/pa/thicket';
+import { stops, TOWN_RAILS } from '../src/regions/pa/rails';
 
 const raw = readFileSync('public/data-pa/brush.bin'), b = unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer);
 const DIR = 'public/data-pa/c/', chunks = readdirSync(DIR).map(f => JSON.parse(readFileSync(DIR + f, 'utf8')));
@@ -46,3 +47,4 @@ export function noShrubInAStreetOrADoorway() {
 export function gardenPlantsKeepToTheirSquare() {
   let k = 0; for (let j = 20; j < 60 && k < 3; j++) for (let i = 20; i < 90 && k < 3; i++) for (const bare of [false, true]) { const o = plants(beds, i, j, bare, () => 5); if (o.length) k++; for (let q = 0; q < o.length; q += 8) { assert.ok(tall(beds, o[q], o[q + 2]) > 0); assert.ok(o[q + 4] < 1.8 && o[q + 5] < 5); } } assert.ok(k);
 }
+export function guardRailsStandClear() { const l = TOWN_RAILS.flatMap(r => stops(r.p, .8)), m = mown({ ...b, v: b.v.slice() }), n = l.filter(q => tall(b, q.x, q.z)).length; assert.ok(n > 10, `${n} places cleared`); assert.ok(l.every(q => !tall(m, q.x, q.z))); }
