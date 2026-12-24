@@ -52,6 +52,9 @@ Online, the server runs them and sends out the state. When you play alone, your 
 | `campus.js` | One campus: who is there and what they are doing |
 | `sockets.js` | Receives messages and limits how often they may come |
 | `validate.js` | Cleans names, chat, looks and everything else players send |
+| `social.js` | The age question at the door, friends, blocks, reports, closed accounts, the owner's web routes |
+| `store.js`, `filter.js` | What is remembered between visits, and what chat may carry |
+| `moderate.js` | The owner's command for reading reports and closing accounts |
 | `move.js`, `ground.js`, `grid.js` | Checks movement against the real terrain |
 | `duel.js` | Passes on chess and mog battles between two players |
 | `courses.js` | Race courses |

@@ -10,6 +10,7 @@ import { hidden } from '../../../core/lod';
 import { U } from '../../../world/materials';
 import { CG, grp } from '../../../world/world';
 import { hash } from '../../../world/types';
+import { dust } from '../snow';
 
 /** Logs are kinds 0 to LOGS - 1, rocks the rest. */
 export const LOGS = 3, KINDS = 9;
@@ -36,7 +37,7 @@ class Shore {
     const [b, L] = await Promise.all([fetch(REGION.data + 'shore.bin').then(r => { if (!r.ok) throw new Error('shore.bin ' + r.status); return r.arrayBuffer(); }), parts('shore')]);
     for (const t of readShore(b)) { const i = Math.floor(t.x / CELL), j = Math.floor(t.z / CELL), k = i + ',' + j; let c = this.cells.get(k); if (!c) this.cells.set(k, c = { x: (i + .5) * CELL, z: (j + .5) * CELL, list: [] }); c.list.push(t); }
     for (let k = 0; k < KINDS; k++) {
-      const n = k < LOGS ? 'log' + k : 'rock' + (k - LOGS), a = L.get(n)!, f = L.get(n + '_far')!, make = (q: typeof a, max: number, near: boolean) => { const i = new THREE.InstancedMesh(q.g, q.m, max); i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = near; i.receiveShadow = true; G.scene.add(i); if (!this.mats.includes(q.m)) this.mats.push(q.m); return i; };
+      const n = k < LOGS ? 'log' + k : 'rock' + (k - LOGS), a = L.get(n)!, f = L.get(n + '_far')!, make = (q: typeof a, max: number, near: boolean) => { const i = new THREE.InstancedMesh(q.g, q.m, max); i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = near; i.receiveShadow = true; G.scene.add(i); if (!this.mats.includes(q.m)) { this.mats.push(q.m); q.m.onBeforeCompile = s => dust(s, U.uSnow, .95, .3, .75); } return i; };
       a.g.computeBoundingBox(); const s = a.g.boundingBox!.getSize(new THREE.Vector3()); f.g.computeBoundingBox(); this.shapes.push({ near: make(a, MAX[0], true), far: make(f, MAX[1], false), g: f.g, span: k < LOGS ? s.z : 1, r: k < LOGS ? .13 * (k === 1 ? 2 : 1) : s.y / 2 });
     }
     this.ready = true;
