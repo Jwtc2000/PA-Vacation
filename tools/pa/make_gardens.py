@@ -6,6 +6,7 @@ import collections, glob, json, sys
 import cv2, numpy as np
 from scipy import ndimage as ndi
 from sklearn.ensemble import RandomForestClassifier
+from make_trailers import SIZE as BIG
 from read_yards import KINDS, OUT, Yards
 
 SURE = .5
@@ -49,7 +50,7 @@ def main():
     things = np.zeros(Y.occ.shape, np.uint8); c1 = lambda x, z, r: cv2.circle(things, (int(x - Y.x0), int(z - Y.z0)), r, 1, -1)
     for f in glob.glob('public/data-pa/c/*.json'):
         c = json.load(open(f, encoding='utf8'))
-        for q in c.get('p', []): c1(q[1], q[2], 1)
+        for q in c.get('p', []): c1(q[1], q[2], 1 if q[0] not in BIG else 4)
         for v in c.get('v', []): c1(v[0], v[1], 3)
         for w in c.get('w', []): cv2.polylines(things, [np.round(np.array(w['p']).reshape(-1, 2) - [Y.x0 + .5, Y.z0 + .5]).astype(np.int32)], False, 1, 3)
         for b in c.get('b', []):
