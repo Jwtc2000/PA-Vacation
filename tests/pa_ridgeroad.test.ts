@@ -22,5 +22,5 @@ export function railsGuardTheDrops() {
 export function railRunsDoNotFlicker() { const r = tidy([0, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1].map(Boolean), 3, 4); ok(r.map(Number).join('') === '0111111111110000000', r.map(Number).join('')); }
 export function signsStandBesideTheRoad() {
   const S = signs(roads, lots), n: Record<string, number> = {}; for (const s of S) { n[s.k.split(' ')[0]] = (n[s.k.split(' ')[0]] ?? 0) + 1; ok(off(s.x, s.z) > HALF + .8, `${s.k} stands ${off(s.x, s.z).toFixed(1)} m from the centre line at ${s.x.toFixed(0)}, ${s.z.toFixed(0)}`); }
-  ok(n.mile >= 17 && n.tunnel === 2 && n.limit > 8 && n.park === 7, JSON.stringify(n)); ok(S.length < 700, `${S.length} signs`); return `${S.length}: ${JSON.stringify(n)} ${S.filter(s => s.k[0] === 'p').map(s => s.k.slice(5)).join(' | ')}`;
+  ok(n.mile >= 17 && n.mile <= 19 && S.some(s => s.k === 'park Hurricane Ridge 17') && n.tunnel === 2 && n.limit > 8 && n.park === 7, JSON.stringify(n)); ok(S.length < 700, `${S.length} signs`); return `${S.length}: ${JSON.stringify(n)} ${S.filter(s => s.k[0] === 'p').map(s => s.k.slice(5)).join(' | ')}`;
 }

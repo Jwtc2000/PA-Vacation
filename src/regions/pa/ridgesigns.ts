@@ -12,7 +12,7 @@ export interface Sign { k: Kind; x: number; z: number; d: 1 | -1; s: number; nx:
 const STEP = 6, OUT = 6.5, MILE = 1609.34;
 
 /** One line from the top of the road to the town, out of the pieces of roads_wide.json. */
-export function whole(roads: number[][]): number[] { const L = roads.filter(p => p.length > 100).sort((a, b) => b[1] - a[1]); return L.flatMap((p, i) => (i ? p[1] > p[p.length - 1] : p[1] > p[p.length - 1]) ? p : Array.from({ length: p.length / 2 }, (_, k) => [p[p.length - 2 - k * 2], p[p.length - 1 - k * 2]]).flat()); }
+export function whole(roads: number[][]): number[] { const far = (p: number[]) => { let l = 0; for (let i = 2; i < p.length; i += 2) l += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); return l; }, L = roads.filter(p => far(p) > 2000).sort((a, b) => b[1] - a[1]); return L.flatMap((p, i) => (i ? p[1] > p[p.length - 1] : p[1] > p[p.length - 1]) ? p : Array.from({ length: p.length / 2 }, (_, k) => [p[p.length - 2 - k * 2], p[p.length - 1 - k * 2]]).flat()); }
 /** Bends: how far along they start and end, their tightest radius, and which way they turn for someone driving down (1 is right). */
 export function bends(l: Line): { a: number; b: number; r: number; t: 1 | -1 }[] {
   const out: { a: number; b: number; r: number; t: 1 | -1 }[] = [], W = 3, turn = l.map((q, i) => { const p = l[Math.max(0, i - W)], n = l[Math.min(l.length - 1, i + W)]; return Math.asin(Math.max(-1, Math.min(1, p.ux * n.uz - p.uz * n.ux))) / (n.s - p.s || 1); });
