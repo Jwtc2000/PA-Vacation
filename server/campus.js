@@ -19,7 +19,7 @@ import { Crews, where } from './crew.js';
 
 const id = n => crypto.randomBytes(n).toString('base64url');
 export class Member {
-  constructor(slot, socket, name, look, region = 'uw') { this.pid = id(6); this.token = id(18); this.slot = slot; this.socket = socket; this.name = name; this.look = look; this.uid = null; /* the account behind the player (server/accounts.js), never sent out */ this.state = null; this.fresh = false; this.leftAt = 0; this.activeAt = Date.now(); this.ref = new Referee(ground(region)); this.fixAt = 0; }
+  constructor(slot, socket, name, look, region = 'uw') { this.pid = id(6); this.token = id(18); this.slot = slot; this.socket = socket; this.name = name; this.look = look; this.uid = null; /* the account behind the player (server/accounts.js), never sent out */ this.state = null; this.fresh = false; this.leftAt = 0; this.activeAt = Date.now(); this.ref = new Referee(ground(region), region !== 'uw'); this.fixAt = 0; }
   get on() { return !!this.socket; }
   info() { return { pid: this.pid, slot: this.slot, name: this.name, look: this.look, on: this.on }; }
 }
