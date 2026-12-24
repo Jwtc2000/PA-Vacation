@@ -28,4 +28,6 @@ jobs:
         run: node tools/pa/check_reserved.mjs --upstream
       - run: npm ci
       - run: npm run build
+      # tests/backup.mjs locks and opens backups with it
+      - run: sudo apt-get update && sudo apt-get install -y age
       - run: npm test

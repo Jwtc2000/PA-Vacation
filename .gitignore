@@ -21,3 +21,4 @@ __pycache__
 *secret*.txt
 *token*.rtf
 *token*.txt
+backup.env
