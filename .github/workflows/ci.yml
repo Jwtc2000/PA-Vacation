@@ -28,6 +28,8 @@ jobs:
         run: node tools/pa/check_reserved.mjs --upstream
       - run: npm ci
       - run: npm run build
+      # tests/backup.mjs locks and opens backups with it
+      - run: sudo apt-get update && sudo apt-get install -y age
       - run: npm test
   # Opens the game in a browser and plays it: walk aboard the ferry, skip ahead, get off the bus, walk, drive, use the menu's shortcut (tests/play/play.mjs).
   # Runs beside `test`, and is not a required check. When it fails, its pictures and logs are under Artifacts on the run's page.
