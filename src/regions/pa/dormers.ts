@@ -15,7 +15,7 @@ export function dormers(b: BData, i: number, g: Geo, col: Col | null | undefined
   for (const [wing, s, u, w, d, lean, k, h] of b.dm ?? []) {
     if (wing !== i) continue;
     const [cx, cz, , l, a, rh] = b.r.r[i], ux = Math.cos(a), uz = Math.sin(a), nx = -uz * s, nz = ux * s, sl = (rh - eaveOf(b, b.r.r[i])) / (l / 2), roof = (t: number) => b.g + rh - sl * t;
-    const p = (o: number, t: number, y: number): V3 => [cx + ux * (u + o) + nx * t, y, cz + uz * (u + o) + nz * t], top = b.g + h, run = lean ? Math.min(k, sl - .15) : k;
+    const p = (o: number, t: number, y: number): V3 => [cx + ux * (u + o) + nx * t, y, cz + uz * (u + o) + nz * t], top = b.g + h, run = lean ? Math.max(0, Math.min(k, sl - .15, (rh - h) / d)) : k;
     const back = (y: number, at = d) => Math.max(0, lean ? (roof(0) - y - at * run) / (sl - run) : (roof(0) - y) / sl), H = w / 2, eave = lean ? top : top - H * run, over = .24, len = Math.hypot(1, run), foot = roof(d) - .06;
     wall(); g.quad(p(-H, d, foot), p(H, d, foot), p(H, d, eave), p(-H, d, eave), [nx, 0, nz], [0, 0, w, 0, w, eave - foot, 0, eave - foot]); if (!lean) g.tri(p(-H, d, eave), p(H, d, eave), p(0, d, top), [nx, 0, nz], [0, 0, w, 0, H, top - eave]);
     for (const e of [-1, 1]) g.tri(p(e * H, d, foot), p(e * H, d, eave), p(e * H, back(eave), eave + (lean ? (d - back(eave)) * run : 0)), [ux * e, 0, uz * e], [0, 0, 0, eave - foot, d, eave - foot]);
@@ -27,7 +27,7 @@ export function dormers(b: BData, i: number, g: Geo, col: Col | null | undefined
     g.set(PLASTER, TRIM); const lid = (A: V3, B: V3) => g.quad(A, B, [B[0], B[1] - .16, B[2]], [A[0], A[1] - .16, A[2]], [nx, 0, nz], [0, 0, E, 0, E, .16, 0, .16]), under = (A: V3, B: V3, C: V3, D: V3) => { const v = (q: V3): V3 => [q[0], q[1] - .05, q[2]]; g.quad(v(A), v(B), v(C), v(D), [0, -1, 0], [0, 0, E, 0, E, 1, 0, 1]); };
     if (lean) { lid(p(-E, f, low), p(E, f, low)); under(p(-E, f, low), p(E, f, low), p(E, d, top), p(-E, d, top)); } else for (const e of [-1, 1]) { lid(p(e * E, f, low), p(0, f, top)); under(p(e * E, f, low), p(0, f, top), p(0, d, top), p(e * E, d, low)); }
     // windows: one, or a row in a wide lean-to; a low gable over a porch has none
-    const sill = foot + .3, tall = Math.min(1.25, (lean ? eave - .22 : Math.min(top - .35 - .55 * run, eave + .25)) - sill); if (tall < .5) continue;
+    const sill = foot + .3, tall = Math.min(1.25, (lean ? eave - .22 : Math.min(top - .35 - .55 * run, eave + .25)) - sill); if (tall < .5 || (!lean && d > .45 * l && top - foot < 2.1)) continue;
     const n = Math.max(1, Math.min(5, Math.round((w - .6) / 1.9))), W = Math.min(1.25, (w - .5) / n - .25); if (W < .45) continue;
     for (let q = 0; q < n; q++) { const o = ((q + .5) / n - .5) * (w - .5), M = p(o, d, sill), L = p(o - W / 2, d + .05, sill), R = p(o + W / 2, d + .05, sill); g.set(PLASTER, TRIM); g.box(M[0], sill - .1, M[2], W + .2, tall + .2, .08, ux, uz, true); g.set(GLASS, [54, 60, 64], W, tall, 1.7); g.wall(L[0], L[2], R[0], R[2], sill, sill + tall, nx, nz, sill); g.set(PLASTER, TRIM); g.box(M[0], sill + tall / 2 - .025, M[2], W, .05, .13, ux, uz, true); }
   }
