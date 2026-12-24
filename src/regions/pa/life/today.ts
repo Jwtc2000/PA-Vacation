@@ -9,6 +9,7 @@ import { btn, h, miles } from '../../../ui/dom';
 import { roll, today, type Deed, type Page, type Part } from './life';
 import { bar } from './skills';
 import { gatherRow } from './gather';
+import { guide } from '../guide';
 
 /** One kind of thing to do. sizes: how much is asked for, one of them each day. */
 export interface Job { id: string; k: Deed; sizes: number[]; t(n: number): string; /** How a part of it reads. */ part(n: number): string }
@@ -47,7 +48,7 @@ function turn() {
   const d = today(); if (d === day) return; const was = st('day'); day = d; all = draw(d); if (was === d) return;
   for (const k of ['0', '1', '2', 'done', 'swap']) put(k, 0); put('day', d); G.ui.redial('today'); void book.act({ t: 'today' });
   const L = three().map(e => e.t).join('. ');
-  if (!was) G.ui.toast(`${L}. The Today app on your phone keeps the list.`, 'note', 'Three things to do today');
+  if (!was) { if (!guide.on) /* Dot tells them at the end of the tour */ G.ui.toast(`${L}. The Today app on your phone keeps the list.`, 'note', 'Three things to do today'); }
   else G.ui.toast(`${d - was > 1 ? `Your card still has ${stamps() % STAMPS} of ${STAMPS} stamps. ` : ''}${L}.`, 'note', d - was > 1 ? 'Welcome back' : 'New today');
 }
 function finish(i: number) {

@@ -1,6 +1,6 @@
 // The play test: opens the built game in a real browser and plays it, as a new player would. Run it with `npm run play` after a build; `npm run play ferry` plays one part.
 //   ferry  a new player goes online in Edmonds, walks from the street through the waiting hall onto the boat, sails, skips ahead, steps off the bus in
-//          Port Angeles, walks a block, takes a parked car and drives it; then comes back later and uses the title screen's shortcut to Port Angeles
+//          Port Angeles, turns down the tour, walks a block, takes a parked car and drives it; then comes back later and uses the title screen's shortcut to Port Angeles
 //   reload the same crossing alone, on a tablet that is short of memory: the page reloads while Port Angeles loads
 // It fails when a step takes too long, the player stops getting anywhere, or the page reports an error. A failure leaves a picture and a log in play-results/.
 // The picture is not drawn while it plays (a machine without a graphics card needs a second for each), except for one at the end of each part, which must not be blank.
@@ -87,6 +87,9 @@ const PLAYS = {
   async ferry(it) {
     const { page, step } = it; await crossing(it, 'Play', true);
     await step('get off the bus in Port Angeles', 120, () => it.playing('region=pa', true)); if (!await page.evaluate(() => G.net.on)) throw new Error('no longer online');
+    await step('meet Dot and go alone', 60, async () => { // a new player's guide (src/regions/pa/guide.ts) walks up and offers to show them around
+      await page.locator('.dlg').waitFor(); const no = page.locator('.dlg .opt button', { hasText: 'find my own way' }); while (!await no.count()) { await page.locator('.dlg').click(); await page.waitForTimeout(100); } await no.click(); await page.waitForFunction(() => G.s.stats.guide === 8 && !G.ui.blocking, null, { timeout: 0 });
+    });
     await step('walk along the street', 100, () => it.outing(false, 25, 1.5, 4));
     // the game's own fast travel sets the player down beside a parked car next to a street. If it is boxed in, the player tries another, up to three
     for (let n = 0; ; n++) try {
@@ -102,6 +105,7 @@ const PLAYS = {
     await step('come back later', 60, async () => { await page.evaluate(() => G.game.save()); await page.goto('about:blank'); await page.goto(SITE); await page.locator('.paTitle nav').waitFor(); });
     await step('press "Port Angeles" to skip the ferry', 30, async () => { await it.press('Port Angeles'); await page.waitForURL(/region=pa/, { timeout: 0, waitUntil: 'commit' }); });
     await step('back in Port Angeles', 120, () => it.playing('region=pa'));
+    if (await page.evaluate(() => G.s.stats.guide) !== 8) throw new Error('Dot has forgotten that the tour was turned down');
   },
   async reload(it) {
     const { page, step } = it; await crossing(it, 'Play alone', false);
