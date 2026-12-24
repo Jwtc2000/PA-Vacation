@@ -2,7 +2,7 @@
 import { REGION } from '../core/region';
 import { Kit } from './kit';
 import { trailers } from '../regions/pa/trailers';
-import { LAMPS } from '../regions/pa/lotlamps';
+import { SAURUS } from '../regions/pa/saurus'; import { LAMPS } from '../regions/pa/lotlamps';
 import { AIRFIELD } from '../regions/pa/airfield';
 const DK = '#24292b', PU = REGION.uw ? '#4b2e83' : '#1f4e5f' /* PA-Vacation: no campus purple on bins, bus shelters and vending machines */, STEEL = { c: '#9ba0a3', m: .85, g: .35 }, BLK = { c: DK, m: .5, g: .45 };
 export function propKits(): Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> {
@@ -12,10 +12,7 @@ export function propKits(): Record<string, { k: Kit; dist: number; max: number; 
   add('pole', 420, 420, pole); // a wooden utility pole, whose crossarms and wires are in src/regions/pa/wires.ts; polelamp carries a street light on an arm
   add('polelamp', 420, 200, k => { pole(k); k.cyl(.035, .045, 2.2, { p: [0, 8.2, 1.1], r: [1.4, 0, 0], c: '#8b9194', m: .6, g: .45 }); k.rbox(.3, .12, .7, .05, { p: [0, 8.4, 2.25], c: '#5c6265', m: .5 }); k.box(.22, .02, .5, { p: [0, 8.33, 2.25], c: '#ffd9a3', e: 7 }); });
   if (!REGION.uw) for (const [n, f] of Object.entries(LAMPS)) add(n, 420, 60, f); if (!REGION.uw) for (const [n, [d, f]] of Object.entries(AIRFIELD)) add(n, d, 70, f);
-  add('gassign', 420, 20, k => { // a fuel station's price sign
-    for (const x of [-.95, .95]) k.box(.16, 5.6, .16, { p: [x, 2.8, 0], c: '#d9dad6', g: .6 }); k.box(2.3, 1.15, .3, { p: [0, 5.1, 0], c: '#b3262a', g: .5 }); k.box(2.3, .16, .32, { p: [0, 4.42, 0], c: '#f1efe8', g: .6 });
-    const D = ['1110111', '0010010', '1011101', '1011011', '0111010', '1101011', '1101111', '1010010', '1111111', '1111011']; [[4, 5, 9], [4, 7, 9], [5, 1, 9]].forEach((n, r) => { const y = 3.9 - r * .85; k.box(2.1, .74, .24, { p: [0, y, 0], c: '#15181a', g: .5 });
-      for (const f of [1, -1]) n.forEach((d, i) => { const x = f * (-.25 + i * .42); [[0, .22, .22, .05], [-.12, .11, .05, .2], [.12, .11, .05, .2], [0, 0, .22, .05], [-.12, -.11, .05, .2], [.12, -.11, .05, .2], [0, -.22, .22, .05]].forEach(([a, b, w, h], s) => { if (D[d][s] === '1') k.box(w, h, .02, { p: [x + f * a, y + b, f * .13], c: ['#ff5a3a', '#ff5a3a', '#59d07a'][r], e: 3 }); }); }); }); });
+  if (!REGION.uw) add('saurus', 260, 4, SAURUS);
   add('lamp', 260, 220, k => { k.lathe([[.2, 0], [.2, .15], [.12, .35], [.07, .6], [.055, 3.4], [.1, 3.5], [.05, 3.58]], { ...BLK }); k.sph(.23, { p: [0, 3.82, 0], s: [1, 1.12, 1], c: '#ffe2b0', g: .3, e: 4.5 }); k.lathe([[.24, 4.02], [.12, 4.14], [.03, 4.28]], { ...BLK }); });
   add('avelamp', 260, 120, k => { // the Ave's dark green acorn lamps, each with a purple banner on the pavement side
     const G = { c: '#24453f', m: .35, g: .5 }; k.lathe([[.26, 0], [.26, .12], [.2, .2], [.2, .55], [.13, .68], [.085, .85], [.07, 3.7], [.12, 3.78], [.12, 3.86], [.06, 3.92]], G); k.lathe([[.1, 3.92], [.2, 4.05], [.24, 4.3], [.2, 4.5]], { c: '#fff0cf', g: .3, e: 4.5 }); k.lathe([[.22, 4.48], [.17, 4.6], [.05, 4.7], [.02, 4.84], [0, 4.85]], G);

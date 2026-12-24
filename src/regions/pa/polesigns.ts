@@ -47,6 +47,21 @@ function letters(c: C2, x: number, y: number, w: number, h: number, name: string
   c.fillStyle = '#f4f2ea'; c.fillRect(x, y, w, h); const L = pick(LETTERS.find(l => l[0].test(shopName(name)))![1], i, 3), n = Math.max(3, L.length), r = h / n; c.fillStyle = '#c9c7bf'; for (let k = 1; k < n; k++) c.fillRect(x, y + k * r - 1, w, 1.6); c.fillStyle = '#1b1c1e';
   const o = (n - L.length) / 2; const F = '700 100px Overpass, "Arial Narrow", Arial, sans-serif'; c.font = F; const H = Math.min(r * .7, w * .9 / Math.max(...L.map(t => c.measureText(t).width)) * 76); L.forEach((t, k) => fit(c, t, x + w / 2, y + (k + o + .5) * r, w * 9, H, F)); // every letter comes out of the same box
 }
+/** A figure of a lit price sign, in strokes: across at the top, middle and foot, then the four uprights. */
+const LIT = ['1011111', '0000101', '1110110', '1110101', '0101101', '1111001', '1111011', '1000101', '1111111', '1111101'];
+export function price(c: C2, t: string, x: number, y: number, h: number, col: string) {
+  const w = h * .5, b = h * .13, step = w * 1.42; c.fillStyle = col; let X = x;
+  for (const q of t) { if (q === '.') { c.fillRect(X - step * .19, y + h - b, b, b); X += step * .16; continue; } const on = LIT[+q]; [[0, 0, w, b], [0, (h - b) / 2, w, b], [0, h - b, w, b], [0, 0, b, h / 2], [w - b, 0, b, h / 2], [0, h / 2, b, h / 2], [w - b, h / 2, b, h / 2]].forEach(([a, v, W, H], i) => { if (on[i] === '1') c.fillRect(X + a, y + v, W, H); }); X += step; }
+}
+/** Fuel, a dollar and tenths a gallon: every station within a few cents of the next. */
+export const prices = (i: number) => [4.29, 4.59, 5.19].map((p, k) => (p + (hash(i, 61) * 3 | 0) * .1 + (k ? (hash(i, 62 + k) * 2 | 0) * .1 : 0)).toFixed(2));
+/** A fuel station's sign: its name over the prices, or beside each other on a wide one. */
+function fuel(c: C2, x: number, y: number, w: number, h: number, name: string, i: number, bg: string, ink: string) {
+  const wide = w > h, top = h * (wide ? .5 : w > h * .7 ? .4 : .33), P = prices(i), W = ['REGULAR', 'PLUS', 'DIESEL']; c.fillStyle = PALE; c.fillRect(x, y, w, h); panel(c, x, y, w, top, name, i, bg, ink); const low = wide ? 0 : h * (w > h * .7 ? 0 : .13), r = (h - top - low) / (wide ? 1 : 3);
+  P.slice(0, wide ? 2 : 3).forEach((p, k) => { const cw = wide ? w / 2 : w, X = x + (wide ? k * cw : 0), Y = y + top + (wide ? 0 : k * r), m = Math.min(cw, r) * .07; c.fillStyle = '#14171a'; c.fillRect(X + m, Y + m, cw - 2 * m, r - 2 * m); const hh = Math.min(r * .56, cw * .34), pw = hh * .5 * (1.42 * 3 + .16);
+    c.fillStyle = PALE; fit(c, wide && k ? 'DIESEL' : W[k], X + cw / 2, Y + m + r * .13, cw * .7, r * .13, FACES.plain); price(c, wide && k ? P[2] : p, X + cw / 2 - pw / 2 - hh * .05, Y + r * .3, hh, k === 2 || wide && k ? '#5be08a' : '#ff5a3a'); });
+  if (low) { c.fillStyle = bg; c.fillRect(x, y + h - low, w, low); c.fillStyle = ink; fit(c, 'SNACKS & BAIT', 0, y + h - low / 2, w * .84, low * .5, FACES.round); }
+}
 const ADS: [string, string[], Emblem][] = [['Puffin Flowers', ['SHE HAS NOTICED', 'THE LACK OF FLOWERS'], 'flower'], ['Cedar Outfitters', ['YES, IT WILL', 'RAIN AGAIN'], 'coat'], ['Orca Chicken', ['THE HEN', 'SAW NOTHING'], 'hen']];
 export function face(c: C2, s: PoleSign, i: number, ad = 0) {
   const [, , , wm, hm, , k, col, ...names] = s, w = wm * 100, h = hm * 100, x = -w / 2, y = -h / 2, n = names[0] ?? '', t = tones(col, n, i); c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -57,6 +72,7 @@ export function face(c: C2, s: PoleSign, i: number, ad = 0) {
   if (n === 'For Lease') { c.fillStyle = PALE; c.fillRect(x, y, w, h); c.fillStyle = '#b3262a'; fit(c, 'FOR LEASE', 0, -h * .12, w * .84, h * .4, FACES.round); c.fillStyle = '#2c2f33'; fit(c, 'NICE VIEW OF THE RAIN', 0, h * .3, w * .8, h * .14, FACES.plain); return; }
   if (n === 'Log Yard Entrance') { c.fillStyle = PALE; c.fillRect(x, y, w, h); c.fillStyle = '#b3262a'; c.beginPath(); for (const [a, b] of [[-.44, -.16], [.3, -.16], [.3, -.32], [.46, .08], [.3, .48], [.3, .32], [-.44, .32]]) c.lineTo(a * w, b * h); c.fill(); c.fillStyle = PALE; fit(c, 'LOG YARD', -w * .06, h * .08, w * .62, h * .3, FACES.round); return; }
   if (k === 'OR') { c.fillStyle = '#f2c23c'; c.beginPath(); c.arc(0, 0, w / 2, 0, 7); c.fill(); const { bg, ink } = tones('#26345c', n, i); c.fillStyle = bg; c.beginPath(); c.arc(0, 0, w * .465, 0, 7); c.fill(); c.fillStyle = '#f2c23c'; stamp(c, emblem(n) ?? 'burger', 0, -h * .17, w * .36); c.fillStyle = ink; wrap(shopName(n), 2).forEach((q, j) => fit(c, q, 0, h * (.12 + j * .18), w * (.74 - j * .14), h * .155, FACES.chunky)); return; }
+  if (k[1] === 'F') { fuel(c, x, y, w, h, n, i, t.bg, t.ink); return; }
   if (k[1] === 'C') { const m = h * .02, r = h / names.length; c.fillStyle = '#3a3d40'; c.fillRect(x, y, w, h); names.forEach((q, j) => { const u = j ? tones(j % 2 ? '#ffffff' : '#555555', q, i * 7 + j) : t; panel(c, x + m, y + j * r + m / 2, w - 2 * m, r - m, q, i * 7 + j, u.bg, u.ink, w > r * 3.4 && shopName(q).length < 16); }); return; }
   const r = k[1] === 'R' ? .55 : 1; panel(c, x, y, w, h * r, n, i, t.bg, t.ink); if (r < 1) letters(c, x, y + h * r, w, h * (1 - r), n, i);
   c.strokeStyle = t.ink; c.globalAlpha = .55; c.lineWidth = 2.5; c.strokeRect(x + 4, y + 4, w - 8, h * r - 8); c.globalAlpha = 1;
@@ -77,9 +93,10 @@ export function build(at: PoleSign[], ground: (x: number, z: number) => number) 
     const paint = wood ? '#5b4430' : pick(['#3b3f42', '#8d9293', '#2a2c2e', tones(bg, names[0] ?? '', i).bg, '#d9d8d2'], i, 5), rim = wood ? '#4a3626' : stone ? '#7d766a' : pick(['#33363a', '#b9bbb8', '#e4e2da'], i, 6);
     const t = wood ? .08 : k === 'B' ? .24 : Math.min(.2, .07 + w * .025 + foot * .008), top = low ? y0 + h : y0 + .05;
     if (stone) box(-w / 2 - .22, w / 2 + .22, Math.min(ground(...(([a, , b]) => [a, b] as const)(p(-w / 2, 0, 0))), g0, ground(...(([a, , b]) => [a, b] as const)(p(w / 2, 0, 0)))) - .3, y0, -d - .12, d + .12, '#8b8479');
+    else if (k[0] === 'E') { const a = -w / 2 - .24, q = p(a, 0, 0); box(a - .22, a + .22, ground(q[0], q[2]) - .3, y0 + h + .35, -.26, .26, '#7d868c'); } // one broad column down its edge
     else for (const a of two ? [-.36 * w, .36 * w] : [0]) { const q = p(a, 0, 0), e = ground(q[0], q[2]) - .3; box(a - t, a + t, e, wood ? y0 + h + .12 : top, -t, t, paint); }
     if (k === 'B') { box(-w / 2, w / 2, y0 - .22, y0 - .14, -d - .8, d + .8, '#55595b'); for (const a of [-.4, -.13, .13, .4]) for (const f of [1, -1]) { const o = f * (d + .7), O = f * (d + .78); box(a * w - .04, a * w + .04, y0 - .14, y0 + .12, Math.min(o, O), Math.max(o, O), '#d8d8d2'); } }
-    const E = low ? .28 : k === 'B' ? .5 : names[0] === '' ? .25 : 1;
+    const E = k[1] === 'F' ? .8 : low ? .28 : k === 'B' ? .5 : names[0] === '' ? .25 : 1;
     if (k === 'OR') { const N = 28, R = w / 2, c = y0 + R; for (let j = 0; j < N; j++) { const a = j / N * Math.PI * 2, b = (j + 1) / N * Math.PI * 2, A = [Math.cos(a), Math.sin(a)], B = [Math.cos(b), Math.sin(b)]; quad([p(R * A[0], c + R * A[1], d), p(R * A[0], c + R * A[1], -d), p(R * B[0], c + R * B[1], -d), p(R * B[0], c + R * B[1], d)], n((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, 0), rim);
       for (const f of [1, -1]) { const q = [[0, 0], A, B].map(([u, v]) => [p(R * u * f, c + R * v, f * d), cell(i + 1, .5 + u * .5, .5 + v * .5)]); quad([q[0][0], q[1][0], q[2][0], q[2][0]], n(0, 0, f), '#ffffff', [q[0][1], q[1][1], q[2][1], q[2][1]], E); } } return; }
     box(-w / 2, w / 2, y0, y0 + h, -d, d, rim); const m = wood ? 0 : .05;

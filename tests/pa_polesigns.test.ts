@@ -1,7 +1,7 @@
 // The shop signs on poles: tools/pa/make_shopsigns.py stands them where street photos show them, src/regions/pa/polesigns.ts builds and letters them.
 import fs from 'node:fs';
 import { ok } from 'node:assert/strict';
-import { build, emblem, tones, wrap, LETTERS, type PoleSign } from '../src/regions/pa/polesigns';
+import { build, emblem, tones, wrap, LETTERS, prices, type PoleSign } from '../src/regions/pa/polesigns';
 import { propKits } from '../src/world/props';
 import type { ChunkData } from '../src/world/types';
 
@@ -12,7 +12,7 @@ const inside = (p: number[], x: number, z: number) => { let inn = false; for (le
 export function signsStandClear() {
   ok(S.length > 90, `${S.length} signs`); ok(!!propKits().signfoot, 'no model'); const feet = C.flatMap(c => (c.p ?? []).filter(p => p[0] === 'signfoot')), roads = C.flatMap(c => c.r ?? []).filter(r => !FOOT.includes(r.c)), walls = C.flatMap(c => c.b ?? []);
   for (const [x, z, r, w, , foot, k] of S) {
-    const at = `${k} at ${x}, ${z}`, posts = 'DMBWVN'.includes(k[0]) ? [-.36 * w, .36 * w] : [0], P = (a: number) => [x + Math.cos(r) * a, z - Math.sin(r) * a];
+    const at = `${k} at ${x}, ${z}`, posts = 'DMBWVN'.includes(k[0]) ? [-.36 * w, .36 * w] : k[0] === 'E' ? [-w / 2 - .24] : [0], P = (a: number) => [x + Math.cos(r) * a, z - Math.sin(r) * a];
     for (const a of posts) { const [X, Z] = P(a); ok(feet.some(f => Math.hypot(f[1] - X, f[2] - Z) < .05), `${at} has no footing`); }
     for (const a of [...(foot < 4.6 ? [-w / 2, 0, w / 2] : []), ...posts]) { const [X, Z] = P(a); for (const q of roads) for (let i = 0; i + 3 < q.p.length; i += 2) { const [ax, az, bx, bz] = q.p.slice(i, i + 4), dx = bx - ax, dz = bz - az, s = Math.min(1, Math.max(0, ((X - ax) * dx + (Z - az) * dz) / (dx * dx + dz * dz || 1))); ok(Math.hypot(ax + dx * s - X, az + dz * s - Z) > q.w / 2, `${at} stands in a street`); } }
     for (const a of [-w / 2, 0, w / 2]) { const [X, Z] = P(a); for (const b of walls) ok(!inside(b.p, X, Z), `${at} runs into building ${b.i}`); }
@@ -28,5 +28,6 @@ export function facesReadTheRightWay() {
 }
 export function lettersAndColours() {
   ok(wrap('Sandpiper Motors', 2).join('|') === 'Sandpiper|Motors'); ok(wrap('Inn', 3).length === 1); ok(emblem('Barnacle Burgers') === 'burger' && emblem('Ridge Lodge') === 'moon' && emblem('Buoy Print Shop') === 'book');
+  for (let i = 0; i < 120; i++) { const p = prices(i); ok(p.length === 3 && p.every(q => /^\d\.\d9$/.test(q)) && +p[0] < +p[1] && +p[1] < +p[2], p.join()); }
   for (const [, , , , , , , col, ...n] of S) { const t = tones(col, n[0] ?? '', 3); ok(/^#[0-9a-f]{6}$/i.test(t.bg) && t.bg !== t.ink, col); } ok(LETTERS.every(l => l[1].every(s => s.length <= 3 && s.every(q => q.length < 18))), 'a line too long for the board');
 }

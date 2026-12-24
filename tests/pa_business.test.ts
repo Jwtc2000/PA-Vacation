@@ -5,10 +5,11 @@ const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const D = 'public/data-pa/', C = fs.readdirSync(D + 'c').map(f => JSON.parse(fs.readFileSync(D + 'c/' + f, 'utf8')) as ChunkData), B = C.flatMap(c => c.b ?? []), S = JSON.parse(fs.readFileSync(D + 'pois.json', 'utf8')) as Poi[];
 const FUEL = ['Shevron', 'Probablysafe Fuel', 'Taxico', 'Clam Fuel', 'Arko-ish', 'Saurus Gas', 'Immobil', 'Card Fuel', '77', 'Gas & Go'];
 
-/** Every fuel station is an open canopy tall enough to drive under, with a price sign in reach. */
+/** Every fuel station is an open canopy tall enough to drive under, and every price sign has one near it. */
 export function stationsHavePumps() {
-  const f = B.filter(b => b.fu), signs = C.flatMap(c => c.p ?? []).filter(p => p[0] === 'gassign'); ok(f.length >= 10, `${f.length} stations`);
-  for (const b of f) { ok(b.s === 'canopy' && !b.en && b.r.t === 'f' && b.g + b.e - b.gm > 3.4, `station ${b.i} is no canopy`); ok(signs.some(p => Math.hypot(p[1] - b.p[0], p[2] - b.p[1]) < 60), `no price sign at ${b.i}`); }
+  const f = B.filter(b => b.fu), signs = (JSON.parse(fs.readFileSync(D + 'shopsigns.json', 'utf8')) as { at: [number, number, number, number, number, number, string, ...string[]][] }).at.filter(q => q[6][1] === 'F'); ok(f.length >= 10, `${f.length} stations`); ok(signs.length === 10, `${signs.length} price signs`);
+  for (const b of f) ok(b.s === 'canopy' && !b.en && b.r.t === 'f' && b.g + b.e - b.gm > 3.4, `station ${b.i} is no canopy`);
+  for (const q of signs) ok(f.some(b => Math.hypot(q[0] - b.p[0], q[1] - b.p[1]) < 60), `a price sign with no station at ${q[0]}, ${q[1]}`); // two stations have none in the street photos
   ok(S.filter(p => FUEL.includes(p.n)).length >= 9, 'station shops have no name'); return `${f.length} stations`;
 }
 /** Nobody hangs a shop sign on a canopy. */

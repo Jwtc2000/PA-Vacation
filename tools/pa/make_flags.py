@@ -15,7 +15,7 @@ def main():
         if math.dist(near[1:3], (x, z)) > 16: print('no lamp post near', x, z); continue
         used.add((near[1], near[2])); lamps.append([near[1], near[2], near[3], pic])
     ways = [(LineString(pairs(r['p'])), r['w'] / 2, r['c']) for c in V for r in c.get('r', []) if len(r['p']) > 3]; big = [l for l, _, k in ways if k not in FOOT + ('ser', 'all', 'trk')]; BT = STRtree(big)
-    no = [l.buffer(w + (.2 if k in FOOT else .5)) for l, w, k in ways] + [Polygon(pairs(b['p'])).buffer(.5) for c in V for b in c.get('b', []) if len(b['p']) > 5] + [Point(p[1], p[2]).buffer(.9) for c in V for p in c.get('p', [])] + [Point(v[0], v[1]).buffer(2.5) for c in V for v in c.get('v', [])] + [Point(t[i], t[i + 1]).buffer(1) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)]; NT = STRtree(no)
+    no = [l.buffer(w + (.2 if k in FOOT else 1.6)) for l, w, k in ways] + [Polygon(pairs(b['p'])).buffer(.5) for c in V for b in c.get('b', []) if len(b['p']) > 5] + [Point(p[1], p[2]).buffer(.9) for c in V for p in c.get('p', [])] + [Point(v[0], v[1]).buffer(2.5) for c in V for v in c.get('v', [])] + [Point(t[i], t[i + 1]).buffer(1) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)]; NT = STRtree(no)
     for x, z, say in S['feathers']:
         spots = sorted((math.hypot(i, j), i, j) for i in [q * .5 for q in range(-24, 25)] for j in [q * .5 for q in range(-24, 25)])
         at = next((Point(x + i, z + j) for _, i, j in spots if not len(NT.query(Point(x + i, z + j), predicate='within')) and all(math.dist((x + i, z + j), f[:2]) > 3 for f in feathers)), None)
