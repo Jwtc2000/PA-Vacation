@@ -11,7 +11,7 @@ import type { Box } from '../../vehicles/hit';
 
 /** What breaks: height, pole radius, mass in kg, and the arm that carries the light (how far out along +z, at what height). */
 export const POSTS: Record<string, { h: number; r: number; m: number; arm?: [number, number] }> = {
-  streetlamp: { h: 8.6, r: .11, m: 95, arm: [2.2, 8.9] }, lamp: { h: 4.2, r: .09, m: 45 }, avelamp: { h: 4.8, r: .1, m: 55 }, stop: { h: 2.7, r: .05, m: 14 }, nameplate: { h: 3, r: .05, m: 13 }, signpost: { h: 3.05, r: .05, m: 14 },
+  streetlamp: { h: 8.6, r: .11, m: 95, arm: [2.2, 8.9] }, arclamp: { h: 8.6, r: .11, m: 105, arm: [2.6, 10] }, lamp: { h: 4.2, r: .09, m: 45 }, avelamp: { h: 4.8, r: .1, m: 55 }, stop: { h: 2.7, r: .05, m: 14 }, nameplate: { h: 3, r: .05, m: 13 }, signpost: { h: 3.05, r: .05, m: 14 },
   cart: { h: 1.15, r: .3, m: 20 }, cartblue: { h: 1.15, r: .3, m: 18 }, cartgreen: { h: 1.15, r: .3, m: 24 }, // the roll-out trash carts of the alleys: they tip over and roll
   mailblack: { h: 1.26, r: .07, m: 9 }, mailgrey: { h: 1.26, r: .07, m: 9 }, mailwhite: { h: 1.26, r: .07, m: 9 }, mailtint: { h: 1.26, r: .07, m: 9 }, mailtube: { h: 1.26, r: .07, m: 10 }, mailtube2: { h: 1.26, r: .07, m: 10 }, maillock: { h: 1.36, r: .1, m: 18 }, // curbside mailboxes
 };
