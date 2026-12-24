@@ -7,9 +7,11 @@ import fs from 'node:fs';
 import { Server } from 'socket.io';
 import { config } from './config.js';
 import { Lobby } from './lobby.js';
-import { registerSockets } from './sockets.js';
+import { registerSockets, settle } from './sockets.js';
+import { Social, ownerRoutes } from './social.js';
+import { Store } from './store.js';
 import { Bucket } from './validate.js';
-import { WEATHER_HOSTS } from './regions.js';
+import { WEATHER_HOSTS, homeRegion } from './regions.js';
 import { Accounts, accountRoutes, accountSockets, watchClosed } from './accounts.js';
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist'), started = Date.now();
@@ -21,7 +23,7 @@ export function createServer(over = {}) {
   // Requests per address. A first visit loads a few thousand small map files, so the limit is high; it only stops floods.
   const hits = new Map(), sweep = setInterval(() => { for (const [k, b] of hits) if (b.idle) hits.delete(k); }, 5 * 60000); sweep.unref();
   app.use((q, r, next) => { let b = hits.get(q.ip); if (!b) hits.set(q.ip, b = new Bucket(cfg.httpRate, cfg.httpBurst)); if (b.take()) return next(); r.setHeader('Retry-After', '5'); r.status(429).json({ error: 'Too many requests' }); });
-  const server = http.createServer(app), io = new Server(server, { maxHttpBufferSize: 32 * 1024, pingInterval: 10000, pingTimeout: 8000, cors: cfg.corsOrigins.length ? { origin: cfg.corsOrigins } : undefined }), lobby = new Lobby(io, cfg); accountSockets(io, accounts); registerSockets(io, lobby, cfg, accounts); accountRoutes(app, accounts); server.on('close', watchClosed(accounts, lobby));
+  const server = http.createServer(app), io = new Server(server, { maxHttpBufferSize: 32 * 1024, pingInterval: 10000, pingTimeout: 8000, cors: cfg.corsOrigins.length ? { origin: cfg.corsOrigins } : undefined }), lobby = new Lobby(io, cfg), store = cfg.store ?? (accounts.on ? accounts.store() : new Store(cfg.socialFile)), social = new Social(lobby, store, cfg); lobby.seated = s => settle(s, social); lobby.swept = t => social.sweep(t); accountSockets(io, accounts); registerSockets(io, lobby, cfg, social, accounts); accountRoutes(app, accounts); server.on('close', watchClosed(accounts, lobby)); ownerRoutes(app, social, cfg, express.json({ limit: '4kb' }));
   app.get('/health', (_q, r) => { r.setHeader('Cache-Control', 'no-store'); r.json({ status: 'ok', uptime: Math.round((Date.now() - started) / 1000), ...lobby.stats(), load: lobby.loadStats() }); });
   // Vite puts a hash in the names of scripts and styles, so those can be kept forever. Models and map data keep their names.
   // The build leaves a .br and a .gz next to large files. Sending those costs a small host nothing; Brotli is smaller, gzip is the fallback.
@@ -29,12 +31,12 @@ export function createServer(over = {}) {
   app.use((q, r, next) => { if (q.path === '/' || /^\/([A-Za-z]{4}|[A-Za-z]{6})$/.test(q.path)) return next(); const enc = packed.br.has(q.path) && q.acceptsEncodings('br') ? 'br' : packed.gz.has(q.path) && q.acceptsEncodings('gzip') ? 'gzip' : null; if (enc) { r.setHeader('Content-Type', TYPE[q.path.split('.').pop()] + (/\.(js|css|html)$/.test(q.path) ? '; charset=utf-8' : '')); r.setHeader('Content-Encoding', enc); r.setHeader('Vary', 'Accept-Encoding'); q.url = q.url.replace(q.path, q.path + (enc === 'br' ? '.br' : '.gz')); } next(); });
   app.use(express.static(dist, { index: false, setHeaders: (r, p) => r.setHeader('Cache-Control', /[\\/]assets[\\/][^\\/]+-[\w-]{8}\.(js|css|wasm|woff2)(\.gz|\.br)?$/.test(p) ? 'public, max-age=31536000, immutable' : 'no-cache' /* kept, but checked for a newer version each time */) }));
   // The game, and links to a friend's campus such as /ABCD, or /ABCDEF for a private one.
-  app.get(/^\/([A-Za-z]{4}|[A-Za-z]{6})?$/, (_q, r) => { r.setHeader('Cache-Control', 'no-cache'); r.sendFile(path.join(dist, 'index.html')); });
+  app.get(/^\/([A-Za-z]{4}|[A-Za-z]{6})?$/, homeRegion(cfg.homeRegion), (_q, r) => { r.setHeader('Cache-Control', 'no-cache'); r.sendFile(path.join(dist, 'index.html')); });
   app.use((_q, r) => r.status(404).json({ error: 'Not found' })); app.use((e, _q, r, _n) => { console.error(e); r.status(500).json({ error: 'Server error' }); });
-  return { app, server, io, lobby, cfg, accounts };
+  return { app, server, io, lobby, cfg, social, accounts };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { server, io, lobby, cfg } = createServer(); server.listen(cfg.port, cfg.host, () => console.log(`PA-Vacation on http://localhost:${cfg.port} · ${cfg.hardCap} players per campus, ${cfg.maxServers} campuses`));
-  let off = false; const stop = () => { if (off) return; off = true; io.emit('bye', { why: 'restart' }); lobby.close(); setTimeout(() => { io.close(); server.close(() => process.exit(0)); }, 300); setTimeout(() => process.exit(0), 4000).unref(); };
+  const { server, io, lobby, cfg, social } = createServer(); server.listen(cfg.port, cfg.host, () => console.log(`PA-Vacation on http://localhost:${cfg.port} · ${cfg.hardCap} players per campus, ${cfg.maxServers} campuses`));
+  let off = false; const stop = () => { if (off) return; off = true; io.emit('bye', { why: 'restart' }); void social.store.flush?.(); lobby.close(); setTimeout(() => { io.close(); server.close(() => process.exit(0)); }, 300); setTimeout(() => process.exit(0), 4000).unref(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop); process.on('unhandledRejection', e => console.error('unhandled rejection', e));
 }
