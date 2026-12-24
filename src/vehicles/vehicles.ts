@@ -12,6 +12,7 @@ import { hash } from '../world/types';
 import { blockedAt } from '../npc/mass';
 import { Flip, WRAP, endPose, ridePose, wallSeat, type RideState } from './ride';
 import { Skate } from './skate';
+import { Play, TRYING } from '../skate/play';
 import { Drive } from './drive';
 import { skids } from './skid';
 import { push, type Box } from './hit';
@@ -140,7 +141,7 @@ export class Vehicles {
   /** A ride for another player. */
   spare(kind: string, color: string) { const g = new THREE.Group(), m = rideMesh(this.RB[kind] ?? CARS[kind].b, color); g.add(m); return { g, free: () => { g.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }; }
   /** How the player is riding, for other players' screens. */
-  rideState() { if (this.cur?.kind === 'board') return { y: this.cur.group.position.y, ...this.sk.wire() }; if (this.cur?.kind === 'car') return { y: this.cur.group.position.y, ...this.dr.wire(this.cur), car: Math.max(0, WIRE.indexOf(this.cur.type)), paint: Math.max(0, PAINT.indexOf(this.cur.color)) }; return this.st && this.cur ? { y: this.up.y, lean: this.lean, pitch: this.pitch, flip: this.flip.on ? this.flip.a : 0, ...(this.wr.k > .02 ? { wall: this.wr.side as 1, push: this.wr.k, wn: Math.atan2(this.wr.n.x, this.wr.n.z), wd: this.wr.d } : {}) } : null; }
+  rideState() { if (this.cur?.kind === 'board') return { y: this.cur.group.position.y, ...(this.nu ?? this.sk).wire() }; if (this.cur?.kind === 'car') return { y: this.cur.group.position.y, ...this.dr.wire(this.cur), car: Math.max(0, WIRE.indexOf(this.cur.type)), paint: Math.max(0, PAINT.indexOf(this.cur.color)) }; return this.st && this.cur ? { y: this.up.y, lean: this.lean, pitch: this.pitch, flip: this.flip.on ? this.flip.a : 0, ...(this.wr.k > .02 ? { wall: this.wr.side as 1, push: this.wr.k, wn: Math.atan2(this.wr.n.x, this.wr.n.z), wd: this.wr.d } : {}) } : null; }
   nearest(): { label: string; go: () => void } | null {
     const p = G.player.p; let best = 2.6, r: { label: string; go: () => void } | null = null; const D = (x: number, z: number, y: number, w = 0) => Math.abs(y - p.y) < 2.2 ? Math.hypot(x - p.x, z - p.z) - w : 99;
     for (const [k, l] of this.scooters) for (const s of l) if (!s.gone) { const d = D(s.x, s.z, s.y); if (d < best && d < 1.7) { best = d; r = { label: 'Ride the Lemon scooter', go: () => { s.gone = true; this.syncSmall(k); this.enter('scooter', '#f2d31b', s.x, s.z, s.rot); } }; } }
@@ -148,14 +149,14 @@ export class Vehicles {
     const small = !!r, c = this.taking?.beside() ?? this.parkedNear(p.x, p.z, 3.6); { if (c && !r && Math.abs(c.y - p.y) < 2.2) { const spec = CARS[c.type], own = (c as { own?: string }).own; r = { label: own === 'jerimiah' ? `Drive Jerimiah's ${spec.name}` : own ? `Drive your ${spec.name}` : `Drive the ${spec.name}`, go: () => { this.takeParked(c); if (!own) emit('crime', { k: 'steal', x: c.x, z: c.z }); this.owned = own; this.enter(c.type, spec.paint ? PAINT[c.color] : '#ffffff', c.x, c.z, c.rot); } }; } }
     return this.taking && !small ? this.taking.offer(r, r && c as Parked) : r;
   }
-  /** The skateboard has its own controls and pose: see skate.ts. */ sk = new Skate(); /** Cars: see drive.ts. */ dr = new Drive(); private flip = new Flip(); private up = new THREE.Vector3(); private pitch = 0; private jumped = false;
+  /** The skateboard has its own controls and pose: see skate.ts. */ sk = new Skate(); /** The new skating, while it is being tried: src/skate/play.ts. */ nu = TRYING ? new Play() : undefined; /** Cars: see drive.ts. */ dr = new Drive(); private flip = new Flip(); private up = new THREE.Vector3(); private pitch = 0; private jumped = false;
   /** The scooter being ridden changes colour with the paint that was just put on or taken off. */
   repaint(color = G.gear.paint) { const r = this.cur; if (!r || r.type !== 'scooter' && r.kind !== 'car') return; r.color = color; this.ride?.setColorAt(0, new THREE.Color(r.color)); if (this.ride?.instanceColor) this.ride.instanceColor.needsUpdate = true; }
   enter(type: string, color: string, x: number, z: number, rot: number) {
     if (type === 'scooter') color = G.gear.paint;
-    if (this.cur) this.leave(true); const g = this.model(type, color), P = G.player, y = Math.max(G.world.T.at(x, z), P.p.y - 1.5 < G.world.T.at(x, z) ? -99 : P.p.y); G.scene.add(g);
+    if (this.cur) this.leave(true); const g = this.model(type, color), P = G.player, y = this.nu && type === 'board' ? P.p.y /* it knows ramps and decks from the ground under them */ : Math.max(G.world.T.at(x, z), P.p.y - 1.5 < G.world.T.at(x, z) ? -99 : P.p.y); G.scene.add(g);
     const car = !!CARS[type] && !this.RB[type], r: Ride = { kind: car ? 'car' : type as 'bike', type, pos: new THREE.Vector3(x, y, z), yaw: rot, speed: 0, camH: 1.45, camD: 4.2, group: g, color, slip: 0, drift: 0, charge: 0, marking: false }; this.cur = r; P.mode = 'vehicle'; P.person.root.visible = true; this.lean = this.air = this.vy = this.pitch = 0; this.flip.reset(); this.jumped = this.wr.on = false; this.wr.k = 0; this.up.copy(r.pos); g.position.copy(r.pos);
-    P.hideBody = false; P.teleport(x, y, z, rot); this.roll = this.land = 0; if (type === 'board') this.sk.start(r); if (car) { this.dr.start(r); r.camH = 2.3; r.camD = 6.5 + CARS[type].len * .4; P.hideBody = !SEAT[type]; } if (type === 'scooter') G.snd.ui('scooter'); emit('ride', { kind: type });
+    P.hideBody = false; P.teleport(x, y, z, rot); this.roll = this.land = 0; if (type === 'board') (this.nu ?? this.sk).start(r); if (car) { this.dr.start(r); r.camH = 2.3; r.camD = 6.5 + CARS[type].len * .4; P.hideBody = !SEAT[type]; } if (type === 'scooter') G.snd.ui('scooter'); emit('ride', { kind: type });
   }
   /** Sends things flying for the secret car, whoever drives it. */
   get smash() { return this.dr.wild.smash; }
@@ -166,7 +167,7 @@ export class Vehicles {
   /** Takes away a parked car the player owns (to bring it somewhere else). */
   unpark(own: string) { const far = !!this.taking?.forget(own); for (const [k, l] of this.parked) { const i = l.findIndex(c => (c as { own?: string }).own === own && !c.gone); if (i >= 0) { const c = l[i]; if (c.col) G.phys.removeCollider(c.col, false); l.splice(i, 1); this.syncParked(k); return true; } } return far; }
   leave(force = false) {
-    const r = this.cur; if (!r) return; void force; skids.lift('me'); trails.stop('me'); G.snd.skid(0); const P = G.player, x = r.pos.x, z = r.pos.z, y = r.pos.y;
+    const r = this.cur; if (!r) return; void force; if (r.kind === 'board') this.nu?.stop(); skids.lift('me'); trails.stop('me'); G.snd.skid(0); const P = G.player, x = r.pos.x, z = r.pos.z, y = r.pos.y;
     (this.ride?.material as THREE.Material | undefined)?.dispose(); this.ride?.geometry.dispose(); this.ride = undefined; endPose(P.person); helm(P.person, false); this.dr.wild.stop(); r.group.removeFromParent(); this.cur = undefined; P.mode = 'foot'; P.hideBody = false; P.col.setEnabled(true); P.person.inner.rotation.set(0, 0, 0); P.person.inner.position.set(0, 0, 0); P.person.play('Idle_Loop', .15);
     const fy = P.floor(x, y + 1.6, z, 8); P.speed = 0;
     // step off to whichever side is free, so nobody is left standing in the thing they rode
@@ -178,8 +179,8 @@ export class Vehicles {
   pre(_dt: number) { /* rides are kinematic */ }
   update(dt: number) {
     const r = this.cur, I = G.input, P = G.player;
-    if (r) this.small(r, dt);
-    if (I.consume('ride') && !P.frozen) { if (r) this.leave(); else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
+    this.nu?.stream(); if (r) this.small(r, dt);
+    if (I.consume('ride') && !P.frozen) { if (r) this.leave(); else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else if (!this.nu?.refused()) this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
     this.dr.wild.smash.update(dt); this.sig?.update(dt); this.shove?.update(dt); this.taking?.update(dt); this.trafficUpdate(dt); this.drawPools();
   }
   /** Riding along a wall after a jump: n points out of the wall, side is 1 when it is on the left, spent remembers walls used since touching the ground. */
@@ -198,6 +199,7 @@ export class Vehicles {
     if (G.input.consume('jump')) { out(.65, 4.8); this.jumped = true; G.snd.foot('jump', 1); return false; } return true;
   }
   private small(r: Ride, dt: number) {
+    if (r.kind === 'board' && this.nu) { if (this.nu.step(r, dt, this.RB.board, this.ride, this.hold)) this.leave(); return; }
     if (r.kind === 'board') { this.sk.step(r, dt, this.RB.board, this.ride, this.hold); return; }
     if (r.kind === 'car') { this.dr.step(r, dt, this.ride, this.hold); return; }
     const wall = this.wallride(r, dt), W = this.wr; W.k = wall ? Math.min(1, W.k + dt * 6) : Math.max(0, W.k - dt * 6);

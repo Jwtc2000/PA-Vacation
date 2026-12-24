@@ -1211,6 +1211,182 @@
   "changes": "levelled, converted to an 88 kbps MP3"
  },
  {
+  "id": "One Eyed Ghost",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_Crypts_1935/Its_A_Gosh_Darn_Crypts_Party/The_Crypts_-_01_-_One_Eyed_Ghostmp3",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Crypts!"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Salish Sea (electric)",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Legally_Blind/Legally_Blind/01_-_Salish_Sea_electric",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Legally Blind"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Killer Rabbit",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Zombie_Dandies/Dandys_Little_Monsters/The_Zombie_Dandies_-_Dandys_Little_Monsters_-_03_Killer_Rabbit",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Zombie Dandies"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Marie Curie",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_Crypts_1935/Discover_Science/The_Crypts_-_02_-_Marie_Curie",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Crypts!"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Cibo Non Bombe",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Deiezione_HC/Demo_2015/Deiezione_HC_-_04_-_Cibo_Non_Bombe",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Deiezione HC"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Love Dream",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_Zombie_Dandies/Lo-Fi_Heroes/The_Zombie_Dandies_-_Lo-Fi_Heroes_-_02_Love_Dream",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Zombie Dandies"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Fascination",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_Zombie_Dandies/Lo-Fi_Heroes/The_Zombie_Dandies_-_Lo-Fi_Heroes_-_06_Fascination",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The Zombie Dandies"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Thanks For The Memories",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Deemed_Unsuitable/Thanks_For_The_Memories/Deemed_Unsuitable_-_01_-_Thanks_For_The_Memories",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Deemed Unsuitable"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Think Mcfly",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Scans_Nom/Vol_I_Self_Obsessed_Cover/Sans_Nom_-_Vol_I_-_Self_Obsessed_-_02_Think_Mcfly",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "authors": [
+   "Sans Nom"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "With These Flames",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_One_They_Fear/Silence_Is_Consent_EP/The_One_They_Fear_-_Silence_Is_Consent_EP_-_02_With_These_Flames",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The One They Fear"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "The Dawn",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_One_They_Fear/Silence_Is_Consent_EP/The_One_They_Fear_-_Silence_Is_Consent_EP_-_04_The_Dawn",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The One They Fear"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Run Away",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_New_Valleys/Middle_of_Nowhere/01_Run_Away",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The New Valleys"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Stars Collide",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Josh_Woodward/Breadcrumbs/JoshWoodward-Breadcrumbs-06-StarsCollide",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "authors": [
+   "Josh Woodward"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Carry On",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/The_New_Valleys/Middle_of_Nowhere/05_Carry_On",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "The New Valleys"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Be Yourself",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Kaos_Steve/Believe_In_Yourself/Kaos_Steve_-_Be_Yourself_Prod_Dalen_Beats",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kaos Steve"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Dancing With Lightning",
+  "use": "sound music",
+  "source": "https://freemusicarchive.org/music/Kellee_Maize/The_5th_Element/01_Dancing_With_Lightning",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kellee Maize"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
   "id": "Chess Pieces Move (Far)",
   "use": "sound chess_place, chess_setup",
   "source": "https://freesound.org/people/JJTaynos/sounds/733932/",
@@ -1674,7 +1850,7 @@
  },
  {
   "id": "elvs_hooded_sweat_jacket1",
-  "use": "the hoodie of the people of Port Angeles",
+  "use": "the hoodie, and the hood of the rain shell of the people of Port Angeles",
   "title": "Hooded sweat jacket (MakeHuman shirts02 pack)",
   "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
   "license": "CC BY 4.0",
@@ -1692,7 +1868,18 @@
   "authors": [
    "Elvaerwyn"
   ],
-  "changes": "simplified, fitted to our bodies, texture made neutral with a checked weave"
+  "changes": "simplified, fitted to our bodies, new checked texture"
+ },
+ {
+  "id": "mindfront_knitted_sweater_01",
+  "use": "the jumper under the bibs, and the base of the puffer vest of the people of Port Angeles",
+  "title": "Knitted Sweater 01 (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Mindfront"
+  ],
+  "changes": "simplified, fitted to our bodies, sleeves cut off and padding added for the vest, texture made neutral for dyeing"
  },
  {
   "id": "mindfront_knitted_sweater_02",
@@ -1706,15 +1893,132 @@
   "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
  },
  {
-  "id": "Beard and Moustache Viking",
-  "use": "beards of the people of Port Angeles",
-  "title": "Beard Viking, Moustache Viking (MakeHuman bodyparts05 pack)",
-  "source": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html",
+  "id": "mindfront_lusekofta",
+  "use": "the Nordic cardigan of the people of Port Angeles",
+  "title": "Lusekofta (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Mindfront"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
+ },
+ {
+  "id": "elvs_emt_uniform",
+  "use": "the rain shell and hiking pants of the people of Port Angeles",
+  "title": "EMT uniform jacket and pants, male and female (MakeHuman suits03 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/suits03.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn",
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, badges and bands removed, new texture, hood added"
+ },
+ {
+  "id": "elvs_male_coveralls_1",
+  "use": "the shop coveralls and the deckhand bibs of the people of Port Angeles",
+  "title": "Coveralls 1 (MakeHuman suits03 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/suits03.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, cut down to a bib with straps, new textures"
+ },
+ {
+  "id": "punkduck_male_classic_jeans",
+  "use": "the jeans of the people of Port Angeles",
+  "title": "Classic jeans (MakeHuman pants02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, label removed, texture made neutral for dyeing"
+ },
+ {
+  "id": "elvs_jeans_straight_leg",
+  "use": "the women's jeans of the people of Port Angeles",
+  "title": "Straight leg jeans (MakeHuman pants02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
+ },
+ {
+  "id": "punkduck_medieval_boots",
+  "use": "the leather boots of the people of Port Angeles",
+  "title": "Medieval boots (MakeHuman shoes03 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shoes03.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, colors changed"
+ },
+ {
+  "id": "punkduck_winter_boots",
+  "use": "the deck boots of the people of Port Angeles",
+  "title": "Winter boots (MakeHuman shoes03 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shoes03.html",
+  "license": "CC BY 3.0",
+  "authors": [
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, cut shorter, new texture"
+ },
+ {
+  "id": "punkduck_running_shoes_01",
+  "use": "the running shoes of the people of Port Angeles",
+  "title": "Running shoes 01 (MakeHuman shoes02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shoes02.html",
+  "license": "CC BY 3.0",
+  "authors": [
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, texture resized"
+ },
+ {
+  "id": "elvs_scruffy_beard1",
+  "use": "the beard and moustache of the people of Port Angeles",
+  "title": "Scruffy beard (MakeHuman bodyparts06 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts06.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, trimmed, texture made neutral for dyeing"
+ },
+ {
+  "id": "elvs_hair",
+  "use": "hair styles of the people of Port Angeles",
+  "title": "Hair: Maxwell, Short Side Do, Braided Rows, Ashley May, Short Daisy, Hazel, Lara, Micky Afro (MakeHuman hair02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/hair02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, textures made neutral for dyeing"
+ },
+ {
+  "id": "MakeHuman community CC0 people parts",
+  "use": "t-shirts, two hair styles, glasses and skins of the people of Port Angeles",
+  "title": "T-shirts, bobs, glasses and skins (MakeHuman shirts01, hair01, glasses01, skins01 and skins02 packs)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
   "license": "CC0 1.0",
   "authors": [
-   "Rehman Polanski"
+   "Elvaerwyn",
+   "Joel Palmius",
+   "MRT",
+   "spamrakuen",
+   "onlytheghosts",
+   "Mindfront",
+   "cutoff3d"
   ],
-  "changes": "beard shortened, texture made neutral for dyeing"
+  "changes": "simplified, fitted to our bodies, skins resized and toned"
  },
  {
   "id": "dead_tree_trunk",
@@ -1791,5 +2095,663 @@
    "fedalina"
   ],
   "changes": "shape only: resized, made stouter and simplified, eyes and nose added, texture and skeleton replaced by a coat and a bend in the shader"
+ },
+ {
+  "id": "Mapillary street photos of Port Angeles",
+  "use": "Port Angeles: the real wall colour of buildings that a street photo shows",
+  "source": "https://www.mapillary.com/app/?lat=48.1181&lng=-123.4307&z=14",
+  "license": "CC BY-SA 4.0",
+  "authors": [
+   "Mapillary contributors"
+  ],
+  "changes": "no photo is in the game: one colour for each building was read from them"
+ },
+ {
+  "id": "freesound 372020",
+  "use": "sound pa/surf",
+  "title": "20161230 Kijjaz - Pattaya Beach - Far 02",
+  "source": "https://freesound.org/s/372020/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "kijjaz"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 254130",
+  "use": "sound pa/harbour",
+  "title": "Harbor Ambience 2",
+  "source": "https://freesound.org/s/254130/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "cliftonmcarlson"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 319184",
+  "use": "sound pa/town",
+  "title": "traffic.wav",
+  "source": "https://freesound.org/s/319184/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "jjjeahh"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 387225",
+  "use": "sound pa/drizzle",
+  "title": "Rainy Woods Ambience.wav",
+  "source": "https://freesound.org/s/387225/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "morganpurkis"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 202898",
+  "use": "sound pa/puddles",
+  "title": "EXT_RainInPuddle.wav",
+  "source": "https://freesound.org/s/202898/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "jongrubbs"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 405138",
+  "use": "sound pa/creek",
+  "title": "Tiny trickling forest creek (loopable)",
+  "source": "https://freesound.org/s/405138/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Mjeno"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 328615",
+  "use": "sound pa/ferry",
+  "title": "Diesel engine 1.WAV",
+  "source": "https://freesound.org/s/328615/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Sandermotions"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 184609",
+  "use": "sound pa/road",
+  "title": "HWY-I90.wav",
+  "source": "https://freesound.org/s/184609/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "davenatale"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 186935",
+  "use": "sound pa/diesel",
+  "title": "engine_idle_loop.wav",
+  "source": "https://freesound.org/s/186935/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "ReadeOnly"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 431902",
+  "use": "sound pa/step_concrete",
+  "title": "Footsteps on concrete",
+  "source": "https://freesound.org/s/431902/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "callumgrgbrrgbrvb"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 219673",
+  "use": "sound pa/step_concrete",
+  "title": "Footsteps on Concrete.mp3",
+  "source": "https://freesound.org/s/219673/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "harrietniamh"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 272380",
+  "use": "sound pa/step_concrete",
+  "title": "Footsteps On Sidewalk.wav",
+  "source": "https://freesound.org/s/272380/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "danhelbling"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 48248",
+  "use": "sound pa/step_grass, pa/step_wet",
+  "title": "footstepswetgrass.WAV",
+  "source": "https://freesound.org/s/48248/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "stomachache"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 335176",
+  "use": "sound pa/step_grass",
+  "title": "Walking_Grass.wav",
+  "source": "https://freesound.org/s/335176/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "jorgepotter"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 353799",
+  "use": "sound pa/step_dirt",
+  "title": "Footsteps_6_Dirt_shoe.wav",
+  "source": "https://freesound.org/s/353799/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "monte32"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 398778",
+  "use": "sound pa/step_dirt",
+  "title": "footsteps - gravel 01.wav",
+  "source": "https://freesound.org/s/398778/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Anthousai"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 275252",
+  "use": "sound pa/step_dock",
+  "title": "footsteps wooden dock low boomy.wav",
+  "source": "https://freesound.org/s/275252/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "lwdickens"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 405114",
+  "use": "sound pa/step_dock",
+  "title": "WoodType_1_Footstep_Sneakers.wav",
+  "source": "https://freesound.org/s/405114/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "monte32"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 404472",
+  "use": "sound pa/step_wet",
+  "title": "walking on wet road.wav",
+  "source": "https://freesound.org/s/404472/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Ethanred1"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 73497",
+  "use": "sound pa/gull",
+  "title": "Gull.wav",
+  "source": "https://freesound.org/s/73497/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "nigelcoop"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 318092",
+  "use": "sound pa/gull",
+  "title": "Seagull",
+  "source": "https://freesound.org/s/318092/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Vurca"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 331685",
+  "use": "sound pa/gull",
+  "title": "GullsChatter.wav",
+  "source": "https://freesound.org/s/331685/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "LouisDirector"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 394851",
+  "use": "sound pa/songbird",
+  "title": "tlf-birds_singing_01.wav",
+  "source": "https://freesound.org/s/394851/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "islandan"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 394850",
+  "use": "sound pa/songbird",
+  "title": "tlf-birds_singing_02.wav",
+  "source": "https://freesound.org/s/394850/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "islandan"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 39338",
+  "use": "sound pa/eagle",
+  "title": "baldeagle-flap_and_cry.ogg",
+  "source": "https://freesound.org/s/39338/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "stackpool"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 398734",
+  "use": "sound pa/owl",
+  "title": "owl.wav",
+  "source": "https://freesound.org/s/398734/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Anthousai"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 35296",
+  "use": "sound pa/fardog",
+  "title": "Dog Barking in deep woods.mp3",
+  "source": "https://freesound.org/s/35296/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Bansemer"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 317538",
+  "use": "sound pa/fardog",
+  "title": "Small Dog barks",
+  "source": "https://freesound.org/s/317538/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "hebrewsheol"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 179906",
+  "use": "sound pa/rigging",
+  "title": "shipyard4",
+  "source": "https://freesound.org/s/179906/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "timsc"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 179900",
+  "use": "sound pa/rigging",
+  "title": "shipyard1",
+  "source": "https://freesound.org/s/179900/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "timsc"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 181936",
+  "use": "sound pa/rigging",
+  "title": "flaggstaff_cord.wav",
+  "source": "https://freesound.org/s/181936/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "aerror"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 353233",
+  "use": "sound pa/buoy",
+  "title": "Ship Bell Single Ring",
+  "source": "https://freesound.org/s/353233/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Sojan"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 353232",
+  "use": "sound pa/buoy",
+  "title": "Ship Bell Two Chimes",
+  "source": "https://freesound.org/s/353232/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Sojan"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 371290",
+  "use": "sound pa/foghorn",
+  "title": "foghorn.mp3",
+  "source": "https://freesound.org/s/371290/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "mlppeace"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 99630",
+  "use": "sound pa/foghorn",
+  "title": "foghorn.wav",
+  "source": "https://freesound.org/s/99630/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "tec studios"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 261847",
+  "use": "sound pa/ferryhorn",
+  "title": "Staten Island Ferry Horn (Close).mp3",
+  "source": "https://freesound.org/s/261847/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "nathanvladimirovich"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 398415",
+  "use": "sound pa/ferryhorn",
+  "title": "Ferry Horn",
+  "source": "https://freesound.org/s/398415/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "bone666138"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 379372",
+  "use": "sound pa/busdoor",
+  "title": "bus_door_opening.wav",
+  "source": "https://freesound.org/s/379372/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "13FPanska_Sychra_Petr"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 379373",
+  "use": "sound pa/busdoor",
+  "title": "bus_door_opening and closing at bus stop .wav",
+  "source": "https://freesound.org/s/379373/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "13FPanska_Sychra_Petr"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 393663",
+  "use": "sound pa/airbrake",
+  "title": "WaHi Airbrakes blast.mp3",
+  "source": "https://freesound.org/s/393663/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "chripei"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 379368",
+  "use": "sound pa/airbrake",
+  "title": "bus_air bleed.wav",
+  "source": "https://freesound.org/s/379368/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "13FPanska_Sychra_Petr"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 387983",
+  "use": "sound pa/cardoor, pa/caropen",
+  "title": "Car Door Open and Close 01.wav",
+  "source": "https://freesound.org/s/387983/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "DCPoke"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 387981",
+  "use": "sound pa/cardoor, pa/caropen",
+  "title": "Car Door Opening and Closing 03.wav",
+  "source": "https://freesound.org/s/387981/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "DCPoke"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 411526",
+  "use": "sound pa/cardoor, pa/caropen, pa/thud",
+  "title": "Car door open and close.wav",
+  "source": "https://freesound.org/s/411526/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "happy_boozer"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 410137",
+  "use": "sound pa/starter",
+  "title": "car start 5 feet from engine (open hood)",
+  "source": "https://freesound.org/s/410137/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "soundman9826"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 331540",
+  "use": "sound pa/horn",
+  "title": "2000 Nissan Maxima Car Horn.wav",
+  "source": "https://freesound.org/s/331540/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "jmpeeples"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 431841",
+  "use": "sound pa/horn",
+  "title": "Car Horn",
+  "source": "https://freesound.org/s/431841/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Audy_Leonard"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 164626",
+  "use": "sound pa/horn",
+  "title": "Car_horn_mid.wav",
+  "source": "https://freesound.org/s/164626/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Adam_N"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 433578",
+  "use": "sound pa/horn",
+  "title": "Nissan Altima car horn honk (raw)",
+  "source": "https://freesound.org/s/433578/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "ChrisReierson"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 164220",
+  "use": "sound pa/thud",
+  "title": "Thud_metallic_1.wav",
+  "source": "https://freesound.org/s/164220/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Adam_N"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 164219",
+  "use": "sound pa/thud",
+  "title": "Thud_metallic_2.wav",
+  "source": "https://freesound.org/s/164219/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Adam_N"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 363181",
+  "use": "sound pa/thud",
+  "title": "#1 Thump Metal .wav",
+  "source": "https://freesound.org/s/363181/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "LittleLuigi"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 346299",
+  "use": "sound pa/smash",
+  "title": "Car Crash_EXT.wav",
+  "source": "https://freesound.org/s/346299/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "PauliusI"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 426021",
+  "use": "sound pa/smash",
+  "title": "Car Accident with Squeal and Crash",
+  "source": "https://freesound.org/s/426021/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "HoBoTrails"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
  }
 ]

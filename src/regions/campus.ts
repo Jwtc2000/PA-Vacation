@@ -7,6 +7,7 @@ import { REGION } from '../core/region';
 import { CAST, DUCKS, PHOTO_SPOTS } from '../game/data';
 import { SHOP, UNLOCKS } from '../game/econ.data';
 import { carLot, carPrompts } from './pa/dealer';
+import { storeMarks, storePrompts, updateStores } from './pa/stores/stores';
 import { town } from './pa/town';
 import { townApps } from './pa/apps';
 import { edmonds } from './edmonds/crossing';
@@ -38,6 +39,8 @@ import { Pals } from '../pals/pals';
 import { setup } from './pa/life/life';
 import { skills, skillsPage } from './pa/life/skills';
 import { daily, todayPage } from './pa/life/today';
+import { eventsPage } from './pa/events';
+import { findsPage } from './pa/life/finds';
 
 /** Makes these methods do nothing for every object of the class: set-up resolves at once, map marks are an empty list, anything else returns nothing. */
 function off<T extends object>(c: { prototype: T }, ...names: (keyof T & string)[]) { for (const n of names) Object.defineProperty(c.prototype, n, { value: n === 'init' ? async () => undefined : /marks/i.test(n) ? () => [] : () => undefined, writable: true, configurable: true }); }
@@ -58,6 +61,8 @@ export function offCampus() {
   off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init');
   // cars are sold at Jerimiah's lot, once his errand is done (off above); Port Angeles has its own car lot on East First Street in their place
   if (REGION.id === 'pa') Object.assign(Errands.prototype, { init: carLot, prompts: carPrompts });
+  // the stores people can walk into take the barbershop's place in the prompts, on the map and after each frame's light
+  if (REGION.id === 'pa') Object.assign(Barber.prototype, { prompts: storePrompts, marks: storeMarks, light: updateStores });
   // and its own things to do, in place of the campus events
   if (REGION.id === 'pa') { Object.assign(Extras.prototype, town); Object.assign(Trials.prototype, { prompts: town.prompts }); townApps(); } // from the driver's seat the game asks only the time trials for prompts
   // Edmonds has its ferry
@@ -67,7 +72,7 @@ export function offCampus() {
   // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
   const ui = Sound.prototype.ui; Sound.prototype.ui = function (this: Sound, n: string) { if (n !== 'bell') ui.call(this, n); };
   // Port Angeles's skills and its three things a day
-  if (REGION.id === 'pa') setup([skills, daily], [todayPage, skillsPage]);
+  if (REGION.id === 'pa') setup([skills, daily], [todayPage, skillsPage, eventsPage, findsPage]);
 }
 /* Left on outside the campus:
  * - The player's own pet (Pets.init, Pets.out): a crow or corgi bought in the shop app still follows them. Only its stall is gone.

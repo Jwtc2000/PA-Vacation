@@ -8,7 +8,7 @@ export type Sab = 'peel' | 'glitter' | 'email' | 'goose';
 export interface Player { id: string; in: boolean; step: number; inv: Sab[] }
 export interface RoyaleState { phase: 'wait' | 'lobby' | 'run' | 'over'; seed: number; at: number; until: number; winner: { id: string; ms: number } | null; taken: number[]; players: Player[] }
 export const SITES: Site[], ANCHORS: Place[], VAULTS: Place[], COLORS: Color[], PUZZLES: string[], SABS: Sab[];
-export const BOXES: number, BOX_MS: number, LOBBY_MS: number, MAX_MS: number, SHOW_MS: number, BUS_SPEED: number, BUS_Y: number, BUS_HALF: number, MOST: number, VAULT_REACH: number;
+export const BOXES: number, BOX_MS: number, LOBBY_MS: number, MAX_MS: number, SHOW_MS: number, BUS_SPEED: number, BUS_Y: number, BUS_HALF: number, MOST: number, VAULT_REACH: number, STONE_REACH: number;
 export function rng(seed: number): () => number;
 export function bearing(ax: number, az: number, bx: number, bz: number): string;
 export function caesar(w: string, k: number): string;
@@ -23,7 +23,7 @@ export class Royale {
   readonly plan: Plan;
   reset(seed?: number): void;
   tick(now: number, ids: string[]): boolean;
-  step(id: string, n: number): boolean;
+  step(id: string, n: number, x?: number, z?: number): boolean;
   claim(id: string, code: number[], x: number, z: number, now: number): boolean;
   box(id: string, i: number, now: number, pick?: number): Sab | null;
   use(id: string, k: Sab): boolean;
