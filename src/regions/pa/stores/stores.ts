@@ -76,7 +76,7 @@ export function storePrompts(L: Prompt[]) {
 }
 function use(s: Store, q: Spot) {
   if (q.does === 'look') { const t = q.say![(Math.random() * q.say!.length) | 0]; G.ui.toast(t, 'note'); return; }
-  if (q.does === 'sit') { const d = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const)[q.r ?? 0], [x, z] = toWorld(s.f, q.u, q.v); if ([...G.others.map.values()].some(o => o.s && Math.hypot(o.x - x, o.z - z) < .5)) { G.ui.toast('Somebody is sitting there.', 'warn'); return; } stood = { x: G.player.p.x, y: s.y + .05, z: G.player.p.z, sx: x, sz: z }; G.player.sit(x, s.y, z, yawOf(s.f, d[0], d[1])); return; }
+  if (q.does === 'sit') { const d = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const)[q.r ?? 0], [x, z] = toWorld(s.f, q.u, q.v); if ([...G.others.map.values()].some(o => o.s && Math.hypot(o.x - x, o.z - z) < .5)) { G.ui.toast('Somebody is sitting there.', 'warn'); return; } stood = { x: G.player.p.x, y: s.y + .05, z: G.player.p.z, sx: x, sz: z }; const yaw = yawOf(s.f, d[0], d[1]); G.player.sit(x, s.y, z, yaw); G.player.cy = yaw + Math.PI; return; }
   void buy(q.id === 'kiosk' ? 'kiosk' : s.L.plan.id, q.id === 'kiosk' ? KIOSK : s.L.name);
 }
 /** The till: pick something, pay, and hear about it. */
