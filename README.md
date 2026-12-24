@@ -50,7 +50,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 - **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. You can't ride them yet.
 - **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. You can't board or steer anything yet.
 - **Mind the log trucks.** They share the main roads with a lot of pickups, and there is a log ship loading at the port.
-- **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too.
+- **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too. When it snows there, it snows here, and on Christmas Day it always does.
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
 - **Commandeer a vehicle.** Step in front of traffic, walk to the car, truck or bus that stops, and press F. The driver will have something to say.
 - **Get around** by skateboard, scooter, bike, car, wall run or backflip.
@@ -64,7 +64,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 </tr>
 </table>
 
-The original campus is still included, with its jobs, races, football and missions. Those don't exist in Port Angeles yet, which is [where you come in](#help-us-build-port-angeles).
+Port Angeles has 20 postcards to find, five odd jobs, three street races and a first mission, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
 
 ## Quick start
 
@@ -113,13 +113,13 @@ npm run dev
 | **A photographer** | Share your own photos of buildings and landmarks for us to model from. They are used as reference, not put in the game |
 | **A mapper** | Improve Port Angeles on [OpenStreetMap](https://www.openstreetmap.org/#map=15/48.1181/-123.4307). Sidewalks, footpaths, building heights and names help most, and they reach the game the next time we rebuild the map |
 | **A 3D artist** | Model a downtown landmark or a prop |
-| **A developer** | Build jobs, races and missions for Port Angeles, or pick something from the list below |
+| **A developer** | Build missions, jobs and races for Port Angeles, or pick something from the list below |
 | **A player** | Play it, break it and [tell us how](https://github.com/Jwtc2000/PA-Vacation/issues/new/choose) |
 
 ### Where help is needed most
 
 - **Downtown landmarks.** Most buildings have the right footprint and height but a generic front.
-- **Things to do.** Port Angeles needs jobs, races and missions of its own.
+- **Things to do.** Port Angeles has a few jobs and races and one mission, and needs more of them all.
 - **Hurricane Ridge.** Guardrails, road signs, real tunnels and something to find at the top.
 - **Buses you can ride.** They keep to the timetable but don't take passengers yet.
 - **Streets.** Traffic lights and more footpaths and sidewalks.
@@ -144,7 +144,9 @@ Some links in the guides and issue forms still lead to the original project. For
 - [x] Peninsula College and the town's school campuses
 - [x] Online play in Port Angeles
 - [ ] Downtown landmarks
-- [ ] Jobs, races and missions for Port Angeles
+- [x] First jobs, races and places to visit in Port Angeles
+- [x] A first mission, The Golden Crab Pot
+- [ ] More missions for Port Angeles
 - [ ] The trip there: start at the Edmonds ferry terminal, board the ferry, step off the bus in Port Angeles
 - [ ] More of Clallam County
 

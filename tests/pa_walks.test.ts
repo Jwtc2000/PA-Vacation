@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 import { graph, type NavEdge } from '../src/vehicles/vehicles';
-import { mergeWalks, room, type Walks } from '../src/regions/pa/walks';
+import { mergeWalks, room, spread, type Walks } from '../src/regions/pa/walks';
 
 const J = (f: string) => JSON.parse(fs.readFileSync('public/data-pa/' + f, 'utf8'));
 const load = () => { const n = J('nav.json'); const before = n.ped.e.length; mergeWalks(n.ped, J('walks.json') as Walks); return { car: n.car.e as NavEdge[], g: graph(n.ped), before }; };
@@ -25,4 +25,9 @@ export function sidewalksKeepOffTheStreet() {
 export function quietPlacesAreQuiet() {
   const { g } = load(), at = (x: number, z: number) => room(g, x, z, 300); const town = at(-100, 0), homes = at(700, 900), sea = at(0, -3000);
   ok(town > .7, `downtown ${town}`); ok(homes > .05 && homes < .5, `homes ${homes}`); ok(sea === 0, `sea ${sea}`);
+}
+/** Every path can be picked, a long one more often than a short one, and nobody starts out on a crossing. */
+export function peopleSpreadByLength() {
+  const { g } = load(), cells = new Map<string, number[]>(), n = new Map<number, number>(); spread(g, 48, cells); for (const l of cells.values()) for (const i of l) n.set(i, (n.get(i) ?? 0) + 1);
+  g.e.forEach((e, i) => { const k = n.get(i) ?? 0; if (e.k === 2) ok(!k, 'a crossing'); else { ok(k > 0, 'left out'); ok(Math.abs(k - e.l / (e.k === 1 || e.s ? 45 : 8)) <= 1.01, `${k} for ${e.l} m`); } });
 }
