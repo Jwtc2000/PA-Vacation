@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Kit, KM } from '../../../world/kit';
 import { hash } from '../../../world/types';
 import { GLASS, pole, quad } from '../fleet/hull';
+import { LIGHTER } from './yardplan';
 import { ARM, BARGE, BARGE2, BELT, BOOMS, DOLPHINS, STACKERS, TOWER, WALLS } from './yard';
 
 export interface Solid { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw: number; pitch?: number }
@@ -39,7 +40,7 @@ export function yardworks(ground: (x: number, z: number) => number, sea: number)
     const [p0, p1] = [ARM.a, ARM.b]; gallery(k, [p0[0], up(p0[2]) - 1.8, p0[1]], [p1[0], up(p1[2]) - 1.8, p1[1]], 2.2, 1.8, true); for (const e of [.45, .95]) pole(k, [m[0], up(t0.mast) - 5, m[2]], [p0[0] + (p1[0] - p0[0]) * e, up(p0[2] + (p1[2] - p0[2]) * e), p0[1] + (p1[1] - p0[1]) * e], .05, { c: '#3b4246' }, 4); pole(k, [p1[0], up(p1[2]) - 1.6, p1[1]], [p1[0] + .5, up(p1[2]) - 6, p1[1] + .3], .5, STEEL, 10); }
 
   // the barges, low in the water with nothing aboard but their gear
-  for (const B of [BARGE, BARGE2]) { const c = Math.cos(B.yaw), s = Math.sin(B.yaw), at = (u: number, y: number, v: number): V => [B.x + u * c + v * s, y, B.z - u * s + v * c], r: V = [0, B.yaw, 0], h = B.L / 2, w = B.B / 2; k.box(B.B, B.deck + 1, B.L - 12, { p: at(0, B.deck / 2 - .5, 0), r, ...RUST });
+  for (const B of [BARGE, BARGE2, LIGHTER]) { const c = Math.cos(B.yaw), s = Math.sin(B.yaw), at = (u: number, y: number, v: number): V => [B.x + u * c + v * s, y, B.z - u * s + v * c], r: V = [0, B.yaw, 0], h = B.L / 2, w = B.B / 2; k.box(B.B, B.deck + 1, B.L - 12, { p: at(0, B.deck / 2 - .5, 0), r, ...RUST });
     for (const e of [1, -1]) { quad(k, at(w, -1, e * (h - 6)), at(w * e * e, B.deck, e * h), at(-w, B.deck, e * h), at(-w, -1, e * (h - 6)), RUST); quad(k, at(-w, -1, e * (h - 6)), at(-w, B.deck, e * h), at(w, B.deck, e * h), at(w, -1, e * (h - 6)), RUST); for (const u of [w, -w]) { const q: V[] = [at(u, -1, e * (h - 6)), at(u, B.deck, e * (h - 6)), at(u, B.deck, e * h)]; quad(k, q[0], q[1], q[2], q[2], RUST); quad(k, q[2], q[1], q[0], q[0], RUST); } }
     k.box(B.B, .12, B.L, { p: at(0, B.deck, 0), r, c: '#7d6a5c', g: .95 }); for (const u of [w - .15, -w + .15]) k.box(.3, .5, B.L - .4, { p: at(u, B.deck + .25, 0), r, ...RUST }); k.box(B.B - 6, 2.6, 5, { p: at(0, B.deck + 1.3, -h + 7), r, c: '#d9d7cd', g: .8 }); k.box(1.4, .8, .06, { p: at(1, B.deck + 1.7, -h + 9.53), r, ...GLASS });
     for (const [u, v, a, b] of [[3, -8, 2.4, 6], [-3.5, 2, 2.4, 4], [-2.5, 7, 2, 3.4], [4, 12, 2.4, 6]]) k.box(a, 1.9, b, { p: at(u, B.deck + 1, v), r, c: u > 0 ? '#54707c' : '#8a7f6b', g: .8 }); for (const u of [w - 1, -w + 1]) for (const v of [-h + 2, 0, h - 2]) k.cyl(.28, .32, .8, { p: at(u, B.deck + .4, v), c: '#33302c' }, 8); solids.push({ x: B.x, y: sea + B.deck / 2, z: B.z, hx: w, hy: B.deck / 2 + .06, hz: h, yaw: B.yaw }); }

@@ -17,6 +17,7 @@ import { ferry, FERRY } from './ferry';
 import { pole, quad } from './hull';
 import { BERTH, shipAt } from './sailing';
 import { TOWER, tower, towerSolids } from './tower';
+import { TERMINAL } from '../works/yardplan';
 import { Works } from '../works/works';
 
 /** The floats' deck above the water; boats closer than NEAR are drawn in full and rock, out to FAR as plain shapes; colliders exist within SOLID. */
@@ -75,7 +76,7 @@ export class Harbour {
   constructor() {
     const y = this.lake = G.world.meta.lake, R = G.R, T = G.world.T, L = layout(); this.boats = L.boats; this.floats = L.floats; this.g.position.y = y; G.scene.add(this.g);
     const add = (geo: THREE.BufferGeometry, x = 0, z = 0, yaw = 0) => { const m = new THREE.Mesh(geo, KM); m.position.set(x, 0, z); m.rotation.y = yaw; m.castShadow = m.receiveShadow = true; this.g.add(m); return m; };
-    add(docks(this.floats, (x, z) => T.at(x, z) - y)); const top = Math.min(4, Math.max(2.2, T.at(-1040, -688) - y)); const all = [...PIERS.map(o => ({ o, top })), ...DECKS.map(q => ({ o: Array.from({ length: q.p.length / 2 }, (_, i): [number, number] => [q.p[i * 2], q.p[i * 2 + 1]]), top: q.top - y }))]; for (const q of all) add(pier(q.o, q.top, (x, z) => T.at(x, z) - y, people(q.o))); const ty = TOWER.top - y, tw = Math.atan2(-TOWER.uz, TOWER.ux); add(tower(), TOWER.x, TOWER.z, tw).position.y = ty; add(logShip(), SHIPS.log.x, SHIPS.log.z, SHIPS.log.yaw); add(tug(), SHIPS.tug.x, SHIPS.tug.z, SHIPS.tug.yaw); add(tanker(), SHIPS.tanker.x, SHIPS.tanker.z, SHIPS.tanker.yaw).castShadow = false;
+    add(docks(this.floats, (x, z) => T.at(x, z) - y)); const top = Math.min(4, Math.max(2.2, T.at(-1040, -688) - y)); const all = [...PIERS.map(o => ({ o, top })), ...DECKS.map(q => ({ o: Array.from({ length: q.p.length / 2 }, (_, i): [number, number] => [q.p[i * 2], q.p[i * 2 + 1]]), top: q.top - y })), { o: TERMINAL.p, top: TERMINAL.top - y }]; for (const q of all) add(pier(q.o, q.top, (x, z) => T.at(x, z) - y, people(q.o))); const ty = TOWER.top - y, tw = Math.atan2(-TOWER.uz, TOWER.ux); add(tower(), TOWER.x, TOWER.z, tw).position.y = ty; add(logShip(), SHIPS.log.x, SHIPS.log.z, SHIPS.log.yaw); add(tug(), SHIPS.tug.x, SHIPS.tug.z, SHIPS.tug.yaw); add(tanker(), SHIPS.tanker.x, SHIPS.tanker.z, SHIPS.tanker.yaw).castShadow = false;
     const fx = Math.sin(BERTH.yaw), fz = Math.cos(BERTH.yaw), sl = slip(T.at(BERTH.x - fx * 72, BERTH.z - fz * 72) - y); add(sl.g, BERTH.x, BERTH.z, BERTH.yaw); this.g.add(this.ship, this.wake);
     for (const k of Object.keys(KINDS) as Kind[]) { const n = this.boats.filter(b => b.kind === k).length; if (!n) continue; for (const [m, map, sh] of [[KINDS[k].make(), this.near, true], [KINDS[k].far(), this.far, false]] as const) { const i = new THREE.InstancedMesh(m.geo(), KM, n); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = sh; i.receiveShadow = true; i.setColorAt(0, WHITE); this.g.add(i); map.set(k, i); } this.lists.set(k, []); }
     // what a player bumps into and walks on, made only near them

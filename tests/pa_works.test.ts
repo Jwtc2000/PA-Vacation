@@ -9,6 +9,9 @@ import PIERS_ from '../src/regions/pa/fleet/decks.json';
 import { CUTTERS, MAST, station, WAYS } from '../src/regions/pa/works/station';
 import { mill } from '../src/regions/pa/works/mill';
 import { BLOCKS, FARM, place, ROOFS, STACKS } from '../src/regions/pa/works/millplan';
+import { KINDS } from '../src/regions/pa/fleet/boats';
+import { Boatyard } from '../src/regions/pa/works/boatyard';
+import { CRANE, DRY, LAMPS, LIGHTER, STACK, TERMINAL, terminalAt } from '../src/regions/pa/works/yardplan';
 import { yardworks } from '../src/regions/pa/works/yardworks';
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); }, D = 'public/data-pa/', m = JSON.parse(fs.readFileSync(D + 'world.json', 'utf8')), h = readGrid(fs.readFileSync(D + 'terrain.bin')) as Uint16Array;
 const at = (x: number, z: number) => m.hmin + h[Math.round((z - m.z0) / m.cell) * m.w + Math.round((x - m.x0) / m.cell)] * m.hs, chunks = () => fs.readdirSync(D + 'c').map(f => JSON.parse(fs.readFileSync(D + 'c/' + f, 'utf8')) as ChunkData);
@@ -53,4 +56,12 @@ export function millStandsClear() {
   ok(ROOFS.length === BLOCKS.length, `${ROOFS.length} roofs for ${BLOCKS.length} blocks`); const C = chunks(), box = (b: typeof BLOCKS[number]) => [place(b[0], b[2]), place(b[1], b[2]), place(b[1], b[3]), place(b[0], b[3])].flat(), low = BLOCKS.filter(b => b[6] === undefined);
   for (const b of low) { const p = box(b); for (let i = 0; i < 8; i += 2) ok(at(p[i], p[i + 1]) > m.lake + .8, `a block in the sea at ${p[i] | 0}, ${p[i + 1] | 0}`); for (const d of C) { for (const q of d.b ?? []) for (let i = 0; i < q.p.length; i += 2) ok(!inside(p, q.p[i], q.p[i + 1]), `building ${q.i} in the mill`); for (let i = 0; i < (d.t ?? []).length; i += 5) ok(!inside(p, d.t![i], d.t![i + 1]), 'a tree in the mill'); for (const r of d.r ?? []) if (r.k === 'A') for (let i = 0; i < r.p.length; i += 2) ok(!inside(p, r.p[i], r.p[i + 1]), 'a street through the mill'); } }
   for (const [x, z] of FARM) ok(at(x, z) > m.lake + 1, 'a tank in the sea'); ok(Math.max(...STACKS.map(s => s[3])) === 51, 'the tall stack'); const y = mill(at, m.lake); let n = 0; for (const q of y.m) { const p = q.geometry.attributes.position; n += p.count / 3; ok([...p.array].every(Number.isFinite), 'broken numbers'); } ok(n < 60000, `${n} triangles`); for (const s of y.solids) ok(s.hx > 0 && s.hy > 0 && s.hz > 0, `a broken box at ${s.x}, ${s.z}`); return `${n} triangles, ${y.solids.length} boxes`;
+}
+/** Boats on the land stand clear of each other, of buildings and of the travel lifts; Terminal 1's deck stands over water at its edges and holds a wheel. */
+export function boatyardHasRoom() {
+  const box = (x: number, z: number, dx: number, dz: number, w: number, l: number): XZ[] => { const L = Math.hypot(dx, dz), a = dx / L, b = dz / L; return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([u, v]) => [x + u * w / 2 * b + v * l / 2 * a, z - u * w / 2 * a + v * l / 2 * b]); };
+  const S = DRY.map(b => box(b[0], b[1], b[3], b[4], KINDS[b[5]].B * b[2] / KINDS[b[5]].L * .8, b[2] * .92)), B = chunks().flatMap(d => d.b ?? []);
+  for (const [i, s] of S.entries()) { ok(at(DRY[i][0], DRY[i][1]) > m.lake + 1.5, `boat ${i} stands in the water`); for (let j = i + 1; j < S.length; j++) ok(!cross(s, S[j]), `boats ${i} and ${j} touch`); for (const b of B) { for (let k = 0; k < b.p.length; k += 2) ok(!inside(s.flat(), b.p[k], b.p[k + 1]), `building ${b.i} in boat ${i}`); for (const q of s) ok(!inside(b.p, ...q), `boat ${i} in building ${b.i}`); } }
+  const T = TERMINAL.p, mid: XZ = [-750, -728]; ok(terminalAt(...mid) === TERMINAL.top && terminalAt(-750, -690) === undefined, 'no deck at the terminal'); ok(at(...mid) > 4 && at(...mid) < TERMINAL.top, 'the ground comes through the deck'); let wet = 0, n = 0; for (let i = 0; i < T.length; i++) { const a = T[i], b = T[(i + 1) % T.length]; for (let t = .1; t < 1; t += .2) { const x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; if (x < -860) continue; n++; if (at(x, z) < m.lake) wet++; } } ok(wet / n > .9, `${wet} of ${n} points of the edge over water: run tools/pa/make_waterfront.py`);
+  for (const [x, z] of [...LAMPS, [CRANE.x, CRANE.z] as XZ, ...STACK.map(s => [s[0], s[1]] as XZ)]) ok(terminalAt(x, z), `something off the deck at ${x}, ${z}`); ok(at(LIGHTER.x, LIGHTER.z) < m.lake - 1, 'the barge is aground'); const y = new Boatyard(at, m.lake); y.sort(-1320, -660); for (const s of y.solids) ok([s.x, s.y, s.z].every(Number.isFinite) && s.hx > 0, 'a broken box'); return `${DRY.length} boats, ${wet} of ${n} over water`;
 }
