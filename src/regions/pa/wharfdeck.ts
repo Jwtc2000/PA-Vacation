@@ -11,7 +11,9 @@ export const place = (s: number, o: number): Spot => [X0 + AX * s + BX * o, Z0 +
 export const local = (x: number, z: number): [s: number, o: number] => [(x - X0) * AX + (z - Z0) * AZ, (x - X0) * BX + (z - Z0) * BZ];
 /** How far out the deck reaches at s: its north-east corner is cut off. */
 export const edge = (s: number) => s <= LONG ? EAST : EAST + (TIP - EAST) * (s - LONG) / (END - LONG);
-export const onDeck = (x: number, z: number, more = 0) => { const [s, o] = local(x, z); return s >= -more && s <= END + more && o >= WEST - more && o <= edge(Math.min(END, Math.max(0, s))) + more; };
+/** The piece of deck that reaches in to the door of the entrance tower. */
+export const [IN0, IN1] = W.tower.s, DOOR = W.tower.o[1];
+export const onDeck = (x: number, z: number, more = 0) => { const [s, o] = local(x, z); return s >= IN0 - more && s <= IN1 + more && o >= DOOR - more && o < 0 || s >= -more && s <= END + more && o >= WEST - more && o <= edge(Math.min(END, Math.max(0, s))) + more; };
 const span = (k: number[], v: number): [number, number] => { let i = 0; while (i < k.length - 2 && k[i + 1] < v) i++; return [i, Math.min(1, Math.max(0, (v - k[i]) / (k[i + 1] - k[i])))]; };
 export function deckY(s: number, o: number) { const [i, a] = span(W.s, s), [j, b] = span(W.o, o), r = (k: number) => W.y[k][j] * (1 - b) + W.y[k][j + 1] * b; return r(i) * (1 - a) + r(i + 1) * a; }
 
@@ -34,8 +36,8 @@ export function topAt(x: number, z: number): number | undefined {
 }
 
 /** Painted stalls of the upper level: middle, the way a parked car faces, and whether one stands there. Those by the shops face the wall, the others the water. */
-export const STALL = 2.65, DEEP = 4.8, ROWS = [{ o: 1.7, from: 1.6, n: 19, out: false }, { o: 17.1, from: 1.6, n: 9, out: true }, { o: 17.1, from: 36.4, n: 4, out: true }];
-const TAKEN = '1101110110111010110' + '110110111' + '1011';
+export const STALL = 2.65, DEEP = 4.8, ROWS = [{ o: 1.7, from: 1.6, n: 13, out: false }, { o: 1.7, from: 44, n: 3, out: false }, { o: 17.1, from: 1.6, n: 9, out: true }, { o: 17.1, from: 36.4, n: 4, out: true }];
+const TAKEN = '1101110110111' + '110' + '110110111' + '1011';
 export const STALLS = ROWS.flatMap(r => Array.from({ length: r.n }, (_, k) => { const [x, z] = place(r.from + (k + .5) * STALL, r.o); return { x, z, y: deckY(r.from + (k + .5) * STALL, r.o), rot: Math.atan2(BX, BZ) + (r.out ? 0 : -Math.PI) }; })).map((s, i) => ({ ...s, car: TAKEN[i] === '1' }));
 /** Cars that stand on the upper level, for the chunk they are in. */
 export const deckCars = (key: string) => REGION.id !== 'pa' ? [] : STALLS.filter(s => s.car && `${Math.floor(s.x / 128)}_${Math.floor(s.z / 128)}` === key).map(s => [s.x, s.z, s.rot, 1, s.y + .02] as [number, number, number, number, number]);
