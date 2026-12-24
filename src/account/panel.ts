@@ -15,7 +15,7 @@ export async function openAccount(ui: UI) {
 export function accountButton(ui: UI, bt: (a: string, f: () => void, s?: string) => HTMLElement) { if (account.on) bt(account.signedIn ? 'Account' : 'Sign in', () => panel(ui), account.signedIn ? 'Signed in' : account.required ? 'Needed to play with others' : 'Keeps your progress'); }
 export function panel(ui: UI) {
   const { b } = ui.paper('account', account.signedIn ? 'Account' : 'Sign in', true), msg = h('p', 'sub'); msg.setAttribute('role', 'status');
-  const priv = h('a', 'sub', 'What we keep about you'); priv.href = 'privacy.html'; priv.target = '_blank'; priv.rel = 'noopener';
+  const priv = h('a', 'sub', 'Privacy notice'); priv.href = 'privacy.html'; priv.target = '_blank'; priv.rel = 'noopener';
   if (!account.signedIn) {
     b.append(h('p', '', 'Your progress follows you to any computer. Other players only ever see your player name.')); const g = h('div', 'pm'); g.style.marginTop = '14px'; b.append(g);
     for (const p of account.providers) g.append(btn(`Continue with ${NAME[p]}`, () => { msg.textContent = `Opening ${NAME[p]}…`; signIn(p).catch(() => { msg.textContent = `${NAME[p]} did not answer. Try again.`; G.snd.ui('fail'); }); }));
