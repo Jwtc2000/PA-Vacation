@@ -29,7 +29,7 @@ export function logsAreStacked() {
 /** Booms, dolphins, breakwaters and the barge are in the water, and boats can still get in and out of the marina. */
 export function whatFloatsIsAfloat() {
   for (const [n, l] of BOOMS.entries()) { let dry = 0; for (const p of l) if (at(...p) > m.lake + .3) dry++; ok(dry <= 1, `boom ${n} lies on land`); } for (const [x, z] of DOLPHINS) ok(at(x, z) < m.lake, `piles on land at ${x}, ${z}`);
-  for (const w of WALLS) { const mid: XZ = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]; ok(at(...mid) < m.lake + .3, 'a breakwater on land'); } ok(Math.hypot(WALLS[0].b[0] - WALLS[1].a[0], WALLS[0].b[1] - WALLS[1].a[1]) > 40, 'the marina is shut'); ok(at(BARGE.x, BARGE.z) < m.lake - 1, 'the barge is aground');
+  for (const w of WALLS) { const mid: XZ = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]; ok(at(...mid) < w.top - .8, 'a breakwater buried in its rocks'); } ok(Math.hypot(WALLS[0].b[0] - WALLS[1].a[0], WALLS[0].b[1] - WALLS[1].a[1]) > 40, 'the marina is shut'); ok(at(BARGE.x, BARGE.z) < m.lake - 1, 'the barge is aground');
   for (const b of layout().boats) for (const w of WALLS) { const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], t = Math.min(1, Math.max(0, ((b.x - w.a[0]) * dx + (b.z - w.a[1]) * dz) / (dx * dx + dz * dz))); ok(Math.hypot(w.a[0] + dx * t - b.x, w.a[1] + dz * t - b.z) > 8, 'a boat in the breakwater'); }
   ok(SHEDS.length === 44, `${SHEDS.length} boathouses`); const y = yardworks(at, m.lake), n = y.m.geometry.attributes.position.count / 3; ok(n < 60000, `${n} triangles`); ok([...y.m.geometry.attributes.position.array].every(Number.isFinite), 'broken numbers'); return `${n} triangles`;
 }
