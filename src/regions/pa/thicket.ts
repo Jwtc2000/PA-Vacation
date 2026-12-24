@@ -1,6 +1,7 @@
 /** The undergrowth of Port Angeles: brambles, salal and bare winter shrubs on the bluffs, down the creek ravines and along the edges of the woods.
  *  Where it stands and how high comes from the 2017 lidar (public/data-pa/brush.bin, made by tools/pa/read_brush.py), in 2 m squares. Which plant
  *  each one is, its turn and its shade are made up. Far off there are fewer, larger plants, so a hillside stays covered for a fraction of the cost.
+ *  Garden shrubs and hedges come the same way in 1 m squares, from garden.bin (tools/pa/make_gardens.py).
  *  Nothing here is solid: a player can push through, and the plants around them bend down so that the camera is not buried in leaves. */
 import * as THREE from 'three';
 import { G, clamp } from '../../core/ctx';
@@ -13,16 +14,18 @@ import { dust } from './snow';
 import { season, twigTex } from './seasons';
 
 export const CELL = 2, REACH = 280, FULL = 60;
+/** Garden shrubs: smaller squares, drawn less far. */
+export const BED = 1, NEAR_BY = 170;
 const TILE = 32; /* squares along the side of one tile of plants */
-export interface Brush { x0: number; z0: number; w: number; h: number; /** Height of the brush in each square, in 25 cm steps; 0 is none. */ v: Uint8Array }
+export interface Brush { x0: number; z0: number; w: number; h: number; /** Side of a square in metres. */ cell: number; /** Height of the brush in each square, in 25 cm steps; 0 is none. */ v: Uint8Array }
 
 /** Undoes the packing: height and how many squares alike, or for bare ground a second byte with the rest of the count. */
-export function unpack(b: ArrayBuffer): Brush {
+export function unpack(b: ArrayBuffer, cell = CELL): Brush {
   const [x0, z0, w, h] = new Int16Array(b, 0, 4), q = new Uint8Array(b, 8), v = new Uint8Array(w * h); let n = 0;
   for (let i = 0; i < q.length; i++) { const t = q[i] >> 4; if (t) { const e = n + (q[i] & 15) + 1; v.fill(t, n, e); n = e; } else n += ((q[i] & 15) << 8 | q[++i]) + 1; }
-  if (n !== v.length) throw new Error('brush.bin is damaged'); return { x0, z0, w, h, v };
+  if (n !== v.length) throw new Error('brush.bin or garden.bin is damaged'); return { x0, z0, w, h, cell, v };
 }
-export const tall = (b: Brush, x: number, z: number) => { const i = Math.floor((x - b.x0) / CELL), j = Math.floor((z - b.z0) / CELL); return i < 0 || j < 0 || i >= b.w || j >= b.h ? 0 : b.v[j * b.w + i] * .25; };
+export const tall = (b: Brush, x: number, z: number) => { const i = Math.floor((x - b.x0) / b.cell), j = Math.floor((z - b.z0) / b.cell); return i < 0 || j < 0 || i >= b.w || j >= b.h ? 0 : b.v[j * b.w + i] * .25; };
 
 /** Which plants stay at a distance (those ranked under this), and how much wider the ones left must be to cover the same ground. */
 export const kept = (d: number) => d <= FULL ? 1 : Math.max(.14, (FULL / d) ** 1.4);
@@ -36,10 +39,11 @@ export function bent(x: number, z: number, w: number, h: number, ax: number, az:
 
 /** One plant is x, y, z, turn, width, height, shade, rank, and they come in order of rank. `bare` picks the leafless ones, which stand in drifts among the rest. */
 export function plants(b: Brush, tx: number, tz: number, bare: boolean, at: (x: number, z: number) => number): Float32Array {
-  const o: number[][] = [];
+  const o: number[][] = [], bed = b.cell === BED, S = b.cell;
   for (let j = tz * TILE; j < Math.min(b.h, (tz + 1) * TILE); j++) for (let i = tx * TILE; i < Math.min(b.w, (tx + 1) * TILE); i++) {
-    const s = j * b.w + i, h = b.v[s] * .25; if (!h) continue; const r = (q: number) => hash(s, q), drift = hash((i >> 2) + 7, (j >> 2) + 3); if ((r(0) * .5 + drift * .5 < .57) !== bare) continue;
-    const x = b.x0 + (i + r(1)) * CELL, z = b.z0 + (j + r(2)) * CELL; o.push([x, at(x, z) - .12, z, r(3) * 6.283, bare ? 1.3 + r(4) * .9 : 1.6 + r(4) * 1.1, bare ? h * (1 + r(5) * 1.1) + .5 : Math.min(2.7, h * (.45 + r(5) * .8)), .62 + r(6) * .5, r(7)]);
+    const s = j * b.w + i, h = b.v[s] * .25; if (!h) continue; const r = (q: number) => hash(s, q), drift = hash((i >> 2) + 7, (j >> 2) + 3); if ((bed ? drift < .22 : r(0) * .5 + drift * .5 < .57) !== bare) continue;
+    if (bed) { const x = b.x0 + i + .25 + r(1) * .5, z = b.z0 + j + .25 + r(2) * .5; o.push([x, at(x, z) - .08, z, r(3) * 6.283, (bare ? .7 + r(4) * .4 : .75 + r(4) * .3) + Math.max(0, h - 1.4) * .25, h * (bare ? .95 + r(5) * .35 : .85 + r(5) * .2), .75 + drift * .35 + r(6) * .12, r(7)]); continue; }
+    const x = b.x0 + (i + r(1)) * S, z = b.z0 + (j + r(2)) * S; o.push([x, at(x, z) - .12, z, r(3) * 6.283, bare ? 1.3 + r(4) * .9 : 1.6 + r(4) * 1.1, bare ? h * (1 + r(5) * 1.1) + .5 : Math.min(2.7, h * (.45 + r(5) * .8)), .62 + r(6) * .5, r(7)]);
   }
   return Float32Array.from(o.sort((a, c) => a[7] - c[7]).flat());
 }
@@ -88,11 +92,11 @@ export function cloth(map: THREE.Texture, color: string, cut: number, snow: numb
 /** Plants of one kind near the camera. It makes them tile by tile from the map of brush, so world.ts only has to call update(). */
 export class Thicket extends Pool {
   private seen = -1;
-  constructor(scene: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, max: number, private b: Brush, private bare: boolean, private at: (x: number, z: number) => number, /** Wider and lower, for a shrub in leaf. */ private full = false) { super(scene, [{ g, m }], max, REACH, false, true); this.meshes[0].name = bare ? 'twigs' : 'brambles'; }
+  constructor(scene: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, max: number, private b: Brush, private bare: boolean, private at: (x: number, z: number) => number, /** Wider and lower, for a shrub in leaf. */ private full = false, private reach = REACH) { super(scene, [{ g, m }], max, reach, false, true); this.meshes[0].name = b.cell === BED ? 'garden' : bare ? 'twigs' : 'brambles'; }
   override update(cx: number, cz: number, fx: number, fz: number, scale = 1) {
-    const S = CELL * TILE, b = this.b, R = Math.ceil(REACH / S), ax = Math.floor((cx - b.x0) / S), az = Math.floor((cz - b.z0) / S), here = ax * 4096 + az;
+    const b = this.b, S = b.cell * TILE, R = Math.ceil(this.reach / S), ax = Math.floor((cx - b.x0) / S), az = Math.floor((cz - b.z0) / S), here = ax * 4096 + az;
     if (here !== this.seen) { this.seen = here; for (const k of [...this.items.keys()]) { const [x, z] = k.split(':').map(Number); if (Math.abs(x - ax) > R + 1 || Math.abs(z - az) > R + 1) this.items.delete(k); } }
-    const a = this.meshes[0].instanceMatrix.array as Float32Array, c = this.meshes[0].instanceColor!.array as Float32Array, D = REACH * scale, me = G.player?.p, P = me && Math.hypot(me.x - cx, me.z - cz) < 12 ? me : { x: cx, z: cz }; let n = 0, made = this.items.size ? 0 : -400;
+    const a = this.meshes[0].instanceMatrix.array as Float32Array, c = this.meshes[0].instanceColor!.array as Float32Array, D = this.reach * scale, me = G.player?.p, P = me && Math.hypot(me.x - cx, me.z - cz) < 12 ? me : { x: cx, z: cz }; let n = 0, made = this.items.size ? 0 : -400;
     for (let ring = 0; ring <= R; ring++) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i += Math.abs(j) === ring ? 1 : ring * 2 || 1) { // nearest tiles first, so a full pool drops the far ones
       const tx = ax + i, tz = az + j; if (tx < 0 || tz < 0 || tx * TILE >= b.w || tz * TILE >= b.h) continue; const mx = b.x0 + (tx + .5) * S - cx, mz = b.z0 + (tz + .5) * S - cz, md = Math.hypot(mx, mz); if (md - S * .71 > D || (md > S && hidden(mx, mz, md, fx, fz, S * .75))) continue;
       const k = tx + ':' + tz; let it = this.items.get(k); if (!it) { if (made++ > 3) continue; this.items.set(k, it = plants(b, tx, tz, this.bare, this.at)); }
@@ -107,6 +111,7 @@ export class Thicket extends Pool {
 }
 /** The town's undergrowth, for world.ts to keep up to date with its other pools. Empty anywhere else. */
 export async function overgrown(scene: THREE.Object3D, at: (x: number, z: number) => number): Promise<Pool[]> {
-  if (REGION.id !== 'pa') return []; const r = await fetch(REGION.data + 'brush.bin'); if (!r.ok) throw new Error('Missing game data: brush.bin'); const b = unpack(await r.arrayBuffer()), leafless = season() === 'winter';
-  return [new Thicket(scene, mound(), cloth(brambleTex(), leafless ? '#a5a67a' : '#dfe8c4', .42, .75), 9000, b, false, at), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#978b7c', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 9000, b, true, at, !leafless)];
+  if (REGION.id !== 'pa') return []; const load = async (n: string, cell: number) => { const r = await fetch(REGION.data + n); if (!r.ok) throw new Error('Missing game data: ' + n); return unpack(await r.arrayBuffer(), cell); };
+  const [b, q] = await Promise.all([load('brush.bin', CELL), load('garden.bin', BED)]), leafless = season() === 'winter';
+  return [new Thicket(scene, mound(44), cloth(brambleTex(), '#b9c08c', .42, .75), 6000, q, false, at, false, NEAR_BY), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#8d8072', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 3000, q, true, at, !leafless, NEAR_BY), new Thicket(scene, mound(), cloth(brambleTex(), leafless ? '#a5a67a' : '#dfe8c4', .42, .75), 9000, b, false, at), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#978b7c', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 9000, b, true, at, !leafless)];
 }

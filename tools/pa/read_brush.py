@@ -5,6 +5,7 @@ NOAA's copy (about 2 minutes, needs laspy[lazrs]) and keeps a summary in data/ca
 import collections, concurrent.futures as cf, glob, json, os, re, sys, time
 import cv2, numpy as np
 from scipy import ndimage as ndi
+from read_yards import home_lots
 
 R = json.load(open('tools/regions/pa.json')); CACHE = 'data/cache/pa-brush.npz'; STEP = 2
 BANDS = [.3, .6, 1.2, 2, 3, 4.5, 99]      # metres above the ground
@@ -53,9 +54,13 @@ def raster():
     m = np.zeros((H * STEP, W * STEP), np.uint8); at = lambda p: np.round(np.array(p, float).reshape(-1, 2) - [X0, Z0]).astype(np.int32)
     for c in C:
         for b in c.get('b', []): cv2.fillPoly(m, [at(b['p'])], 1)
+    built = m.copy()
+    for c in C:
         for a in c.get('a', []):
             if a['k'] not in 'WGCUS': cv2.fillPoly(m, [at(a['p'])], 1)
-    m = cv2.dilate(m, np.ones((3, 3), np.uint8))
+    yards = np.zeros_like(m)      # the shrubs of a home are make_gardens.py's
+    for q in home_lots(built, at): cv2.fillPoly(yards, [q], 1)
+    m = cv2.dilate(m, np.ones((3, 3), np.uint8)) | yards
     for c in C:
         for r in c.get('r', []): cv2.polylines(m, [at(r['p'])], False, 1, int(r['w'] + 2.5))
         for p in c.get('p', []): cv2.circle(m, tuple(int(v) for v in at(p[1:3])[0]), 1, 1, -1)
