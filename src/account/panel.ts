@@ -17,11 +17,11 @@ export function panel(ui: UI) {
   const { b } = ui.paper('account', account.signedIn ? 'Account' : 'Sign in', true), msg = h('p', 'sub'); msg.setAttribute('role', 'status');
   const priv = h('a', 'sub', 'What we keep about you'); priv.href = 'privacy.html'; priv.target = '_blank'; priv.rel = 'noopener';
   if (!account.signedIn) {
-    b.append(h('p', '', 'Your progress follows you to any computer. Other players only ever see your player name.')); const g = h('div', 'pm'); b.append(g);
+    b.append(h('p', '', 'Your progress follows you to any computer. Other players only ever see your player name.')); const g = h('div', 'pm'); g.style.marginTop = '14px'; b.append(g);
     for (const p of account.providers) g.append(btn(`Continue with ${NAME[p]}`, () => { msg.textContent = `Opening ${NAME[p]}…`; signIn(p).catch(() => { msg.textContent = `${NAME[p]} did not answer. Try again.`; G.snd.ui('fail'); }); }));
   } else {
     b.append(h('p', '', 'You are signed in. Progress is saved to your account while you play. Photos stay on this computer.')); const g = h('div', 'pm'), out = btn('Sign out', () => { out.disabled = true; void signOut().then(() => location.reload()); }, 'btn alt'); let sure = false;
-    const del = btn('Delete account', () => { if (!sure) { sure = true; del.textContent = 'Delete it for good'; msg.textContent = 'This deletes your saved progress and friends list. It cannot be undone.'; return; } del.disabled = true; void remove().then(ok => { if (ok) location.reload(); else { del.disabled = false; msg.textContent = 'That did not work. Try again in a minute.'; G.snd.ui('fail'); } }); }, 'btn alt'); g.append(out, del); b.append(g);
+    const del = btn('Delete account', () => { if (!sure) { sure = true; del.textContent = 'Delete it for good'; msg.textContent = 'This deletes your saved progress and friends list. It cannot be undone.'; return; } del.disabled = true; void remove().then(ok => { if (ok) location.reload(); else { del.disabled = false; msg.textContent = 'That did not work. Try again in a minute.'; G.snd.ui('fail'); } }); }, 'btn alt'); g.style.marginTop = '14px'; g.append(out, del); b.append(g);
   }
   b.append(msg, priv);
 }
