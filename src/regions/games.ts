@@ -4,9 +4,9 @@ import { REGION } from '../core/region';
 import { SPOTS } from '../chess/cast';
 
 export interface At { x: number; z: number }
-/** chess: the lawn by City Pier and the beach plaza south of Brackett's Landing. ring: the grass west of the fountain park and Civic Center Field. */
+/** Port Angeles: the lawn beside the fountain park, and the open ground behind Valley Creek's shore. Edmonds: the beach plaza south of Brackett's Landing, and Civic Center Field. */
 export const GROUNDS: Record<string, { chess: At; ring: At }> = {
-  pa: { chess: { x: 167, z: -247 }, ring: { x: -274, z: -39 } },
+  pa: { chess: { x: -274, z: -39 }, ring: { x: -611, z: -498 } },
   edmonds: { chess: { x: 15, z: 60 }, ring: { x: 778, z: 118 } },
 };
 /** The middle of the mog ring. */
