@@ -116,7 +116,7 @@ def clip(P, x0, z0):
 
 def kerbs(c, cx, cz, G):
     """The stone edging of streets, 2 m at a time, left out at junctions, crossings and driveways."""
-    x0, z0 = cx * CH, cz * CH; roads = [r for r in c.get('r', []) if r['c'] not in FOOT]; cross = [q for r in c.get('r', []) if r.get('x') for q in pts(r['p'])]; drives = [a['p'] for a in c.get('a', []) if a.get('dw')]
+    x0, z0 = cx * CH, cz * CH; roads = [r for r in c.get('r', []) if r['c'] not in FOOT]; cross = [q for r in c.get('r', []) if r.get('x') for q in pts(r['p'])]; drives = [a['p'] for a in c.get('a', []) if a.get('dw')]; lots = [a for a in c.get('a', []) if a['k'] == 'P']
     segs = [(a[0], a[1], b[0], b[1], r['w'] / 2, i) for i, r in enumerate(roads) for q in [pts(r['p'])] for a, b in zip(q, q[1:])]; out = []
     box = [(min(a, d), min(b, e), max(a, d), max(b, e), w) for a, b, d, e, w, _ in segs]
     for ri, r in enumerate(roads):
@@ -142,6 +142,7 @@ def kerbs(c, cx, cz, G):
                             dx, dz = e[2] - e[0], e[3] - e[1]; t = min(1, max(0, ((x - e[0]) * dx + (z - e[1]) * dz) / (dx * dx + dz * dz or 1))); lim = e[4] + (-.02 if e[5] == ri else 1.1)
                             if (x - e[0] - dx * t) ** 2 + (z - e[1] - dz * t) ** 2 < lim * lim: ok = False; break
                     if ok and any(abs(m[0] - x) < 1.9 and abs(m[1] - z) < 1.9 for m in cross) or ok and any(inside(x - uz * .7 * sd, z + ux * .7 * sd, a) for a in drives): ok = False
+                    if ok and r['c'] == 'ser' and any(inside(x - uz * .6 * sd, z + ux * .6 * sd, a['p']) and not any(inside(x - uz * .6 * sd, z + ux * .6 * sd, h) for h in a.get('h', [])) for a in lots): ok = False      # an aisle beside its stalls
                     if not ok: done(); continue
                     a, b = ((ax + ux * s * j + ox, 0, az + uz * s * j + oz) for j in (k, k + 1))
                     if not run: run = [a]
@@ -151,6 +152,15 @@ def kerbs(c, cx, cz, G):
     for run, sd in out:
         for p in clip(run, x0, z0):
             p = [(x, G.at(x, z) + KERB, z) for x, _, z in p]; yield 'curb', p if sd > 0 else p[::-1], 1       # the street is always on the left, looking along it
+    beds = [a['p'] for a in c.get('a', []) if a.get('bd')]
+    for q in c.get('ck', []):       # curbs round the lawns in parking lots
+        q = pts(q); run = q[:1]
+        for i in range(1, len(q)):
+            run.append(q[i]); d = [((b[0] - a[0]) / (math.dist(a, b) or 1), (b[1] - a[1]) / (math.dist(a, b) or 1)) for a, b in zip(q[i - 1:i + 2], q[i:i + 2])]
+            if len(d) > 1 and turn(*d) <= MAX_BEND: continue
+            (ax, az), (bx, bz) = run[:2]; l = math.dist(run[0], run[1]) or 1; flip = any(inside((ax + bx) / 2 + (bz - az) / l * .5, (az + bz) / 2 - (bx - ax) / l * .5, a) for a in beds)
+            for p in clip([(x, 0, z) for x, z in run], x0, z0): p = [(x, G.at(x, z) + KERB, z) for x, _, z in p]; yield 'curb', p[::-1] if flip else p, 1
+            run = [q[i]]
 
 
 def along(q, t):
