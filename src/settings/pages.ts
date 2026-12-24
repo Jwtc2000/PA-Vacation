@@ -103,6 +103,7 @@ const controls = (x: Win): Group[] => {
 };
 const game = (): Group[] => [
   { n: 'Time and weather', rows: [ck(`Real ${REGION.name} time and weather`, 'live', { if: () => !!REGION.live, d: 'Clock, sunrise, sunset and sky follow real life.', w: 'live clock day night sun' }), sl('Speed of time', 'timeScale', .25, 3, .25, v => `${v}×`, { d: REGION.live ? 'Only alone, with real time off.' : 'Only when you play alone.', w: 'day length clock' })] },
+  { n: 'Driving', rows: [ck('Slippery roads in rain and snow', 'slick', { d: 'Cars slide more and need longer to stop. Most of all in winter on the road to Hurricane Ridge.', w: 'weather grip ice wet handling car traction' })] },
   { n: 'Skateboard', rows: [se('Stance', 'stance', [['regular', 'Left foot first'], ['goofy', 'Right foot first']], { w: 'regular goofy skate' })] },
 ];
 const S = () => G.set.skate, sk = (t: string, k: 'perfectBalance' | 'noBails' | 'instantRecovery' | 'alwaysSpecial' | 'realGrip', d = '', w = ''): Row => ({ t, d, w: 'skateboard skate assist mod ' + w, k: ['skate'], el: tick(() => S()[k], v => { S()[k] = v; }, true) });
