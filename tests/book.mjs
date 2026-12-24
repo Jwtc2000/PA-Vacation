@@ -41,7 +41,7 @@ await test('reports of things done are believed only within limits', {}, async (
   for (const k of ['gubby', 'rainier', 'jerimiah', 'nope', 'constructor']) assert.equal((await a.act('reward', { k, id: 'x' })).ok, false, k); assert.equal((await a.act('reward', { k: 'place', id: 'Made up place' })).ok, false);
 });
 await test('a cheating browser that asks for everything all day stays poor', {}, async ({ S, join }) => {
-  const a = await join('Ann'), c = [...S.lobby.all.values()][0], real = Date.now; let t = real(); const day = dayOf(t); try { Date.now = () => t; for (let i = 0; i < 6000 && dayOf(t) === day; i++) { t += 7000; for (const s of [...Object.keys(EARN).flatMap(k => EARN[k].in ? EARN[k].in.map(q => k + ':' + q) : [k]), 'guide:x']) { S.books.act(a.m, c, { t: 'earn', s, d: 1e9 }); S.books.act(a.m, c, { t: 'earn', s, x: 1e9 }); } } } finally { Date.now = real; }
+  const a = await join('Ann'), c = [...S.lobby.all.values()][0], real = Date.now; let t = real(); const day = dayOf(t); try { Date.now = () => t; for (let i = 0; i < 6000 && dayOf(t + 7000) === day; i++) { t += 7000; for (const s of [...Object.keys(EARN).flatMap(k => EARN[k].in ? EARN[k].in.map(q => k + ':' + q) : [k]), 'guide:x']) { S.books.act(a.m, c, { t: 'earn', s, d: 1e9 }); S.books.act(a.m, c, { t: 'earn', s, x: 1e9 }); } } } finally { Date.now = real; }
   const m = a.m.book.d.money; assert.ok(m < 9000, `$${m}`); console.log(`     the most from bare claims in one day: $${m}`);
 });
 await test('fishing: the server says what bites, and when', {}, async ({ join }) => {
