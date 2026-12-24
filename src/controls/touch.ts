@@ -5,6 +5,7 @@ import { h } from '../ui/dom';
 import type { UI } from '../ui/ui';
 import { fly } from '../creative/fly';
 import { moreActions } from './more';
+import { touchButtons, touchCss } from '../skate/input';
 
 /** How far the stick moves, in CSS pixels, and how far past that a drag means running. */
 const REACH = 52, RUN = 1.5, /** Fingers move less than mice. */ LOOK = 2.6;
@@ -12,12 +13,13 @@ const REACH = 52, RUN = 1.5, /** Fingers move less than mice. */ LOOK = 2.6;
 export function tilt(dx: number, dy: number) { const l = Math.hypot(dx, dy), m = clamp((l / REACH - .12) / .88, 0, 1); return { x: l ? dx / l * m : 0, y: l ? dy / l * m : 0, run: l > REACH * RUN }; }
 
 type Pedal = 'gas' | 'brake';
-interface Now { mode: string; kind?: string; use?: boolean; ride?: boolean; sab?: string; held?: boolean; low?: boolean; fly?: boolean; photo?: boolean }
+interface Now { mode: string; kind?: string; use?: boolean; ride?: boolean; sab?: string; held?: boolean; /** On a board with the new skating (src/skate/play.ts). */ skate?: boolean; low?: boolean; fly?: boolean; photo?: boolean }
 /** The buttons on show, and what each says. */
 export function buttons(n: Now): Partial<Record<Action | Pedal, string>> {
   if (n.photo) return { use: 'Shoot', photo: 'Done' };
   if (n.mode === 'sit') return { jump: 'Stand' };
   if (n.mode === 'vehicle' && n.kind === 'car') return { gas: 'Gas', brake: 'Brake', jump: 'Hand­brake', sprint: 'Fast', horn: 'Horn', ride: 'Exit' };
+  if (n.mode === 'vehicle' && n.kind === 'board' && n.skate) return touchButtons();
   if (n.mode === 'vehicle' && n.kind === 'board') return { jump: 'Ollie', use: 'Trick', flip: 'Flip', sprint: 'Push', ride: 'Exit' };
   if (n.mode === 'vehicle') return { jump: 'Jump', flip: 'Flip', sprint: n.kind === 'scooter' ? 'Drift' : 'Fast', horn: 'Bell', ride: 'Exit' };
   if (n.mode !== 'foot') return n.use ? { use: 'Use' } : {};
@@ -25,12 +27,12 @@ export function buttons(n: Now): Partial<Record<Action | Pedal, string>> {
   if (n.held) return { jump: 'Jump', sab: 'Throw', flip: 'Set down' };
   return { jump: 'Jump', flip: 'Flip', crouch: n.low ? 'Stand' : 'Crouch', ride: n.ride ? 'Ride' : 'Board', ...n.use ? { use: 'Use' } : {}, ...n.sab ? { sab: 'Grab' } : {} };
 }
-const ALL: (Action | Pedal)[] = ['gas', 'brake', 'jump', 'use', 'ride', 'sab', 'flip', 'crouch', 'sprint', 'horn', 'photo', 'walk', 'fly'];
+const ALL: (Action | Pedal)[] = ['gas', 'brake', 'jump', 'use', 'ride', 'sab', 'flip', 'crouch', 'sprint', 'horn', 'photo', 'walk', 'fly', 'sense'];
 
 export class Touch {
   private el = h('div', 'tc'); private base = h('div', 'tstick'); private knob = h('i'); private turn = h('p', 'tturn', 'Turn your phone sideways to play'); private b = new Map<Action | Pedal, HTMLButtonElement>(); private on = new Map<Action | Pedal, number>(); private move: { id: number; x: number; y: number } | null = null; private looks = new Map<number, { x: number; y: number; x0: number; y0: number; t: number }>(); private shown = false; private running = false; private gap = 0; /** Whether the sprint is down because of us, not a key. */ private fast = false;
   constructor(private ui: UI) {
-    const { el, base } = this; el.hidden = true; base.append(this.knob); el.append(base); ui.root.prepend(el); ui.root.append(this.turn);
+    const { el, base } = this; el.hidden = true; base.append(this.knob); el.append(base); ui.root.prepend(el); ui.root.append(this.turn); { const s = document.createElement('style'); s.textContent = touchCss(); document.head.append(s); }
     for (const a of ALL) { const k = h('button', `tb tb-${a}`); k.type = 'button'; k.tabIndex = -1; k.hidden = true; k.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (this.on.has(a)) return; k.setPointerCapture(e.pointerId); this.on.set(a, e.pointerId); this.press(a, true); }; k.onpointerup = k.onpointercancel = k.onlostpointercapture = e => { if (this.on.get(a) === e.pointerId) this.free(a); }; this.b.set(a, k); el.append(k); }
     const top = h('div', 'ttop'), t = (n: string, f: () => void) => { const k = h('button', '', n); k.type = 'button'; k.tabIndex = -1; k.onclick = f; top.append(k); return k; }, tap = (a: Action) => () => G.input.press(a);
     t('Menu', tap('cancel')); t('Phone', tap('phone')); t('View', tap('cam')); t('•••', () => moreActions(ui)).ariaLabel = 'More actions'; el.append(top);
@@ -62,7 +64,7 @@ export class Touch {
   update() {
     const I = G.input, touch = I.mode === 'touch', ui = this.ui, on = touch && G.playing && !ui.window && !ui.hidden && !G.game?.scene && !G.chess?.on && !G.mog?.on && !G.foot?.on;
     if (on !== this.shown) { this.shown = on; this.el.hidden = !on; if (!on) this.drop(); } this.turn.hidden = !(touch && G.playing && innerHeight > innerWidth && innerWidth < 600); if (!on) return;
-    const P = G.player, pr = G.game.prompts, W = buttons({ mode: P.mode, kind: G.veh.cur?.kind, use: pr.some(p => p.key !== 'ride'), ride: pr.some(p => p.key === 'ride'), sab: G.carry.prompt(), held: !!G.carry.kind, low: P.crouch?.want, fly: fly.on, photo: ui.photoMode });
-    for (const [a, k] of this.b) { const t = W[a]; if (k.hidden !== !t) { k.hidden = !t; if (!t) this.free(a); } if (t && k.textContent !== t) k.textContent = t; } this.base.hidden = ui.photoMode;
+    const P = G.player, pr = G.game.prompts, W = buttons({ mode: P.mode, kind: G.veh.cur?.kind, skate: !!G.veh.nu, use: pr.some(p => p.key !== 'ride'), ride: pr.some(p => p.key === 'ride'), sab: G.carry.prompt(), held: !!G.carry.kind, low: P.crouch?.want, fly: fly.on, photo: ui.photoMode });
+    this.el.classList.toggle('skate', !!G.veh.nu && G.veh.cur?.kind === 'board'); for (const [a, k] of this.b) { const t = W[a]; if (k.hidden !== !t) { k.hidden = !t; if (!t) this.free(a); } if (t && k.textContent !== t) k.textContent = t; } this.base.hidden = ui.photoMode;
   }
 }
