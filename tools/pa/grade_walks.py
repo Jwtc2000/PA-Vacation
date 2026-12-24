@@ -1,6 +1,6 @@
 """Lays the sidewalks and public stairs of Port Angeles into its ground (terrain.bin), as tools/grade_roads.py does with the streets. A sidewalk drawn straight onto
 the lidar survey leans with the hill and copies every lump of the lawn beside it. Here it climbs in one smooth line and lies nearly level across, the lawn or bank
-beside it is cut or filled to meet it, and the ground under a public stair is taken down so that the flight is straight.
+beside it is cut or filled to meet it, and the ground under a public stair is taken down so that the flight is straight, and trees and bicycle racks on its steps go.
 
 Streets, lots, creeks, water and the ground under buildings keep their height. Sidewalks are held to the survey like streets, with a weight that lets go of outliers.
 Run from the repository root after everything else that changes the ground (grade_roads.py, shore_floor.py) and before tools/skate/make_rails.py; needs numpy and scipy, 1 minute.
@@ -139,5 +139,22 @@ for s in stairs:
     w, d, _, _, al = q; L = np.hypot(*np.diff(p, axis=0).T).sum(); ya, yb = (ends[tuple(e)][0] for e in (p[0], p[-1])); top = ya + (yb - ya) * al / L - .22 * np.clip(np.minimum(al, L - al) / 1.2, 0, 1); cut = np.clip((d - 1.6) / 1., 0, None) * 1.2
     over = (d < 6) & ~fixed[w] & (al > 0) & (al < L) & (out[w] > top + cut); n_ += int(over.sum()); out[w] = np.where(over, top + cut, out[w])
 print('cells under stairs taken down', n_)
+# nobody can climb past a tree or a bicycle rack that stands on the steps
+def on_steps(x, y, m):
+    for s in stairs:
+        p = ring(s['p'])
+        for (ax, az), (bx, bz) in zip(p[:-1], p[1:]):
+            L = math.hypot(bx - ax, bz - az) or 1; t = min(1, max(0, ((x - ax) * (bx - ax) + (y - az) * (bz - az)) / L ** 2))
+            if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - y) < s['w'] / 2 + m: return True
+    return False
+
+
+for f in sorted(glob.glob(f'{O}/c/*.json')):
+    c = json.load(open(f, encoding='utf8')); t = c.get('t', []); p = c.get('p', []); T_ = [v for i in range(0, len(t), 5) if not on_steps(t[i], t[i + 1], .4) for v in t[i:i + 5]]; P_ = [q for q in p if q[0] not in ('bikerack',) or not on_steps(q[1], q[2], .4)]
+    if len(T_) + len(P_) == len(t) + len(p): continue
+    print('off the steps in', f, (len(t) - len(T_)) // 5, 'trees', len(p) - len(P_), 'racks')
+    if t: c['t'] = T_
+    if p: c['p'] = P_
+    open(f, 'w', encoding='utf8', newline='').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
 np.round((out - M['hmin']) / M['hs']).clip(0, 65535).astype('<u2').tofile(f'{O}/terrain.bin'); M['walks'] = 1; open(f'{O}/world.json', 'w', encoding='utf8').write(json.dumps(M, separators=(',', ':'), ensure_ascii=False))
 ch = np.abs(out - z); print('sidewalks moved: median', *(round(float(np.percentile(ch[mask], q)), 2) for q in (50, 95, 99)), 'most', round(float(ch.max()), 2), 'at', *(round(float(v)) for v in (lambda j, i: (X0 + (i + .5) * C, Z0 + (j + .5) * C))(*np.unravel_index(ch.argmax(), ch.shape))))

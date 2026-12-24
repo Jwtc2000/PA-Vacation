@@ -48,7 +48,7 @@ export const walks: Record<string, () => Promise<string>> = {
   },
   /** The public stairs, at a stroll, a walk and a run. */
   async stairs() {
-    const E = await setup(), bad: string[] = []; let n = 0; for (const f of fs.readdirSync(D + 'c')) for (const s of E.J('c/' + f).s ?? []) for (let i = 0; i + 3 < s.p.length; i += 2) { const a: P2 = [s.p[i], s.p[i + 1]], b: P2 = [s.p[i + 2], s.p[i + 3]]; if (Math.hypot(a[0] - 139.8, a[1] - 1521.8) < 1) continue; /* the city's list has a bicycle rack on this one */ n++; bad.push(...await flight(E, f, a, b)); }
+    const E = await setup(), bad: string[] = []; let n = 0; for (const f of fs.readdirSync(D + 'c')) for (const s of E.J('c/' + f).s ?? []) for (let i = 0; i + 3 < s.p.length; i += 2) { const a: P2 = [s.p[i], s.p[i + 1]], b: P2 = [s.p[i + 2], s.p[i + 3]]; n++; bad.push(...await flight(E, f, a, b)); }
     if (bad.length) throw new Error(bad.join('; ')); return `${n} flights`;
   },
 };
