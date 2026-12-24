@@ -226,9 +226,9 @@ function masks(cx: number, cz: number, d: ChunkData, n: number) {
   for (const r of rs) if (road(r) && !r.sv && r.k === 'A' && r.w > 6) {
     const big = ['pri', 'sec', 'ter', 'mot'].includes(r.c), la = r.la ?? 2; if (!big) continue;
     if (!r.o) { p.globalCompositeOperation = 'lighter'; for (let i = 1; i <= 15; i++) ln(r.p, '#001100', i / 15 * 1.2); p.globalCompositeOperation = 'source-over'; } // a ramp of distance from the centre line; the ground shader cuts two crisp lines from it
-    const n = r.o ? la : Math.max(1, Math.floor(la / 2)), pk = r.pk ?? 0, half = r.o ? r.w - pk * 2 : r.w / 2 - pk; for (let i = 1; i < n; i++) for (const s of r.o ? [1] : [1, -1]) ln(off(r.p, r.o ? -half / 2 + half * i / n : s * half * i / n), '#f00', .13, [3, 6]);
+    const m = r.o ? la : Math.max(1, Math.floor(la / 2)), pk = r.pk ?? 0, half = r.o ? r.w - pk * 2 : r.w / 2 - pk; for (let i = 1; i < m; i++) for (const s of r.o ? [1] : [1, -1]) ln(off(r.p, r.o ? -half / 2 + half * i / m : s * half * i / m), '#f00', .13, [3, 6]);
     if (pk) for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - pk)), '#f00', .1);
-    if (r.mt) for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - .4)), '#f00', .24);
+    if (r.mt && n < 700) { /* close by they are drawn as strips: src/regions/pa/ridgeroad.ts */ p.lineCap = 'round'; for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - .4)), '#f00', .19); p.lineCap = 'butt'; }
   }
   const cnt = new Map<string, [number, number]>(); for (const r of rs) if (road(r) && r.sv !== 'dri' && r.sv !== 'par') for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1], o = cnt.get(k) ?? [0, 0]; cnt.set(k, [o[0] + (i === 0 || i === r.p.length - 2 ? 1 : 2), Math.max(o[1], r.w)]); }
   const jn: number[][] = []; p.fillStyle = '#000'; for (const [k, [c, w]] of cnt) if (c > 2) { const [x, z] = k.split(',').map(Number); jn.push([x, z]); p.beginPath(); p.arc(x, z, w / 2 + 3, 0, 7); p.fill(); }

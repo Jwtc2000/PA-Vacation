@@ -11,7 +11,7 @@ export const TUNNELS: [number, number, number, number][] = [[4003.2, 12295.9, 40
 export const HALF = 4.2, /** The rail's distance from the centre line. The graded ground is level to 5.4 m. */ RAIL = 5.05, STEP = 4;
 export interface Stop { x: number; z: number; /** Unit vector along the road, and how far along it is. */ ux: number; uz: number; s: number; /** Guardrail on the left (0) and right (1) of that direction. */ rail: [boolean, boolean]; tunnel: boolean }
 export type Line = Stop[];
-export interface Plan { lines: Line[]; /** Stretches of each line that are tunnels, as stop indexes. */ bores: { l: Line; a: number; b: number }[] }
+export interface Plan { lines: Line[]; /** The same roads in steps of 2 m, for the painted edge lines. */ fine: Line[]; /** Stretches of each line that are tunnels, as stop indexes. */ bores: { l: Line; a: number; b: number }[] }
 
 /** A road's centre line as evenly spaced stops. */
 export function walk(p: number[], step = STEP): Line {
@@ -38,7 +38,7 @@ export function plan(at: (x: number, z: number) => number, roads: number[][], lo
       const rail = tidy(need, 9, 7); l.forEach((q, i) => { q.rail[side] = rail[i] && !q.tunnel && !(l[i - 1]?.tunnel || l[i + 1]?.tunnel) && !open(...beside(q, sg * RAIL), l); });
     }
   }
-  return { lines, bores };
+  return { lines, fine: roads.map(p => walk(p, 2)), bores };
 }
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l), CH = 128;
@@ -54,6 +54,10 @@ export function ridgeRoad(pl: Plan, T: Terrain, g: Geo, col: Col | null, cx: num
   for (const l of pl.lines) for (let i = 0; i + 1 < l.length; i++) {
     const a = l[i], b = l[i + 1]; if (!mine((a.x + b.x) / 2, (a.z + b.z) / 2)) continue;
     for (const side of [0, 1] as const) if (a.rail[side] && b.rail[side]) rail(T, g, col, l, i, side, near);
+  }
+  if (near) { // edge lines: the ground texture has 6 dots a meter, too few for a line 12 cm wide
+    g.set(P('plaster'), [205, 204, 198]); const e = (q: Stop, o: number): V3 => { const [x, z] = beside(q, o); return [x, T.at(x, z) + .025, z]; }, O = HALF - .4;
+    pl.fine.forEach((l, k) => { for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1]; if (!mine((a.x + b.x) / 2, (a.z + b.z) / 2)) continue; for (const s of [-1, 1]) { const x = a.x - a.uz * s * O, z = a.z + a.ux * s * O; if (pl.fine.some((m, j) => j !== k && m.length > 1 && [m[0], m[m.length - 1]].some(q => Math.hypot(q.x - x, q.z - z) < 14))) continue; /* open at a junction */ g.quad(e(a, s * (O - .06)), e(b, s * (O - .06)), e(b, s * (O + .06)), e(a, s * (O + .06)), [0, 1, 0], [0, 0, 2, 0, 2, .12, 0, .12]); } } });
   }
   for (const b of pl.bores) bore(T, g, col, b.l, b.a, b.b, mine);
 }
