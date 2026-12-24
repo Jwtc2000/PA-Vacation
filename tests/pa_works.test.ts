@@ -4,9 +4,11 @@ import { readGrid } from '../server/grid.js';
 import type { ChunkData } from '../src/world/types';
 import { layout, SHEDS } from '../src/regions/pa/fleet/berths';
 import { LOG, Logs, sticks } from '../src/regions/pa/works/logs';
-import { BARGE, BOOMS, DECKS, DOLPHINS, STACKERS, WALLS, type XZ } from '../src/regions/pa/works/yard';
+import { BARGE, BARGE2, BOOMS, DECKS, DOLPHINS, STACKERS, WALLS, type XZ } from '../src/regions/pa/works/yard';
 import PIERS_ from '../src/regions/pa/fleet/decks.json';
 import { CUTTERS, MAST, station, WAYS } from '../src/regions/pa/works/station';
+import { mill } from '../src/regions/pa/works/mill';
+import { BLOCKS, FARM, place, ROOFS, STACKS } from '../src/regions/pa/works/millplan';
 import { yardworks } from '../src/regions/pa/works/yardworks';
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); }, D = 'public/data-pa/', m = JSON.parse(fs.readFileSync(D + 'world.json', 'utf8')), h = readGrid(fs.readFileSync(D + 'terrain.bin')) as Uint16Array;
 const at = (x: number, z: number) => m.hmin + h[Math.round((z - m.z0) / m.cell) * m.w + Math.round((x - m.x0) / m.cell)] * m.hs, chunks = () => fs.readdirSync(D + 'c').map(f => JSON.parse(fs.readFileSync(D + 'c/' + f, 'utf8')) as ChunkData);
@@ -31,7 +33,7 @@ export function logsAreStacked() {
 /** Booms, dolphins, breakwaters and the barge are in the water, and boats can still get in and out of the marina. */
 export function whatFloatsIsAfloat() {
   for (const [n, l] of BOOMS.entries()) { let dry = 0; for (const p of l) if (at(...p) > m.lake + .3) dry++; ok(dry <= 1, `boom ${n} lies on land`); } for (const [x, z] of DOLPHINS) ok(at(x, z) < m.lake, `piles on land at ${x}, ${z}`);
-  for (const w of WALLS) { const mid: XZ = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]; ok(at(...mid) < w.top - .8, 'a breakwater buried in its rocks'); } ok(Math.hypot(WALLS[0].b[0] - WALLS[1].a[0], WALLS[0].b[1] - WALLS[1].a[1]) > 40, 'the marina is shut'); ok(at(BARGE.x, BARGE.z) < m.lake - 1, 'the barge is aground');
+  for (const w of WALLS) { const mid: XZ = [(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]; ok(at(...mid) < w.top - .8, 'a breakwater buried in its rocks'); } ok(Math.hypot(WALLS[0].b[0] - WALLS[1].a[0], WALLS[0].b[1] - WALLS[1].a[1]) > 40, 'the marina is shut'); for (const b of [BARGE, BARGE2]) ok(at(b.x, b.z) < m.lake - 1, `the barge is aground at ${b.x}`);
   for (const b of layout().boats) for (const w of WALLS) { const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1], t = Math.min(1, Math.max(0, ((b.x - w.a[0]) * dx + (b.z - w.a[1]) * dz) / (dx * dx + dz * dz))); ok(Math.hypot(w.a[0] + dx * t - b.x, w.a[1] + dz * t - b.z) > 8, 'a boat in the breakwater'); }
   ok(SHEDS.length === 44, `${SHEDS.length} boathouses`); const y = yardworks(at, m.lake), n = y.m.geometry.attributes.position.count / 3; ok(n < 60000, `${n} triangles`); ok([...y.m.geometry.attributes.position.array].every(Number.isFinite), 'broken numbers'); return `${n} triangles`;
 }
@@ -45,4 +47,10 @@ export function stationIsAfloat() {
   const S = CUTTERS.map(c => box(c.x, c.z, c.yaw, c.B, c.L)), F = WAYS.map(q => corners({ a: q.a, b: q.b, w: q.w, h: 1 })), P = PIERS_.filter(d => Math.max(...d.p.filter((_, i) => !(i % 2))) > 1000).map(d => d.p);
   for (const [i, s] of S.entries()) { for (const [x, z] of s) ok(at(x, z) < m.lake - .8, `ship ${i} is aground at ${x | 0}, ${z | 0}: ${at(x, z)}`); for (const [j, f] of F.entries()) ok(!cross(s, f), `ship ${i} on footway ${j}`); for (let j = i + 1; j < S.length; j++) ok(!cross(s, S[j]), 'two ships in one place'); for (const p of P) { for (const c of s) ok(!inside(p, ...c), `ship ${i} in a pier`); for (let k = 0; k < p.length; k += 2) ok(!inside(s.flat(), p[k], p[k + 1]), `a pier in ship ${i}`); } }
   ok(at(MAST.x, MAST.z) > m.lake + 1, 'the mast stands in the sea'); const y = station(at, m.lake); let n = 0; for (const q of y.m) { const p = q.geometry.attributes.position; n += p.count / 3; ok([...p.array].every(Number.isFinite), 'broken numbers'); } ok(n < 40000, `${n} triangles`); return `${n} triangles`;
+}
+/** The mill stands on dry ground, nothing of the map's own is left inside it, and its walls face outwards. */
+export function millStandsClear() {
+  ok(ROOFS.length === BLOCKS.length, `${ROOFS.length} roofs for ${BLOCKS.length} blocks`); const C = chunks(), box = (b: typeof BLOCKS[number]) => [place(b[0], b[2]), place(b[1], b[2]), place(b[1], b[3]), place(b[0], b[3])].flat(), low = BLOCKS.filter(b => b[6] === undefined);
+  for (const b of low) { const p = box(b); for (let i = 0; i < 8; i += 2) ok(at(p[i], p[i + 1]) > m.lake + .8, `a block in the sea at ${p[i] | 0}, ${p[i + 1] | 0}`); for (const d of C) { for (const q of d.b ?? []) for (let i = 0; i < q.p.length; i += 2) ok(!inside(p, q.p[i], q.p[i + 1]), `building ${q.i} in the mill`); for (let i = 0; i < (d.t ?? []).length; i += 5) ok(!inside(p, d.t![i], d.t![i + 1]), 'a tree in the mill'); for (const r of d.r ?? []) if (r.k === 'A') for (let i = 0; i < r.p.length; i += 2) ok(!inside(p, r.p[i], r.p[i + 1]), 'a street through the mill'); } }
+  for (const [x, z] of FARM) ok(at(x, z) > m.lake + 1, 'a tank in the sea'); ok(Math.max(...STACKS.map(s => s[3])) === 51, 'the tall stack'); const y = mill(at, m.lake); let n = 0; for (const q of y.m) { const p = q.geometry.attributes.position; n += p.count / 3; ok([...p.array].every(Number.isFinite), 'broken numbers'); } ok(n < 60000, `${n} triangles`); for (const s of y.solids) ok(s.hx > 0 && s.hy > 0 && s.hz > 0, `a broken box at ${s.x}, ${s.z}`); return `${n} triangles, ${y.solids.length} boxes`;
 }
