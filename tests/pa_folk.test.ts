@@ -9,7 +9,8 @@ import { FAR, legOf, now, plan, speed, spotOf, state } from '../src/regions/pa/f
 import { along, type Way } from '../src/regions/pa/folk/path';
 import { PLACES, type Place } from '../src/regions/pa/folk/spots';
 import { KEYS, NEWS, add, answered, level, spoke } from '../src/regions/pa/folk/know';
-import { clock, opening } from '../src/regions/pa/folk/talk';
+import { GIFT, XP, clock, opening } from '../src/regions/pa/folk/talk';
+import { EARN } from '../server/book.js';
 import { haunt } from '../src/regions/pa/folk/app';
 import { LAKE, ground, street, wall } from './pa_ground';
 
@@ -67,4 +68,8 @@ export function theyRemember() {
     answered(p, 1); ok(opening(p, 101).some(t => t.includes(p.b[1])), 'their question'); s.stats['folk:hazel:b'] = 1; s.stats.caper = 5; ok(opening(p, 101).some(t => t.includes(NEWS[0].t)), 'the news'); for (const k of Object.keys(s.stats)) ok(k === 'caper' || KEYS.includes(k.slice('folk:hazel'.length)), k); ok(NEWS.length < 31, 'too much news for one number');
   } finally { g.s = was; }
   ok(clock(9.25) === '9:15 AM' && clock(0) === '12 AM' && clock(23.75) === '11:45 PM' && clock(12) === '12 PM', 'the time');
+}
+/** The game server pays for each of them what the game says, for a talk a day and for one present. */
+export function theServerPaysTheSame() {
+  const ids = CAST.map(p => p.id).join(); for (const q of [EARN.folk, EARN.present]) ok(q.in.join() === ids, 'server/book.js does not list the same people'); ok(EARN.folk.xp === XP && EARN.folk.day === 1 && EARN.present.cash === GIFT && EARN.present.once, 'server/book.js pays something else');
 }

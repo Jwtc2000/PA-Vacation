@@ -32,7 +32,7 @@ export function opening(p: Local, day: number): string[] {
 /** Files away what was just said. */
 function remember(p: Local, day: number) {
   const fresh = last(p) !== day; if (met(p) && fresh) { if (answer(p) && !recalled(p)) recall(p); else { const i = NEWS.findIndex((n, k) => !heard(p, k) && n.is()); if (i >= 0) hear(p, i); } }
-  if (fresh) { const was = level(p); add(p); spoke(p, day); G.econ.xp(XP); told(p, was); }
+  if (fresh) { const was = level(p); add(p); spoke(p, day); G.econ.xp(XP, 'folk:' + p.id); told(p, was); }
 }
 function told(p: Local, was: number) { const l = level(p); if (l !== was && l === 1) { const n = CAST.filter(met).length; G.ui.toast(`${p.job}. ${n} of ${CAST.length} locals met.`, 'note', `You met ${p.n}`); } else if (l !== was) G.ui.toast(l > 2 ? `${first(p)} counts you as a friend now.` : `${first(p)} is getting used to you.`, 'note', p.n); }
 
@@ -42,7 +42,7 @@ function small(p: Local): string {
 }
 export async function talk(p: Local): Promise<void> {
   const D = (L: string[], o?: string[]) => G.ui.dialogue(L.map(fill), p.n, o, p.job), day = G.s.day, new1 = !met(p); let L = opening(p, day); remember(p, day);
-  if (level(p) > 2 && !thanked(p)) { thank(p); L.push('them|' + p.gift); G.econ.money(GIFT, `From ${p.n}`); G.ui.toast(`+${usd(GIFT)}`, '', `A present from ${first(p)}`); }
+  if (level(p) > 2 && !thanked(p)) { thank(p); L.push('them|' + p.gift); G.econ.money(GIFT, 'From ' + p.n, 'present:' + p.id); G.ui.toast(`+${usd(GIFT)}`, '', `A present from ${first(p)}`); }
   for (let said = ''; ;) {
     const ask = !answer(p) && !new1, w = await D(L, ['What are you up to?', 'How are things?', ask ? 'You look like you have a question' : '', 'Have you seen anyone around?', 'See you']);
     if (w === 0) L = ['them|' + doing(p)]; else if (w === 1) { let t = small(p); for (let i = 0; i < 6 && t === said; i++) t = small(p); said = t; L = ['them|' + t]; }
