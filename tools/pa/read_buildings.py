@@ -18,6 +18,7 @@ J, MADE, FRONT = ('tools/regions/pa-%s.json' % k for k in ('outlines', 'roofs', 
 GONE = {108, 264, 336, 372, 712, 719, 844, 869, 881, 921, 1201,         # traced in 2015, bare ground in 2017
         10056, 4185, 4164, 7103, 2481, 894, 5375,                        # demolished, says the city
         1251565, 1016386, 1638670, 1683453, 1538658, 1004917}   # shapes a computer took for buildings: a lawn, a lot, a parked truck
+OUTSIDE = {(3637, 1602): ('industrial', '#8a3a30')}      # beyond the play area but in plain sight from it: red storage sheds
 WATER = ('Boathouse',); NOT = ('Deck', 'Pier', 'Dock', 'Tank', 'Pump station', 'Control')
 HOUSE = ['#8fa0a6', '#c9c3b2', '#6d7f72', '#b9a488', '#7a5f52', '#dcd8cc', '#556573', '#a77b5d', '#8a8f7d', '#e3dccb', '#4d5a55', '#b0b7b5', '#7d8ea3', '#c2b280']; ROOFS = ['#5d5f62', '#6a655f', '#4f5357', '#74706a']
 flat = lambda P: [round(float(v), 2) for q in P.exterior.coords[:-1] for v in q[:2]]
@@ -64,7 +65,7 @@ def main():
     B = {i: b for i, b in B.items() if i not in GONE}; ids = list(B); PP = [poly(B[i]) for i in ids]; T = STRtree(PP); RT = STRtree(ways); w = json.load(open('public/data-pa/world.json', encoding='utf8')); play = Polygon(pairs(w['play'])); A = []
     for q in json.load(open('data/raw-pa/city.json', encoding='utf8'))['building']:
         t = q['t']; g = Polygon(max(q['r'], key=len)).buffer(0)
-        if t['Status'] == 'Active' and t['BldgType'] == 'Building' and t['BldgSubtype'] not in NOT + WATER and g.geom_type == 'Polygon' and g.area > 7 and play.contains(g): A.append((g, t['BldgSubtype']))
+        if t['Status'] == 'Active' and t['BldgType'] == 'Building' and t['BldgSubtype'] not in NOT + WATER and g.geom_type == 'Polygon' and g.area > 7 and (play.contains(g) or any(g.contains(Point(q)) for q in OUTSIDE)): A.append((g, t['BldgSubtype']))
     new, taken = {}, []
     for g, kind in sorted(A, key=lambda t: -t[0].area):
         if sum(PP[k].intersection(g).area for k in T.query(g)) > .08 * g.area: continue
@@ -78,7 +79,9 @@ def main():
         c = g.representative_point(); i = CITY + zlib.crc32(('%d,%d' % (round(c.x * 2), round(c.y * 2))).encode()) % 1_000_000
         if i in B or str(i) in new: continue
         s = 'shed' if kind in ('Storage', 'Garage') or g.area < 62 else 'house' if g.area < 330 else 'store'; e = float(np.clip(h, 2.3, 3.2 if s == 'shed' and g.area < 45 else 9)) if h else (2.5 if s == 'shed' else 3.1 if s == 'house' else 4.4)
-        new[str(i)] = {'s': s, 'e': round(e, 2), 'c': HOUSE[i % 14], 'rc': ROOFS[i % 4], 'p': flat(g)}; taken.append(g); n['new, ' + how] += 1
+        new[str(i)] = {'s': s, 'e': round(e, 2), 'c': HOUSE[i % 14], 'rc': ROOFS[i % 4], 'p': flat(g)}
+        for q in OUTSIDE: new[str(i)].update(zip('sc', OUTSIDE[q]) if g.contains(Point(q)) else ())
+        taken.append(g); n['new, ' + how] += 1
     # outlines that miss the roof: the city's pieces that lie mostly in one building make up its better outline
     mine = collections.defaultdict(list)
     for j, (g, _) in enumerate(A):

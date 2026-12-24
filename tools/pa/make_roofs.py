@@ -28,7 +28,7 @@ def main():
         c = json.load(open(f, encoding='utf8')); seen = 0
         for b in c.get('b', []):
             w = R.get(b['i'])
-            if b.get('mo') or b.get('bg'): continue
+            if b.get('mo') or b.get('bg') and not w: continue
             if b['s'] != 'house': w = S.get(b['i']) if b['i'] not in KEEP and not b.get('ov') and not b.get('h') else None
             if b['s'] != 'house' and not w: continue
             if not w and b['r']['t'] == 'f' and not b['r']['u']: w = plain(b)
