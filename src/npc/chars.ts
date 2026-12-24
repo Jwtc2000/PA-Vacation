@@ -6,6 +6,7 @@ import { flow } from './hair';
 import { wear } from './suit';
 import { Cutter, readCut, type Cut } from './cut';
 import { U } from '../world/materials';
+import { lightPerson } from '../pa/peoplelight';
 import { addPeople, atHome, dyes, freshLook, hatted, worn } from '../regions/pa/people';
 
 interface Part { r: string; f?: string; a?: number }
@@ -75,7 +76,7 @@ diffuseColor.a*=texture2D(map,vMapUv).a;diffuseColor.rgb*=pow(strandHi,2.1)*.95+
 outgoingLight+=(diffuseColor.rgb*.5*pow(k,22.)+vec3(.012)*pow(k,90.))*w*strand*min(directionalLights[0].color,vec3(2.));}
 #endif
 #include <opaque_fragment>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <opaque_fragment>', `float rim=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=diffuseColor.rgb*rim*${r === 'body' ? '.10' : '.05'}*(1.-uNight*.7);\n#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'char' + (r === 'body') + (r === 'hair') + !!pb + over; return m;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <opaque_fragment>', `float rim=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=diffuseColor.rgb*rim*${r === 'body' ? '.10' : '.05'}*(1.-uNight*.7);\n#include <opaque_fragment>`); lightPerson(s); }; m.customProgramCacheKey = () => 'char' + (r === 'body') + (r === 'hair') + !!pb + over; return m;
   });
 }
 function glb(n: string) { let p = glbs.get(n); if (!p) { p = gltf.loadAsync(`assets/chars/${n}.glb`).then(g => g.scene); glbs.set(n, p); } return p; }

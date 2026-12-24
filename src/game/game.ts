@@ -10,6 +10,7 @@ import type { Npc } from '../npc/crowd';
 import { Kit, KM } from '../world/kit';
 import { REGION } from '../core/region';
 import { SPRING } from '../world/sky';
+import { landing } from '../regions/stand';
 import { past } from '../regions/pa/past';
 import { mustSnow, settled } from '../regions/pa/snow';
 import { PREVIEW, soloMs } from '../regions/pa/events/calendar';
@@ -63,7 +64,7 @@ export class Game {
   reroute() { this.routeT = 0; const t = G.s.waypoint, q = G.player.p; this.target = t; this.route = t ? this.gps.find(q.x, q.z, t.x, t.z) : null; }
   mark(x: number, z: number, n: string) { G.s.waypoint = { x, z, n }; this.reroute(); }
   /** Fades out, moves the player and waits for the streets to load. `settle` can then pick a better spot nearby, before the picture comes back. */
-  async travel(x: number, z: number, settle?: () => [number, number]) { if (this.scene || G.mission?.air || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); if (settle) [x, z] = settle(); G.player.teleport(x, y(), z); await G.ui.fade(false); } finally { this.scene = false; } }
+  async travel(x: number, z: number, settle?: () => [number, number]) { if (this.scene || G.mission?.air || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); if (settle) [x, z] = settle(); G.player.teleport(x, landing(x, z), z); await G.ui.fade(false); } finally { this.scene = false; } }
 
   // ---------------- people
   async talkTo(n: Npc) {
