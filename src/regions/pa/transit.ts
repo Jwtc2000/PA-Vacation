@@ -21,11 +21,15 @@ export const LIVERY = { name: OURS.transit as string, web: 'clamtransit.example'
 export interface Bus { key: string; route: Route; pat: Pattern; x: number; z: number; /** Heading: atan2(dx, dz), as the game's yaw. */ yaw: number; /** Stop it waits at (index into stops), or -1 while moving. */ at: number; /** Next stop on the map, or -1. */ next: number; /** Seconds until it leaves the stop it waits at. */ leaves: number; /** Metres along the path. */ s: number; /** What the front sign says. */ sign: string; /** Metres to its right, when queue() put it in the next bay. */ off?: number; /** Metres along before queue() held it back. */ raw?: number }
 
 /** Date and time of day where the agency is. Making a formatter is slow, so there is one per time zone. */
-const fmt = new Map<string, Intl.DateTimeFormat>();
+const fmt = new Map<string, Intl.DateTimeFormat>(), minute = new Map<string, { at: number; ymd: string; dow: number; sec: number }>();
 export function localClock(ms: number, tz: string) {
-  let f = fmt.get(tz); if (!f) fmt.set(tz, f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hourCycle: 'h23' })); const o: Record<string, string> = {};
-  for (const p of f.formatToParts(new Date(ms))) o[p.type] = p.value;
-  return { ymd: o.year + o.month + o.day, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(o.weekday), sec: +o.hour * 3600 + +o.minute * 60 + +o.second + (ms % 1000) / 1000 };
+  const at = Math.floor(ms / 60000); let c = minute.get(tz); // the ferry and the orcas ask every frame, and Intl is slow: once a minute will do, because clocks only ever change on a full one
+  if (!c || c.at !== at) {
+    let f = fmt.get(tz); if (!f) fmt.set(tz, f = new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short', hourCycle: 'h23' })); const o: Record<string, string> = {};
+    for (const p of f.formatToParts(new Date(at * 60000))) o[p.type] = p.value;
+    minute.set(tz, c = { at, ymd: o.year + o.month + o.day, dow: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(o.weekday), sec: +o.hour * 3600 + +o.minute * 60 + +o.second });
+  }
+  return { ymd: c.ymd, dow: c.dow, sec: c.sec + (ms - at * 60000) / 1000 };
 }
 
 /** The service day `back` days before the one ms falls on (-1 is tomorrow): its date, weekday, the services running and the moment its
