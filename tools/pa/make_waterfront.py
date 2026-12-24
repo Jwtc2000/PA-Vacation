@@ -17,6 +17,8 @@ WORKS = {*range(23, 29), 1455, 1456, *range(1994, 2014), 8174, 8703, 3743081, 31
 BOXES = {4272, 4273, 4274, 4275, 1004917, 1234}
 # halls and sheds of sheet metal, which have no rows of windows, and their paint (a guess)
 HALLS = {1334: '#b4bbbc', 1335: '#bcc4c6', 1336: '#a9b1b0', 1337: '#b9bfbc', 1342: '#aab0ad', 4709: '#b3b7b1', 1538658: '#b0b3ad', 1557485: '#b0b3ad'}
+# a shop sign hangs on this one, so it keeps its front
+SIGNED = {1557485}
 # Terminal 1's deck, as in works/yardplan.ts
 TERMINAL = Polygon([(-888.5, -720.9), (-766, -750.9), (-688, -770), (-638, -782.2), (-560.4, -801.2), (-556.9, -790.4), (-638, -770.9), (-677.9, -761.4), (-669.5, -728.4), (-766, -704.9), (-818.3, -692.2), (-817.4, -687.2), (-887.7, -670.4)])
 # No tree stands in these on the aerial photograph. Metres, x east and z south.
@@ -67,8 +69,11 @@ def main():
         for b in d.get('b', []):
             p = np.array(b['p'], np.float32).reshape(-1, 2); c = p.mean(0); own = b['i'] not in WORKS | BOXES and MARINA.contains(Point(c)) and b['g'] < W['lake'] + .3 and ground(*c) < W['lake']
             if b['i'] in HALLS:
-                bk = list(range(len(p)))
-                if b.get('bk') != bk or b['c'] != HALLS[b['i']]: b['bk'] = bk; b['c'] = HALLS[b['i']]; dirty.add(f)
+                was = json.dumps(b); b['c'] = HALLS[b['i']]
+                if b['s'] == 'house': b['s'] = 'industrial'
+                if b['i'] in SIGNED: b.pop('bk', None)
+                else: b['bk'] = list(range(len(p)))
+                if json.dumps(b) != was: dirty.add(f)
             if b['i'] not in DOCKS | WORKS | BOXES and not own: left.append(b); continue
             gone += 1; dirty.add(f)
             if not own: continue
