@@ -45,3 +45,10 @@ export function parkedCarsStay() {
     ok(b.c.forget('car-x') && !b.c.forget('car-x'), 'fetching the own car'); l3[0].gone = true; b.c.update(1); ok(!G.s.kept!.length, 'a car driven off is still saved'); for (let i = 0; i < MOST + 5; i++) { const c = car(i * 2.5); l3.push(c); b.c.parked(c); } b.c.update(1); ok(G.s.kept!.length === MOST, `${G.s.kept!.length} kept`);
   } finally { G.player = hp; G.s = hs; if (spec) CARS.sedan = spec; else delete CARS.sedan; }
 }
+/** A long truck can be got into at its cab, whose door is far from the middle of the truck; a nearer car wins. */
+export function longTrucksOpenAtTheCab() {
+  const had = G.player, spec = CARS.logtruck, car = CARS.sedan; CARS.logtruck = { name: 'log truck', len: 11.6, w: 2.4, roof: 3, paint: false } as never; CARS.sedan = { name: 'old sedan', len: 4.4, w: 1.9, roof: 1.5, paint: true } as never; try {
+    const p = { x: 2, y: 0, z: 4.6 }, t = { type: 'logtruck', color: 0, x: 0, y: 0, z: 0, rot: 0 } as any, s = { type: 'sedan', color: 0, x: 3.8, y: 0, z: 4.6, rot: 0 } as any, l = [t], c = new Commandeer({ traffic: [], parked: new Map([['0_0', l]]) } as never); G.player = { p, mode: 'foot' } as never;
+    ok(c.beside() === t, 'at the cab'); p.x = 1.2 + REACH + .1; ok(c.beside() === null, 'too far from its side'); p.x = 2.4; l.push(s); ok(c.beside() === s, 'the nearer car'); s.gone = true; ok(c.beside() === t, 'a car that was taken'); t.y = 5; ok(c.beside() === null, 'on the deck above');
+  } finally { G.player = had; if (spec) CARS.logtruck = spec; else delete CARS.logtruck; if (car) CARS.sedan = car; else delete CARS.sedan; }
+}
