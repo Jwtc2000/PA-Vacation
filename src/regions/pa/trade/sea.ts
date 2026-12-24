@@ -30,8 +30,8 @@ export const kind = (id: string) => ALL.find(f => f.id === id);
 
 export interface Spot { id: string; n: string; w: Water; /** Where to stand, and the way out to the water. */ x: number; z: number; yaw: number }
 export const SPOTS: Spot[] = [
-  { id: 'pier', n: 'City Pier', w: 'pier', x: 194.3, z: -241.5, yaw: 1.6 }, { id: 'holly', n: 'Hollywood Beach', w: 'beach', x: 149.4, z: -171.2, yaw: 2 }, { id: 'pebble', n: 'Pebble Beach Park', w: 'beach', x: -327.4, z: -388.9, yaw: 2.8 },
-  { id: 'creek', n: 'Valley Creek Estuary', w: 'creek', x: -544, z: -435.5, yaw: 1.2 }, { id: 'sail', n: 'Sail and Paddle Park', w: 'hook', x: -997.1, z: -2490.7, yaw: .4 }, { id: 'hook', n: 'Harborview Park, Ediz Hook', w: 'hook', x: 153.3, z: -2571.7, yaw: 0 },
+  { id: 'pier', n: 'City Pier', w: 'pier', x: 194.3, z: -241.5, yaw: 1.6 }, { id: 'holly', n: 'Hollywood Beach', w: 'beach', x: 173, z: -182, yaw: 2 }, { id: 'pebble', n: 'Pebble Beach Park', w: 'beach', x: -318, z: -415.3, yaw: 2.8 },
+  { id: 'creek', n: 'Valley Creek Estuary', w: 'creek', x: -506, z: -481.5, yaw: 2.5 }, { id: 'sail', n: 'Sail and Paddle Park', w: 'hook', x: -997.1, z: -2490.7, yaw: .4 }, { id: 'hook', n: 'Harborview Park, Ediz Hook', w: 'hook', x: 153.3, z: -2571.7, yaw: 0 },
 ];
 /** Other parts of the town can make a kind bite more or less often, such as a salmon run: push a function that takes a fish's id and gives a multiplier. */
 export const RUNS: ((id: string) => number)[] = [];
