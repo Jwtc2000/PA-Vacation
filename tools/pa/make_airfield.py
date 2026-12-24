@@ -42,7 +42,9 @@ def main():
     for i, j in new: open(f'{OUT}/{i}_{j}.json', 'w').write('{}')
     if new: M['chunks'] += new; open(f, 'w', encoding='utf8').write(json.dumps(M, separators=(',', ':'), ensure_ascii=False))
     for f in sorted(glob.glob(OUT + '/*.json')):
-        i, j = map(int, f.replace('\\', '/').split('/')[-1][:-5].split('_')); here = box(i * CH, j * CH, i * CH + CH, j * CH + CH); c = json.load(open(f, encoding='utf8')); old = json.dumps(c)
+        i, j = map(int, f.replace('\\', '/').split('/')[-1][:-5].split('_')); here = box(i * CH, j * CH, i * CH + CH, j * CH + CH)
+        if not here.intersects(every.buffer(300)): continue      # make_airports.py has paint and lights of its own elsewhere
+        c = json.load(open(f, encoding='utf8')); old = json.dumps(c)
         if 'a' in c: c['a'] = [a for a in c['a'] if not a.get('af')]
         if 'p' in c: c['p'] = [p for p in c['p'] if p[0] not in NEW]
         c.pop('pt', None)
