@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { Server } from 'socket.io';
 import { config } from './config.js';
 import { Lobby } from './lobby.js';
-import { registerSockets, settle } from './sockets.js';
+import { registerSockets, clientIp, settle } from './sockets.js';
 import { Social, ownerRoutes } from './social.js';
 import { Store } from './store.js';
 import { Bucket } from './validate.js';
@@ -23,7 +23,15 @@ export function createServer(over = {}) {
   // Requests per address. A first visit loads a few thousand small map files, so the limit is high; it only stops floods.
   const hits = new Map(), sweep = setInterval(() => { for (const [k, b] of hits) if (b.idle) hits.delete(k); }, 5 * 60000); sweep.unref();
   app.use((q, r, next) => { let b = hits.get(q.ip); if (!b) hits.set(q.ip, b = new Bucket(cfg.httpRate, cfg.httpBurst)); if (b.take()) return next(); r.setHeader('Retry-After', '5'); r.status(429).json({ error: 'Too many requests' }); });
-  const server = http.createServer(app), io = new Server(server, { maxHttpBufferSize: 32 * 1024, pingInterval: 10000, pingTimeout: 8000, cors: cfg.corsOrigins.length ? { origin: cfg.corsOrigins } : undefined }), lobby = new Lobby(io, cfg), store = cfg.store ?? (accounts.on ? accounts.store() : new Store(cfg.socialFile)), social = new Social(lobby, store, cfg); lobby.seated = s => settle(s, social); lobby.swept = t => social.sweep(t); accountSockets(io, accounts); registerSockets(io, lobby, cfg, social, accounts); accountRoutes(app, accounts); server.on('close', watchClosed(accounts, lobby)); ownerRoutes(app, social, cfg, express.json({ limit: '4kb' }));
+  const server = http.createServer(app);
+  // Open socket connections per address, counted at the transport, not only once a connection reaches the game. A raw connection that never joins is still counted, so a flood of them cannot slip past the per-address limit.
+  const conns = new Map(), ipOf = req => clientIp(req.headers, req.socket?.remoteAddress ?? '', cfg.trustProxy);
+  // Only our own pages may open a socket. When CORS_ORIGINS names the sites allowed, Socket.IO's own check handles it; otherwise a request with an Origin from another site is refused, so another website cannot drive the server through a visitor's browser. Same-origin requests (and non-browser clients) send no Origin and are let through.
+  const okOrigin = req => { if (cfg.corsOrigins.length) return true; const o = req.headers.origin; if (!o) return true; try { return new URL(o).host === req.headers.host; } catch { return false; } };
+  const io = new Server(server, { maxHttpBufferSize: 8 * 1024, pingInterval: 10000, pingTimeout: 8000, cors: cfg.corsOrigins.length ? { origin: cfg.corsOrigins } : undefined,
+    allowRequest: (req, cb) => { const ok = okOrigin(req) && (conns.get(ipOf(req)) ?? 0) < cfg.maxPerIp; cb(ok ? null : 'blocked', ok); } });
+  io.engine.on('connection', raw => { const ip = ipOf(raw.request); conns.set(ip, (conns.get(ip) ?? 0) + 1); raw.once('close', () => { const n = (conns.get(ip) ?? 1) - 1; if (n > 0) conns.set(ip, n); else conns.delete(ip); }); });
+  const lobby = new Lobby(io, cfg), store = cfg.store ?? (accounts.on ? accounts.store() : new Store(cfg.socialFile)), social = new Social(lobby, store, cfg); lobby.seated = s => settle(s, social); lobby.swept = t => social.sweep(t); accountSockets(io, accounts); registerSockets(io, lobby, cfg, social, accounts); accountRoutes(app, accounts); server.on('close', watchClosed(accounts, lobby)); ownerRoutes(app, social, cfg, express.json({ limit: '4kb' }));
   app.get('/health', (_q, r) => { r.setHeader('Cache-Control', 'no-store'); r.json({ status: 'ok', uptime: Math.round((Date.now() - started) / 1000), ...lobby.stats(), load: lobby.loadStats() }); });
   // Vite puts a hash in the names of scripts and styles, so those can be kept forever. Models and map data keep their names.
   // The build leaves a .br and a .gz next to large files. Sending those costs a small host nothing; Brotli is smaller, gzip is the fallback.

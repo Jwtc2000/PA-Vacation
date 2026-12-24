@@ -64,7 +64,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 </tr>
 </table>
 
-Port Angeles has 20 postcards to find, five odd jobs and three street races, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
+Port Angeles has 20 postcards to find, five odd jobs, three street races and a first mission, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
 
 ## Quick start
 
@@ -119,7 +119,7 @@ npm run dev
 ### Where help is needed most
 
 - **Downtown landmarks.** Most buildings have the right footprint and height but a generic front.
-- **Things to do.** Port Angeles has a few jobs and races, and needs more of them, and missions of its own.
+- **Things to do.** Port Angeles has a few jobs and races and one mission, and needs more of them all.
 - **Hurricane Ridge.** Guardrails, road signs, real tunnels and something to find at the top.
 - **Buses you can ride.** They keep to the timetable but don't take passengers yet.
 - **Streets.** Traffic lights and more footpaths and sidewalks.
@@ -145,7 +145,8 @@ Some links in the guides and issue forms still lead to the original project. For
 - [x] Online play in Port Angeles
 - [ ] Downtown landmarks
 - [x] First jobs, races and places to visit in Port Angeles
-- [ ] Missions for Port Angeles
+- [x] A first mission, The Golden Crab Pot
+- [ ] More missions for Port Angeles
 - [ ] The trip there: start at the Edmonds ferry terminal, board the ferry, step off the bus in Port Angeles
 - [ ] More of Clallam County
 
