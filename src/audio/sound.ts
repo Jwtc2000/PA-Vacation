@@ -6,6 +6,7 @@ import { BASE_RPM, renderEngineLoop } from './engine';
 import { Bag } from './variety';
 import type { PaSounds } from '../regions/pa/sounds';
 import { U } from '../world/materials';
+import { pick, way } from '../settings/songs';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
 interface Track { n: string; a: string; f: string; /** Its kind of music, for the buttons in the music app. */ g?: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
@@ -15,10 +16,10 @@ export const MENU: Track = { n: 'Chill Wave', a: 'Kevin MacLeod', f: 'menu.mp3' 
 const BAR = 60 / 130 * 4;
 interface Beat { s: AudioBufferSourceNode; g: GainNode }
 export class Sound {
-  ctx?: AudioContext; /** Other players' voices come in here. */ voiceOut?: GainNode; private bus: Record<string, GainNode> = {}; private bird = 4; playing = false; track = 0; private lastFoot = 0; private rollT = 0;
+  ctx?: AudioContext; /** Other players' voices come in here. */ voiceOut?: GainNode; private bus: Record<string, GainNode> = {}; private out?: GainNode; private bird = 4; playing = false; track = 0; private lastFoot = 0; private rollT = 0;
   /** Browsers only allow audio after a user gesture. */
   start() {
-    if (this.ctx) { void this.ctx.resume(); return; } const c = this.ctx = new AudioContext(), comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; const mute = c.createGain(); mute.gain.value = new URLSearchParams(location.search).has('mute') ? 0 : 1; comp.connect(mute); mute.connect(c.destination); const m = this.bus.master = c.createGain(); m.connect(comp); for (const b of BUS) { const g = this.bus[b] = c.createGain(); g.connect(m); } this.voiceOut = c.createGain(); this.voiceOut.connect(m);
+    if (this.ctx) { void this.ctx.resume(); return; } const c = this.ctx = new AudioContext(), comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; const mute = this.out = c.createGain(); mute.gain.value = new URLSearchParams(location.search).has('mute') ? 0 : 1; comp.connect(mute); mute.connect(c.destination); const m = this.bus.master = c.createGain(); m.connect(comp); for (const b of BUS) { const g = this.bus[b] = c.createGain(); g.connect(m); } this.voiceOut = c.createGain(); this.voiceOut.connect(m);
     this.volumes(); void this.samples();
   }
   private buf: Record<string, AudioBuffer[]> = {}; private gainOf: Record<string, number> = {}; private bags: Record<string, Bag> = {}; private span: Record<string, [number, number]> = {}; /** Port Angeles: what the place sounds like (src/regions/pa/sounds.ts). It answers first where it is there. */ private pa?: PaSounds; private loops: Record<string, { s: AudioBufferSourceNode; g: GainNode }> = {};
@@ -34,7 +35,7 @@ export class Sound {
     const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + at; s.buffer = L[i]; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = v * this.gainOf[n]; s.connect(g); g.connect(out ?? this.bus.sfx); s.start(t); if (dur) { g.gain.setValueAtTime(v * this.gainOf[n], t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .25); s.stop(t + dur + .3); } return s;
   }
   private level(n: string, v: number, rate = 0, ease = .3) { const l = this.loops[n], t = this.ctx!.currentTime; if (!l) return; l.g.gain.setTargetAtTime(v * this.gainOf[n], t, ease); if (rate) l.s.playbackRate.setTargetAtTime(rate, t, .15); }
-  volumes() { if (!this.ctx) return; const s = G.set, q = (x: number) => x <= 0 ? 0 : x * x; this.bus.master.gain.value = q(s.master); this.bus.music.gain.value = q(s.music) * .9; this.bus.sfx.gain.value = q(s.sfx); this.bus.amb.gain.value = q(s.amb); this.bus.ui.gain.value = q(s.sfx) * .8; }
+  volumes() { if (!this.ctx) return; const s = G.set, q = (x: number) => x <= 0 ? 0 : x * x; this.bus.master.gain.value = s.bgMute && document.hidden ? 0 : q(s.master); if (this.out) { this.out.channelCountMode = s.mono ? 'explicit' : 'max'; this.out.channelCount = s.mono ? 1 : 2; /* one channel plays the same in both ears */ } this.bus.music.gain.value = q(s.music) * .9; this.bus.sfx.gain.value = q(s.sfx); this.bus.amb.gain.value = q(s.amb); this.bus.ui.gain.value = q(s.uiSnd) * .8; }
   /** Barber tools. The clippers run in a loop: 0 is off, 1 is humming, more is biting into hair. */
   clippers(v: number) { if (this.ctx) this.level('clipper', Math.min(1, v * .7), v > 1 ? .88 : 1, .05); }
   barber(n: 'snip' | 'spray') { this.smp(n, 1, undefined, 1, .08); }
@@ -105,15 +106,15 @@ export class Sound {
   }
   /** Tires sliding, 0 to 1. */
   skid(v: number) { if (this.ctx) this.level('skid', v, v && this.pa ? this.pa.skid() : 0, .05); }
-  play(i: number) { this.track = (i + TRACKS.length) % TRACKS.length; this.playing = true; G.s.howl = { track: this.track, on: true }; }
+  play(i: number) { const n = TRACKS.length, to = pick(TRACKS, G.set.songsOff, i, way(this.track, i < 0 ? n - 1 : i, n)); this.playing = to >= 0; this.track = Math.max(0, to); G.s.howl = { track: this.track, on: this.playing }; }
   stop() { this.playing = false; G.s.howl.on = false; }
   private titleOn = false;
   /** Starts or stops the title screen's music without touching the save. */
   theme(on = true) { this.titleOn = on; if (!on && !this.playing) this.el?.pause(); }
   private el?: HTMLAudioElement;
   private seq() {
-    const t = this.titleOn; if (!this.playing && !t) { this.el?.pause(); return; } const c = this.ctx!, T = t ? MENU : TRACKS[this.track % TRACKS.length];
-    if (!this.el) { this.el = new Audio(); this.el.onended = () => { this.track = (this.track + 1) % TRACKS.length; }; c.createMediaElementSource(this.el).connect(this.bus.music); } this.el.loop = t; const u = 'assets/snd/' + T.f; if (!this.el.src.endsWith(u)) this.el.src = u; if (this.el.paused) void this.el.play().catch(() => { });
+    const t = this.titleOn && G.set.titleMusic; if (!this.playing && !t) { this.el?.pause(); return; } const c = this.ctx!, T = t ? MENU : TRACKS[this.track % TRACKS.length];
+    if (!this.el) { this.el = new Audio(); this.el.onended = () => this.play(this.track + 1); c.createMediaElementSource(this.el).connect(this.bus.music); } this.el.loop = t; const u = 'assets/snd/' + T.f; if (!this.el.src.endsWith(u)) this.el.src = u; if (this.el.paused) void this.el.play().catch(() => { });
   }
   /** Starts a four bar loop on the music bus. */
   private beat(n: string, len: number, from = 0): Beat | undefined { const c = this.ctx, b = this.buf[n]?.[0]; if (!c || !b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopEnd = Math.min(len, b.duration); g.gain.value = 0; s.connect(g); g.connect(this.bus.music); s.start(0, from); return { s, g }; }

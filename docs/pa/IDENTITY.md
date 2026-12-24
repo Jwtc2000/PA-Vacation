@@ -24,6 +24,16 @@ Five lines. The lowest is the water, each one above it rises a little more, and 
 
 "Up" always sits higher than "Strait" and is always the warm colour. Don't put the mark on a busy photo without its dark tile. It is drawn once, in `src/pa/logo.ts`; `node tools/pa/make_brand.mjs` makes every file from it.
 
+## Title screen
+
+The menu is the logo at full size. Its line is the real climb by road from City Pier to Hurricane Ridge (`src/pa/climb.ts`, measured from the game's ground by `node tools/pa/make_climb.mjs`), and the choices are stops along it, with Play at sea level.
+
+- The sun, the one sockeye thing on the screen, rides to the choice. The camera behind climbs with it, and never stops floating.
+- Edmonds looks past the ferry to the Olympics, where the boat is going. Port Angeles looks over the harbour to town and the mountains.
+- Each stop up the line sounds one note higher, in the key of the title music. A ship's horn opens the screen and sees you off.
+- On a phone held upright the climb stands up, with Play by the thumb.
+- To add a choice, add one `bt(...)` line in `src/pa/title.ts`; the stops space themselves. `src/pa/titleCam.ts` has the views.
+
 ## Colours
 
 In `src/pa/palette.ts`, and as variables in `src/pa/theme.css`.
@@ -69,7 +79,7 @@ The original's campus is not in this game. `src/pa/recolor.ts` turns the colours
 
 ## Sound
 
-- **Title:** Chill Wave stays, wide and unhurried, to go with the slow glide over the harbour.
+- **Title:** a ship's horn, then Chill Wave, wide and unhurried, to go with the slow glide over the water.
 - **In town:** porch and pier music. Acoustic guitar, banjo, accordion, upright bass, brushed drums; reverb guitar for driving. 70 to 110 beats a minute, or up to 170 for surf.
 - **On the phone:** the rest of what people here play. Classic punk and hardcore next to 2000s pop-punk, post-hardcore and emo, then smaller sections of rock and hip-hop. Each kind has its own button. Garage recordings and small bands fit better than polished ones. No slurs.
 - **Up the ridge:** less and less. Single guitar or piano notes, then wind.
