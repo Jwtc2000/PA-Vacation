@@ -77,9 +77,3 @@ export function garageDoor(b: BData, g: Geo, top: number, ground: (x: number, z:
   g.set(P('plaster'), c); for (let i = 0; i < 4; i++) box(0, .07, y + h * i / 4 + .012, o.w - .02, h / 4 - .024, .1);
   if (hash(b.i, 43) < .4) { const n = o.w > 4 ? 6 : 3; g.set(P('plaster'), [44, 48, 52]); for (let i = 0; i < n; i++) box((i - (n - 1) / 2) * (o.w / n), .125, y + h * .75 + h * .06, o.w / n * .72, h * .13, .012); }
 }
-/** A mailbox where the path of a house meets the sidewalk. */
-export function mailbox(b: BData, g: Geo, ground: (x: number, z: number) => number, walk: number[] | null) {
-  const o = b.s === 'house' && doorOf(b); if (!o) return; const r = (k: number) => hash(b.i, k);
-  if (!walk || r(52) > .7) return; const [, , ex, ez] = walk, x = ex - o.nx * .55 + o.ux * .95, z = ez - o.nz * .55 + o.uz * .95; if (Math.hypot(ex - walk[0], ez - walk[1]) < 4) return; const y = ground(x, z), c = ([[38, 41, 44], [196, 198, 196], [52, 74, 60]] as V3[])[(r(53) * 3) | 0];
-  g.set(P('planks'), [140, 118, 94]); g.box(x, y - .3, z, .09, 1.32, .09, o.ux, o.uz); g.set(P('plaster'), c); g.box(x, y + 1.02, z, .17, .17, .46, o.ux, o.uz, true); g.box(x, y + 1.19, z, .11, .05, .46, o.ux, o.uz); g.set(P('plaster'), [176, 38, 34]); g.box(x + o.ux * .1, y + 1.1, z + o.uz * .1, .015, .16, .05, o.ux, o.uz, true);
-}
