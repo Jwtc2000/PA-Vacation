@@ -42,3 +42,11 @@ export async function peopleCanWalkUp() {
 export function noBuildingHoldsAnother() {
   const big = all.filter(b => Math.abs(areaOf(b.p)) > 400); for (const o of all) { const q = pts(o.p), x = q.reduce((a, p) => a + p[0], 0) / q.length, z = q.reduce((a, p) => a + p[1], 0) / q.length; for (const b of big) if (b !== o && Math.abs(areaOf(b.p)) > Math.abs(areaOf(o.p)) && inPoly(x, z, b.p) && !b.h?.some(h => inPoly(x, z, h))) ok(!q.every(p => inPoly(p[0], p[1], b.p)), `${b.i} holds ${o.i}`); }
 }
+/** The roof over the way in is high enough for what drives or walks under it, and its posts stand clear of the streets. */
+export function entranceRoofsAreClear() {
+  const S = C.flatMap(c => c.r ?? []).filter(r => !['foo', 'pat', 'ste', 'ped', 'cyc', 'ser'].includes(r.c)), G = M.filter(b => b.mo!.gate); ok(G.length >= 3, `${G.length}`);
+  for (const b of G) { const q = b.mo!.gate!, { ax, az, bx, bz, L, nx, nz } = wallOf(b, q.e), at = (a: number, o: number) => [ax + (bx - ax) / L * a + nx * o, az + (bz - az) / L * a + nz * o], col = new Col(), g = new Geo(); motelWall(b, q.e, g, col, true, ax, az, bx, bz, nx, nz, b.g - 1, b.g + .2, b.g + b.e, () => b.g, []); ok(g.pos.every(Number.isFinite), `${b.i}`);
+    ok(q.h >= 2.6 && (q.o < 7 || q.h >= 3.6), `${b.i}: too low`);
+    for (const a of [q.a + .5, q.b - .5]) { const [x, z] = at(a, q.o - .5); for (const r of S) for (let i = 0; i + 3 < r.p.length; i += 2) { const [px, pz, sx, sz] = r.p.slice(i, i + 4), dx = sx - px, dz = sz - pz, s = Math.min(1, Math.max(0, ((x - px) * dx + (z - pz) * dz) / (dx * dx + dz * dz || 1))); ok(Math.hypot(px + dx * s - x, pz + dz * s - z) > r.w / 2, `${b.i}: a post stands in a street (${r.c})`); } } }
+  return `${G.length} entrance roofs`;
+}
