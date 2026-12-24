@@ -99,6 +99,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_drives.py` from the repository root lays the driveways (areas with `dw` in the chunks) from the edges in `city.json`, moves trees out of them, and parks a car in about a third (`v` with 2 as its fourth number). Run it again after anything that moves buildings, streets or trees, and before the wires.
 
+`python tools/pa/make_signs.py` then puts a street-name sign on the corners and stop signs on the smaller streets (`nameplate` and `stop` props, and `names.json` with the lettering). It fetches the city's count of sign posts at each corner the first time.
+
 `python tools/pa/make_boxes.py` then stands the green transformer boxes (`padbox`, `padbox3` props) where the city's transformers are not on a pole.
 
 Last, `python tools/pa/make_wires.py` from the repository root strings the overhead wires between the poles (`wires.json`). Run it again whenever
