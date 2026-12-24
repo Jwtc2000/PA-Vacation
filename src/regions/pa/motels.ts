@@ -10,7 +10,7 @@ export interface Walkway { /** Edge of the outline. */ e: number; /** Storeys, a
 /** The roof on posts that cars pull in under by the office: on which edge, from where to where along it (metres), how far it stands out and the clearance under it. band: how deep its edge is.
  *  deck: it carries on the first walkway's deck, with a railing round it. */
 export interface Gate { e: number; a: number; b: number; o: number; h: number; band?: number; deck?: 1 }
-export interface Motel { /** An apartment house. */ flat?: 1; t: string; d: string; rail: 'bars' | 'slats' | 'solid' | 'glass'; rc: string; walls: Walkway[]; ends: Record<string, string>; gate?: Gate; /** A deep metal edge along the eaves. */ band?: string; /** Closed panels instead of railings on the first and last metres of the decks: colour, metres. */ pan?: [string, number] }
+export interface Motel { /** An apartment house. */ flat?: 1; t: string; d: string; rail: 'bars' | 'slats' | 'solid' | 'glass'; rc: string; walls: Walkway[]; ends: Record<string, string>; gate?: Gate; /** A deep metal edge along the eaves. */ band?: string; /** Closed panels instead of railings on the first and last metres of the decks: colour, metres. */ pan?: [string, number]; /** Walls of another colour than the rest, by edge of the outline. */ cs?: Record<string, string> }
 /** Values of Geo's flag: a smooth wall with small windows, one with a window beside each room door, one with none, one with wide windows, and the wall of an apartment house. */
 export const REST = 3, ROOMS = 4, BARE = 5, WIDE = 6, FLATS = 7;
 /** Width of a room, how far a walkway stands out, and the width of the stairs. */
