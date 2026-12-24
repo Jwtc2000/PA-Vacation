@@ -181,7 +181,7 @@ const ANY = {
 
 // ---------------- the books
 export class Books {
-  constructor(store) { this.store = store; this.all = new Map(); this.savedAt = Date.now(); }
+  constructor(store) { this.store = store; this.all = new Map(); this.savedAt = Date.now(); this.tidyAt = 0; }
   /** Somebody took a seat, or got it back: finds their record and sends it. */
   async open(m, c, key) {
     if (c.region === 'uw') return; key ??= 'x:' + m.pid; const was = m.book; let r = this.all.get(key); if (!r) this.all.set(key, r = { key, d: null, users: new Map(), dirty: false, busy: null, tries: 0 }); if (was && was !== r) was.users.delete(m); m.book = r; const u = { c, sent: {} }; r.users.set(m, u);
@@ -189,7 +189,7 @@ export class Books {
   }
   /** Reads a record. When it cannot be read, nobody is given a new one: that would wipe the old. It is tried again (sweep). */
   load(r) { return r.busy ??= (async () => { try { const o = await this.store.load(r.key); if (!r.d) { r.d = o ? whole(o) : fresh(); r.dirty = !o; } } catch (e) { console.error('book', e.message); } finally { r.busy = null; } })(); }
-  greet(r, m, u) { const now = Date.now(); turn(r.d, now); const away = sold(r.d, now); if (away.n) r.dirty = true; u.sent = {}; if (u.c.region === 'pa') { if (r.d.trade.home) u.c.market.home(m.pid, r.d.trade.home); this.table(m, u.c, r.d); u.c.sendMarket(); } this.send(r, m, u, { all: true, ...away.n ? { away } : {} }); }
+  greet(r, m, u) { const now = Date.now(); turn(r.d, now); const away = sold(r.d, now); r.dirty = true; /* so that its date says when it was last used */ u.sent = {}; if (u.c.region === 'pa') { if (r.d.trade.home) u.c.market.home(m.pid, r.d.trade.home); this.table(m, u.c, r.d); u.c.sendMarket(); } this.send(r, m, u, { all: true, ...away.n ? { away } : {} }); }
   /** Sends a browser whatever changed since it last heard. */
   send(r, m, u, o = {}) { const p = {}; let any = !!o.all; for (const k of SHOWN) { const j = JSON.stringify(r.d[k] ?? null); if (u.sent[k] !== j) { u.sent[k] = j; p[k] = r.d[k] ?? null; any = true; } } if (any) m.socket?.emit('book', { p, ...o }); }
   tell(r) { r.dirty = true; for (const [m, u] of r.users) this.send(r, m, u); }
@@ -211,6 +211,7 @@ export class Books {
   /** Once a second: time at a get-together, players who have gone, saving, and records that could not be read. */
   sweep(now = Date.now()) {
     const g = R.gathering(now), save = now - this.savedAt > SAVE_MS; if (save) this.savedAt = now;
+    if (now - this.tidyAt > 864e5) { this.tidyAt = now; void (async () => { try { await this.store.tidy?.(); } catch (e) { console.error('book', e.message); } })(); } // once a day: guests who have not played for a year
     for (const r of this.all.values()) {
       for (const [m, u] of r.users) if (u.c.members.get(m.pid) !== m) r.users.delete(m); else if (g.on && u.c.region === 'pa' && near(m, g.p.x, g.p.z, R.GATHER_NEAR + NEAR)) { if (m.party?.no !== g.no) m.party = { no: g.no, n: 0 }; m.party.n++; }
       if (!r.d) { if (!r.users.size && !r.busy) this.all.delete(r.key); else if (r.users.size && !r.busy && ++r.tries % 5 === 0) void this.load(r).then(() => { if (r.d) for (const [m, u] of r.users) this.greet(r, m, u); }); continue; }

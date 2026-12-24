@@ -17,6 +17,8 @@ create function public.pa_book_put(p_key text, p_data jsonb) returns void langua
       and not exists (select 1 from public.pa_closed where key = p_key and why = 'underage')
   on conflict (key) do update set data = excluded.data, at = now() $$;
 create function public.pa_book_drop(p_key text) returns void language sql set search_path = '' as $$ delete from public.pa_books where key = p_key $$;
+-- Guests who have not played for 12 months. The privacy page names this time.
+create function public.pa_book_tidy() returns void language sql set search_path = '' as $$ delete from public.pa_books where key like 'b:%' and at < now() - interval '365 days' $$;
 
 -- As before, and the record goes too.
 create or replace function public.pa_forget(p_id uuid) returns void language plpgsql set search_path = '' as $$

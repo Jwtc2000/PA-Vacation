@@ -62,7 +62,7 @@ export class Accounts {
   async forget(id) { await this.kept?.forget('u:' + id); await this.rpc('pa_forget', { p_id: id }); await this.ask('/auth/v1/admin/users/' + id, 'DELETE').catch(e => { if (e.status !== 404) throw e; }); }
 
   /** The database behind money, belongings and progress (server/book.js), by the same keys as below. */
-  books() { return { load: k => this.rpc('pa_book_get', { p_key: k }), save: (k, d) => this.rpc('pa_book_put', { p_key: k, p_data: d }), drop: k => this.rpc('pa_book_drop', { p_key: k }) }; }
+  books() { return { load: k => this.rpc('pa_book_get', { p_key: k }), save: (k, d) => this.rpc('pa_book_put', { p_key: k, p_data: d }), drop: k => this.rpc('pa_book_drop', { p_key: k }), tidy: () => this.rpc('pa_book_tidy', {}) }; }
   /** The database behind friends, blocks, reports and closed accounts. Players are named by key: 'u:' and the account id, or 'b:' for a guest's browser. */
   store() {
     const q = (f, a) => this.rpc(f, a);

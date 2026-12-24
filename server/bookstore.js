@@ -13,5 +13,7 @@ export class FileBooks {
   /** Null for somebody new. A damaged file is an error, so that nobody's progress is quietly started over. */
   async load(k) { let t; try { t = await fs.promises.readFile(this.at(k), 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } return JSON.parse(t); }
   async save(k, d) { const f = this.at(k), t = f + '.tmp', s = JSON.stringify(d); await fs.promises.writeFile(t, s, { mode: 0o600 }); await fs.promises.rename(t, f); }
+  /** Deletes what nobody has used for 12 months. Without accounts everyone is a guest. The privacy page names this time. */
+  async tidy(now = Date.now()) { for (const n of await fs.promises.readdir(this.dir)) { const f = path.join(this.dir, n), s = await fs.promises.stat(f).catch(() => null); if (s?.isFile() && /^[0-9a-f]{64}\.json(\.tmp)?$/.test(n) && now - s.mtimeMs > 365 * 864e5) await fs.promises.rm(f, { force: true }); } }
   async drop(k) { await fs.promises.rm(this.at(k), { force: true }); }
 }
