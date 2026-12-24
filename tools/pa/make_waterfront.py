@@ -3,7 +3,7 @@ The laser cannot tell a pile of logs, a crane or a moored boat from a tree, so f
 an outline like any building's and stood there as concrete walls; and its boathouses were drawn as houses with doors. This takes the trees and those walls out, writes the boathouses'
 measured outlines to src/regions/pa/works/sheds.json, and turns the slabs under the yards into gravel and asphalt.
 Run from the repository root after fill_woods.py and before far_woods.py; safe to repeat. Needs numpy, shapely and opencv.   python3 tools/pa/make_waterfront.py"""
-import glob, json, math, os, re
+import glob, json, math
 import cv2, numpy as np
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
@@ -34,7 +34,7 @@ def tidy(town):
 
 
 def main():
-    files = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(D + 'c/*.json'))}; sheds = json.load(open(SHEDS)) if os.path.exists(SHEDS) else []; dirty = set(); trees = gone = areas = 0
+    files = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(D + 'c/*.json'))}; sheds = []; dirty = set(); trees = gone = areas = 0
     piers = prep(unary_union([poly(a['p']) for d in files.values() for a in d.get('a', []) if a['k'] == 'J'])); bare = prep(unary_union(BARE))
     for f, d in files.items():
         t = np.array(d.get('t', []), float).reshape(-1, 5)
@@ -57,7 +57,8 @@ def main():
             if k: a['k'] = k; areas += 1; dirty.add(f)
     town = {b['i']: b for d in files.values() for b in d.get('b', [])}; tidy(town)
     for f in dirty: json.dump(files[f], open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    json.dump(sorted(sheds), open(SHEDS, 'w'), separators=(',', ':')); print(trees, 'trees,', gone, 'buildings out,', areas, 'yards repaved,', len(sheds), 'boathouses,', len(dirty), 'chunks')
+    if sheds: json.dump(sorted(sheds), open(SHEDS, 'w'), separators=(',', ':'))   # none on a second run: the file stands
+    print(trees, 'trees,', gone, 'buildings out,', areas, 'yards repaved,', len(sheds), 'boathouses,', len(dirty), 'chunks')
 
 
 main()
