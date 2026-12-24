@@ -37,7 +37,7 @@ const RARE = ['', 'Uncommon', 'Rare'];
 export interface Pool { n: string; x: number; z: number }
 export const POOLS: Pool[] = [
   { n: 'Hollywood Beach', x: 150, z: -162 }, { n: 'the estuary', x: -525, z: -489 }, { n: 'the waterfront trail', x: 1932, z: 141 }, { n: 'the trail by Ennis Creek', x: 2547, z: 471 },
-  { n: 'the start of Ediz Hook', x: -2838, z: -1881 }, { n: 'the middle of Ediz Hook', x: -1797, z: -2367 }, { n: 'Sail and Paddle Park', x: -888, z: -2526 }, { n: 'Harborview Park', x: 240, z: -2643 },
+  { n: 'the start of Ediz Hook', x: -2830, z: -1881 }, { n: 'the middle of Ediz Hook', x: -1797, z: -2367 }, { n: 'Sail and Paddle Park', x: -888, z: -2526 }, { n: 'Harborview Park', x: 240, z: -2643 },
 ];
 export const tideNo = (ms = nowMs()) => Math.floor(ms / TIDE);
 /** Who lives in pool i during a tide: four different creatures. */
