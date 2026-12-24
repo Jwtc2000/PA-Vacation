@@ -156,6 +156,12 @@ It also cuts creek beds and writes `streams.json`, which `src/world/streams.ts` 
 and embankments. It is safe to repeat. Run it
 before `grade_roads.py` below; on ground that is already graded it can be run again, and leaves road surfaces alone.
 
+`python tools/pa/shore_floor.py data/cache` (from the root, after `grade_roads.py`) lays in the real beaches and sea bed from the USGS CoNED
+survey (1 m, Strait of Juan de Fuca, public domain, read straight from NOAA's copy; needs `rasterio`): the marina's west breakwater, the old
+mill's spit, the wide low-tide beaches and how gently the bed shelves. It carries creeks over the new beach, moves the coast on `map.jpg`, and
+takes off trees that the lidar saw in masts and piles. It marks `world.json` with `shore` and will not run twice on the same map. Then run
+`tools/pa/place_shore.py`, `tools/pa/far_woods.py` and `tools/skate/make_rails.py pa`.
+
 ## Roads
 
 `REGION=pa REGION_ANY_DIR=1 python tools/grade_roads.py` then grades every road and car park into the ground (`terrain.bin`): smooth
@@ -222,6 +228,8 @@ python tools/make_far_buildings.py
 python tools/carve_water.py
 python tools/edmonds/clear_terminal.py
 python tools/grade_roads.py
+python tools/pa/shore_floor.py data/cache
+python tools/pa/place_shore.py data/raw-pa
 ```
 
 `clear_terminal.py` takes the dock, its buildings and the names of real businesses out of the map, because the game models the terminal itself
@@ -230,6 +238,8 @@ python tools/grade_roads.py
 `python tools/pa/split_courthouse.py` (after land_use.py) takes the 1914 courthouse off the plain building the map has there; `src/regions/pa/courthouse.ts` draws it.
 The 1921 Masonic Temple is building 1275 of the map. It stays in the chunks, so that every tool keeps clear of it, but `src/world/world.ts` leaves it out and `src/regions/pa/temple.ts` draws it. If a rebuild numbers the buildings anew, change the id in `src/regions/pa/temple_lot.ts`; tests/pa_temple.test.ts fails until you do.
 The landmarks of `src/regions/pa/landmarks` work the same way: `lots.ts` there lists the building each one stands in for, and `tests/pa_landmarks.test.ts` fails if the numbers no longer fit.
+
+`python tools/pa/make_outlines.py` slides buildings onto the spots where the 2017 lidar shows their roofs (`tools/regions/pa-outlines.json`). OpenStreetMap's outlines were traced from aerial photos that lie up to a metre and a half to one side, strip by strip. Run it after `place_business.py`, or on finished chunks, where a building that has moved already stays put; then `make_wires.py`, `make_gardens.py`, `tools/skate/make_rails.py pa` and `tools/make_far_buildings.py`. `lidar_grid.py` and `read_outlines.py` measured the list. A building that code draws or furnishes at fixed coordinates does not move: list it in `STAY` of `read_outlines.py`.
 
 `python tools/pa/fill_woods.py` thickens the woods near streets, paths and houses: where the 2017 lidar shows leaves over 4.5 m but the map has no trunk near, it adds a thinner tree as high as the canopy there. Run it after `make_drives.py`, `make_signs.py` and `make_boxes.py`; it needs `data/cache/pa-brush.npz` from `read_brush.py`. It takes its own trees out first, which it knows by a crown radius that ends in a 1.
 

@@ -4,6 +4,7 @@
  *  Garden shrubs and hedges come the same way in 1 m squares, from garden.bin (tools/pa/make_gardens.py).
  *  Nothing here is solid: a player can push through, and the plants around them bend down so that the camera is not buried in leaves. */
 import * as THREE from 'three';
+import { WAYS } from './parks/ways';
 import { G, clamp } from '../../core/ctx';
 import { REGION } from '../../core/region';
 import { hidden } from '../../core/lod';
@@ -30,7 +31,9 @@ export const tall = (b: Brush, x: number, z: number) => { const i = Math.floor((
 
 /** No brush on a guard rail, nor between it and its street. */
 export function mown(b: Brush) {
-  for (const r of TOWN_RAILS) for (const q of stops(r.p, .8)) for (let o = -.6; o < 3; o += .6) { const i = Math.floor((q.x + q.uz * o - b.x0) / b.cell), j = Math.floor((q.z - q.ux * o - b.z0) / b.cell); if (i >= 0 && j >= 0 && i < b.w && j < b.h) b.v[j * b.w + i] = 0; } return b;
+  for (const r of TOWN_RAILS) for (const q of stops(r.p, .8)) for (let o = -.6; o < 3; o += .6) { const i = Math.floor((q.x + q.uz * o - b.x0) / b.cell), j = Math.floor((q.z - q.ux * o - b.z0) / b.cell); if (i >= 0 && j >= 0 && i < b.w && j < b.h) b.v[j * b.w + i] = 0; }
+  for (const { p, w } of WAYS) for (let k = 0; k < p.length; k += 2) for (let u = -w / 2 - .9; u <= w / 2 + .9; u += .5) for (let v = -w / 2 - .9; v <= w / 2 + .9; v += .5) { const i = Math.floor((p[k] + u - b.x0) / b.cell), j = Math.floor((p[k + 1] + v - b.z0) / b.cell); if (i >= 0 && j >= 0 && i < b.w && j < b.h) b.v[j * b.w + i] = 0; } // nor on the trails the parks add
+  return b;
 }
 
 /** Which plants stay at a distance (those ranked under this), and how much wider the ones left must be to cover the same ground. */
