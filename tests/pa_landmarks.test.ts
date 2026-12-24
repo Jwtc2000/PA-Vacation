@@ -3,6 +3,7 @@ import fs from 'fs';
 import { readGrid } from '../server/grid.js';
 import { Terrain, type ChunkData, type WorldMeta } from '../src/world/types';
 import type { Site } from '../src/regions/pa/landmarks/build';
+import { church, Y as QY } from '../src/regions/pa/landmarks/church';
 import { federal, Y as FY } from '../src/regions/pa/landmarks/federal';
 import { carnegie, Y as CY } from '../src/regions/pa/landmarks/carnegie';
 import { firehouse, Y as HY } from '../src/regions/pa/landmarks/firehouse';
@@ -16,6 +17,7 @@ const ALL: [string, Lot, () => Site, [number, number, number, number][], number]
   ['Federal Building', LOTS.federal, () => federal(T), [[-15, -13.5, 15, 0], [-9.9, -26, 9.9, -13.5]], 60000],
   ['Carnegie Library', LOTS.carnegie, () => carnegie(T), [[-10.7, -9.5, 10.7, 0], [-4, -14.5, 1.9, -9.5]], 60000],
   ['Old Fire Station', LOTS.firehouse, () => firehouse(T), [[-6.4, -24.8, 6.4, 0]], 60000],
+  ['Brick church', LOTS.church, () => church(T), [[-8.4, -7, 5, 25], [-13, -11.4, 9, -3.2]], 60000],
 ];
 /** Most of the model lies on the building it stands in for, and no other building, tree or street is in the way. */
 export function theirLotsAreClear() {
@@ -31,5 +33,6 @@ export function theirHeightsAreReal() {
   const at = (l: Lot, x: number, z: number) => T.at(...place(l, x, z)) - l.y; const f = at(LOTS.federal, 0, 3); ok(Math.abs(f) < .35, `Federal Building: sidewalk at ${f}`); ok(Math.abs(LOTS.federal.y + FY.top - 17.2) < .15 && Math.abs(LOTS.federal.y + FY.ridge - 20.1) < .1, 'Federal Building: roof'); ok(FY.floor - f < .75, 'Federal Building: steps');
   const c = at(LOTS.carnegie, 0, 3.4); ok(Math.abs(c) < .25, `Carnegie Library: path at ${c}`); ok(Math.abs(LOTS.carnegie.y + CY.ridge - 28.7) < .15 && Math.abs(LOTS.carnegie.y + CY.eave - 26.35) < .15, 'Carnegie Library: roof'); ok((CY.floor - c) / 6 < .19, 'Carnegie Library: steps');
   for (const x of [-3, 1.2, 4.5]) { const h = at(LOTS.firehouse, x, 1.4); ok(Math.abs(h) < .2, `Old Fire Station: forecourt at ${h}`); } ok(Math.abs(LOTS.firehouse.y + HY.roof - 28.7) < .1 && Math.abs(LOTS.firehouse.y + HY.top - 29.1) < .2, 'Old Fire Station: roof');
+  const q = at(LOTS.church, -1, 29); ok(Math.abs(q) < .2, `Church: paving at ${q}`); ok(Math.abs(LOTS.church.y + QY.ridge - 59.25) < .1 && Math.abs(LOTS.church.y + QY.cap - 65.6) < .2, 'Church: roof');
 }
-export function noGrassThroughThePaving() { for (const l of [LOTS.federal, LOTS.carnegie, LOTS.firehouse]) { const p = paving(i => i === l.id); ok(p.length > 0 && inside(p[0].p, ...place(l, 0, 1.4)), 'no paving'); } ok(!paving(() => false).length, 'paving everywhere'); }
+export function noGrassThroughThePaving() { for (const [l, z] of [[LOTS.federal, 1.4], [LOTS.carnegie, 1.4], [LOTS.firehouse, 1.4], [LOTS.church, 28]] as const) { const [x, y] = place(l, 0, z), C = 128, p = paving(Math.floor(x / C) * C, Math.floor(y / C) * C, C); ok(p.some(q => inside(q.p, x, y)), `no paving at building ${l.id}`); } ok(!paving(5000, 5000, 128).length, 'paving everywhere'); }
