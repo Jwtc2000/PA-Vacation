@@ -9,6 +9,7 @@ import { Materials, loadPhotos } from './materials';
 import { KM, Pool } from './kit';
 import { propKits } from './props';
 import { Trees } from './trees';
+import { brush } from '../regions/pa/seasons';
 import { Grass } from './grass';
 import { Far } from './far';
 import { view } from '../core/lod';
@@ -63,6 +64,7 @@ export class World {
     if (REGION.realSea) initSea(meta, h); this.sky = new Sky(this.scene, this.r, meta.lake, this.far.scene); await Promise.all([loadPhotos(this.r), this.far.init(meta, this.T, info, (x, z) => this.exists.has(key(Math.floor(x / CH), Math.floor(z / CH))))]); (this.sky.water.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.mask; if (this.far.seaMask) (this.sky.sea.material as THREE.ShaderMaterial).uniforms.mask.value = this.far.seaMask; if (REGION.streams) this.scene.add(streams((await J('streams.json')).s, this.sky.water.material as THREE.ShaderMaterial)); this.trees = new Trees(this.scene, this.r, bark, await Trees.models()); this.grass = new Grass(this.scene, this);
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
     const sc = await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
+    const dull = brush(); if (dull) for (const q of sc) for (const { m } of q.parts) m.color.multiply(dull); // shrubs and ferns by the season
     this.scatter.push(...await strung(this.scene, (x, z) => this.T.at(x, z)));
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, p: pd, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, has: REGION.uw ? [] : [...this.exists], base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
