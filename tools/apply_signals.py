@@ -16,8 +16,7 @@ for e in raw:
     t = e.get('tags', {})
     if t.get('highway') != 'traffic_signals' or t.get('traffic_signals') in ('ramp_meter', 'blinker'): continue
     X, Y = T.transform(e['lon'], e['lat']); x, z = X - OX, -(Y - OY)
-    for n in J3:
-        if math.hypot(N[2 * n] - x, N[2 * n + 1] - z) < 16: on.add(n)
+    near = sorted((math.hypot(N[2 * n] - x, N[2 * n + 1] - z), n) for n in J3); on |= {n for k, (d, n) in enumerate(near[:9]) if d < 16 and (not k or sum(E[i]['c'] != 'ser' for i, _ in adj[n]) > 2)}   # not the mouth of an alley beside it
 # junctions of divided roads share one controller
 grp = {}; gid = 0
 for n in sorted(on):
@@ -74,8 +73,12 @@ def clear(x, z):
                 ax, az, bx, bz = p[k:k + 4]; l = (bx - ax) ** 2 + (bz - az) ** 2 or 1; t = max(0, min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l)); qx, qz = ax + t * (bx - ax), az + t * (bz - az); d = math.hypot(x - qx, z - qz)
                 if 0 < d < e['w'] / 2 + .6: f = (e['w'] / 2 + .7) / d; x, z = qx + (x - qx) * f, qz + (z - qz) * f
     return round(x, 2), round(z, 2)
-nc = 0; left = list(posts)
-for p in left: p[1], p[2] = clear(p[1], p[2])
+nc = 0; left = list(posts); by = [q[1:3] for f in glob.glob(O + '/c/*.json') for q in J(f).get('p', []) if q[0] in ('pole', 'lamp', 'hydrant', 'padbox', 'padbox3')]
+for p in left:
+    p[1], p[2] = clear(p[1], p[2])
+    for x, z in by:         # nor inside a pole or a hydrant
+        d = math.hypot(p[1] - x, p[2] - z)
+        if 0 < d < .9: p[1], p[2] = clear(x + (p[1] - x) / d, z + (p[2] - z) / d)
 for f in glob.glob(O + '/c/*.json'):
     c = J(f); cx, cz = map(int, f.replace('\\', '/').split('/')[-1][:-5].split('_')) if '_' in f.replace('\\', '/').split('/')[-1] else map(int, f.replace('\\', '/').split('/')[-1][:-5].split(','))
     old = c.get('p', []); c['p'] = [q for q in old if q[0] != 'signal'] + [q for q in posts if math.floor(q[1] / 128) == cx and math.floor(q[2] / 128) == cz]
