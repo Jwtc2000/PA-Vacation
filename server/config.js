@@ -15,6 +15,8 @@ export const config = {
   softCap: clamp(int(process.env.SOFT_CAP, 20), 1, hard),
   /** Most campuses running at once. After that, new players wait in line. */
   maxServers: Math.max(1, int(process.env.MAX_SERVERS, 12)),
+  /** Most campuses one address may make and hold open at once, so one person cannot take every slot in maxServers. Seats the server hands out itself do not count. */
+  maxRoomsPerIp: Math.max(1, int(process.env.MAX_ROOMS_PER_IP, 3)),
   /** Most players on the whole server. Anyone past this waits in line. */
   maxPlayers: Math.max(1, int(process.env.MAX_PLAYERS, 200)),
   /** Snapshots a second. */
