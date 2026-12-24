@@ -18,7 +18,7 @@ export function signsHangOnFronts() {
 }
 export function muralsFitTheirWalls() {
   for (const m of MURALS) {
-    const b = B.find(q => q.i === m.b)!; ok(b && isBack(b, m.w), `building ${m.b}, wall ${m.w} is no back wall`); const w = wall(b, m.w), g = new Geo(), top = b.g + b.e; dressBack(b, m.w, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, top, () => b.g);
+    const b = B.find(q => q.i === m.b)!; ok(b && isBack(b, m.w) !== !!m.front, `building ${m.b}, wall ${m.w} is ${m.front ? 'a' : 'no'} back wall`); const w = wall(b, m.w), g = new Geo(), top = b.g + b.e; dressBack(b, m.w, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, top, () => b.g);
     let n = 0; for (let v = 0; v < g.pos.length / 3; v++) { const x = g.pos[v * 3] - w.ax, z = g.pos[v * 3 + 2] - w.az, a = (x * (w.bx - w.ax) + z * (w.bz - w.az)) / w.L; ok(a > -.4 && a < w.L + .4, 'past the corner'); if (g.a[v * 4 + 2] === MURAL) { n++; ok(g.pos[v * 3 + 1] >= b.g && g.pos[v * 3 + 1] <= top, 'off the wall'); } } ok(n === 4, `scene ${m.scene}: ${n}`);
     const k = g.a.findIndex((_, i) => i % 4 === 2 && g.a[i] === MURAL) >> 2, dx = g.pos[k * 3 + 3] - g.pos[k * 3], dz = g.pos[k * 3 + 5] - g.pos[k * 3 + 2]; ok(dx * w.nz - dz * w.nx > 0, `scene ${m.scene} is back to front`);
   }

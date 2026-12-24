@@ -20,7 +20,7 @@ import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
 import { packed, wallTrades } from '../regions/pa/goods';
 import { pierFoot } from '../regions/pa/shopfronts';
-import { BACK, dressBack, isBack } from '../regions/pa/backs';
+import { BACK, dressBack, dressed, isBack, muralSpan } from '../regions/pa/backs';
 import { THEATER, cornice, theater } from '../regions/pa/oldtown';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
@@ -52,11 +52,11 @@ let BUILT: number[][] = [], ROADS: NonNullable<ChunkData['r']> = [], SIGNS: GenR
 const onStreet = (x: number, z: number) => ROADS.some(r => { if (r.k !== 'A' || !['res', 'ter', 'sec', 'pri', 'unc', 'liv'].includes(r.c)) return false; for (let i = 0; i + 3 < r.p.length; i += 2) { const dx = r.p[i + 2] - r.p[i], dz = r.p[i + 3] - r.p[i + 1], t = Math.min(1, Math.max(0, ((x - r.p[i]) * dx + (z - r.p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - r.p[i] - dx * t, z - r.p[i + 1] - dz * t) < r.w / 2 + 6) return true; } return false; });
 const CANVAS: V3[] = [[38, 66, 54], [118, 34, 36], [32, 42, 70], [44, 44, 46], [150, 112, 48], [96, 44, 66], [70, 96, 108]];
 /** Canvas awnings over the display windows of a shop building, one colour per shop, clear of the named shopfronts. */
-function canopies(b: BData, g: Geo, col: Col | null, ax: number, az: number, ux: number, uz: number, nx: number, nz: number, L: number) {
+function canopies(b: BData, g: Geo, col: Col | null, ax: number, az: number, ux: number, uz: number, nx: number, nz: number, L: number, skip?: [number, number]) {
   const n = Math.max(1, Math.round(L / 6.5)), w = L / n, own = SIGNS.filter(s => Math.abs((s.x - ax) * nx + (s.z - az) * nz) < 2.5).map(s => (s.x - ax) * ux + (s.z - az) * uz);
   for (let k = 0; k < n; k++) {
     if (!R.uw && hash(b.i + k, 5) < .25) continue; // a board with nothing on it: shops with a name have their own sign
-    let a = k * w + .35, e = (k + 1) * w - .35; for (const o of own) { if (o > a - 2.5 && o < e + 2.5) { if (o - 2.5 - a > e - o - 2.5) e = Math.min(e, o - 2.5); else a = Math.max(a, o + 2.5); } } if (e - a < 1.8) continue;
+    let a = k * w + .35, e = (k + 1) * w - .35; for (const o of own) { if (o > a - 2.5 && o < e + 2.5) { if (o - 2.5 - a > e - o - 2.5) e = Math.min(e, o - 2.5); else a = Math.max(a, o + 2.5); } } if (e - a < 1.8 || skip && a < skip[1] && e > skip[0] /* PA-Vacation: a mural there */) continue;
     const h = hash(b.i * 7 + k, 11), c = CANVAS[(h * CANVAS.length) | 0], m = (a + e) / 2, W = e - a, x = ax + ux * m, z = az + uz * m, y = T.at(x + nx, z + nz) + .05, hi = y + 3.05, lo = y + 2.45, out = 1.3, p = (t: number, o: number, yy: number): V3 => [x + ux * t * W / 2 + nx * o, yy, z + uz * t * W / 2 + nz * o];
     g.set(P(R.uw ? 'panel' : 'plaster'), shade(c, .55)); g.box(x + nx * .07, hi, z + nz * .07, W, .55, .14, ux, uz, true); if (hash(b.i + k, 5) < .25) continue;
     const uv: [number, number, number, number, number, number, number, number] = [0, 0, W, 0, W, 1.4, 0, 1.4]; g.set(P('carpet'), c); g.quad(p(-1, .1, hi), p(1, .1, hi), p(1, out, lo), p(-1, out, lo), [nx * .42, .9, nz * .42], uv); g.quad(p(-1, .1, hi - .02), p(1, .1, hi - .02), p(1, out, lo - .02), p(-1, out, lo - .02), [0, -1, 0], uv); g.quad(p(-1, out, lo - .24), p(1, out, lo - .24), p(1, out, lo), p(-1, out, lo), [nx, 0, nz], [0, 0, W, 0, W, .24, 0, .24]);
@@ -131,7 +131,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
         g.wall(bx - nx * t, bz - nz * t, ax - nx * t, az - nz * t, roofY, hi, -nx, -nz, roofY);
         g.quad([ax + nx * .06, hi, az + nz * .06], [bx + nx * .06, hi, bz + nz * .06], [bx - nx * t, hi, bz - nz * t], [ax - nx * t, hi, az - nz * t], [0, 1, 0], [0, 0, L, 0, L, t, 0, t]);
       }
-      if (near && !hole && p === b.p && isBack(b, i)) dressBack(b, i, g, ax, az, bx, bz, nx, nz, hi, (x, z) => T.at(x, z));
+      if (near && !hole && p === b.p && dressed(b, i)) dressBack(b, i, g, ax, az, bx, bz, nx, nz, hi, (x, z) => T.at(x, z));
       if (b.mo && !hole && p === b.p) motelWall(b, i, g, col, near, ax, az, bx, bz, nx, nz, lo, y, hi, (x, z) => T.at(x, z), SIGNS);
       if (!det || L < 1.2) continue;
       // at an inner corner a column as wide as 2w would reach into the building, so it stands clear of the corner
@@ -155,7 +155,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       else if (bs === 'oak') line(roofY + parapet - .2, .2, .06, [62, 54, 50]);
       else if (bs === 'slats') { line(roofY + parapet - .25, .25, .1, [40, 39, 38]); line(y + fh - .3, .42, .12, [44, 43, 42]); }
       else if (bs === 'pier') line(roofY + parapet - .5, .5, .12, trim);
-      else if (bs === 'brick' || bs === 'brickmod' || bs === 'store') { line(roofY + parapet - .34, .34, .14, trim); if (nf > 1) line(y + fh - .18, .2, .07, trim); if (bs === 'store' && !hole && L > 5 && onStreet(mx + nx * 9, mz + nz * 9) && !(R.uw && hasFront(b.i, nx, nz))) canopies(b, g, col, ax, az, ux, uz, nx, nz, L); if (!R.uw && !hole && onStreet(mx + nx * 9, mz + nz * 9)) cornice(b, g, ax, az, ux, uz, nx, nz, L, roofY + parapet); }
+      else if (bs === 'brick' || bs === 'brickmod' || bs === 'store') { line(roofY + parapet - .34, .34, .14, trim); if (nf > 1) line(y + fh - .18, .2, .07, trim); if (bs === 'store' && !hole && L > 5 && !(p === b.p && isBack(b, i)) /* PA-Vacation: a plain wall on a street has no awnings */ && onStreet(mx + nx * 9, mz + nz * 9) && !(R.uw && hasFront(b.i, nx, nz))) canopies(b, g, col, ax, az, ux, uz, nx, nz, L, p === b.p ? muralSpan(b, i, L) : undefined); if (!R.uw && !hole && onStreet(mx + nx * 9, mz + nz * 9)) cornice(b, g, ax, az, ux, uz, nx, nz, L, roofY + parapet); }
       else if (bs === 'concrete') { line(roofY - .2, parapet + .2, .24, shade(c, 1.04)); const n = bays(sw, L); if (n > 1 && L > 9) for (let k = 0; k <= n; k += 2) { g.set(P('concrete'), shade(c, .97)); const t = at(k / n, .24), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, lo = pier(X, Z, nx, nz, foot); if (lo < roofY) g.box(X + nx * .22, lo, Z + nz * .22, .42, roofY - lo, .44, ux, uz); } }
       else if (bs === 'blank') { // plain brick with a bay of tall concrete fins, as on Meany Hall
         line(roofY - .2, .3, .12, trim); if (L > 22) for (let k = 0; k < 7; k++) { const t = .5 + (k - 3) * 2.6 / L; g.set(P('concrete'), shade(trim, 1.1)); g.box(ax + (bx - ax) * t + nx * .55, foot, az + (bz - az) * t + nz * .55, .3, roofY - foot - 1.2, 1.1, ux, uz); }
@@ -189,8 +189,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       const p = (d: number, h: number): V3 => [w.ax + ux * (s - s0 + d), h, w.az + uz * (s - s0 + d)], [ax, , az] = p(0, 0), [bx, , bz] = p(t - s, 0), lo = open ? under : low;
       for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
     } if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
-    if (near && b.s === 'store' && w.edge >= 0 && L > 5 && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L);
-    if (near && w.edge >= 0 && isBack(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
+    if (near && b.s === 'store' && w.edge >= 0 && L > 5 && !isBack(b, w.edge) && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L, muralSpan(b, w.edge, L));
+    if (near && w.edge >= 0 && dressed(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
   }
   if (b.s !== 'canopy') b.h?.forEach(h => ring(h, foot, wallTop, y0, true, top, nf, near));
   if (b.s === 'workshop' || b.s === 'firehall') rollups(b, g, y0, roomy(b));
