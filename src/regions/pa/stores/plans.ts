@@ -42,9 +42,9 @@ export const doorH = (ceil: number) => Math.min(2.9, ceil - .4);
 /** Levels the ground under every store to the height of its doorstep, in the height grid itself, so the drawn ground, the ground people stand on and the crowd all agree.
  *  Ground outside the building is only ever lowered, and only right beside the room. Notes the floor heights in the map's details, which the workers get. */
 export function levelStores(T: Terrain, feet: Map<number, number[]>) {
-  const m = T.m, c = m.cell, REACH = 4.3, floors = PLANS.map(p => { const f = frame(p); return T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2); });
+  const m = T.m, c = m.cell, REACH = 4.3, step = PLANS.map(p => { const f = frame(p); return Math.round((T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2) - m.hmin) / m.hs); }), floors = step.map(h => m.hmin + m.hs * h);
   PLANS.forEach((p, k) => {
-    const f = frame(p), foot = feet.get(p.b), h = Math.floor((floors[k] - .03 - m.hmin) / m.hs), q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
+    const f = frame(p), foot = feet.get(p.b), h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
     const i0 = Math.floor((Math.min(...xs) - 6 - m.x0) / c), i1 = Math.ceil((Math.max(...xs) + 6 - m.x0) / c), j0 = Math.floor((Math.min(...zs) - 6 - m.z0) / c), j1 = Math.ceil((Math.max(...zs) + 6 - m.z0) / c);
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const x = m.x0 + (i + .5) * c, z = m.z0 + (j + .5) * c, [u, v] = toLocal(f, x, z); if (within(p, u, v) < -REACH) continue; const n = j * m.w + i;

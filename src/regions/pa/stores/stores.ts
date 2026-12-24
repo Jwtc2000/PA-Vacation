@@ -31,7 +31,9 @@ export const inStore = () => here?.L;
 const room = (s: Store, x: number, z: number) => { const [u, v] = toLocal(s.f, x, z); return within(s.L.plan, u, v); };
 function make(s: Store) {
   const b = s.made = build(s.L, s.ceil, list().indexOf(s) + 1), yaw = Math.atan2(-s.f.uz, s.f.ux), q = { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) };
-  b.group.position.set(s.f.x, s.y, s.f.z); G.scene.add(b.group);
+  b.group.position.set(s.f.x, s.y + .02, s.f.z); /* the ground just under the floor must not show through it */ G.scene.add(b.group);
+  // people walk on the levelled ground itself. This lies a finger under it, for the edges, where the ground outside may pull it down; in small squares, since a runner's feet keep catching on one big box
+  { const p = s.L.plan, [u0, u1, v0, v1] = [-p.left - .2, p.right + .2, -.5, p.deep + .2], nu = Math.ceil((u1 - u0) / 2), nv = Math.ceil((v1 - v0) / 2), V: number[] = [], I: number[] = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const [x, z] = toWorld(s.f, u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv); V.push(x, s.y - .01, z); if (i < nu && j < nv) { const k = j * (nu + 1) + i; I.push(k, k + 1, k + nu + 2, k, k + nu + 2, k + nu + 1); } } s.walls.push(G.phys.createCollider(G.R.ColliderDesc.trimesh(new Float32Array(V), new Uint32Array(I)).setCollisionGroups(grp(CG.BUILD, 0xffff)).setFriction(.9))); }
   for (const c of b.boxes) { const [x, z] = toWorld(s.f, c.u, c.v); s.walls.push(G.phys.createCollider(G.R.ColliderDesc.cuboid(c.hu, c.hy, c.hv).setTranslation(x, s.y + c.y, z).setRotation(q).setCollisionGroups(grp(CG.BUILD, 0xffff)).setFriction(.9))); }
 }
 function unmake(s: Store) { if (s.made) { G.scene.remove(s.made.group); s.made.dispose(); s.made = undefined; } for (const c of s.walls) G.phys.removeCollider(c, false); s.walls = []; }
@@ -56,9 +58,11 @@ export function updateStores() {
     if (!s.made) { if (d < NEAR) make(s); else continue; } const b = s.made!, near = d < 45; if (near !== s.staffed && (near || d > 60)) staff(s, near); if (near) pace(s);
     // the doors slide behind the glass beside them for anyone within a few steps
     const at = (x: number, y: number, z: number) => { const [u, v] = toLocal(s.f, x, z); return Math.hypot(u * .8, v) < 3.4 && Math.abs(y - s.y) < 2.5; }, want = at(P.x, P.y, P.z) || [...G.others.map.values()].some(o => o.s && at(o.x, s.y, o.z)) ? 1 : 0; if (want && s.open < .02 && d < 4) G.snd.ui('open');
-    s.open += (want - s.open) * .12; if (Math.abs(want - s.open) < .004) s.open = want; b.doors.forEach((o, i) => { const u = (i ? 1 : -1) * (GAP / 4 + s.open * (GAP / 2 - .06)); o.position.x = s.f.ux * u + s.f.vx * .1; o.position.z = s.f.uz * u + s.f.vz * .1; });
+    s.open += (want - s.open) * .12; if (Math.abs(want - s.open) < .004) s.open = want; b.doors.forEach((o, i) => { const u = (i ? 1 : -1) * (GAP / 4 + s.open * (GAP / 2 - .06)); o.position.x = s.f.ux * u + s.f.vx * .1; o.position.z = s.f.uz * u + s.f.vz * .1; o.visible = true; });
     if (d === 0 && P.y > s.y - 1 && P.y < s.y + s.ceil) { here = s; if (!s.been) { s.been = true; G.ui.banner(s.L.name, STORE_NAMES[s.L.plan.id].line); G.econ.reward('place', 'store-' + s.L.plan.id); } }
   }
+  // the camera can trail a step outside behind someone who has just walked in: it then looks past the closed doors, not through them
+  if (here?.made) { const [, v] = toLocal(here.f, G.cam.position.x, G.cam.position.z); for (const o of here.made.doors) o.visible = v > .3; }
   const C = G.cam.position, dry = list().some(s => s.made && C.y < s.y + s.ceil + .3 && C.y > s.y - 1 && room(s, C.x, C.z) > -.1); if (dry) { G.world.sky.shelter(); G.scene.environmentIntensity = Math.max(1.6, G.scene.environmentIntensity) + G.world.sky.night * 1.6; }
 }
 /** At a till, a counter, a seat, or something worth a look. */

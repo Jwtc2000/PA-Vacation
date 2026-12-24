@@ -1,5 +1,5 @@
 import fs from 'fs';
-import { waves, shoreMap, SHORE } from '../src/regions/pa/sea';
+import { grow, waves, shoreMap, SHORE } from '../src/regions/pa/sea';
 import { REGIONS } from '../src/core/region';
 import { readGrid } from '../server/grid.js';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
@@ -26,3 +26,5 @@ export function theHarbourIsOpen() {
   const o = shoreMap((i, j) => m.hmin + m.hs * h[j * 2 * m.w + i * 2], w, H), ms = Date.now() - t, at = (x: number, z: number) => o[(Math.floor((z - m.z0) / 4) * w + Math.floor((x - m.x0) / 4)) * 2 + 1];
   ok(at(0, -1000) === 255, 'harbour'); ok(at(-52, -165) === 0, 'Gateway Transit Center'); ok(REGIONS.every(r => !!r.realSea === (r.id === 'pa')), 'the campus keeps its own water'); return `maps made in ${ms} ms`;
 }
+/** The water reaches one cell past the cells that are wet at their middle, and never wraps round an edge of the map. */
+export function shoreCellsAreNotCutOut() { const m = new Uint8Array(25); m[12] = 255; const g = grow(m, 5); if ([...g].filter(v => v).length !== 9 || !g[6] || !g[18] || g[0] || m[6]) throw new Error([...g].join()); const e = new Uint8Array(25); e[4] = 255; const h = grow(e, 5); if (h[5] || !h[3] || !h[9] || !h[8] || [...h].filter(v => v).length !== 4) throw new Error([...h].join()); }

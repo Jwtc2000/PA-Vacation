@@ -49,6 +49,8 @@ export class Commandeer {
   constructor(private h: Host) {}
   /** Where cars left in a lane stand, for traffic to stop behind. */
   get blocking(): readonly { x: number; z: number }[] { return this.stop; }
+  /** The parked car whose bodywork is nearest, within reach. The middle of a log truck or a bus is out of reach from its own cab door. */
+  beside(): Parked | null { const p = G.player.p; let best = REACH, b: Parked | null = null; for (const l of this.h.parked.values()) for (const c of l) { if (c.gone || Math.abs(c.y - p.y) > 2.2 || Math.abs(c.x - p.x) + Math.abs(c.z - p.z) > 14) continue; const s = CARS[c.type], d = gap(p.x, p.z, { x: c.x, z: c.z, yaw: c.rot }, s.len, s.w); if (d < best) { best = d; b = c; } } return b; }
   /** The nearest car in traffic the player could take. has is what is on offer already, by a parked car if there is one: the nearer of the two wins. */
   offer(has: Offer | null, by: Parked | null): Offer | null {
     if (has && !by) return has; const p = G.player.p; let best = REACH, c: Moving | null = null; if (has && by) best = Math.min(best, gap(p.x, p.z, { x: by.x, z: by.z, yaw: by.rot }, CARS[by.type].len, CARS[by.type].w));

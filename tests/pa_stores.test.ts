@@ -45,7 +45,7 @@ export function storeAislesAreWalkable() {
 /** The ground is level under every floor and never above it, untouched away from the stores, and never raised outside a building. */
 export function groundIsLevelUnderStores() {
   const T = land(), was = T.d.slice(), feet = new Map([...B].map(([i, b]) => [i, b.p])); levelStores(T, feet); const S = T.m.stores!; let n = 0;
-  PLANS.forEach((p, k) => { const f = frame(p); for (let u = -p.left; u <= p.right; u += .5) for (let v = 0; v <= p.deep; v += .5) { const y = T.at(...toWorld(f, u, v)); ok(y < S[k] && y > S[k] - (within(p, u, v) < 2 ? 1.5 : .06), `${p.id}: ground ${(y - S[k]).toFixed(2)} from the floor at ${u}, ${v}`); }
+  PLANS.forEach((p, k) => { const f = frame(p); for (let u = -p.left; u <= p.right; u += .5) for (let v = 0; v <= p.deep; v += .5) { const y = T.at(...toWorld(f, u, v)); ok(y < S[k] + .002 && y > S[k] - (within(p, u, v) < 2 ? 1.5 : .06), `${p.id}: ground ${(y - S[k]).toFixed(2)} from the floor at ${u}, ${v}`); }
     for (let v = -6; v < 0; v += .25) { const a = T.at(...toWorld(f, 0, v)), b = T.at(...toWorld(f, 0, v + .25)); ok(Math.abs(a - b) < .2, `${p.id}: a ${(b - a).toFixed(2)} m step at the door`); } });
   const m = T.m; for (let i = 0; i < was.length; i++) if (was[i] !== T.d[i]) { n++; const x = m.x0 + (i % m.w + .5) * m.cell, z = m.z0 + ((i / m.w | 0) + .5) * m.cell; ok(PLANS.some(p => { const [u, v] = toLocal(frame(p), x, z); return within(p, u, v) >= -4.4; }), 'ground changed far from a store'); if (T.d[i] > was[i]) ok([...feet.values()].some(q => inPoly(x, z, q)), 'ground raised outside'); }
   return `${n} of ${was.length} points`;
