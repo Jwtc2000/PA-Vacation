@@ -5,8 +5,8 @@ Run from the repo root after tools/pa/land_use.py. Safe to repeat with the same 
 import glob, json, os, re, sys
 import numpy as np
 from scipy.spatial import cKDTree
-# Read by eye where the photos were too far off for read_walls.py: The Wharf's dark boards, and the brown brick visitor center beside it.
-EYE = {224: '#272c33', 49: '#6b4a3d'}
+# Read by eye where the photos were too far off for read_walls.py: The Wharf's dark boards, the brown brick visitor center beside it, and the black pizza shop and the charcoal tool rental shop on Lincoln Street.
+EYE = {224: '#272c33', 49: '#6b4a3d', 1276: '#232325', 4037: '#303032'}
 OWN = ('brick', 'brickmod', 'stone', 'canopy', 'firehall')
 
 def hsh(i): i = (i ^ i >> 16) * 0x45d9f3b & 0xffffffff; i = (i ^ i >> 16) * 0x45d9f3b & 0xffffffff; return i ^ i >> 16
