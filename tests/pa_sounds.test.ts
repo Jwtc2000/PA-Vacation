@@ -1,8 +1,9 @@
 // Port Angeles' sounds: enough takes of each, none of them campus-only or unlicensed, and the rules that keep them from repeating (src/audio/variety.ts, src/regions/pa/sounds.ts).
 import fs from 'node:fs';
 import { Bag, dull, fall, Gate, Now, side } from '../src/audio/variety';
-import { blast, cruise, hush, knock, openWater, townAt } from '../src/regions/pa/sounds';
+import { blast, cruise, hush, kindOf, knock, turns, openWater, townAt } from '../src/regions/pa/sounds';
 import { SONGS } from '../src/pa/music';
+import { Auto, seek, stretches } from '../src/regions/pa/motor';
 import { shipAt } from '../src/regions/pa/fleet/sailing';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const M = JSON.parse(fs.readFileSync('public/assets/snd/pa/sounds.json', 'utf8')).s as Record<string, { f: string[]; v: number; loop?: string; at?: number; len?: number }>;
@@ -23,11 +24,11 @@ export function distanceAndSides() { ok(fall(0, 10, 100) === 1 && fall(100, 10, 
 export function filesAndTakes() {
   const have = fs.readdirSync('public/assets/snd/pa').filter(f => f.endsWith('.mp3')).map(f => 'pa/' + f).filter(f => !SONGS.some(t => t.f === f)) /* the music app's songs are in the same folder */, listed = Object.values(M).flatMap(m => m.f); ok(have.length === listed.length && listed.every(f => have.includes(f)), `${have.length} files, ${listed.length} listed`);
   for (const [n, k] of Object.entries({ step_concrete: 12, step_grass: 10, step_dirt: 10, step_dock: 10, step_wet: 10, gull: 8, horn: 5, thud: 5, cardoor: 4 })) ok(M[n].f.length >= k, `${n} has ${M[n].f.length} takes`); for (const [n, m] of Object.entries(M)) if (m.loop) ok(m.len! > (n === 'diesel' ? 4 : 12) && m.at! > 0, `${n} loops every ${m.len}s`);
-  const kb = [...have.map(f => fs.statSync('public/assets/snd/' + f).size)].reduce((a, b) => a + b, 0) / 1024; ok(kb < 3072, `${kb | 0} KB`); return `${listed.length} takes, ${kb | 0} KB`;
+  const kb = [...have.map(f => fs.statSync('public/assets/snd/' + f).size)].reduce((a, b) => a + b, 0) / 1024; ok(kb < 3800, `${kb | 0} KB`); return `${listed.length} takes, ${kb | 0} KB`;
 }
 /** Every sound is in the records, as public domain, and on the credits page. */
 export function everySoundIsCredited() {
-  const L = (JSON.parse(fs.readFileSync('docs/sounds.json', 'utf8')) as { license: string; page: string; used: string[] }[]).filter(r => r.used.some(u => u.startsWith('pa/'))), names = new Set(L.flatMap(r => r.used)); for (const n of Object.keys(M)) ok(names.has('pa/' + n), `no record for ${n}`); ok(L.every(r => r.license === 'CC0 1.0'), 'not CC0');
+  const L = (JSON.parse(fs.readFileSync('docs/sounds.json', 'utf8')) as { license: string; page: string; used: string[] }[]).filter(r => r.used.some(u => u.startsWith('pa/'))), names = new Set(L.flatMap(r => r.used)); for (const n of Object.keys(M)) ok(names.has('pa/' + n), `no record for ${n}`); ok(L.every(r => r.license === 'CC0 1.0' || r.license === 'CC BY 3.0'), 'a license we do not use');
   const c = new Set((JSON.parse(fs.readFileSync('public/assets/credits.json', 'utf8')).sounds as { source: string }[]).map(s => s.source)); for (const r of L) ok(c.has(r.page), `${r.page} is not on the credits page`); return `${L.length} recordings`;
 }
 export function hookSheltersTheHarbour() { ok(openWater(41, -453) === 0 && openWater(-1650, -830) === 0, 'the harbour is calm'); ok(openWater(0, -2700) === 1 && openWater(2900, 100) === 1, 'the Strait is not'); ok(townAt(0, 0) === 1 && townAt(0, 9000) === 0, 'town'); }
@@ -39,3 +40,19 @@ export function ferrySoundsItsHorn() {
 export function knocksAndCruise() { ok(knock(.2).smash === 0 && knock(1).smash === 1 && knock(.2).thud < knock(.6).thud, 'knock'); ok(cruise(0) === 1 && cruise(20) < .6, 'cruise'); }
 /** Snow quiets the town and the traffic, whether it lies or falls. */
 export function snowHushes() { ok(hush(0, 0) === 1 && Math.abs(hush(1, 0) - .45) < 1e-9 && hush(0, .5) < 1 && hush(.2, .9) === hush(.9, .2), 'hush'); }
+/** Every engine has a recorded stretch for every speed the gearbox asks of it, played near its own pitch, and a steady engine does not keep coming back to the same place. */
+export function enginesFindTheirPlace() {
+  const all = JSON.parse(fs.readFileSync('public/assets/snd/pa/sounds.json', 'utf8')).car, out: string[] = []; ok(Object.keys(all).sort().join() === Object.keys(turns).sort().join(), 'an engine without a recording');
+  for (const k of Object.keys(turns) as (keyof typeof turns)[]) {
+    const S = stretches(all[k]); let far = 0; for (const q of S) { let odd = 0; for (let i = 1; i < q.t.length; i++) { const f = (q.t[Math.min(q.t.length - 1, i + 1)] - q.t[i - 1]) ; ok(q.t[i] > q.t[i - 1], 'time runs backwards'); if (f <= 0) odd++; } ok(!odd, `${k}: ${odd}`); ok(q.rpm.every((r, i) => !i || Math.abs(Math.log(r / q.rpm[i - 1])) < .12), `${k}: the count of firings slipped`); }
+    for (let r = 800; r < 4200; r += 40) { const w = turns[k](r), { s, i } = seek(S, w); far = Math.max(far, Math.abs(Math.log2(w / S[s].rpm[i]))); } ok(far < .4, `${k}: ${far.toFixed(2)} octaves off`); out.push(`${k} ${far.toFixed(2)}`);
+    for (const r of [800, 2200, 3400]) { const was: number[] = [], seen = new Set<number>(); for (let n = 0; n < 40; n++) { const { s, i } = seek(S, turns[k](r), was), t = S[s].t[i]; was.unshift(t); was.length = Math.min(5, was.length); seen.add(Math.round(t * 8)); } ok(seen.size > 2, `${k} at ${r} rpm comes from ${seen.size} places`); }
+  } return `octaves off at most: ${out.join(', ')}`;
+}
+export function carsHaveTheirKind() { ok(kindOf('pickup', 5.4) === 'v8' && kindOf('car7', 4.4) === 'sport' && kindOf('wagon', 4.8) === 'old' && kindOf('car2', 4.6) === 'car' && kindOf('logtruck', 18) === 'truck' && kindOf('schoolbus', 10) === 'truck' && kindOf('foodtruck', 5) === 'truck', 'kinds'); }
+/** Flat out it changes up late, gently early; at 60 mph it turns about 2000 rpm; stopped it idles in first. */
+export function gearboxDrivesLikePeople() {
+  const go = (a: number, th: number, to: number) => { const b = new Auto(); let v = 0, top = 0, n = 0; for (let i = 0; i < 60 * 60; i++) { v = Math.min(to, v + a / 60); const g = b.gear; b.step(v, v < to ? th : .15, 1 / 60); top = Math.max(top, b.rpm); n += Math.abs(b.gear - g); } return { b, top, n }; };
+  const hard = go(6, 1, 36), soft = go(2, .3, 26.8); ok(hard.top > 3400 && hard.top < 4600, `flat out to ${hard.top}`); ok(soft.top < 3100, `gently to ${soft.top}`); ok(soft.b.rpm > 1500 && soft.b.rpm < 2300, `60 mph at ${soft.b.rpm}`); ok(hard.n <= 5 && soft.n <= 5, `hunting: ${hard.n}, ${soft.n} changes`);
+  for (let i = 0; i < 600; i++) soft.b.step(0, 0, 1 / 60); ok(soft.b.gear === 0 && Math.abs(soft.b.rpm - 800) < 30, `idle ${soft.b.rpm}`); return `${Math.round(hard.top)} flat out, ${Math.round(soft.top)} gently`;
+}

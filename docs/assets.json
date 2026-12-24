@@ -2203,18 +2203,6 @@
   "changes": "cut, filtered, levelled and converted to MP3"
  },
  {
-  "id": "freesound 186935",
-  "use": "sound pa/diesel",
-  "title": "engine_idle_loop.wav",
-  "source": "https://freesound.org/s/186935/",
-  "license": "CC0 1.0",
-  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "authors": [
-   "ReadeOnly"
-  ],
-  "changes": "cut, filtered, levelled and converted to MP3"
- },
- {
   "id": "freesound 431902",
   "use": "sound pa/step_concrete",
   "title": "Footsteps on concrete",
@@ -2751,6 +2739,174 @@
   "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
   "authors": [
    "HoBoTrails"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 362943",
+  "use": "sound pa/drive_car",
+  "title": "Chevrolet_Lacetti_1.4_engine_start_working_161018_0278.wav",
+  "source": "https://freesound.org/s/362943/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "AlexanderChe"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 152661",
+  "use": "sound pa/drive_car",
+  "title": "Car Acceleration Inside Car.wav",
+  "source": "https://freesound.org/s/152661/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "alexftw123"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 362938",
+  "use": "sound pa/drive_car",
+  "title": "Chevrolet_Lacetti_1.4_driving_161018_0281.wav",
+  "source": "https://freesound.org/s/362938/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "AlexanderChe"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 19025",
+  "use": "sound pa/drive_old",
+  "title": "Car start and drive.mp3",
+  "source": "https://freesound.org/s/19025/",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "authors": [
+   "han1"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 19024",
+  "use": "sound pa/drive_old",
+  "title": "Car acceleration.mp3",
+  "source": "https://freesound.org/s/19024/",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "authors": [
+   "han1"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 162515",
+  "use": "sound pa/drive_sport",
+  "title": "21_500_D6.wav",
+  "source": "https://freesound.org/s/162515/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Chippy569"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 162499",
+  "use": "sound pa/drive_sport",
+  "title": "Acceleration Sweep - 4062.wav",
+  "source": "https://freesound.org/s/162499/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Chippy569"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 162501",
+  "use": "sound pa/drive_sport",
+  "title": "17_ShortSweep_D6.wav",
+  "source": "https://freesound.org/s/162501/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Chippy569"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 162502",
+  "use": "sound pa/drive_sport",
+  "title": "18_MedSweep_4062.wav",
+  "source": "https://freesound.org/s/162502/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Chippy569"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 143601",
+  "use": "sound pa/drive_v8",
+  "title": "vehicle_holdenssv_ignition_revving&driveoff",
+  "source": "https://freesound.org/s/143601/",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "authors": [
+   "gilly11"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 143599",
+  "use": "sound pa/drive_v8",
+  "title": "vehicle_holdenssv_driveoff",
+  "source": "https://freesound.org/s/143599/",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+  "authors": [
+   "gilly11"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 125169",
+  "use": "sound pa/drive_truck",
+  "title": "truck-idle.aif",
+  "source": "https://freesound.org/s/125169/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "alienistcog"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 134898",
+  "use": "sound pa/drive_truck",
+  "title": "Truck Driving",
+  "source": "https://freesound.org/s/134898/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "jberkuta14"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 331336",
+  "use": "sound pa/drive_truck",
+  "title": "accelerating.wav",
+  "source": "https://freesound.org/s/331336/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "razogrev"
   ],
   "changes": "cut, filtered, levelled and converted to MP3"
  }
