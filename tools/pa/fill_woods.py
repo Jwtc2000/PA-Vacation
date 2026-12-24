@@ -22,11 +22,13 @@ stop, seen = np.zeros((H * STEP, W * STEP), np.uint8), np.ones((H * STEP, W * ST
 for c in F.values():
     for b in c.get('b', []): cv2.fillPoly(wall, [at(b['p'])], 1); cv2.fillPoly(seen, [at(b['p'])], 0)
     for a in c.get('a', []):
-        if a['k'] not in 'GCUS': cv2.fillPoly(stop, [at(a['p'])], 1)
+        if a['k'] not in 'GCUS' or a.get('dw'): cv2.fillPoly(stop, [at(a['p'])], 1)
     for r in c.get('r', []): cv2.polylines(stop, [at(r['p'])], False, 1, int(r['w'] + 4)); cv2.polylines(seen, [at(r['p'])], False, 0, 1)
     for p in c.get('p', []): cv2.circle(stop, tuple(int(v) for v in at(p[1:3])[0]), 2, 1, -1)
-stop |= cv2.dilate(wall, np.ones((7, 7), np.uint8)); far = cv2.distanceTransform(seen, cv2.DIST_L2, 3)
-high = box(N[:, :, 5]); all_ = box(N.sum(2) + d['ground']); can = (high / np.maximum(all_, .5) > .25) & (high > 1) & (cv2.resize(wall.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) == 0)
+cv2.circle(wall, tuple(int(v) for v in at([-198.6, 263.6])[0]), 26, 1, -1)      # the courthouse is a model of its own, not one of the map's buildings
+stop = cv2.dilate(stop, np.ones((3, 3), np.uint8)) | cv2.dilate(wall, np.ones((7, 7), np.uint8)); far = cv2.distanceTransform(seen, cv2.DIST_L2, 3)
+high = box(N[:, :, 5]); all_ = box(N.sum(2) + d['ground']); roof = box(N[:, :, 5], 7) / np.maximum(box(N.sum(2) + d['ground'], 7), .5) > .985      # nothing gets through a roof the map lacks
+can = ~roof & (high / np.maximum(all_, .5) > .25) & (high > 1) & (cv2.resize(wall.astype(np.float32), (W, H), interpolation=cv2.INTER_AREA) == 0)
 wood = can & (box(can, 9) > .5); top = ndi.percentile_filter(TOP, 60, 3); K = cKDTree(old[:, :2]); R = Random(1914); grid = collections.defaultdict(list); new = []
 I, J = np.nonzero(wood & (d['g'] > 1.2)); order = list(range(len(I))); R.shuffle(order)
 gap = K.query(np.column_stack([J * 2. + 1 + X0, I * 2. + 1 + Z0]), distance_upper_bound=GAP * .75)[0] >= GAP * .75
