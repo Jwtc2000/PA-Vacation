@@ -1,7 +1,7 @@
-{"about":"What the walls of Port Angeles buildings other than houses are made of, by building id, and the style of building where the map had it wrong; third, for buildings with roll-up doors, which edge of the outline they are in, how many and how wide. Read by eye from Mapillary street photos (CC BY-SA 4.0) cut out by tools/pa/wall_photos.py.",
+{"about":"What the walls of Port Angeles buildings other than houses are made of, by building id, and the style of building where the map had it wrong; third, for buildings with roll-up doors, which edge of the outline they are in, how many and how wide; fourth and fifth, colour and storeys where the map had them wrong. Read by eye from Mapillary street photos (CC BY-SA 4.0) cut out by tools/pa/wall_photos.py.",
 "walls":{
 "19":["concrete"],
-"21":["stucco"],
+"21":["stucco","brick",null,"#5b5a53",2],
 "49":["brick"],
 "71":["brick"],
 "74":["concrete"],
@@ -63,7 +63,7 @@
 "391":["panel"],
 "392":["brick"],
 "394":["concrete"],
-"400":["brick"],
+"400":["brick","store"],
 "404":["planks"],
 "412":["brick"],
 "416":["planks"],
