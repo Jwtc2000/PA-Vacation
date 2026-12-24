@@ -20,7 +20,7 @@ import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
 import { packed, wallTrades } from '../regions/pa/goods';
 import { pierFoot } from '../regions/pa/shopfronts';
-import { BACK, dressBack, dressed, isBack, muralSpan } from '../regions/pa/backs';
+import { BACK, dressBack, dressed, FASCIA, isBack, muralSpan } from '../regions/pa/backs';
 import { THEATER, cornice, theater } from '../regions/pa/oldtown';
 import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
@@ -132,6 +132,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
         g.quad([ax + nx * .06, hi, az + nz * .06], [bx + nx * .06, hi, bz + nz * .06], [bx - nx * t, hi, bz - nz * t], [ax - nx * t, hi, az - nz * t], [0, 1, 0], [0, 0, L, 0, L, t, 0, t]);
       }
       if (near && !hole && p === b.p && dressed(b, i)) dressBack(b, i, g, ax, az, bx, bz, nx, nz, hi, (x, z) => T.at(x, z));
+      if (FASCIA[b.i] && !hole && p === b.p) { g.set(P('plaster'), rgb(FASCIA[b.i])); g.box((ax + bx) / 2 + nx * .08, hi - .65, (az + bz) / 2 + nz * .08, L + .16, 1.45, .16, ux, uz, true); }
       if (b.mo && !hole && p === b.p) motelWall(b, i, g, col, near, ax, az, bx, bz, nx, nz, lo, y, hi, (x, z) => T.at(x, z), SIGNS);
       if (!det || L < 1.2) continue;
       // at an inner corner a column as wide as 2w would reach into the building, so it stands clear of the corner
