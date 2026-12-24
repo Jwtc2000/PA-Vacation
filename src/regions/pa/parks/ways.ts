@@ -14,6 +14,10 @@ export const WAYS: Way[] = [
   { name: 'Webster’s Woods, the loop', w: 1.6, p: bend([[936.5, 1589], [927, 1580], [917, 1569], [903, 1562], [889, 1553], [886, 1540], [893, 1529], [907, 1526], [920, 1530], [930, 1522], [937, 1508], [950, 1500], [968, 1499], [985, 1502], [999, 1512], [1003, 1527], [998, 1541], [985, 1549], [968, 1549.5], [952, 1552], [941, 1561], [934, 1575], [931, 1586]]) },
   { name: 'Webster’s Woods, across the meadow', w: 1.4, p: bend([[937, 1509], [943, 1521], [950, 1533], [953, 1544], [952, 1552]]) },
   { name: 'Webster’s Woods, to the house', w: 1.6, p: bend([[907, 1526], [901, 1521], [898, 1516]]) },
+  { name: 'Lincoln Park, from the west', w: 1.8, p: bend([[-3752, 229.3], [-3735, 232.5], [-3716, 236], [-3697, 239.6]]) },
+  { name: 'Lincoln Park, from the south', w: 1.8, p: bend([[-3691, 319], [-3688.5, 308], [-3684, 290], [-3680, 272]]) },
+  { name: 'Lincoln Park, from the east', w: 1.8, p: bend([[-3654, 248.4], [-3636, 251.6], [-3618, 254.6], [-3606, 256.6], [-3597, 258]]) },
+  { name: 'Lincoln Park, between the east fields', w: 1.4, p: bend([[-3555.5, 351], [-3553, 342], [-3549, 330], [-3544.5, 314], [-3540, 298]]) },
 ];
 const D = (dx: number, dz: number): P2 => { const l = Math.hypot(dx, dz); return [dx / l, dz / l]; };
 /** Benches of the city's list which the map lacks: x, z, and the way a sitter looks, over the water. */
