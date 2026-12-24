@@ -1,17 +1,19 @@
 /** Front doors for Port Angeles. The map data knows where each building is entered (BData.en) but nothing was drawn there.
  *  A house gets a painted door, steps down to the ground, a lamp or a small porch roof, and a path to the sidewalk; flats, offices and schools get glass doors. */
 import { roofing } from './eaves';
+import { behind, hood } from './fronts';
 import type { BData, ChunkData } from '../../world/types';
 import type { Col, Geo, V3 } from '../../world/geo';
 import { GLASS, PLAIN, STYLES, bays, layer } from '../../world/spec';
 import { hash, inPoly, pts } from '../../world/types';
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
-export interface Door { x: number; z: number; /** Along the wall and out of it. */ ux: number; uz: number; nx: number; nz: number; /** How much wall it has to itself. */ room: number; /** How far the wall goes to either side. */ lo: number; hi: number }
+export interface Door { x: number; z: number; /** Along the wall and out of it. */ ux: number; uz: number; nx: number; nz: number; /** How much wall it has to itself. */ room: number; /** How far the wall goes to either side. */ lo: number; hi: number; /** How far it stands back under a porch. */ deep?: number }
 const HALLS = new Set(['store', 'panel', 'brick', 'brickmod', 'stone', 'brickold', 'concrete']);
 
 /** The place for the door: on the wall the map data names, beside the windows of a house, or in place of one on a larger building. */
 export function doorOf(b: BData): Door | null {
+  const w = b.bg ? null : behind(b); if (w) { const n = Math.max(1, bays(STYLES[b.s], w.L)), at = n > 1 ? w.L * Math.round(n / 2) / n : w.L - .85; return { x: w.ax + w.ux * at, z: w.az + w.uz * at, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, room: w.L / n, lo: -at, hi: w.L - at, deep: w.d }; }
   const e = b.en?.find(q => q[4]) ?? b.en?.[0], home = b.s === 'house'; if (!e || b.bg || !home && !HALLS.has(b.s)) return null; const q = pts(b.p); let best: Door | null = null, near = .4;
   for (let i = 0; i < q.length; i++) {
     const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < (home ? 4 : 3)) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = Math.min(L, Math.max(0, (e[0] - ax) * ux + (e[1] - az) * uz)), d = Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]); if (d >= near || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
@@ -47,14 +49,16 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
     if (tall > 3.2 && b.s !== 'store') { /* shops have awnings */ g.set(P('plaster'), METAL); box(0, .7, y + 2.6, Math.max(2.6, W), .16, 1.4, true); }
   }
   // the landing, and steps down to the ground
-  const roof = home && tall > 2.85 && r(33) < .5, W = home ? roof ? 2.1 : 1.5 : 2.6, D = roof ? 1.35 : 1.05, [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low; g.set(P('concrete'), STEP);
-  if (drop > .06) { const f = Math.min(low, ground(...at(W / 2, D)), ground(...at(-W / 2, D)), ground(...at(W / 2, 0)), ground(...at(-W / 2, 0))) - .3; box(0, D / 2, f, W, y - .02 - f, D); const [cx, cz] = at(0, D / 2); col?.box(cx, f, cz, W, y - .02 - f, D, ux, uz);
+  const roof = home && !o.deep && tall > 2.85 && (b.hd ? true : r(33) < .3), W = home ? roof ? 2.1 : 1.5 : 2.6, D = o.deep ?? (roof ? 1.35 : 1.05), [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low; g.set(P('concrete'), STEP);
+  if (drop > .06) { const f = Math.min(low, ground(...at(W / 2, D)), ground(...at(-W / 2, D)), ground(...at(W / 2, 0)), ground(...at(-W / 2, 0))) - .3; if (!o.deep) { box(0, D / 2, f, W, y - .02 - f, D); const [cx, cz] = at(0, D / 2); col?.box(cx, f, cz, W, y - .02 - f, D, ux, uz); }
     // as many steps as it takes to meet the ground, which may fall away as they go out; none into the traffic
     const h = (n: number) => { const [x, z] = at(0, D + n * .3 + .15); return roads!.some(r => r.k !== 'C' && !r.x && on(x, z, r.p, r.w / 2)) ? null : y - .02 - ground(x, z); };
     let n = 0, best = 9; for (let i = 0; i <= 12; i++) { const q = h(i); if (q === null) break; if (q / (i + 1) < best) { best = q / (i + 1); n = i; } if (best <= .23) break; } // or the gentlest there is
     const fall = (h(n) ?? 0) / (n + 1); for (let i = 1; i <= n; i++) { const s = D + (i - .5) * .3, [sx, sz] = at(0, s), f = ground(sx, sz) - .4, t = y - .02 - i * fall; if (t < f + .4) continue; box(0, s, f, 1.3, t - f, .3); col?.box(sx, f, sz, 1.3, t - f, .3, ux, uz); } }
-  if (roof) {
-    const rc: V3 = [parseInt(b.rc.slice(1, 3), 16), parseInt(b.rc.slice(3, 5), 16), parseInt(b.rc.slice(5, 7), 16)], hi = y + Math.min(2.78, tall - .05), lo = y + 2.36, w = W / 2 + .12, p = (a: number, out: number, h: number): V3 => { const [x, z] = at(a, out); return [x, h, z]; }, out = D + .12, l = Math.hypot(out, hi - lo);
+  const rc: V3 = [parseInt(b.rc.slice(1, 3), 16), parseInt(b.rc.slice(3, 5), 16), parseInt(b.rc.slice(5, 7), 16)];
+  if (roof && b.hd) hood(b, g, o.x, o.z, ux, uz, nx, nz, y, tall, D, roofing(rc), () => g.set(P('siding'), [parseInt(b.c.slice(1, 3), 16), parseInt(b.c.slice(3, 5), 16), parseInt(b.c.slice(5, 7), 16)]));
+  else if (roof) {
+    const hi = y + Math.min(2.78, tall - .05), lo = y + 2.36, w = W / 2 + .12, p = (a: number, out: number, h: number): V3 => { const [x, z] = at(a, out); return [x, h, z]; }, out = D + .12, l = Math.hypot(out, hi - lo);
     g.set(P('shingle'), roofing(rc)); g.quad(p(-w, 0, hi), p(w, 0, hi), p(w, out, lo), p(-w, out, lo), [nx * (hi - lo) / l, out / l, nz * (hi - lo) / l], [0, 0, w * 2, 0, w * 2, l, 0, l]);
     g.set(P('plaster'), trim); g.quad(p(-w, 0, hi - .1), p(w, 0, hi - .1), p(w, out, lo - .1), p(-w, out, lo - .1), [0, -1, 0], [0, 0, w * 2, 0, w * 2, l, 0, l]); g.quad(p(-w, out, lo - .12), p(w, out, lo - .12), p(w, out, lo + .02), p(-w, out, lo + .02), [nx, 0, nz], [0, 0, w * 2, 0, w * 2, .14, 0, .14]);
     for (const s of [-1, 1]) { g.quad(p(s * w, 0, lo - .12), p(s * w, out, lo - .12), p(s * w, out, lo + .02), p(s * w, 0, hi), [ux * s, 0, uz * s], [0, 0, out, 0, out, .14, 0, .5]); box(s * (W / 2 - .1), D - .1, y - .02, .11, lo - y - .06, .11); }

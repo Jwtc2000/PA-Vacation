@@ -33,6 +33,7 @@ import { clad, siding, SMOOTH, STEP } from '../regions/pa/walls';
 import { FLATS, motelWall, REST } from '../regions/pa/motels';
 import { frontDoor, garageDoor, walkOf } from '../regions/pa/porch';
 import { attic, eaveOf, rises, roofAt } from '../regions/pa/wings';
+import { cut, deck, openings, porch, recess, shut } from '../regions/pa/fronts';
 import { eaves, moss, roofing } from '../regions/pa/eaves';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
@@ -102,15 +103,15 @@ function rollups(b: BData, g: Geo, y0: number, wall: ReturnType<typeof roomy>) {
 }
 const pier = (x: number, z: number, nx: number, nz: number, foot: number) => R.uw ? foot : pierFoot(SIGNS, x, z, nx, nz, foot, (a, c) => T.at(a, c));
 function building(b: BData, g: Geo, col: Col | null, near: boolean) {
-  const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b), c = rgb(b.c), trim = rgb(st.trim), rc = rgb(b.rc);
+  const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b) + shut(b), c = rgb(b.c), trim = rgb(st.trim), rc = rgb(b.rc);
   const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : b.mo ? .12 : .75) : 0, foot = b.g - 1.6;
-  const steps = !R.uw && b.r.t === 'g' ? rises(b) : null, wallTop = top + parapet, ov = b.ov && !b.bg ? b.ov : undefined;
+  const steps = !R.uw && b.r.t === 'g' ? rises(b) : null, wallTop = top + parapet, own: number[] = [], ov = b.bg ? undefined : b.ov ?? recess(b, own), gapsAt = openings(b);
   // underside of the storeys that bridge a passage: high enough to walk below wherever the ground rises
-  let under = 0; if (ov) { let hiG = -99; for (const o of ov.o) for (const [x, z] of pts(o.p)) hiG = Math.max(hiG, T.at(x, z)); under = Math.min(Math.max(y0 + ov.n * fh - .3, hiG + 2.9), top - 1); } const high = new Set(ov?.hi);
+  let under = 0; if (ov) { let hiG = -99; for (const o of ov.o) for (const [x, z] of pts(o.p)) hiG = Math.max(hiG, T.at(x, z)); under = b.po ? Math.min(y0 + 2.42, top - .3) : Math.min(Math.max(y0 + ov.n * fh - .3, hiG + 2.9), top - 1); } const high = new Set(ov?.hi);
   const ring = (p: number[], low: number, hi: number, y: number, hole: boolean, roofY: number, floors: number, det: boolean, lift?: Set<number>) => {
     const q = pts(p), s = (areaOf(p) > 0 ? 1 : -1) * (hole ? -1 : 1);
     for (let i = 0; i < q.length; i++) {
-      const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < .05 || p === b.p && steps?.whole.has(i)) continue;
+      const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < .05 || p === b.p && steps?.whole.has(i) || b.po && p === ov?.p && steps?.whole.has(own[i])) continue;
       const ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz * s, nz = -ux * s, up = !!lift?.has(i), lo = up ? under : low;
       const alt = R.uw && p === b.p ? sideOf(b.i, i) : undefined, bs = alt?.[1] ?? b.s, sw = STYLES[bs];
       if (bs === 'finhall') { // Art Building, Stevens Way side: brick between concrete columns, two floors of concrete fins above
@@ -129,6 +130,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       if (!det || L < 1.2) continue;
       // at an inner corner a column as wide as 2w would reach into the building, so it stands clear of the corner
       const pr = q[(i + q.length - 1) % q.length], af = q[(i + 2) % q.length], inA = (ax - pr[0]) * nx + (az - pr[1]) * nz < -.01, inB = (af[0] - bx) * nx + (af[1] - bz) * nz > .01, at = (t: number, w: number) => Math.min(inB ? 1 - w / L : 1, Math.max(inA ? w / L : 0, t));
+      if (up && b.po) continue; // porch() has its own
       if (up) { // edge beam over the opening, and columns under long spans
         g.set(P('concrete'), shade(trim, .95)); g.box((ax + bx) / 2 + nx * .04, under - .05, (az + bz) / 2 + nz * .04, L, .42, .12, ux, uz, true); g.box((ax + bx) / 2, roofY + parapet - .34, (az + bz) / 2, L, .34, .2, ux, uz, true);
         const k = Math.floor(L / 7); for (let j = 1; j <= k; j++) { const t = j / (k + 1), x = ax + (bx - ax) * t - nx * .6, z = az + (bz - az) * t - nz * .6, yy = T.at(x, z) - .4; g.set(P('concrete'), [188, 184, 175]); g.box(x, yy, z, .5, under - yy, .5, ux, uz); col?.box(x, yy, z, .5, under - yy, .5, ux, uz); } continue;
@@ -169,12 +171,15 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   if (b.s === 'canopy') canopy(b, g, col, top, near);
   else if (ov) {
     ring(ov.p, foot, wallTop, y0, false, top, nf, near, high);
-    for (const [ax, az, bx, bz, nx, nz] of ov.w) { const L = Math.hypot(bx - ax, bz - az); g.set(sid, c, L, fh, seed, nf); g.wall(ax, az, bx, bz, foot, under, nx, nz, y0); col?.wall(ax, az, bx, bz, foot, under); }
+    for (const [ax, az, bx, bz, nx, nz] of ov.w) { const L = Math.hypot(bx - ax, bz - az); g.set(sid, c, L, fh, seed, nf, b.po ? mt : 0); g.wall(ax, az, bx, bz, foot, under, nx, nz, y0); col?.wall(ax, az, bx, bz, foot, under); }
     for (const o of ov.o) { g.set(P('plaster'), [222, 217, 206]); g.flat(o.p, o.h, under, -1); col?.flat(o.p, o.h, under); if (near) { const q = pts(o.p), xs = q.map(p => p[0]), zs = q.map(p => p[1]); g.set(P('plaster'), [255, 246, 222], 1, 3, 0, 1, 1); for (let x = Math.min(...xs) + 1.5; x < Math.max(...xs); x += 4) for (let z = Math.min(...zs) + 1.5; z < Math.max(...zs); z += 4) if (inPoly(x, z, o.p) && !o.h?.some(h => inPoly(x, z, h))) g.box(x, under - .05, z, .5, .05, .5, 1, 0, true); } }
+    if (b.po) porch(b, g, col, near, y0, under, (x, z) => T.at(x, z));
   } else ring(b.p, foot, wallTop, y0, false, top, nf, near);
+  if (b.dk && !b.bg) deck(b, g, col, near, y0, top, (x, z) => T.at(x, z));
   const way = b.en?.find(e => e[4]) ?? b.en?.[0], door = way ? T.at(way[0] + way[2], way[1] + way[3]) + .06 : b.g + .1;
   for (const w of steps?.out ?? []) { // the walls of a house with parts of different heights: under a high eave the floor can be level with the door
-    const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az); g.set(sid, c, L, Math.max(2.4, (hi - y0) / fl), seed, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.wall(w.ax, w.az, w.bx, w.bz, low, hi, w.nx, w.nz, y0); if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
+    const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az), ux = (w.bx - w.ax) / L, uz = (w.bz - w.az) / L, s0 = w.edge < 0 ? 0 : Math.hypot(w.ax - b.p[w.edge * 2], w.az - b.p[w.edge * 2 + 1]);
+    for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.wall(w.ax + ux * (s - s0), w.az + uz * (s - s0), w.ax + ux * (t - s0), w.az + uz * (t - s0), open ? under : low, hi, w.nx, w.nz, y0); } if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
     if (near && b.s === 'store' && w.edge >= 0 && L > 5 && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L);
     if (near && w.edge >= 0 && isBack(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
   }
@@ -232,7 +237,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     if (near && !R.uw && b.s === 'house') { attic(b, wing, g, seed); eaves(b, at, g, (x, z) => T.at(x, z)); }
     if (near) { // soffit and chimney
       g.set(P('siding'), [214, 210, 200]); g.quad(p(-hw - e, hl, ey - .02), p(hw + e, hl, ey - .02), p(hw + e, -hl, ey - .02), p(-hw - e, -hl, ey - .02), [0, -1, 0], [0, 0, w, 0, w, l, 0, l]);
-      if (b.s === 'house' && w > 7 && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); g.box(q[0], ry - 1.8, q[2], .7, 2.7, .55, ux, uz); g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
+      if (b.s === 'house' && w > 7 && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); { const lo = R.uw ? ry - 1.8 : Math.max(ry - 1.8, top); g.box(q[0], lo, q[2], .7, ry + .9 - lo, .55, ux, uz); } g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
     }
     }
   }
@@ -248,7 +253,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   if (!R.uw) for (const r of d.r ?? []) if (!r.sv && r.k === 'A' && !['ser', 'foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) { both('D', c => { c.lineWidth = r.w + .3; c.lineCap = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); }); } // PA-Vacation: grass grows up to the curb, as street photos show, and none shows through the joint
   for (const r of d.r ?? []) if (r.tn) both('D', c => { c.lineWidth = 11.6; c.lineCap = 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); }); // bare ground in a tunnel
   for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
-  for (const q of d.b ?? []) if (q.ov) both('C', c => { for (const o of q.ov!.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } });
+  for (const q of d.b ?? []) { const ov = q.ov ?? recess(q); if (ov) both('C', c => { for (const o of ov.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } }); }
   for (const q of d.a ?? []) {
     both(q.k, c => { c.beginPath(); path(c, q.p, true); q.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); });
     if (q.k === 'R' || q.k === 'N') { p.fillStyle = '#00f'; p.beginPath(); path(p, q.p, true); q.h?.forEach(h => path(p, h, true)); p.fill('evenodd'); }
