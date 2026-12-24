@@ -1,0 +1,34 @@
+// Walls drawn piece by piece from street photos: tools/pa/photo_walls.py puts them in the map data, src/regions/pa/facades.ts draws them.
+import fs from 'node:fs';
+import { ok, equal } from 'node:assert/strict';
+import { boardAt, drawn, facade } from '../src/regions/pa/facades';
+import { Col, Geo } from '../src/world/geo';
+import { LAYERS } from '../src/world/spec';
+import { areaOf, pts, type BData, type ChunkData } from '../src/world/types';
+
+const D = 'public/data-pa/c/', all = fs.readdirSync(D).flatMap(f => (JSON.parse(fs.readFileSync(D + f, 'utf8')) as ChunkData).b ?? []), F = all.filter(b => b.fa);
+const wallOf = (b: BData, e: number) => { const q = pts(b.p), [ax, az] = q[e], [bx, bz] = q[(e + 1) % q.length], L = Math.hypot(bx - ax, bz - az), s = areaOf(b.p) > 0 ? 1 : -1; return { ax, az, bx, bz, L, nx: (bz - az) / L * s, nz: -(bx - ax) / L * s }; };
+const each = (f: (b: BData, e: number, w: ReturnType<typeof wallOf>) => void) => { for (const b of F) for (const e of Object.keys(b.fa!)) f(b, +e, wallOf(b, +e)); };
+
+/** Every piece is on its wall, the right way up, of a material there is, and no window or door is above the roof. */
+export function piecesFitTheirWalls() {
+  let n = 0; ok(F.length >= 13, `${F.length}`);
+  each((b, e, { L }) => { ok(e < b.p.length / 2, `${b.i}`); const top = b.e + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTH'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WD'.includes(k)) ok(hi < top, `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
+  return `${n} pieces on ${F.length} buildings`;
+}
+/** They draw without a broken corner, near and far, and nothing reaches further out than a balcony or a skirt of roof. */
+export function wallsAreDrawn() {
+  let near = 0, far = 0;
+  each((b, e, { ax, az, bx, bz, nx, nz }) => { for (const close of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, close, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1); ok(g.idx.length > 0 && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite) && col.v.every(Number.isFinite), `${b.i} wall ${e}`); let out = 0; for (let k = 0; k < g.pos.length; k += 3) out = Math.max(out, (g.pos[k] - ax) * nx + (g.pos[k + 2] - az) * nz); ok(out < 2, `${b.i} wall ${e} stands out ${out.toFixed(1)} m`); if (close) near += g.idx.length / 3; else far += g.idx.length / 3; } });
+  ok(far < near / 2, `${far} of ${near}`); return `${near} triangles near, ${far} far`;
+}
+/** A wall is either drawn from its photo or has walkways, and a shop's sign on it is on that wall. */
+export function nothingIsDrawnTwice() {
+  each((b, e) => ok(!b.mo?.walls.some(w => w.e === e), `${b.i} wall ${e}`)); const pois = JSON.parse(fs.readFileSync('public/data-pa/pois.json', 'utf8')) as { n: string; b: number; x: number; z: number; nx: number; nz: number }[]; let n = 0;
+  for (const s of pois) { const b = F.find(q => q.i === s.b); if (!b) continue; const p = boardAt(b, s, () => b.g); if (!p.w) continue; n++; ok(Math.hypot(p.x! - s.x, p.z! - s.z) < 45 && p.y1! > p.y0! && p.y1! < b.g + b.e + .5, s.n); }
+  const house = all.find(b => !b.fa)!; equal(drawn(house, 0), false); equal(boardAt(house, { x: 0, z: 0, nx: 1, nz: 0 }, () => 0).on, false); ok(n >= 5, `${n}`); return `${n} signs`;
+}
+/** The inn's front and the motel behind it share one line and do not overlap. */
+export function theInnIsInTwoParts() {
+  const [a, b] = [228, 90228].map(i => all.find(q => q.i === i)!), near = pts(b.p).filter(([x, z]) => pts(a.p).some(([u, v]) => Math.hypot(u - x, v - z) < .02)); equal(near.length, 2); ok(Math.abs(Math.abs(areaOf(a.p)) + Math.abs(areaOf(b.p)) - 613) < 8, `${areaOf(a.p)} ${areaOf(b.p)}`); ok(b.e < a.e); return `${near.length} corners shared`;
+}
