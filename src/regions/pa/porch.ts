@@ -44,9 +44,10 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
     if (tall > 3.2) { g.set(P('metal'), METAL); box(0, .7, y + 2.6, Math.max(2.6, W), .16, 1.4, true); }
   }
   // the landing, and steps down to the ground
-  const roof = home && tall > 2.85 && r(33) < .5, W = home ? roof ? 2.1 : 1.5 : 2.6, D = roof ? 1.35 : 1.05, [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low, n = Math.min(9, Math.ceil(drop / .19) - 1); g.set(P('concrete'), STEP);
+  const roof = home && tall > 2.85 && r(33) < .5, W = home ? roof ? 2.1 : 1.5 : 2.6, D = roof ? 1.35 : 1.05, [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low; g.set(P('concrete'), STEP);
   if (drop > .06) { const f = Math.min(low, ground(...at(W / 2, D)), ground(...at(-W / 2, D)), ground(...at(W / 2, 0)), ground(...at(-W / 2, 0))) - .3; box(0, D / 2, f, W, y - .02 - f, D); const [cx, cz] = at(0, D / 2); col?.box(cx, f, cz, W, y - .02 - f, D, ux, uz);
-    for (let i = 1; i <= n; i++) { const s = D + (i - .5) * .3, h = y - .02 - drop * i / (n + 1); box(0, s, f, 1.3, h - f, .3); const [sx, sz] = at(0, s); col?.box(sx, f, sz, 1.3, h - f, .3, ux, uz); } }
+    for (let i = 1; i <= 16; i++) { // down to wherever the ground is: it may fall away as the steps go out
+      const s = D + (i - .5) * .3, h = y - .02 - i * .18, [sx, sz] = at(0, s), gy = ground(sx, sz); if (h < gy + .02) break; const f = gy - .4; box(0, s, f, 1.3, h - f, .3); col?.box(sx, f, sz, 1.3, h - f, .3, ux, uz); } }
   if (roof) {
     const rc: V3 = [parseInt(b.rc.slice(1, 3), 16), parseInt(b.rc.slice(3, 5), 16), parseInt(b.rc.slice(5, 7), 16)], hi = y + Math.min(2.78, tall - .05), lo = y + 2.36, w = W / 2 + .12, p = (a: number, out: number, h: number): V3 => { const [x, z] = at(a, out); return [x, h, z]; }, out = D + .12, l = Math.hypot(out, hi - lo);
     g.set(P('shingle'), rc); g.quad(p(-w, 0, hi), p(w, 0, hi), p(w, out, lo), p(-w, out, lo), [nx * (hi - lo) / l, out / l, nz * (hi - lo) / l], [0, 0, w * 2, 0, w * 2, l, 0, l]);
