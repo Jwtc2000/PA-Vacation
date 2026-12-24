@@ -14,3 +14,14 @@ export function drivewaysAreLaid() {
 export function treesKeepOffDriveways() {
   let bad = 0; for (const [, c] of C) { const d = (c.a ?? []).filter(a => a.dw), t = c.t ?? []; if (d.length) for (let i = 0; i < t.length; i += 5) if (d.some(a => on(a, t[i], t[i + 1]))) bad++; } ok(!bad, `${bad} trees in driveways`);
 }
+/** Cars parked in driveways (2 as their fourth number) stand on one, apart from each other, and leave most driveways free. */
+export function carsStandInDriveways() {
+  let n = 0; for (const [f, c] of C) { const v = c.v ?? [], d = (c.a ?? []).filter(a => a.dw); v.forEach(([x, z, r, s], i) => { if (s !== 2) return; n++; ok(d.some(a => on(a, x, z)), `${f}: a car at ${x}, ${z} beside its driveway`); ok(Number.isFinite(r) && v.every((o, j) => j === i || Math.hypot(o[0] - x, o[1] - z) > 2), `${f}: two cars in one place`); }); }
+  ok(n > 1500 && n < 4000, `${n} cars`); return `${n} cars`;
+}
+/** Hardly any pole or lamp stands in a driveway (a few have no free ground near them), and none was moved onto another (the city itself has 19 lamps right at a pole). */
+export function polesKeepOffDriveways() {
+  const UP = ['pole', 'polelamp', 'streetlamp', 'lamp'], all: number[][] = []; let bad = 0; for (const [, c] of C) { const d = (c.a ?? []).filter(a => a.dw); for (const [k, x, z] of (c.p ?? []) as [string, number, number][]) if (UP.includes(k)) { all.push([x, z]); if (d.some(a => on(a, x, z))) bad++; } }
+  all.sort((a, b) => a[0] - b[0]); let twin = 0; all.forEach((p, i) => { for (let j = i + 1; j < all.length && all[j][0] - p[0] < .3; j++) if (Math.hypot(all[j][0] - p[0], all[j][1] - p[1]) < .3) twin++; });
+  ok(bad < 110, `${bad} poles and lamps in driveways: run tools/pa/make_drives.py, make_boxes.py and make_wires.py`); ok(twin < 20, `${twin} poles or lamps in one place`); return `${all.length} stand, ${bad} in a driveway`;
+}

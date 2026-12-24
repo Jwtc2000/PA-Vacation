@@ -44,9 +44,10 @@ export class Campus {
   emit(ev, data, but) { const r = but ? but.to(this.code) : this.io.to(this.code); r.emit(ev, data); }
   add(socket, name, look) {
     const used = new Set([...this.members.values()].map(m => m.slot)); let slot = 0; while (used.has(slot)) slot++;
-    const taken = new Set([...this.members.values()].map(m => m.name)); let n = name; for (let i = 2; taken.has(n); i++) n = `${name.slice(0, 13)} ${i}`;
-    const m = new Member(slot, null, n, look, this.region); this.members.set(m.pid, m); this.seat(m, socket); return m;
+    const m = new Member(slot, null, this.uniqueName(name), look, this.region); this.members.set(m.pid, m); this.seat(m, socket); return m;
   }
+  /** A name no one else on the campus is already using, so a returning player cannot take someone else's. self is left out of the check. */
+  uniqueName(name, self) { const taken = new Set([...this.members.values()].filter(m => m !== self).map(m => m.name)); let n = name; for (let i = 2; taken.has(n); i++) n = `${name.slice(0, 13)} ${i}`; return n; }
   /** Connects a socket to a member, new or returning. */
   seat(m, socket) { const old = m.socket; if (old && old !== socket) { old.data.member = old.data.campus = null; old.leave(this.code); old.emit('bye', { why: 'elsewhere' }); old.disconnect(true); } m.socket = socket; m.uid = socket.data.uid ?? null; m.leftAt = 0; m.activeAt = Date.now(); socket.data.member = m; socket.data.campus = this; socket.join(this.code); this.emit('in', m.info(), socket); }
   /** The line dropped. The seat stays theirs for a while. */
