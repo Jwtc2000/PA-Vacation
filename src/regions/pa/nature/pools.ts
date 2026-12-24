@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { G } from '../../../core/ctx';
 import type { Prompt } from '../../../game/game';
 import { hash } from '../../../world/types';
+import { CG, grp } from '../../../world/world';
 import { nowMs, roll } from '../life/life';
 import { parts } from '../shore/things';
 import type { Mark } from '../town';
@@ -35,8 +36,8 @@ export const PAY = [4, 15, 60], XP = [5, 12, 35], ALL = 600, PER = 4, TIDE = 447
 const RARE = ['', 'Uncommon', 'Rare'];
 export interface Pool { n: string; x: number; z: number }
 export const POOLS: Pool[] = [
-  { n: 'Hollywood Beach', x: 150, z: -162 }, { n: 'the estuary', x: -528, z: -498 }, { n: 'the waterfront trail', x: 1812, z: 72 }, { n: 'the trail by Ennis Creek', x: 2532, z: 468 },
-  { n: 'the start of Ediz Hook', x: -2808, z: -1896 }, { n: 'the middle of Ediz Hook', x: -1722, z: -2334 }, { n: 'Sail and Paddle Park', x: -960, z: -2508 }, { n: 'Harborview Park', x: 198, z: -2574 },
+  { n: 'Hollywood Beach', x: 150, z: -162 }, { n: 'the estuary', x: -525, z: -489 }, { n: 'the waterfront trail', x: 1932, z: 141 }, { n: 'the trail by Ennis Creek', x: 2547, z: 471 },
+  { n: 'the start of Ediz Hook', x: -2838, z: -1881 }, { n: 'the middle of Ediz Hook', x: -1797, z: -2367 }, { n: 'Sail and Paddle Park', x: -888, z: -2526 }, { n: 'Harborview Park', x: 240, z: -2643 },
 ];
 export const tideNo = (ms = nowMs()) => Math.floor(ms / TIDE);
 /** Who lives in pool i during a tide: four different creatures. */
@@ -64,27 +65,33 @@ export function shape(c: Creature): THREE.Object3D {
   else one(Array.from({ length: 15 }, (_, i) => ball(.034, (hash(i, 1) - .5) * .26, .035, (hash(i, 2) - .5) * .24, .55, 1.3, .8)));
   return g;
 }
-const DRAW = 130, LOOK = 2.6, free = (o: THREE.Object3D) => { o.removeFromParent(); o.traverse(q => { if (q instanceof THREE.Mesh && !q.userData.keep) { q.geometry.dispose(); (q.material as THREE.Material).dispose(); } }); };
+const DRAW = 130, LOOK = 3.3, free = (o: THREE.Object3D) => { o.removeFromParent(); o.traverse(q => { if (q instanceof THREE.Mesh && !q.userData.keep) { q.geometry.dispose(); (q.material as THREE.Material).dispose(); } }); };
+/** Rough stone for the shelf: bumps the town already loads for its concrete. */
+let bumps: THREE.Texture | undefined;
+const grain = () => { if (!bumps) { bumps = new THREE.TextureLoader().load('assets/tex/pa_g_concrete_n.webp'); bumps.wrapS = bumps.wrapT = THREE.RepeatWrapping; bumps.anisotropy = 4; } return bumps; };
 class Pools {
-  private near = -1; private set?: THREE.Group; private life?: THREE.Group; private shown = -1; private t = 0; private rocks?: Awaited<ReturnType<typeof parts>>; private asked = false;
+  private near = -1; private set?: THREE.Group; private solid?: ReturnType<typeof G.phys.createCollider>; private life?: THREE.Group; private shown = -1; private t = 0; private rocks?: Awaited<ReturnType<typeof parts>>; private asked = false;
   /** Pool i in the world: a bowl of dark rock with a ring of boulders and clear water, level whatever the beach does. */
   private build(i: number) {
     const P = POOLS[i], T = G.world.T, g = new THREE.Group(); let y = 0; for (let k = 0; k < 8; k++) y = Math.max(y, T.at(P.x + Math.cos(k * .785) * 1.05, P.z + Math.sin(k * .785) * 1.05)); g.position.set(P.x, y + .1, P.z);
-    // one shelf of rock: a hollow in the middle, a rough rim, and sides that run down into the beach on every side
-    const R = [0, .35, .65, .9, 1.06, 1.2, 1.38, 1.6, 1.95, 2.45], Y = [.0, .01, .02, .05, .15, .22, .2, .1, -.12, -.6], N = 40, pos: number[] = [], col: number[] = [], ix: number[] = [], wet = new THREE.Color('#3a4038'), dry = new THREE.Color('#77736a'), C = new THREE.Color();
-    R.forEach((r, a) => { for (let k = 0; k < N; k++) { const e = k / N * Math.PI * 2, n = Math.sin(e * 3 + i) * .5 + Math.sin(e * 7 + i * 2.3) * .3 + (hash(k + i * 50, a) - .5) * .9, q = r * (1 + (a > 3 ? n * .07 : 0)), h = Y[a] + (a > 3 && a < 9 ? n * .055 : a ? n * .012 : 0); pos.push(Math.cos(e) * q, h, Math.sin(e) * q); C.copy(wet).lerp(dry, a < 4 ? .12 : a < 5 ? .3 : .85).multiplyScalar(.85 + .3 * hash(k, a + i * 9)); col.push(C.r, C.g, C.b); } });
+    // one shelf of rock: a hollow in the middle, a rough rim, and sides that run down to the beach, whatever way it slopes
+    const L = [...this.rocks!.entries()].filter(([n]) => /^rock\d$/.test(n)).map(([, q]) => q), R = [0, .3, .6, .85, 1, 1.12, 1.26, 1.45, 1.7, 2, 2.4], Y = [0, .01, .02, .05, .13, .2, .2, .14], N = 48, pos: number[] = [], col: number[] = [], uv: number[] = [], ix: number[] = [], wet = new THREE.Color('#454b43'), dry = new THREE.Color('#77756f'), C = new THREE.Color();
+    R.forEach((r, a) => { for (let k = 0; k < N; k++) {
+      const e = k / N * Math.PI * 2, n = Math.sin(e * 3 + i) * .5 + Math.sin(e * 7 + i * 2.3) * .35 + (hash(k + i * 50, a) - .5) * .8, q = r * (1 + (a > 3 ? n * .09 : 0)), x = Math.cos(e) * q, z = Math.sin(e) * q, land = T.at(P.x + x, P.z + z) - g.position.y, f = Math.min(1, Math.max(0, (r - 1.26) / .74)), h = a < Y.length ? Y[a] : .14;
+      pos.push(x, h * (1 - f) + (land - (a === R.length - 1 ? .25 : .02)) * f + (a > 3 ? n * .06 * (1 - f * .4) : a ? n * .012 : 0), z); uv.push(x * .55 + i * .3, (z + h) * .55); C.copy(wet).lerp(dry, a < 4 ? 0 : a < 5 ? .35 : .9).multiplyScalar(.7 + .5 * hash(k, a + i * 9)); col.push(C.r, C.g, C.b); } });
     for (let a = 0; a + 1 < R.length; a++) for (let k = 0; k < N; k++) { const u = a * N + k, v = a * N + (k + 1) % N; ix.push(u, v, u + N, v, v + N, u + N); }
-    const rock = new THREE.BufferGeometry(); rock.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rock.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rock.setIndex(ix); const flat = rock.toNonIndexed(); rock.dispose(); flat.computeVertexNormals();
-    const bed = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, side: THREE.DoubleSide })); bed.receiveShadow = bed.castShadow = true;
-    const water = new THREE.Mesh(new THREE.CircleGeometry(1.12, 28).rotateX(-Math.PI / 2).translate(0, .12, 0), new THREE.MeshStandardMaterial({ color: '#2f6f75', roughness: .06, metalness: .1, transparent: true, opacity: .34, depthWrite: false })); water.renderOrder = 2; g.add(bed, water);
-    const L = [...this.rocks!.entries()].filter(([n]) => /^rock\d$/.test(n)).map(([, q]) => q); for (let k = 0; k < 13; k++) { const q = L[Math.floor(hash(k, i + 60) * L.length)], m = new THREE.Mesh(q.g, q.m), e = (k + hash(k, i + 31) * .8) / 13 * 6.283, s = .55 + hash(k, i + 9) * .75, r = 1.75 + hash(k, i) * .55; m.userData.keep = true; m.position.set(Math.cos(e) * r, T.at(P.x + Math.cos(e) * r, P.z + Math.sin(e) * r) - y - .1 + s * .1, Math.sin(e) * r); m.rotation.set(hash(k, 3) * .8, hash(k, 4) * 6.28, hash(k, 5) * .8); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; g.add(m); }
+    const rock = new THREE.BufferGeometry(); rock.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rock.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); rock.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rock.setIndex(ix); rock.computeVertexNormals();
+    const bed = new THREE.Mesh(rock, new THREE.MeshStandardMaterial({ normalMap: grain(), normalScale: new THREE.Vector2(2, 2), vertexColors: true, roughness: .85, side: THREE.DoubleSide })); bed.receiveShadow = bed.castShadow = true;
+    const water = new THREE.Mesh(new THREE.CircleGeometry(1.1, 28).rotateX(-Math.PI / 2).translate(0, .12, 0), new THREE.MeshStandardMaterial({ color: '#2f6f75', roughness: .06, metalness: .1, transparent: true, opacity: .28, depthWrite: false })); water.renderOrder = 2; g.add(bed, water);
+    for (let k = 0; k < 13; k++) { const q = L[Math.floor(hash(k, i + 60) * L.length)], m = new THREE.Mesh(q.g, q.m), e = (k + hash(k, i + 31) * .8) / 13 * 6.283, s = .55 + hash(k, i + 9) * .75, r = 1.75 + hash(k, i) * .55; m.userData.keep = true; m.position.set(Math.cos(e) * r, T.at(P.x + Math.cos(e) * r, P.z + Math.sin(e) * r) - y - .1, Math.sin(e) * r); m.rotation.set(hash(k, 3) * .8, hash(k, 4) * 6.28, hash(k, 5) * .8); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; g.add(m); }
+    const at = Float32Array.from(pos, (v, k) => v + [g.position.x, g.position.y, g.position.z][k % 3]); this.solid = G.phys.createCollider(G.R.ColliderDesc.trimesh(at, Uint32Array.from(ix)).setCollisionGroups(grp(CG.BUILD, 0xffff)));
     G.scene.add(g); return g;
   }
   private fill() { if (this.life) free(this.life); const g = this.life = new THREE.Group(); living(tide, this.near).forEach((c, k) => { const o = shape(c), a = k * 1.57 + hash(tide % 1e6, k + this.near) * .9, r = .5 + hash(k, tide % 1e6) * .22; o.position.set(Math.cos(a) * r, .03, Math.sin(a) * r); o.rotation.y = hash(k, 77 + this.near) * 6.28; o.scale.setScalar(1.35); g.add(o); }); this.set!.add(g); this.shown = tide; }
   update(dt: number) {
     if (this.life) for (const [k, o] of this.life.children.entries()) o.rotation.y += Math.sin(G.t * .5 + k * 2) * .04 * dt; if ((this.t -= dt) > 0) return; this.t = 1; const p = G.player.p; turn();
     const i = POOLS.findIndex(q => Math.hypot(q.x - p.x, q.z - p.z) < DRAW); if (i >= 0 && !this.asked) { this.asked = true; void parts('shore').then(r => { this.rocks = r; }).catch(e => console.warn('tide pools', e)); } if (!this.rocks) return;
-    if (i !== this.near) { if (this.set) free(this.set); this.set = this.life = undefined; this.near = i; if (i >= 0) { this.set = this.build(i); this.fill(); } } else if (i >= 0 && this.shown !== tide) this.fill();
+    if (i !== this.near) { if (this.set) free(this.set); if (this.solid) G.phys.removeCollider(this.solid, false); this.solid = undefined; this.set = this.life = undefined; this.near = i; if (i >= 0) { this.set = this.build(i); this.fill(); } } else if (i >= 0 && this.shown !== tide) this.fill();
   }
   prompts(L: Prompt[]) { const i = this.near; if (i < 0 || !this.set || G.veh.cur) return; const p = G.player.p, d = Math.hypot(POOLS[i].x - p.x, POOLS[i].z - p.z); if (d > LOOK || Math.abs(p.y - this.set.position.y) > 2) return; const n = left(i).length; if (n) L.push({ label: n === PER ? 'Look into the tide pool' : 'Look closer', go: () => this.look(i), d }); }
   look(i: number) {

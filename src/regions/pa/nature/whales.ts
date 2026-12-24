@@ -22,11 +22,11 @@ export function about(): Seen[] {
 }
 function meet(k: number) { if (known(k)) return; const c = CREW.find(q => q.k === k)!; put('who:' + k, 1); const n = CREW.filter(q => known(q.k)).length; log(`That was ${c.n}`, `${c.t}\n${n} of ${CREW.length} orcas known by name`, 30, 25, true); whole('orcas', n === CREW.length, 'Every orca by name', ALL); }
 const V = new THREE.Vector3();
-let wait = 0;
+let wait = 0, due = 0; const met: string[] = []; // they come up one after another, so a sighting is told once for all of them
+function tell() { due = 0; const L = met.splice(0), n = L[0]; if (n) log('Orca sighting', `You saw ${L.length > 1 ? `${L.length} orcas` : n}. ${L.some(m => m.startsWith('an ')) ? 'Take a photo to find out who.' : 'Written in your log.'}`, SIGHTING * L.length, 10, false); }
 export function watch(dt: number) {
-  if ((wait -= dt) > 0) return; wait = .4; if (G.game.scene || G.player.p.z > 700) return; const c = G.cam.position, met: string[] = []; let leap = false;
-  for (const w of about()) { const d = Math.hypot(w.x - c.x, w.z - c.z); if (d > FAR || w.size / (d * Math.tan(G.cam.fov * Math.PI / 360)) < .012) continue; V.set(w.x, w.y, w.z).project(G.cam); if (V.z > 1 || Math.abs(V.x) > .9 || Math.abs(V.y) > .9) continue; if (w.y > G.world.meta.lake + 1.6 && fresh('leap:' + w.k)) leap = true; if (fresh('w:' + w.k)) { put('w:' + w.k, days(w.k) + 1); met.push(known(w.k) ? w.n : 'an orca you do not know yet'); } }
-  if (met.length) { const n = met[0]; log('Orca sighting', `You saw ${met.length > 1 ? `${met.length} orcas` : n}. ${met.some(m => m.startsWith('an ')) ? 'Take a photo to find out who.' : 'Written in your log.'}`, SIGHTING * met.length, 10, false); }
+  if (due > 0 && (due -= dt) <= 0) tell(); if ((wait -= dt) > 0) return; wait = .4; if (G.game.scene || G.player.p.z > 700) return; const c = G.cam.position; let leap = false;
+  for (const w of about()) { const d = Math.hypot(w.x - c.x, w.z - c.z); if (d > FAR || w.size / (d * Math.tan(G.cam.fov * Math.PI / 360)) < .012) continue; V.set(w.x, w.y, w.z).project(G.cam); if (V.z > 1 || Math.abs(V.x) > .9 || Math.abs(V.y) > .9) continue; if (w.y > G.world.meta.lake + 1.6 && fresh('leap:' + w.k)) leap = true; if (fresh('w:' + w.k)) { put('w:' + w.k, days(w.k) + 1); met.push(known(w.k) ? w.n : 'an orca you do not know yet'); due ||= 9; } }
   if (leap) { put('leap', st('leap') + 1); log('It leapt clear out of the water', 'Five tons, in the air. Written in your log.', 40, 20, false); }
 }
 /** Metres round each pod's way. */
