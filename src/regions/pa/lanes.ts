@@ -2,7 +2,7 @@
  *  out what goes where. This draws it into a chunk's paint mask, in metres: red is white paint, red and green together yellow, and
  *  green alone a ramp of distance from a double yellow line, from which the ground shader (src/world/materials.ts) cuts two thin lines. */
 type Ctx = Pick<OffscreenCanvasRenderingContext2D, 'save' | 'restore' | 'translate' | 'rotate' | 'scale' | 'beginPath' | 'moveTo' | 'lineTo' | 'closePath' | 'arc' | 'stroke' | 'fill' | 'fillRect' | 'setLineDash' | 'strokeStyle' | 'fillStyle' | 'lineWidth' | 'globalCompositeOperation' | 'lineCap'>;
-export const DASH = 0, EDGE = 1, BIKE = 2, DOUBLE = 3, YELLOW = 4, TURN_L = 5, TURN_R = 6;
+export const DASH = 0, EDGE = 1, BIKE = 2, DOUBLE = 3, YELLOW = 4, TURN_L = 5, TURN_R = 6, DOTS = 7, WHITE_DOTS = 8;
 const WHITE = '#f00', GOLD = '#ff0';
 
 /** Lane lines stop where streets meet, but run on past driveways, alleys and car park entrances, as street photos show. */
@@ -15,6 +15,7 @@ export function paintLines(p: Ctx, q: number[], lm: number[], off: (q: number[],
     const k = lm[i], o = lm[i + 1];
     if (k === DOUBLE) { p.globalCompositeOperation = 'lighter'; for (let e = 1; e <= 15; e++) ln(o, '#001100', e / 15 * 1.2); p.globalCompositeOperation = 'source-over'; }
     else if (k === DASH) ln(o, WHITE, .16, [3, 6]); else if (k === EDGE) ln(o, WHITE, .17); else if (k === BIKE) ln(o, WHITE, .24); else if (k === YELLOW) ln(o, GOLD, .17);
+    else if (k === DOTS || k === WHITE_DOTS) ln(o, k === DOTS ? GOLD : WHITE, .24, [.24, 5.76]); // raised markers: tools/pa/raised_markers.py
     else { const s = k === TURN_L ? .19 : -.19; ln(o - s, GOLD, .16); ln(o + s, GOLD, .16, [3, 9]); } // broken on the side of the turn lane
   }
 }

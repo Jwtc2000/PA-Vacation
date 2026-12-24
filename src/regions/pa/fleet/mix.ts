@@ -6,7 +6,7 @@ export const PA_MODELS: Record<string, string> = { lifted: 'lifted pickup', boka
 /** The ones that come in any colour. */
 export const PA_PAINT = ['lifted', 'bokaroo', 'doutrive', 'delivery'];
 /** Added to the end of the list that numbers cars in network packets (WIRE). Only ever add to the end. */
-export const PA_WIRE = ['lifted', 'bokaroo', 'doutrive', 'logtruck', 'delivery', 'servicetruck', 'schoolbus', 'garbagetruck', 'flatbed', 'fireengine'];
+export const PA_WIRE = ['lifted', 'bokaroo', 'doutrive', 'logtruck', 'delivery', 'servicetruck', 'schoolbus', 'garbagetruck', 'flatbed', 'fireengine', 'skiff', 'kayak'];
 export const PA_PARKED = ['pickup', 'pickup', 'pickup', 'pickup', 'car5', 'car5', 'car5', 'car5', 'car8', 'car8', 'car8', 'car4', 'car4', 'car2', 'car2', 'car9', 'car9', 'wagon', 'wagon', 'van', 'van', 'car3', 'car3', 'sedan', 'sedan2', 'car6', 'car0', 'car1', 'hatch', 'hatch2', 'compact', 'lifted', 'lifted', 'bokaroo', 'bokaroo', 'doutrive'];
 export const PA_DRIVING = [...PA_PARKED, 'car8', 'car2', 'pickup', 'car5', 'boxtruck', 'delivery', 'van', 'servicetruck', 'schoolbus', 'garbagetruck', 'flatbed'];
 /** The share of cars placed on a main road that are log trucks. They are never placed on feeders and side streets. */

@@ -9,10 +9,13 @@ import { soloMs } from './events/calendar';
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 /** The season on a month and day (January is 1). Average leaf fall and leaf out near sea level on the north Olympic Peninsula. */
 export const seasonOn = (m: number, d: number): Season => { const q = m * 100 + d; return q >= 1115 || q < 401 ? 'winter' : q < 501 ? 'spring' : q < 1008 ? 'summer' : 'autumn'; };
+/** The last answer, and the minute it is for. */
+const last = { min: NaN, s: 'winter' as Season };
 /** Today's season where the region really is, or null on the campus, which keeps its own look. */
 export function season(now = new Date(soloMs()), search = typeof location === 'undefined' ? '' : location.search): Season | null {
   if (!REGION.live) return null; const w = new URLSearchParams(search).get('season'); if (w === 'winter' || w === 'spring' || w === 'summer' || w === 'autumn') return w;
-  const p = new Intl.DateTimeFormat('en-US', { timeZone: REGION.live.tz, month: 'numeric', day: 'numeric' }).formatToParts(now), n = (t: string) => +(p.find(q => q.type === t)?.value ?? 1); return seasonOn(n('month'), n('day'));
+  const min = Math.floor(+now / 60000); if (min === last.min) return last.s; // asked for every tree of every block that loads, and a date formatter is slow to make
+  const p = new Intl.DateTimeFormat('en-US', { timeZone: REGION.live.tz, month: 'numeric', day: 'numeric' }).formatToParts(now), n = (t: string) => +(p.find(q => q.type === t)?.value ?? 1); last.min = min; return last.s = seasonOn(n('month'), n('day'));
 }
 
 export interface Bare { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry; cr: number }
