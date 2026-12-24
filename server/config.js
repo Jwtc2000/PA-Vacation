@@ -3,7 +3,6 @@ import { accountSettings } from './accounts.js';
 const int = (v, d) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) ? n : d; };
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 const env = process.env.NODE_ENV || 'development';
-const ice = () => { try { if (process.env.ICE_SERVERS) return JSON.parse(process.env.ICE_SERVERS); } catch { console.error('ICE_SERVERS is not valid JSON, using the default STUN server'); } return [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }]; };
 const hard = clamp(int(process.env.HARD_CAP, 24), 2, 60);
 
 export const config = {
@@ -24,7 +23,7 @@ export const config = {
   royaleCap: clamp(int(process.env.ROYALE_CAP, 31), 2, 60), royaleMin: clamp(int(process.env.ROYALE_MIN, 2), 1, 60), royaleLobbyMs: int(process.env.ROYALE_LOBBY_MS, 20000),
   graceMs: int(process.env.RECONNECT_GRACE_MS, 45000), emptyMs: int(process.env.EMPTY_SERVER_TTL_MS, 60000),
   /** Idle players give up their seat after this long, but only when someone is waiting for it. */
-  idleMs: int(process.env.IDLE_MS, 10 * 60000), maxPerIp: int(process.env.MAX_PER_IP, 80), iceServers: ice(),
+  idleMs: int(process.env.IDLE_MS, 10 * 60000), maxPerIp: int(process.env.MAX_PER_IP, 80),
   /** Web requests per address: a steady rate and a burst. */
   httpRate: int(process.env.HTTP_RATE, 300), httpBurst: int(process.env.HTTP_BURST, 6000),
   /** Check movement on the server (server/move.js). Only tests turn it off. */
@@ -37,8 +36,8 @@ export const config = {
   ageGate: process.env.AGE_GATE !== 'false',
   /** When a player without an account is put out for good, their address stays shut this long too. Others behind the same address are kept out with them. */
   shutMs: int(process.env.SHUT_MS, 24 * 3600000),
-  /** Proximity voice is closed unless explicitly enabled after relay-only TURN is configured. */
-  voiceEnabled: process.env.VOICE_ENABLED === 'true',
+  /** Proximity voice (server/voice.js). Off unless asked for. voiceMbps caps what all voices together may send. */
+  voiceEnabled: process.env.VOICE_ENABLED === 'true', voiceMbps: clamp(int(process.env.VOICE_MBPS, 20), 1, 1000),
   /** PA-Vacation: the map the bare address opens (server/regions.js). Empty is the game's own default. */
   homeRegion: process.env.HOME_REGION || '',
   /** PA-Vacation: player accounts (server/accounts.js). Off without the SUPABASE_ settings. */
