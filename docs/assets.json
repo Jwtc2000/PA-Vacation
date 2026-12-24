@@ -1661,5 +1661,81 @@
    "Rehman Polanski"
   ],
   "changes": "beard shortened, texture made neutral for dyeing"
+ },
+ {
+  "id": "dead_tree_trunk",
+  "use": "driftwood on the Port Angeles shore",
+  "source": "https://polyhaven.com/a/dead_tree_trunk",
+  "license": "CC0 1.0",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "changes": "simplified, bleached"
+ },
+ {
+  "id": "dead_tree_trunk_02",
+  "use": "driftwood on the Port Angeles shore",
+  "source": "https://polyhaven.com/a/dead_tree_trunk_02",
+  "license": "CC0 1.0",
+  "authors": [
+   "Jenelle van Heerden",
+   "Rico Cilliers"
+  ],
+  "changes": "simplified, bleached"
+ },
+ {
+  "id": "dead_quiver_trunk",
+  "use": "driftwood on the Port Angeles shore",
+  "source": "https://polyhaven.com/a/dead_quiver_trunk",
+  "license": "CC0 1.0",
+  "authors": [
+   "James Ray Cock",
+   "Dario Barresi",
+   "Rico Cilliers"
+  ],
+  "changes": "simplified, bleached"
+ },
+ {
+  "id": "rock_moss_set_01",
+  "use": "rocks on the Port Angeles shore",
+  "source": "https://polyhaven.com/a/rock_moss_set_01",
+  "license": "CC0 1.0",
+  "authors": [
+   "Kless Gyzen"
+  ],
+  "changes": "simplified, darkened"
+ },
+ {
+  "id": "Killer Whale",
+  "use": "the orcas off Port Angeles",
+  "title": "Killer Whale",
+  "source": "https://sketchfab.com/3d-models/killer-whale-63b680d7e58f463a9868ed7bf163094a",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Trouvaille"
+  ],
+  "changes": "simplified, scaled, skeleton replaced by a bend in the shader"
+ },
+ {
+  "id": "Low-Poly Seagull Animated",
+  "use": "the gulls of the Port Angeles waterfront",
+  "title": "Low-Poly Seagull Animated",
+  "source": "https://sketchfab.com/3d-models/low-poly-seagull-animated-bff3cd3d48e249e8b5afa7416c6c39f8",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Jamie McFarlane"
+  ],
+  "changes": "recolored, resized, skeleton replaced by a bend in the shader, second pose with folded wings and new legs"
+ },
+ {
+  "id": "Seal/Baikal",
+  "use": "the harbor seals of Port Angeles",
+  "title": "Seal/Baikal/Непра",
+  "source": "https://sketchfab.com/3d-models/sealbaikal-fb79ae1e6021481f819f34ebc2dcaecd",
+  "license": "CC BY 4.0",
+  "authors": [
+   "fedalina"
+  ],
+  "changes": "shape only: resized, made stouter and simplified, eyes and nose added, texture and skeleton replaced by a coat and a bend in the shader"
  }
 ]
