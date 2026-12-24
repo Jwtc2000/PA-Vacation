@@ -71,6 +71,8 @@ import { landing } from './regions/stand';
 import { WORDS } from './regions/words';
 import { shadowsDue } from './core/shadows';
 import { pace, pictureChanged, skipFrame } from './settings/apply';
+import { hint, redraw, size, stands } from './settings/heat';
+import { onlyShown } from './core/matrices';
 import { arriving, ashore, settled } from './regions/travel';
 import { update as life } from './regions/pa/life/life';
 import { HOUR, titleCamera } from './pa/titleCam';
@@ -81,7 +83,7 @@ document.getElementById('slow')?.remove(); // the code arrived; index.html shows
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
 const V = new THREE.Vector3(); const post = new Post(); let ratio = 1, slow = 0, quick = 0; const perf = { cpu: 0, frame: 16, calls: 0, tris: 0 };
 
-function resize() { const r = G.r, w = innerWidth, h = innerHeight; r.setPixelRatio(clamp(Math.min(devicePixelRatio, 1.5) * G.set.scale * (post.on ? 1 : ratio), .4, 2)); post.scale = ratio; r.setSize(w, h, false); G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); }
+function resize() { const r = G.r, w = innerWidth, h = innerHeight; r.setPixelRatio(clamp(Math.min(devicePixelRatio, 1.5) * size() * (post.on ? 1 : ratio), .4, 2)); post.scale = ratio; r.setSize(w, h, false); G.cam.aspect = w / h; G.cam.updateProjectionMatrix(); redraw(); }
 function quality() {
   const s = G.set, w = G.world, hi = s.quality === 'high', lo = s.quality === 'low'; w.view = s.view; w.nearD = lo ? 80 : hi ? 130 : 100; w.sky.shadowR = lo ? 55 : hi ? 110 : 85; G.r.shadowMap.enabled = s.shadows; w.sky.sun.castShadow = s.shadows;
   const m = lo ? 1024 : hi ? 3072 : 2048, q = w.sky.sun.shadow; if (q.mapSize.x !== m) { q.mapSize.set(m, m); q.map?.dispose(); q.map = null; } if (!s.auto) ratio = 1; post.quality(s.quality); if (w.trees) { w.trees.near = lo ? 35 : hi ? 70 : 50; w.trees.full = lo ? 10 : hi ? 32 : 18; } if (w.grass) w.grass.dens = lo ? .35 : hi ? 1 : .75; G.cam.far = Math.max(2600, s.view * 2.4); resize();
@@ -112,6 +114,7 @@ function frame(now: number) {
     if (G.rag.slip.camera(dt)) { /* the wet-brick fall */ } else if (G.royale.camera(dt)) { /* the bus or the winner's moment */ } else if (G.titan.camera(dt)) { /* the Tumbling */ } else if (G.secret.camera(dt)) { /* the garage on Jefferson Road */ } else if (G.mission.camera(dt)) { /* a side mission */ } else if (G.undead.camera(dt)) { /* the dance */ } else if (G.barber.camera(dt)) { /* a haircut */ } else if (G.foot.camera(dt)) { /* a football match */ } else if (G.mog.on) G.mog.camera(dt); else if (G.chess.on) G.chess.camera(dt); else G.ss.camera(dt); w.update(P.p, G.cam, G.t, 1); w.sky.sunny = G.royale.on || G.titan.air || past.on; w.sky.red = Math.max(G.titan.red, G.mission.red); w.sky.update(G.royale.on ? 13 : G.titan.air ? 14 : G.mog.on ? G.mog.hour : G.s.hour, dt, G.foot.focus ?? P.p, G.cam.position); if (w.far.clear > .01) (G.scene.fog as THREE.FogExp2).density *= 1 - w.far.clear * .9; G.mog.light(); G.barber.light(); G.others.labels(dt); G.voice.update(dt); G.snd.update(dt); I.end();
   }
   const sm = G.r.shadowMap; sm.autoUpdate = false; { const p = G.playing ? G.player.p : V.set(0, 0, 0); if (shadowsDue(++tick, G.set.quality === 'low', perf.frame, p.distanceTo(was) / dt)) sm.needsUpdate = true; was.copy(p); }
+  if (G.playing) hint(dt); if (stands(now)) return; // behind a menu
   const rg = G.chess?.rage, sp = rg?.view ?? G.jobs?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp && G.set.ao; { const S = w.sky, m = S.sun; post.sun.dir.copy(S.dir); post.sun.color.copy(m.color); post.sun.k = sp || G.mog?.on ? 0 : Math.max(0, 1 - S.cur.cloud * 1.05) * THREE.MathUtils.smoothstep(S.dir.y, -.03, .08) * (1 - S.red); } post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else if (past.scene) { past.frame(); post.render(G.r, past.scene, G.cam, G.t, w.far); } else { hideSmall(G.cam); post.render(G.r, G.scene, G.cam, G.t, w.far); showSmall(); } G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
 }
 
@@ -121,7 +124,7 @@ async function boot() {
   { const q = loadSettings().quality; capTextures(q === 'high' ? 0 : 512); }
   try {
     const r = new THREE.WebGLRenderer({ canvas: cv, antialias: loadSettings().quality === 'low', /* otherwise the scene target is multisampled */ powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .95;
-    G.r = r; G.scene = new THREE.Scene(); G.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .08, 3200); G.set = loadSettings(); G.t = 0; G.playing = false; G.R = RAPIER; await RAPIER.init(); G.phys = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); G.snd = new Sound(); G.input = new Input(cv, G.set.keys);
+    G.r = r; G.scene = new THREE.Scene(); onlyShown(G.scene); G.cam = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, .08, 3200); G.set = loadSettings(); G.t = 0; G.playing = false; G.R = RAPIER; await RAPIER.init(); G.phys = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); G.snd = new Sound(); G.input = new Input(cv, G.set.keys);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); r.setAnimationLoop(null); const l = new Loading(root); l.fail('The graphics driver reset. Reload the page to carry on .'); });
     const w = G.world = new World(G.scene, r, G.phys, RAPIER); await w.init((p, s) => load.set(p * .8, s)); load.set(.82, 'Casting the extras'); await initChars(); quality(); resize(); addEventListener('resize', resize); addEventListener('uw-settings', () => { if (pictureChanged()) quality(); });
     w.onChunk = (c, near) => { G.veh?.addChunk(c.key, c.data, near); G.crowd?.addSeats(c.key, c.data); }; w.onDrop = k => { G.veh?.dropChunk(k); G.crowd?.dropSeats(k); };
