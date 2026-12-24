@@ -22,6 +22,7 @@ class Wall:
         s.q.append(['E', round(s.x(a) - side, 2), round(s.x(b) + side, 2), -deep, .06, c, out]); return s
     def hedge(s, a, b, lo, hi, c, o0, o1): return s.put('H', a, b, lo, hi, c, o0, o1)
     def ledge(s, a, b, lo, hi, c): return s.put('T', a, b, lo, hi, c)
+    def parking(s, a, b, hi, deep, c): return s.put('O', a, b, s.t[1], hi, c, deep)
     def bar(s, a, b, lo, hi, c, t=.1, o=.06): return s.put('L', a, b, lo, hi, c, t, o)
     def rail(s, a, b, lo, hi, c, o): return s.put('R', a, b, lo, hi, c, o)
     def skirt(s, a, b, lo, hi, c, o, p, q): return s.put('M', a, b, lo, hi, c, o, s.x(p), s.x(q))
@@ -34,7 +35,7 @@ class Wall:
 def inns():
     # ---- 394: three storeys, two of them folded into bays over open parking, brown between pale pink ends, white brick piers
     BROWN, PINK, BRICK, EAVE, TINT = '#63544c', '#c6b8ad', '#a5a29b', '#453a34', '#a3b5ae'
-    w = Wall(394, 1, 8.2, .9, 1.355, 1.36); w.panel(8.2, 39.7, 2.85, 7.4, BROWN).panel(8.2, 39.7, .9, 2.85, '#292624', 'plaster').box(8.2, 39.7, 2.72, 2.88, EAVE, 0, .12)
+    w = Wall(394, 1, 8.2, .9, 1.355, 1.36); w.panel(8.2, 39.7, 2.85, 7.4, BROWN).parking(9.1, 22.7, 2.75, 6.8, '#4d4945').parking(27.7, 38.9, 2.75, 6.8, '#4d4945').box(8.2, 39.7, 2.72, 2.88, EAVE, 0, .12)
     for x in (11.7, 13.9, 16.2, 18.5, 20.7, 29.8, 32, 34.2, 36.3): w.box(x, x + .14, .9, 2.8, '#b9b4aa', 0, .25)
     for a, b in ((8.25, 9.1), (38.9, 39.65)): w.box(a, b, .9, 2.85, BRICK, 0, .4, 'brick')
     for a, b in ((8.2, 9.3), (38.75, 39.7)): w.panel(a, b, 2.88, 7, PINK, o=.05)
@@ -111,6 +112,29 @@ def inns():
     # ---- 86: cream cottages with white windows either side
     w = Wall(86, 4, 0, -.2); w.panel(0, 7.5, -.2, 3, '#efdca6', 'siding').win(1, 1.6, .95, 2.1, 1, 2).win(5.2, 6, .95, 2.1, 1, 2).eave(0, 7.5, .2, '#e3cf98', .2)
 
+    # ---- 624: the ends of two white wings to the street, dark boards beside a window on one, a brick chimney by the corner of the other
+    WHITE2, SHADE, STACK = '#dde1e3', '#4a4f55', '#6a5046'
+    Wall(624, 10, -10.1, .7, 1.1, 1.15).panel(-10.1, -3.3, .7, 4, WHITE2, 'siding').win(-7.2, -6.3, 1.9, 3.05, 1, 2).panel(-9.4, -8.6, 1.65, 3.1, SHADE, 'plaster', .07).panel(-4.95, -4.15, 1.65, 3.1, SHADE, 'plaster', .07).eave(-10.1, -3.3, .16, WHITE, .2)
+    Wall(624, 6, 9.3, .7, .86, 1.15).panel(9.3, 17.3, .7, 4, WHITE2, 'siding').win(9.8, 11.2, 1.7, 3, glass='#6b665c').win(13.9, 15.2, 1.8, 3).door(16.05, 16.95, .75, 2.75, '#e8e8e4', 1).eave(9.3, 17.3, .16, WHITE, .2)
+    w = Wall(624, 3); w.panel(0, 4.9, 0, 4, WHITE2, 'siding').box(1.2, 3.4, 0, 1.2, STACK, 0, .75, 'brick').box(1.35, 3.25, 1.2, 2.6, STACK, 0, .7, 'brick').box(1.55, 3.05, 2.6, 5.3, STACK, 0, .65, 'brick')
+    w = Wall(624, 11); w.panel(0, 18.5, 0, 4, WHITE2, 'siding').panel(18.5, 24, 2.45, 4, WHITE2, 'siding').panel(24, 35.7, 0, 4, WHITE2, 'siding').box(.25, 1.95, 1.35, 3, '#d9b32e', 0, .06).box(.33, 1.87, 1.85, 2.92, '#e6e2d6', .05, .08).box(.45, 1.75, 2.5, 2.82, '#a8352c', .07, .1).eave(0, 35.7, .16, WHITE, .4)
+    for a in (2.9, 9.5, 11.5): w.door(a, a + .9, .1, 2.2, '#e8e8e4')
+    for a in (13.5, 31.6): w.door(a, a + .9, .1, 2.2, '#3b302b')
+    w.win(4.5, 5.4, 1.9, 2.5).win(7.1, 8, 1.2, 2.5, 1, 2).win(16, 17, 1.2, 2.5, 1, 2).parking(18.5, 24, 2.45, 5.5, '#4a4744')
+    for a in (25.2, 27.6, 29.6, 33.6): w.win(a, a + 1, 1.2, 2.5, 1, 2)
+    w = Wall(624, 0); w.panel(0, 15.5, 0, 4, WHITE2, 'siding').eave(0, 15.5, .16, WHITE, .4)
+    for a, b in ((.6, 1.7), (4.2, 5), (7.5, 8.05), (10.7, 11.5), (14.1, 15.3)): w.win(a, b, 1.2, 2.4)
+    for a in (2, 5.9, 9, 12.9): w.door(a, a + .85, .1, 2.2, '#3b302b')
+    w = Wall(624, 1); w.panel(0, 26.3, 0, 4, WHITE2, 'siding').eave(0, 26.3, .16, WHITE, .4)
+    for a in (2.6, 8.6, 14.6, 20.6): w.door(a, a + .9, .1, 2.2, '#3b302b').win(a + 2, a + 3, 1.2, 2.5, 1, 2).win(a - 1.8, a - .9, 1.8, 2.5)
+    Wall(624, 5).panel(0, 3.3, 0, 4, WHITE2, 'siding').win(.5, 2.5, .95, 2.15, glass='#4a4744')
+
+    # ---- 1051: the office under the walkway at the street end, white painted brick, glazed doors and a shop window to the corner
+    w = Wall(1051, 2); w.panel(0, 10.2, 0, 6, '#c3c6c6', 'brick').door(1.3, 2, .08, 2.3, '#e8e8e4', 1).door(2.05, 2.75, .08, 2.3, '#e8e8e4', 1).box(3.45, 4.15, 1.5, 2.2, '#3a3a72', 0, .06).door(5.9, 6.95, .08, 2.35, '#e8e8e4', 1).win(7.05, 10.05, .75, 2.4, 2, 1, glass='#4a4744').box(5.7, 7.1, 2.42, 2.68, '#2e2a28', 0, .1)
+
+    # ---- 1490: the office wing's end, cream under a wide flat white roof
+    w = Wall(1490, 17); w.panel(0, 15.8, 0, 4.4, '#dcd7c4').eave(0, 15.8, .3, '#e9e7de', 1.1, 1.1).win(.7, 2.5, 1.15, 2.65).door(4, 5.1, .08, 2.4, '#e8e8e4', 1).win(6.3, 7.8, 1.15, 2.65).win(9, 10.3, 1.15, 2.65).door(11.9, 13, .08, 2.45, '#3a3433').panel(0, 15.8, 0, .16, '#a8a49a', 'concrete', .1)
+
     # ---- 11521: slate blue ends over a band of ledge stone
     for e, l in ((2, 11.3), (5, 10.6)): Wall(11521, e).panel(0, l, 1.5, 5.6, '#323a4c').panel(0, l, 0, 1.5, '#4c4640', o=.03).ledge(0, l, 0, 1.5, '#85786a').eave(0, l, .36, '#23262c', .5, .3)
 
@@ -161,9 +185,10 @@ def main():
             for e, q in W[b['i']].items():
                 L = math.dist(p[e], p[(e + 1) % len(p)]); assert not turned, b['i']; out = []
                 for k, x, y, *m in q:       # nothing past the corners, but for what stands out over them
-                    if k in 'PBWDRTH': x, y = max(0, x), min(L, y)
+                    if k in 'PBWDRTHO': x, y = max(0, x), min(L, y)
                     if y - x > .03 or k == '-': out.append([k, round(x, 2), round(y, 2), *m]); n += 1
                 b['fa'][e] = out
+            if b['i'] == 624: b['mo']['walls'] = []      # plain walls without a walk or posts, as the photos show
         s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
         if s != was[f]: open(f, 'w', encoding='utf8').write(s)
     assert done == set(W), set(W) - done; P = 'public/data-pa/pois.json'; pois = json.load(open(P, encoding='utf8'))
