@@ -91,6 +91,9 @@ for s in json.load(open(f'{O}/streams.json'))['s']:
 for s in stairs: # a sidewalk ends at a stair
     q = line(ring(s['p']), s['w'] / 2, 3)
     if q: stiff[q[0]] = np.where(q[1] < .5, 0, stiff[q[0]]); walk[q[0]] = np.where(q[1] < .5, 99, walk[q[0]])
+for r in M.get('rw', []):        # beside a retaining wall the game uses the heights of its foot and top, and blends them into this ground by 5 m
+    q = line(np.array([r[1::4], r[2::4]]).T, 0, 5.5)
+    if q: fixed[q[0]] |= q[1] < 5
 mask = (stiff > 0) & ~fixed
 
 # solve: cells of a sidewalk move, streets and buildings beside them stay and are part of what it has to meet
