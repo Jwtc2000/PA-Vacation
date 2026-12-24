@@ -9,6 +9,8 @@ import { G, clamp, emit } from '../core/ctx';
 import { CAST, DAYS } from '../game/data';
 import type { Info } from '../net/net';
 import { Phone } from './phone';
+import { TownPhone } from '../pa/phone/phone';
+import { notices } from '../pa/phone/notices';
 import { character, pauseMenu, settings } from './menu';
 import { minimap, openMap, type Pick } from './map';
 import { Social } from './social';
@@ -26,7 +28,7 @@ export class UI {
   get window() { return this.stack.at(-1); } onPad(f: (dt: number) => void) { const m = this.stack.at(-1); if (m) m.pad = f; }
   root = document.querySelector<HTMLElement>('#ui')!; private bot = h('div', 'bstack');
   /** Moves an element into the bottom stack. */
-  dock(el: HTMLElement) { const k = [...el.classList].find(c => c in DOCK); el.style.order = String(DOCK[k ?? 'low'] ?? 4); el.classList.add('bs'); this.bot.append(el); } private hud = h('div', 'hud'); private stack: Modal[] = []; private ph = new Phone(this); soc = new Social(this); photoMode = false; zoom = 50; private fadeEl = h('div', 'fade'); private feed = h('div', 'feed'); private barks: { o: THREE.Object3D; el: HTMLElement; t: number }[] = []; private ht = 0; private mt = 0; private mc = h('canvas'); private e: Record<string, HTMLElement> = {}; private banT = 0; private ban?: HTMLElement; private banQ: [string, string, boolean][] = []; private snap: (() => void) | null = null; private shotEl?: HTMLElement; hidden = false;
+  dock(el: HTMLElement) { const k = [...el.classList].find(c => c in DOCK); el.style.order = String(DOCK[k ?? 'low'] ?? 4); el.classList.add('bs'); this.bot.append(el); } private hud = h('div', 'hud'); private stack: Modal[] = []; private ph = REGION.uw ? new Phone(this) : new TownPhone(this); soc = new Social(this); photoMode = false; zoom = 50; private fadeEl = h('div', 'fade'); private feed = h('div', 'feed'); private barks: { o: THREE.Object3D; el: HTMLElement; t: number }[] = []; private ht = 0; private mt = 0; private mc = h('canvas'); private e: Record<string, HTMLElement> = {}; private banT = 0; private ban?: HTMLElement; private banQ: [string, string, boolean][] = []; private snap: (() => void) | null = null; private shotEl?: HTMLElement; hidden = false;
   constructor() {
     const k = (n: string) => this.e[n] = h('div', n), st = k('stat'); st.classList.add('sh'); st.append(k('clk'), k('day'), k('cash'), k('lvl'), k('stars')); this.e.cash.append(h('b')); this.e.lvl.append(h('b'), h('i')); const mini = h('div', 'mini'); this.mc.width = 424; this.mc.height = 300; const pl = k('place'); pl.classList.add('sh'); mini.append(pl, this.mc);
     this.hud.append(this.soc.id, st, mini, this.soc.log, this.soc.mic, k('prm'), k('spd'), k('way'), k('dot'), this.feed); this.e.spd.classList.add('sh'); this.e.way.classList.add('sh'); this.root.append(this.hud, this.bot, this.fadeEl); this.hud.classList.add('off'); this.dock(this.e.prm);
@@ -58,7 +60,7 @@ export class UI {
   private fit() { const p = this.stack.at(-1)?.el.querySelector<HTMLElement>('.paper'), b = p?.querySelector<HTMLElement>('.bd'); if (!p || !b) return; const z = +(p.style.zoom || 1), over = b.scrollHeight - b.clientHeight; const least = G.input.mode === 'touch' ? .8 : .45; /* a finger can scroll the rest (src/controls/controls.css), and needs buttons big enough to hit */ if (over > 2 && z > least) { const n = Math.max(least, z * Math.min(.97, p.clientHeight / (p.clientHeight + over))); p.style.zoom = String(n); p.style.maxHeight = `${90 / n}vh`; /* zoom shrinks this too, and then the window would never fit */ } }
 
   // ---------------- feedback
-  toast(t: string, k: '' | 'warn' | 'note' = '', head?: string) { if (!t) return; const e = h('div', 'toast ' + k); if (head) e.append(h('b', '', head)); e.append(t); this.feed.prepend(e); while (this.feed.children.length > 4) this.feed.lastChild!.remove(); setTimeout(() => e.remove(), 3200 + t.length * 42); }
+  toast(t: string, k: '' | 'warn' | 'note' = '', head?: string) { if (!t) return; notices.hear(t, head, k); const e = h('div', 'toast ' + k); if (head) e.append(h('b', '', head)); e.append(t); this.feed.prepend(e); while (this.feed.children.length > 4) this.feed.lastChild!.remove(); setTimeout(() => e.remove(), 3200 + t.length * 42); }
   /** Security stars under the level bar; they flash while an officer can see you. */
   stars(n: number, seen: boolean) { const t = n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '', e = this.e.stars; if (e.textContent !== t) e.textContent = t; e.classList.toggle('seen', seen && n > 0); }
   /** A short +$ or -$ next to the money on the HUD. */
@@ -66,7 +68,7 @@ export class UI {
   /** A short +XP next to the level bar. */
   xpPop(n: number) { this.pop(this.e.lvl, `+${n} XP`, true); }
   private pop(at: HTMLElement, t: string, up: boolean) { const e = h('span', 'pop ' + (up ? 'up' : 'dn'), t); at.append(e); setTimeout(() => e.parentNode?.removeChild(e), 1600); }
-  banner(t: string, s: string, low = false) { this.banQ.push([t, s, low]); }
+  banner(t: string, s: string, low = false) { notices.banner(t, s); this.banQ.push([t, s, low]); }
   bark(o: THREE.Object3D, t: string) { const old = this.barks.find(b => b.o === o); if (old) { old.el.remove(); this.barks.splice(this.barks.indexOf(old), 1); } if (this.barks.length > 4) this.barks.shift()!.el.remove(); const el = h('div', 'sayBox', t); this.hud.append(el); this.barks.push({ o, el, t: 2 + t.length * .045 }); }
   async fade(on: boolean) { this.fadeEl.classList.toggle('on', on); await new Promise(r => setTimeout(r, 300)); }
   /** Waits for a condition while frames keep running. */

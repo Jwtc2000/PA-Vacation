@@ -8,13 +8,13 @@ export function towards(from: Box, all: Box[], dx: number, dy: number): number {
   const mid = (b: Box) => [b.x + b.w / 2, b.y + b.h / 2], [fx, fy] = mid(from); let best = -1, bs = Infinity, far = -1, fs = -Infinity;
   all.forEach((b, i) => {
     const [x, y] = mid(b), on = (x - fx) * dx + (y - fy) * dy, off = Math.abs((x - fx) * dy) + Math.abs((y - fy) * dx), gap = dx ? Math.max(0, b.y - from.y - from.h, from.y - b.y - b.h) : Math.max(0, b.x - from.x - from.w, from.x - b.x - b.w);
-    if (on > 2) { const s = on + gap * 3 + off * .3; if (s < bs) { bs = s; best = i; } } else if (on < -2 && !gap && -on > fs) { fs = -on; far = i; }
+    if (on > 2) { const s = on + gap * 3 + off * .3 + (dx && gap ? 90 : 0); /* sideways stays on its own line if there is anything on it */ if (s < bs) { bs = s; best = i; } } else if (on < -2 && !gap && -on > fs) { fs = -on; far = i; }
   });
   return best >= 0 ? best : far;
 }
 /** Windows where the stick or the buttons already play a game of their own. There only the D-pad moves, as before. */
 const GAMES = new Set(['job', 'kit', 'foot', 'footend', 'barber', 'mog', 'roy']);
-const box = (e: Element): Box => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+export const box = (e: Element): Box => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
 export class PadMenus {
   private wait = 0; private seen?: object; private last = new WeakMap<HTMLElement, { e: HTMLElement; b: Box }>();
   constructor(private ui: UI) { }
@@ -32,7 +32,7 @@ export class PadMenus {
     if (I.taps.size) I.hush(); /* first, since a button may press an action for the game itself */
     if (I.taps.has(0)) { if (m.step) m.step(); else { const L = this.all(el), a = this.at(el, L); if (!a) this.go(el, L[0]); else { this.go(el, a); a.click(); } } }
     else if (I.taps.has(1) || (I.taps.has(9) && m.kind === 'pause')) this.ui.escape();
-    else if (I.taps.has(4)) this.tab(el, -1); else if (I.taps.has(5)) this.tab(el, 1);
+    else if (I.taps.has(4)) this.tab(el, -1); else if (I.taps.has(5)) this.tab(el, 1); else if (I.taps.has(6) && !own && !map) this.page(el, -1); else if (I.taps.has(7) && !own && !map) this.page(el, 1);
   }
   private move(el: HTMLElement, dx: number, dy: number) {
     const L = this.all(el), a = this.at(el, L); if (!a) { this.go(el, L[0]); return; }
@@ -42,8 +42,14 @@ export class PadMenus {
   /** The next tab, or the next page of a list that has pages. */
   private tab(el: HTMLElement, d: number) {
     const T = [...el.querySelectorAll<HTMLElement>('.tabs button')], i = T.findIndex(t => t.classList.contains('on')); if (T.length) { T[(i + d + T.length) % T.length].click(); this.go(el, el.querySelector<HTMLElement>('.tabs .on')); return; }
+    const Q = tabRow(el), j = Q.findIndex(t => t.ariaPressed === 'true'); if (j >= 0) { Q[(j + d + Q.length) % Q.length].click(); this.go(el, tabRow(el).find(t => t.ariaPressed === 'true')); return; } this.page(el, d);
+  }
+  /** Turns the page of a list that has pages. */
+  private page(el: HTMLElement, d: number) {
     const P = el.querySelectorAll<HTMLButtonElement>('.pgr button'); if (P.length) P[d < 0 ? 0 : P.length - 1].click();
   }
 }
+/** The tabs along the top of a phone app. */
+export const tabRow = (el: HTMLElement) => [...el.querySelector('.ab>.two:has([aria-pressed])')?.querySelectorAll<HTMLElement>('button[aria-pressed]') ?? []];
 /** The line of help under a window. */
-export function hint(kind: string, tabs: boolean) { return kind === 'map' ? 'Left stick: move · RT and LT: zoom · X: set a pin · A: press · B: close' : GAMES.has(kind) ? '' : `A: pick · B: back${tabs ? ' · LB and RB: tabs' : ''}`; }
+export function hint(kind: string, tabs: boolean, pages = false) { return kind === 'map' ? 'Left stick: move · RT and LT: zoom · X: set a pin · A: press · B: close' : GAMES.has(kind) ? '' : `A: pick · B: back${tabs ? ' · LB and RB: tabs' : ''}${pages ? ' · LT and RT: pages' : ''}`; }
