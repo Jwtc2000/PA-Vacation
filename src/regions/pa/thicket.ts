@@ -11,6 +11,7 @@ import { Pool } from '../../world/kit';
 import { U } from '../../world/materials';
 import { Rng, hash } from '../../world/types';
 import { dust } from './snow';
+import { stops, TOWN_RAILS } from './rails';
 import { season, twigTex } from './seasons';
 
 export const CELL = 2, REACH = 280, FULL = 60;
@@ -26,6 +27,11 @@ export function unpack(b: ArrayBuffer, cell = CELL): Brush {
   if (n !== v.length) throw new Error('brush.bin or garden.bin is damaged'); return { x0, z0, w, h, cell, v };
 }
 export const tall = (b: Brush, x: number, z: number) => { const i = Math.floor((x - b.x0) / b.cell), j = Math.floor((z - b.z0) / b.cell); return i < 0 || j < 0 || i >= b.w || j >= b.h ? 0 : b.v[j * b.w + i] * .25; };
+
+/** No brush on a guard rail, nor between it and its street. */
+export function mown(b: Brush) {
+  for (const r of TOWN_RAILS) for (const q of stops(r.p, .8)) for (let o = -.6; o < 3; o += .6) { const i = Math.floor((q.x + q.uz * o - b.x0) / b.cell), j = Math.floor((q.z - q.ux * o - b.z0) / b.cell); if (i >= 0 && j >= 0 && i < b.w && j < b.h) b.v[j * b.w + i] = 0; } return b;
+}
 
 /** Which plants stay at a distance (those ranked under this), and how much wider the ones left must be to cover the same ground. */
 export const kept = (d: number) => d <= FULL ? 1 : Math.max(.14, (FULL / d) ** 1.4);
@@ -111,7 +117,7 @@ export class Thicket extends Pool {
 }
 /** The town's undergrowth, for world.ts to keep up to date with its other pools. Empty anywhere else. */
 export async function overgrown(scene: THREE.Object3D, at: (x: number, z: number) => number): Promise<Pool[]> {
-  if (REGION.id !== 'pa') return []; const load = async (n: string, cell: number) => { const r = await fetch(REGION.data + n); if (!r.ok) throw new Error('Missing game data: ' + n); return unpack(await r.arrayBuffer(), cell); };
+  if (REGION.id !== 'pa') return []; const load = async (n: string, cell: number) => { const r = await fetch(REGION.data + n); if (!r.ok) throw new Error('Missing game data: ' + n); return mown(unpack(await r.arrayBuffer(), cell)); };
   const [b, q] = await Promise.all([load('brush.bin', CELL), load('garden.bin', BED)]), leafless = season() === 'winter';
   return [new Thicket(scene, mound(44), cloth(brambleTex(), '#b9c08c', .42, .75), 6000, q, false, at, false, NEAR_BY), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#8d8072', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 3000, q, true, at, !leafless, NEAR_BY), new Thicket(scene, mound(), cloth(brambleTex(), leafless ? '#a5a67a' : '#dfe8c4', .42, .75), 9000, b, false, at), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#978b7c', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 9000, b, true, at, !leafless)];
 }

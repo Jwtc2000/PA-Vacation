@@ -1,7 +1,7 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
 import { ramps } from '../regions/pa/ramps';
 import { divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
-import { paintLines, paintMarks } from '../regions/pa/lanes';
+import { cutsLines, paintLines, paintMarks } from '../regions/pa/lanes';
 import { lampsAround } from '../regions/pa/lamps';
 import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
@@ -21,6 +21,7 @@ import { isRamp } from '../regions/pa/fleet/ramps';
 import { beach } from '../regions/pa/shore/beach';
 import { layLots, lotsIn, type Lots } from '../regions/pa/ridgelots';
 import { atDoor, doorSigns, gaps, openCol, openWall } from '../regions/pa/stores/plans';
+import { townRails } from '../regions/pa/rails';
 import { inTunnel, plan, ridgeRoad, type Plan } from '../regions/pa/ridgeroad';
 import { onHill } from '../regions/pa/events/hill';
 import { FLATS, motelWall, REST } from '../regions/pa/motels';
@@ -259,7 +260,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
     if (pk) for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - pk)), '#f00', .1);
     if (r.mt && n < 700) { /* close by they are drawn as strips: src/regions/pa/ridgeroad.ts */ p.lineCap = 'round'; for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - .4)), '#f00', .19); p.lineCap = 'butt'; }
   }
-  const cnt = new Map<string, [number, number]>(); for (const r of rs) if (road(r) && r.sv !== 'dri' && r.sv !== 'par') for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1], o = cnt.get(k) ?? [0, 0]; cnt.set(k, [o[0] + (i === 0 || i === r.p.length - 2 ? 1 : 2), Math.max(o[1], r.w)]); }
+  const cnt = new Map<string, [number, number]>(); for (const r of rs) if (road(r) && r.sv !== 'dri' && r.sv !== 'par' && (R.uw || cutsLines(r))) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1], o = cnt.get(k) ?? [0, 0]; cnt.set(k, [o[0] + (i === 0 || i === r.p.length - 2 ? 1 : 2), Math.max(o[1], r.w)]); }
   const jn: number[][] = []; p.fillStyle = '#000'; for (const [k, [c, w]] of cnt) if (c > 2) { const [x, z] = k.split(',').map(Number); jn.push([x, z]); p.beginPath(); p.arc(x, z, w / 2 + 3, 0, 7); p.fill(); }
   const zeb: number[][] = [], zr: RData[] = []; for (const r of rs) if (r.x === 1) { /* many crossings are mapped twice, once per direction */ const e = r.p.length, m = [(r.p[0] + r.p[e - 2]) / 2, (r.p[1] + r.p[e - 1]) / 2, r.p[e - 2] - r.p[0], r.p[e - 1] - r.p[1]]; if (zeb.some(q => Math.hypot(q[0] - m[0], q[1] - m[1]) < 4.5 && Math.abs(q[2] * m[2] + q[3] * m[3]) > .8 * Math.hypot(q[2], q[3]) * Math.hypot(m[2], m[3]))) continue; zeb.push(m); zr.push(r); }
   for (const m of zeb) for (const [x, z] of jn) if (Math.hypot(m[0] - x, m[1] - z) < 24) ln([x, z, m[0], m[1]], '#000', 5); // no scraps of centre line between a crosswalk and its junction
@@ -400,7 +401,7 @@ async function gen(q: GenReq): Promise<GenRes> {
   const soil = (x: number, z: number, r: number) => { const at = (u: number, v: number) => { const i = Math.floor((u - q.cx * CH) * (n - 2) / CH) + 1, j = Math.floor((v - q.cz * CH) * (n - 2) / CH) + 1; if (i < 0 || j < 0 || i >= n || j >= n) return false; const k = (j * n + i) * 4; return m.t1[k] < 70 && m.t1[k + 1] < 70 && m.t1[k + 2] < 70; }; for (let i = 0; i < 12; i++) if (!at(x + Math.cos(i * .524) * r, z + Math.sin(i * .524) * r)) return false; return at(x, z); };
   if (d.r) d.r.length = roads; ROADS = d.r ?? []; BUILT = (d.b ?? []).map(b => b.p); SIGNS = [...q.signs, ...doorSigns(W, d.b)];
   for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { const k = g.idx.length, c = col?.i.length ?? 0; building(b, g, col, q.near && !b.bg); if (q.near && !R.uw) { const at = (x: number, z: number) => T.at(x, z); if (!b.mo || b.mo.flat) frontDoor(b, g, col, levels(b, T).y0, b.g + b.e, at, SIGNS, d.r); garageDoor(b, g, b.g + b.e, at); } ranges.push(b.i, k, g.idx.length - k, c, (col?.i.length ?? 0) - c); }
-  const fences: number[] | null = q.near ? [] : null; extras(d, g, col, q.near, scatter, q.cx, q.cz, fences); if (q.wild && land && d.r!.length) { const { ridge } = await land; if (ridge) ridgeRoad(ridge, T, g, col, q.cx, q.cz, q.near); }
+  const fences: number[] | null = q.near ? [] : null; extras(d, g, col, q.near, scatter, q.cx, q.cz, fences); if (!R.uw) townRails((x, z) => T.at(x, z), g, col, (x, z) => Math.floor(x / CH) === q.cx && Math.floor(z / CH) === q.cz, q.near); if (q.wild && land && d.r!.length) { const { ridge } = await land; if (ridge) ridgeRoad(ridge, T, g, col, q.cx, q.cz, q.near); }
   { const walls = (d.b ?? []).map(b => pts(b.p)), keep: number[] = []; for (let i = 0; i < scatter.length; i += 5) { const [k, x, z, s, a] = scatter.slice(i, i + 5), r = k === 4 ? .45 * s : .62 * s; if (soil(x, z, r) && !walls.some(w => w.some((p, j) => { const o = w[(j + 1) % w.length], dx = o[0] - p[0], dz = o[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < r + .1; }) || inPoly(x, z, w.flat()))) keep.push(k, x, z, s, a); } scatter.length = 0; scatter.push(...keep); }
   if (q.near && R.uw) { const a = new Dresser(T, g, col, aveSign); for (const b of d.b ?? []) if (!q.skip.includes(b.i)) a.building(b); a.wires(q.cx, q.cz); }
   if (q.near) for (const s of q.signs) { // storefronts and fascia signs

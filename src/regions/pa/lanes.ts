@@ -5,6 +5,9 @@ type Ctx = Pick<OffscreenCanvasRenderingContext2D, 'save' | 'restore' | 'transla
 export const DASH = 0, EDGE = 1, BIKE = 2, DOUBLE = 3, YELLOW = 4, TURN_L = 5, TURN_R = 6;
 const WHITE = '#f00', GOLD = '#ff0';
 
+/** Lane lines stop where streets meet, but run on past driveways, alleys and car park entrances, as street photos show. */
+export const cutsLines = (r: { c: string }) => r.c !== 'ser';
+
 /** Lines along a street. `off` moves the street's line sideways, to its right. */
 export function paintLines(p: Ctx, q: number[], lm: number[], off: (q: number[], o: number) => number[]) {
   const ln = (o: number, c: string, w: number, dash: number[] = []) => { const l = o ? off(q, o) : q; p.strokeStyle = c; p.lineWidth = w; p.setLineDash(dash); p.beginPath(); p.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.stroke(); p.setLineDash([]); };

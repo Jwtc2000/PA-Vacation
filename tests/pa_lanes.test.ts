@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BIKE, DASH, DOUBLE, EDGE, TURN_L, TURN_R, YELLOW, paintLines, paintMarks } from '../src/regions/pa/lanes';
+import { BIKE, DASH, DOUBLE, EDGE, TURN_L, TURN_R, YELLOW, cutsLines, paintLines, paintMarks } from '../src/regions/pa/lanes';
 import type { ChunkData, RData } from '../src/world/types';
 
 const DIR = 'public/data-pa/c/', chunks = readdirSync(DIR).map(f => JSON.parse(readFileSync(DIR + f, 'utf8')) as ChunkData), roads = new Map<string, RData>(), marks = new Map<string, NonNullable<ChunkData['mk']>[number]>();
@@ -37,4 +37,10 @@ export function arrowsPointTheWayTrafficRuns() {
 }
 export function turnLaneLinesAreBrokenInside() {
   const s = canvas(), moved: number[] = []; paintLines(s.p, [0, 0, 10, 0], [TURN_L, -2, TURN_R, 2], (q, o) => { moved.push(o); return q; }); const broken = moved.filter((_, i) => s.strokes[i].d.length).sort((a, b) => a - b); assert.deepEqual(broken.map(v => +v.toFixed(2)), [-1.81, 1.81]);
+}
+export function linesRunOnPastDriveways() {
+  assert.ok(!cutsLines({ c: 'ser' })); for (const c of ['res', 'ter', 'sec', 'pri', 'mot']) assert.ok(cutsLines({ c }), c);
+  const main = lined.filter(r => r.c === 'pri'), at = new Map<string, Set<string>>(); for (const r of roads.values()) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + ',' + r.p[i + 1]; at.set(k, (at.get(k) ?? new Set()).add(r.c)); }
+  let kept = 0; for (const r of main) for (let i = 0; i < r.p.length; i += 2) { const s = [...at.get(r.p[i] + ',' + r.p[i + 1])!].filter(c => c !== r.c); if (s.length && !s.some(c => cutsLines({ c }))) kept++; }
+  assert.ok(kept > 100, `${kept} driveways along the highway no longer break its lines`);
 }
