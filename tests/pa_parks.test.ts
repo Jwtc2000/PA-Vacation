@@ -1,5 +1,7 @@
 // Ball fields, courts and playgrounds of the city's parks (src/regions/pa/parks), measured in the 2017 lidar.
 import fs from 'fs';
+import { inside as edge } from '../src/world/bounds';
+import { REACH } from '../src/regions/pa/reach';
 import type { ChunkData } from '../src/world/types';
 import { bare, bases, COURTS, FIELDS, inside, lay, pad, PICKLE, STAND_INS, YARDS } from '../src/regions/pa/parks/lots';
 import { gear, PARKS } from '../src/regions/pa/parks/parks';
@@ -27,4 +29,8 @@ export function theGroundIsLaid() {
   let gone = 0; for (const { x, z, d } of chunks()) { const before = d.t?.length ?? 0, q = { ...d }; lay(q, x, z, CH); gone += (before - (q.t?.length ?? 0)) / 5; for (let i = 0; i < (q.t?.length ?? 0); i += 5) ok(q.a === d.a || !bare(q.t![i], q.t![i + 1]), 'a tree left on a field'); }
   const k = (x: number, z: number) => { const c = chunks().find(q => q.x === Math.floor(x / CH) && q.z === Math.floor(z / CH))!, q = { ...c.d }; lay(q, c.x, c.z, CH); let r = ''; for (const a of q.a!) if (inside(a.p, x, z)) r = a.k; return r; };
   for (const f of FIELDS) ok(k(f.home[0] + 1, f.home[1]) === 'I', `${f.id}: ${k(f.home[0] + 1, f.home[1])} at home plate`); for (const c of COURTS) ok(k(c.x, c.z + .4) === 'N', `court at ${c.x} on ${k(c.x, c.z + .4)}`); for (const c of PICKLE) ok(k(c.x, c.z) === 'A', 'pickleball on grass'); ok(gone > 5 && gone < 120, `${gone} trees gone`); return `${gone} trees gone`;
+}
+/** Every ball field, fence to fence, lies where a player may go. */
+export function fieldsCanBeReached() {
+  let least = 1e9; for (const f of FIELDS) for (const p of [f.home, ...f.back, ...f.low.flat()]) { const m = edge(p[0], p[1], REACH.pa); ok(m > 5, `${f.id}: ${m.toFixed(0)} m from the edge of the map at ${p}`); least = Math.min(least, m); } return `at least ${least.toFixed(0)} m inside`;
 }

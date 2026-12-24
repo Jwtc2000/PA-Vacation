@@ -3,21 +3,21 @@ import * as THREE from 'three';
 import { KM } from '../../../world/kit';
 import type { Landmark } from '../../../world/landmarks';
 import type { Terrain } from '../../../world/types';
-import { canopy, court, field, Gear, goal, hoop, loco, play, rim, stand, STEEL } from './gear';
+import { canopy, court, field, Gear, goal, hoop, loco, play, rim, shade, stand, STEEL } from './gear';
 import { board, footbridge, lookout, planks, tank, works } from './works';
 import { BOARDS } from './ways';
-import { BEDS, CAGES, COURTS, FIELDS, GOALS, HOOPS, PICKLE, STANDS, YARDS, type P2 } from './lots';
+import { BEDS, CAGES, COURTS, FIELDS, GOALS, HOOPS, PICKLE, ROOFS, STANDS, YARDS, type P2 } from './lots';
 
 /** Middle and turn of the locomotive, from the lidar. */
 export const LOCO: { x: number; z: number; to: P2 } = { x: -634, z: 1276, to: [.961, .276] };
 /** Which parks there are and how far each reaches: everything within `r` of the middle belongs to it. */
 export const PARKS: { name: string; x: number; z: number; r: number }[] = [
   { name: 'Shane Park', x: -2395, z: -625, r: 135 }, { name: 'Erickson Playfield', x: 690, z: 812, r: 62 }, { name: 'Civic Field', x: 812, z: 838, r: 115 }, { name: 'Elks Playfield', x: -1630, z: 705, r: 105 }, { name: 'Kintner Park', x: 1150, z: 520, r: 25 }, { name: 'Crown Park', x: -3150, z: -1516, r: 15 }, { name: 'Kiel Park', x: -950, z: 1010, r: 40 }, { name: 'Rains Park', x: 553, z: 1291, r: 15 },
-  { name: 'Oak Street Park', x: -589, z: 265, r: 15 }, { name: 'City Pier Park', x: 98, z: -178, r: 40 }, { name: 'Willson Park', x: -1243, z: 98, r: 20 }, { name: 'Locomotive Park', x: LOCO.x, z: LOCO.z, r: 16 }, { name: 'High school courts', x: -585, z: 1915, r: 60 }, { name: 'High school field', x: 1133, z: 1983, r: 90 }, { name: 'Valley Creek Estuary', x: -520, z: -420, r: 125 }, { name: 'Webster’s Woods', x: 930, z: 1555, r: 100 }, { name: 'Peabody Creek', x: 118, z: 396, r: 32 }, { name: 'College field', x: -830, z: 2168, r: 70 },
+  { name: 'Oak Street Park', x: -589, z: 265, r: 15 }, { name: 'City Pier Park', x: 98, z: -178, r: 40 }, { name: 'Willson Park', x: -1243, z: 98, r: 20 }, { name: 'Locomotive Park', x: LOCO.x, z: LOCO.z, r: 16 }, { name: 'High school courts', x: -585, z: 1915, r: 60 }, { name: 'High school field', x: 1133, z: 1983, r: 90 }, { name: 'Valley Creek Estuary', x: -520, z: -420, r: 125 }, { name: 'Webster’s Woods', x: 930, z: 1555, r: 100 }, { name: 'Peabody Creek', x: 118, z: 396, r: 32 }, { name: 'College field', x: -830, z: 2168, r: 70 }, { name: 'Lincoln Park ball fields', x: -3676, z: 243, r: 88 }, { name: 'Lincoln Park east fields', x: -3549, z: 330, r: 38 }, { name: 'Lincoln Park courts', x: -3412, z: 390, r: 30 },
 ];
 export function gear(T: Pick<Terrain, 'at'>, i: number): Gear {
   const P = PARKS[i], G = new Gear(P.x, T.at(P.x, P.z), P.z, (x, z) => T.at(x, z)), mine = (x: number, z: number) => PARKS.findIndex(q => Math.hypot(q.x - x, q.z - z) < q.r) === i;
-  for (const f of FIELDS) if (mine(...f.home)) field(G, f); for (const s of STANDS) if (mine(s.x, s.z)) stand(G, s.x, s.z, s.to, s.w, s.n); for (const c of [...COURTS, ...PICKLE]) if (mine(c.x, c.z)) court(G, c); for (const h of HOOPS) if (mine(h.x, h.z)) hoop(G, h.x, h.z, h.to);
+  for (const f of FIELDS) if (mine(...f.home)) field(G, f); for (const s of STANDS) if (mine(s.x, s.z)) stand(G, s.x, s.z, s.to, s.w, s.n); for (const s of ROOFS) if (mine(s.x, s.z)) shade(G, s.x, s.z, s.to, s.w, s.d, s.h); for (const c of [...COURTS, ...PICKLE]) if (mine(c.x, c.z)) court(G, c); for (const h of HOOPS) if (mine(h.x, h.z)) hoop(G, h.x, h.z, h.to);
   for (const g of GOALS) if (mine(g.x, g.z)) goal(G, g); for (const c of CAGES) if (mine(...c.p[1])) G.fence(c.p, c.h, STEEL, c.gate, c.h > 2 ? [1.5] : [0]); for (const y of YARDS) if (mine(y.play[0].x, y.play[0].z)) for (const q of y.play) play(G, q); for (const b of BEDS) if (mine(b[0], b[1])) rim(G, b);
   for (const b of BOARDS) if (mine(b.x, b.z)) board(G, b.x, b.z, b.to); if (P.name === 'Valley Creek Estuary') { footbridge(G); lookout(G); } if (P.name === 'Webster’s Woods') { tank(G); works(G); } if (P.name === 'Peabody Creek') planks(G);
   if (P.name === 'Locomotive Park') { loco(G, LOCO.x, LOCO.z, LOCO.to); canopy(G, LOCO.x, LOCO.z, LOCO.to); const [a, b] = LOCO.to, c = (s: number, t: number): P2 => [LOCO.x + a * s - b * t, LOCO.z + b * s + a * t]; G.fence([c(-9, -3.6), c(9, -3.6), c(9, 3.6), c(-9, 3.6), c(-9, -3.6)], 1.2, { c: '#22282a', g: .5, m: .4 }); }
