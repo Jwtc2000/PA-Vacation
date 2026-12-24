@@ -99,7 +99,7 @@ class Caper implements Thing {
   private async home() {
     const n = await G.ui.dialogue(['them|You found it! And it’s... clean? It hasn’t looked like that since it was new.', 'them|So who had it?'], 'Nettie Halvorsen', ['Walt did. He wanted to surprise you.', 'I found it by the road.']); if (n < 0) return;
     await G.ui.dialogue(n === 0 ? ['them|Walt! That old softie. Forty years, and he never said it was him who made it.', 'them|I’m calling him down here. He can stand next to it like he deserves.'] : ['them|By the road. Polished.', 'them|Well. Somebody in this town has a good heart, and somebody else can keep a secret.'], 'Nettie Halvorsen');
-    G.s.stats.caperEnd = n === 0 ? 1 : 2; this.go(At.Done); const r = G.econ.reward('job', 'pa:caper'), pay = PAY + (n === 0 ? 0 : HUSH); G.econ.money(PAY, 'Reward from the crab festival'); if (n) { G.econ.money(HUSH, 'From Walt'); G.ui.toast('Heard you kept it quiet. Buy yourself some maple bars.', 'note', 'Walt Pruitt'); }
+    G.s.stats.caperEnd = n === 0 ? 1 : 2; this.go(At.Done); const r = G.econ.reward('job', 'pa:caper'), pay = PAY + (n === 0 ? 0 : HUSH); G.econ.money(PAY, 'Reward from the crab festival', 'caper'); if (n) { G.econ.money(HUSH, 'From Walt', 'hush'); G.ui.toast('Heard you kept it quiet. Buy yourself some maple bars.', 'note', 'Walt Pruitt'); }
     G.ui.banner('The Golden Crab Pot is home', `${n === 0 ? 'Walt is on the pier, and very proud.' : 'Your secret is safe with Walt.'}\n+${r.xp} XP, +${usd(r.money + pay)}`, true);
   }
   update(dt: number) {

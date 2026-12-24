@@ -2,6 +2,7 @@
  *  Being there a couple of minutes pays a little, and the whole time there counts as good company. There is always another one, so none is worth hurrying for. */
 import * as THREE from 'three';
 import { G } from '../../../core/ctx';
+import { book } from '../../../net/book';
 import { REGION } from '../../../core/region';
 import { usd } from '../../../game/econ';
 import { miles } from '../../../ui/dom';
@@ -47,10 +48,11 @@ class Gather implements Thing {
       const gone = .5 - this.t; this.t = .5; const ms = nowMs(), s = this.now = slot(ms), p = G.player.p, d = Math.hypot(s.p.x - p.x, s.p.z - p.z); if (this.set && (this.set.no !== s.no || d > 500)) this.clear(); if (!this.set && s.from - ms < SOON && d < 400 && G.world.ready(s.p.x, s.p.z)) this.set = { no: s.no, ...build(s.p) };
       // told once, when it starts or when the player arrives while it is on
       if (s.on && this.told !== s.no) { this.told = s.no; this.here = 0; if (d > NEAR && s.to - ms > 60000) G.ui.toast(`${s.p.n} at ${s.p.where}, until ${clock(s.to)}. It is on your map.`, 'note', 'Get-together'); G.ui.redial('today'); }
-      if (s.on && d < NEAR && !G.veh.cur && !G.game.scene) { const n = Math.min(gone, 2); did('pals', n); if (st('last') !== s.no && (this.here += n) >= STAY) { put('last', s.no); put('n', st('n') + 1); G.snd.ui('found'); G.econ.money(PAY, s.p.n); G.econ.xp(XP); G.ui.toast(`Good to see you here. +${usd(PAY)}`, '', s.p.n); void G.game.save(); } }
+      if (s.on && d < NEAR && !G.veh.cur && !G.game.scene) { const n = Math.min(gone, 2); did('pals', n); if (st('last') !== s.no && (this.here += n) >= STAY) { if (!book.on) this.thank(s); else { this.here -= 10; void book.act({ t: 'gather' }).then(r => { if (r.ok) this.thank(s); }); } } }
     }
     if (this.set) this.set.flames.forEach((f, i) => { const k = 1 + Math.sin(G.t * (9 + i * 3) + i) * .12 + Math.sin(G.t * 23 + i * 2) * .06; f.scale.set(1 / k, k, 1 / k); f.rotation.y = G.t * (i + 1); });
   }
+  private thank(s: Slot) { put('last', s.no); put('n', st('n') + 1); G.snd.ui('found'); G.econ.money(PAY, s.p.n, false); G.econ.xp(XP, false); G.ui.toast(`Good to see you here. +${usd(PAY)}`, '', s.p.n); void G.game.save(); }
   marks(): Mark[] { return this.now?.on ? [{ x: this.now.p.x, z: this.now.p.z, n: this.now.p.n, c: '#ff8a1a' }] : []; }
 }
 export const gather = new Gather();

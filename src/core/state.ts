@@ -30,7 +30,9 @@ export function migrate(o: unknown): SaveState | null {
 const DB = 'uwsim', ST = 'saves', SLOT = slotOf(REGION.id);
 function db(): Promise<IDBDatabase> { return new Promise((ok, no) => { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore(ST); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
 async function tx<T>(m: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction(ST, m), q = f(t.objectStore(ST)); t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); } finally { d.close(); } }
-export async function writeSave(s: SaveState) { s.savedAt = Date.now(); await tx('readwrite', o => o.put(JSON.parse(JSON.stringify(s)), s.slot)); }
+/** PA-Vacation: what of the game's state belongs in the save on this computer. Online, money and progress are the server's and stay out of it (src/net/book.ts). */
+export const saving = { view: (s: SaveState) => s };
+export async function writeSave(s: SaveState) { s.savedAt = Date.now(); await tx('readwrite', o => o.put(JSON.parse(JSON.stringify(saving.view(s))), s.slot)); }
 /** Whether a region has been played on this computer. */
 export async function hasSave(id: string) { try { return await tx('readonly', o => o.count(slotOf(id))) > 0; } catch { return false; } }
 /** The player's profile. Someone coming from the older story version keeps their newest character. */
