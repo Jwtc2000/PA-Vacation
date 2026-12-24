@@ -46,7 +46,7 @@ const WILD = `{float dg=dryGrass(ph,vWP.y),fd=distance(vWP,cameraPosition);ph=me
 /** Tints of the ground layers on the campus. Another region can bring its own (src/regions/pa/surfaces.ts). */
 const TINT = ground({ asphalt: 'vec3(.62)', concrete: 'vec3(1.5,1.5,1.52)', soil: 'vec3(.62,.5,.4)', gravel: 'vec3(.95)', turf: 'vec3(.5,1.05,.5)', grass: 'mix(vec3(.42,.60,.23),vec3(.70,.74,.33),mac*.9)', court: 'vec3(.10,.065,.2)', after: '' });
 const NOISE = /* glsl */`
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h21(vec2 p){p=mod(p,289.);/* far from the middle of the map these products outgrow a float, and every row came out the same: streaks */p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}`;
 

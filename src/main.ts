@@ -64,7 +64,9 @@ import { harbour } from './regions/pa/fleet/harbour';
 import { shoreLife } from './regions/pa/shore';
 import { creative } from './creative/creative';
 import { offCampus } from './regions/campus';
+import { edmonds } from './regions/edmonds/crossing';
 import { WORDS } from './regions/words';
+import { arriving, ashore } from './regions/travel';
 import { update as life } from './regions/pa/life/life';
 import { titleCamera } from './pa/titleCam';
 import './pa/title.css';
@@ -92,8 +94,9 @@ let last = performance.now(), titleT = 0, tick = 0;
 function frame(now: number) {
   const ms = now - last, dt = clamp(ms / 1000, .001, .1); last = now; const c0 = performance.now(); const w = G.world; G.t += dt; U.uTime.value = G.t;
   if (!G.playing) {
-    titleT += dt; const a = titleT * .035 + 2.2, R = 44, [tx, tz] = REGION.title; // 44 m keeps the circle clear of buildings and trees
-    if (REGION.uw) { G.cam.position.set(tx + Math.sin(a) * R, w.T.at(tx, tz) + 19, tz + Math.cos(a) * R); G.cam.lookAt(tx, w.T.at(tx, tz) + 11, tz); } else titleCamera(G.cam, titleT, w.meta.lake); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(tx, 60, tz), G.cam.position); if (G.ui) { G.input.poll(dt); controls.update(dt); G.ui.update(dt); G.input.end(); } G.snd.menu();
+    titleT += dt; const [tx, tz] = REGION.title; if (REGION.id === 'pa') titleCamera(G.cam, titleT, w.meta.lake); else { const [R, up, look, a0] = REGION.orbit ?? [44, 19, 11, 2.2], a = titleT * .035 + a0, x = tx + Math.sin(a) * R, z = tz + Math.cos(a) * R; /* 44 m keeps the campus circle clear of buildings and trees */
+      G.cam.position.set(x, (REGION.orbit ? Math.max(w.T.at(tx, tz), w.T.at(x, z)) : w.T.at(tx, tz)) + up, z); G.cam.lookAt(tx, w.T.at(tx, tz) + look, tz); }
+    G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(tx, 60, tz), G.cam.position); if (G.ui) { G.input.poll(dt); controls.update(dt); G.ui.update(dt); G.input.end(); } G.snd.menu();
   } else {
     const I = G.input, ui = G.ui, P = G.player; I.poll(dt); I.sync(dt); controls.update(dt); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold || !!G.barber?.sit; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
     if (!hold) { const n = clamp(Math.ceil(dt / (1 / 50)), 1, 4); G.phys.timestep = dt / n; for (let i = 0; i < n; i++) { G.veh.pre(dt / n); G.phys.step(); } const sd = dt * G.mog.rate * G.chess.rage.rate; G.transit.update(dt); P.update(sd); G.undead.update(sd); G.veh.update(dt); G.crowd.update(sd); G.carry.update(sd); G.duel.update(sd); G.game.update(dt); G.ss.update(dt); G.mog.update(dt); G.sec.update(dt); G.errands.update(dt); G.secret.update(dt); G.trials.update(dt); G.hood.update(dt); G.thieves.update(dt); G.pets.update(dt); G.extras.update(dt); G.chess.update(dt); G.pals.update(sd); edge(dt); G.geese.update(dt); G.rag.update(dt); posts.update(dt); deer.update(dt); eagle.update(dt); /* Port Angeles only: deer along the road to Hurricane Ridge */ harbour.update(dt); /* and its ferry, marina and ships */ shoreLife(dt); /* driftwood, rocks, gulls and orcas */ creative.update(dt); /* flying and spawning, alone only */ }
@@ -118,7 +121,8 @@ async function boot() {
     const w = G.world = new World(G.scene, r, G.phys, RAPIER); await w.init((p, s) => load.set(p * .8, s)); load.set(.82, 'Casting the extras'); await initChars(); quality(); resize(); addEventListener('resize', resize); addEventListener('uw-settings', quality);
     w.onChunk = (c, near) => { G.veh?.addChunk(c.key, c.data, near); G.crowd?.addSeats(c.key, c.data); }; w.onDrop = k => { G.veh?.dropChunk(k); G.crowd?.dropSeats(k); };
     G.net = new Net(); G.voice = new Voice(); const ui = G.ui = new UI(); controls.init(ui); G.input.gate = () => G.playing && !G.ui.blocking && !G.ui.hidden && !G.chess?.on && document.hasFocus(); last = performance.now(); r.setAnimationLoop(t => { adapt(t - last); frame(t); }); load.set(.95, 'Building the first few blocks'); await ui.wait(() => w.stats().chunks > 12, 9000); load.done();
-    await title(ui); G.snd.start(); applySettings(); await start();
+    if (REGION.id === 'edmonds') edmonds.early(); /* the ferry is there behind the title screen */
+    if (!await arriving(ui)) await title(ui); ashore(); /* PA-Vacation: a trip from another map skips the title screen (src/regions/travel.ts) */ G.snd.start(); applySettings(); await start();
   } catch (e) { console.error(e); load.fail(e instanceof Error && /webgl/i.test(e.message) ? 'This browser could not start WebGL 2. Try a current Chrome, Edge or Firefox with hardware acceleration on.' : `Could not start: ${e instanceof Error ? e.message : e}`); }
 }
 async function start() {
