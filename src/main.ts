@@ -63,6 +63,8 @@ import { harbour } from './regions/pa/fleet/harbour';
 import { creative } from './creative/creative';
 import { offCampus } from './regions/campus';
 import { WORDS } from './regions/words';
+import { titleCamera } from './pa/titleCam';
+import './pa/title.css';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
@@ -86,8 +88,8 @@ let last = performance.now(), titleT = 0, tick = 0;
 function frame(now: number) {
   const ms = now - last, dt = clamp(ms / 1000, .001, .1); last = now; const c0 = performance.now(); const w = G.world; G.t += dt; U.uTime.value = G.t;
   if (!G.playing) {
-    titleT += dt; const [R, up, look, a0] = REGION.orbit ?? [44, 19, 11, 2.2], a = titleT * .035 + a0, [tx, tz] = REGION.title, x = tx + Math.sin(a) * R, z = tz + Math.cos(a) * R; /* 44 m keeps the campus circle clear of buildings and trees */
-    G.cam.position.set(x, (REGION.orbit ? Math.max(w.T.at(tx, tz), w.T.at(x, z)) : w.T.at(tx, tz)) + up, z); G.cam.lookAt(tx, w.T.at(tx, tz) + look, tz); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(tx, 60, tz), G.cam.position); if (G.ui) { G.input.poll(dt); controls.update(dt); G.ui.update(dt); G.input.end(); } G.snd.menu();
+    titleT += dt; const a = titleT * .035 + 2.2, R = 44, [tx, tz] = REGION.title; // 44 m keeps the circle clear of buildings and trees
+    if (REGION.uw) { G.cam.position.set(tx + Math.sin(a) * R, w.T.at(tx, tz) + 19, tz + Math.cos(a) * R); G.cam.lookAt(tx, w.T.at(tx, tz) + 11, tz); } else titleCamera(G.cam, titleT, w.meta.lake); G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(19.1, dt, V.set(tx, 60, tz), G.cam.position); if (G.ui) { G.input.poll(dt); controls.update(dt); G.ui.update(dt); G.input.end(); } G.snd.menu();
   } else {
     const I = G.input, ui = G.ui, P = G.player; I.poll(dt); I.sync(dt); controls.update(dt); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold || !!G.barber?.sit; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
     if (!hold) { const n = clamp(Math.ceil(dt / (1 / 50)), 1, 4); G.phys.timestep = dt / n; for (let i = 0; i < n; i++) { G.veh.pre(dt / n); G.phys.step(); } const sd = dt * G.mog.rate * G.chess.rage.rate; G.transit.update(dt); P.update(sd); G.undead.update(sd); G.veh.update(dt); G.crowd.update(sd); G.carry.update(sd); G.duel.update(sd); G.game.update(dt); G.ss.update(dt); G.mog.update(dt); G.sec.update(dt); G.errands.update(dt); G.secret.update(dt); G.trials.update(dt); G.hood.update(dt); G.thieves.update(dt); G.pets.update(dt); G.extras.update(dt); G.chess.update(dt); G.pals.update(sd); edge(dt); G.geese.update(dt); G.rag.update(dt); posts.update(dt); deer.update(dt); eagle.update(dt); /* Port Angeles only: deer along the road to Hurricane Ridge */ harbour.update(dt); /* and its ferry, marina and ships */ creative.update(dt); /* flying and spawning, alone only */ }

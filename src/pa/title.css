@@ -1,0 +1,19 @@
+/* Port Angeles title screen: the name low on the left over the water, the menu in a column on the right. The campus keeps the layout in src/ui/style.css. */
+.title.paTitle{--sea:9,24,38;display:grid;grid-template:1fr auto auto/minmax(0,1fr) auto;column-gap:5vw;padding:6vh 5vw;background:linear-gradient(270deg,rgba(var(--sea),.86) 0,rgba(var(--sea),.62) 22%,rgba(var(--sea),.26) 38%,rgba(var(--sea),.07) 50%,transparent 60%),linear-gradient(0deg,rgba(var(--sea),.72) 0,rgba(var(--sea),.4) 26%,rgba(var(--sea),.1) 44%,transparent 56%)}
+.paTitle h1{grid-area:1/1;align-self:end;font-size:clamp(38px,min(8.4vw,15vh),128px);line-height:.9;text-shadow:0 2px 24px rgba(var(--sea),.55)}
+.paTitle h1 span{display:inline;margin-left:.2em}
+.paTitle .stl{grid-area:2/1;margin-top:1.6vh!important}
+.paTitle footer{grid-area:3/1;margin-top:.6vh;align-self:end}
+.paTitle nav{grid-area:1/2/4/3;align-self:center;margin:0;min-width:min(250px,60vw);gap:0}
+#ui .paTitle nav button{width:100%;padding:1vh 14px 1vh 18px!important;border-left:3px solid rgba(255,255,255,.22);transition:border-color .15s,background .15s}
+#ui .paTitle nav button:hover,#ui .paTitle nav button:focus{border-left-color:var(--gold);background:linear-gradient(90deg,rgba(232,197,71,.16),transparent)}
+#ui .paTitle nav button:focus-visible{outline-offset:-3px}
+#ui .paTitle nav button:first-child{font-size:calc(clamp(26px,5.6vh,46px)*var(--k))!important}
+.paTitle nav small{display:block;margin:0;font-size:13px}
+/* A phone held upright, or a narrow window: one column, the menu under the name. */
+@media(max-width:700px),(max-aspect-ratio:1/1){
+.title.paTitle{grid-template:1fr auto auto auto/minmax(0,1fr);padding:5vh 6vw;background:linear-gradient(0deg,rgba(var(--sea),.92) 0,rgba(var(--sea),.72) 55%,transparent 88%)}
+.paTitle h1{font-size:clamp(38px,13vw,96px)}
+.paTitle nav{grid-area:3/1;margin-top:1.5vh;width:100%}
+.paTitle footer{grid-area:4/1;margin-top:2vh}
+}
