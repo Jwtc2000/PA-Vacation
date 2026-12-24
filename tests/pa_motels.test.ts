@@ -1,6 +1,8 @@
 // Motels with outside walkways: tools/pa/make_motels.py puts them in the map data, src/regions/pa/motels.ts draws them.
 import fs from 'node:fs';
 import { ok } from 'node:assert/strict';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { R, STAND } from '../src/player/crouch';
 import { motelWall, roomsOn } from '../src/regions/pa/motels';
 import { Col, Geo } from '../src/world/geo';
 import { areaOf, inPoly, pts, type BData, type ChunkData } from '../src/world/types';
@@ -23,6 +25,18 @@ export function stairsReachTheDecks() {
     let best = 0; for (let k = 0; k < col.i.length; k += 3) { const [p, q, r] = [0, 1, 2].map(j => col.v.slice(col.i[k + j] * 3, col.i[k + j] * 3 + 3)), u = q.map((v, j) => v - p[j]), v = r.map((x, j) => x - p[j]), c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], up = Math.abs(c[1]) / (Math.hypot(c[0], c[1], c[2]) || 1); if (up > .1 && up < .98) best = Math.max(best, Math.acos(up) * 57.3); }
     if (w.st !== undefined) { ok(best > 15 && best < 48, `${b.i} wall ${w.e}: stairs at ${best.toFixed(0)} degrees`); flights++; } }
   return `${flights} stairs`;
+}
+/** Somebody walks up: along the stairs, over the landing, through the gap in the railing and along the deck, and is stopped by the railing on the far side. */
+export async function peopleCanWalkUp() {
+  await RAPIER.init(); let n = 0;
+  for (const b of M) for (const w of b.mo!.walls) { if (w.st === undefined) continue; const { ax, az, bx, bz, L, nx, nz } = wallOf(b, w.e), ux = (bx - ax) / L, uz = (bz - az) / L, top = b.g + (w.h ?? b.e), col = new Col(), W = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), floor = b.g + .1;
+    motelWall(b, w.e, new Geo(), col, true, ax, az, bx, bz, nx, nz, b.g - 1, floor, b.g + b.e, () => b.g, []); const o = [ax, b.g, az], v = new Float32Array(col.v.map((q, k) => q - o[k % 3]));
+    try { W.createCollider(RAPIER.ColliderDesc.trimesh(v, new Uint32Array(col.i))); W.createCollider(RAPIER.ColliderDesc.cuboid(300, .5, 300).setTranslation(0, -.5, 0)); W.createCollider(RAPIER.ColliderDesc.cuboid(L, 9, .1).setTranslation(-nx * .1 + ux * L / 2, 9, -nz * .1 + uz * L / 2).setRotation({ x: 0, y: Math.sin(-Math.atan2(uz, ux) / 2), z: 0, w: Math.cos(-Math.atan2(uz, ux) / 2) }));
+      const F = STAND + R, dir = w.st ? -1 : 1, a0 = (w.st ? L - .5 : .5) - dir * 1.2, out = 2.05, body = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(ux * a0 + nx * out, F + .02, uz * a0 + nz * out)), me = W.createCollider(RAPIER.ColliderDesc.capsule(STAND, R), body), cc = W.createCharacterController(.02); cc.enableAutostep(.46, .18, true); cc.setMaxSlopeClimbAngle(52 * Math.PI / 180); cc.enableSnapToGround(.45); W.step();
+      const go = (m: number, da: number, dn: number, until?: () => boolean) => { for (let i = 0; i < m / .04 && !until?.(); i++) { cc.computeColliderMovement(me, { x: (ux * da + nx * dn) * .04, y: -.02, z: (uz * da + nz * dn) * .04 }); const d = cc.computedMovement(), t = body.translation(), q = { x: t.x + d.x, y: t.y + d.y, z: t.z + d.z }; body.setNextKinematicTranslation(q); body.setTranslation(q, false); W.step(); } }, at = () => { const t = body.translation(); return { y: t.y - F, a: t.x * ux + t.z * uz, o: t.x * nx + t.z * nz }; };
+      const deck = at().y + (top - b.g - .3) / w.n; go(9, dir, 0, () => at().y > deck - .12); go(.8, dir, 0); const up = at(); ok(up.y > 2.2, `${b.i} wall ${w.e}: stuck on the stairs at ${up.y.toFixed(2)} m`); go(1.4, 0, -1); const on = at(); ok(on.o < 1.2 && on.y > 2.2, `${b.i} wall ${w.e}: no way onto the deck, ${on.o.toFixed(2)} m out`); go(1.5, -dir, 0); go(3, 0, 1); const end = at(); ok(end.y > 2.2 && end.o < 1.5, `${b.i} wall ${w.e}: fell off the deck`); n++;
+    } finally { W.free(); } }
+  return `${n} stairs`;
 }
 /** A lot is not a building: none has another whole building inside it. */
 export function noBuildingHoldsAnother() {
