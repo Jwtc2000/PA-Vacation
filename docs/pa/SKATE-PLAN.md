@@ -2,13 +2,13 @@
 
 Phase 0 settles who owns which files and what the parts of skating say to each other. The agreed types are in [`src/skate/contracts`](../../src/skate/contracts/index.ts). Nothing in the game imports them yet, so the game plays exactly as before.
 
-**Status:** Phase 1 waits for the owner's go-ahead.
+**Status:** the owner approved this plan and the start of Phase 1 on 2026-12-24. The UW campus is leaving the game, so the new skateboard will be the only one.
 
 ## What is already there
 
 | Part | Today | What skating does with it |
 |---|---|---|
-| Skateboard | `src/vehicles/skate.ts`: push, brake, tuck, ollie, four flip tricks, falls | Stays for the campus. The new rider takes its place in Port Angeles and Edmonds |
+| Skateboard | `src/vehicles/skate.ts`: push, brake, tuck, ollie, four flip tricks, falls | The new rider replaces it everywhere. It stays the default only until the owner has tried the new feel; its pose helpers, which draw other players, are kept while something uses them |
 | Walking | `src/player/player.ts`: a Rapier kinematic capsule with wall runs, crouching and flips | Not rewritten. The off-board work in Phase 2 builds on it |
 | Input | `src/core/input.ts` and `src/controls/`: rebindable keys, controller, touch | Still the only code that listens to devices. Skating reads it once a frame |
 | Shared rules | `server/*.js` with a `.d.ts` beside each, imported by both the browser and the server | Scoring follows the same pattern |
@@ -93,13 +93,13 @@ No worker edits these. The orchestrator adds each hook in the sync pull request,
 
 | File | Hook | When |
 |---|---|---|
-| `src/vehicles/vehicles.ts` | `small()` hands a board to the new rider outside the campus; `enter`, `leave` and `rideState` tell it | Phase 1 |
+| `src/vehicles/vehicles.ts` | `small()` hands a board to the new rider; `enter`, `leave` and `rideState` tell it | Phase 1 |
 | `src/controls/touch.ts`, `controls.css` | The board's buttons come from `src/skate/input` | Phase 1 |
 | `src/regions/pa/town.ts`, `src/regions/edmonds/crossing.ts`, `src/regions/campus.ts` | One entry each | Phase 2 |
 | `src/net/proto.ts`, `src/net/others.ts` | Trick number and state in bytes 14 and 15 for boards | Phase 2 |
 | `server/sockets.js`, `server/campus.js` | One rate-limited `skate` message handed to `server/skate/` | Phase 2 |
 
-These stay as they are: `src/vehicles/skate.ts`, `src/player/player.ts`, `src/core/input.ts`, `src/main.ts`, `src/core/state.ts`, `server/move.js`, `tests/run.mjs`. The open pull requests for the economy, seasonal events, history missions, interiors, beach finds and anti-cheat touch several of the shared files, so they should merge before the Phase 2 hooks.
+These stay as they are: `src/vehicles/skate.ts`, `src/player/player.ts`, `src/core/input.ts`, `src/main.ts`, `src/core/state.ts`, `server/move.js`, `tests/run.mjs`. The open pull requests for the economy, seasonal events, history missions, interiors, beach finds and anti-cheat touch several of the shared files, so they should merge before the Phase 2 hooks. The campus removal changes many shared files too, so the Phase 1 hooks go on top of it.
 
 ## Phase 1 threads
 
@@ -157,7 +157,7 @@ Every thread finishes with `npm run check` and the full `npm test` green, touche
 | focus | horn (H) | press both sticks | Focus |
 | dismount | ride (F) | LB and RB together | Exit |
 
-Keys go through the existing actions, so a player's own bindings carry over and no new default key is needed.
+Keys go through the existing actions, so a player's own bindings carry over and no new default key is needed. `sense` was made for a campus game: if the campus removal takes that action out, the orchestrator adds a `grind` action on R in its place.
 
 **Tests**
 - A press shorter than a frame is seen once. One frame that makes 12 steps gives one hit. No steps in a frame loses nothing.
@@ -197,5 +197,5 @@ The orchestrator then writes `src/skate/play.ts` and the Phase 1 hooks in one mo
 - The full test suite is green on the joined code.
 - A ten-minute playtest in a visible browser on the owner's Mac: push, ollie, grind, manual, spine transfer, wallride, fall and recover, with a recorded clip.
 - 60 frames a second in the park and downtown at medium quality, with 95% of frames under 18.3 ms.
-- The campus board plays as before.
+- With the owner's yes, the new rider becomes the default, `?skate` goes, and the old controls are no longer used.
 - The owner says the feel is right.
