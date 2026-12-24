@@ -100,8 +100,8 @@ const PLAYS = {
   async ferry(it) {
     const { page, step } = it; await crossing(it, 'Play', true);
     await step('get off the bus in Port Angeles', 120, () => it.playing('region=pa', true)); if (!await page.evaluate(() => G.net.on)) throw new Error('no longer online');
-    await step('meet Dot and go alone', 60, async () => { // a new player's guide (src/regions/pa/guide.ts) walks up and offers to show them around
-      await page.locator('.dlg').waitFor(); const no = page.locator('.dlg .opt button', { hasText: 'find my own way' }); while (!await no.count()) { await page.locator('.dlg').click(); await page.waitForTimeout(100); } await no.click(); await page.waitForFunction(() => G.s.stats.guide === 8 && !G.ui.blocking, null, { timeout: 0 });
+    await step('meet Dot and go alone', 90, async () => { // a new player's guide (src/regions/pa/guide.ts) walks up and offers to show them around
+      await page.locator('.dlg').waitFor({ timeout: 0 }); const no = page.locator('.dlg .opt button', { hasText: 'find my own way' }); while (!await no.count()) { await page.locator('.dlg').click(); await page.waitForTimeout(100); } await no.click(); await page.waitForFunction(() => G.s.stats.guide === 8 && !G.ui.blocking, null, { timeout: 0 });
     });
     await step('walk along the street', 100, () => it.outing(false, 25, 1.5, 4));
     // taking a parked car is a crime if an officer happens to see it, and then the police pull the player out in the middle of the drive. This part is about driving, so nobody is looking

@@ -80,7 +80,7 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
 const areaOf = (p: number[]) => { let a = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return Math.abs(a) / 2; };
 /** The wall of a garage or garden shed that faces the way in, and what hangs on it. Null for lean-tos and anything too small to have a door. */
 export function garageOf(b: BData): (Door & { w: number; h: number }) | null {
-  const e = b.en?.[0]; if (b.s !== 'shed' || !e || b.bg || b.e < 2.2) return null; const q = pts(b.p), A = areaOf(b.p);
+  const e = b.en?.[0]; if (b.s !== 'shed' || b.gh || !e || b.bg || b.e < 2.2) return null; const q = pts(b.p), A = areaOf(b.p);
   for (let i = 0; i < q.length; i++) {
     const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < 1.7) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = (e[0] - ax) * ux + (e[1] - az) * uz; if (t < 0 || t > L || Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]) > .4 || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
     const car = A > 17 && L > 3.3, w = !car ? 1.1 : L > 5.9 && A > 34 ? 4.9 : 2.6, at = Math.min(L - w / 2 - .3, Math.max(w / 2 + .3, L / 2 + (car && L > 9 ? (hash(b.i, 41) - .5) * (L - w - 1) : 0))); return { x: ax + ux * at, z: az + uz * at, ux, uz, nx: e[2], nz: e[3], room: L, lo: -at, hi: L - at, w, h: Math.min(car ? 2.15 : 1.95, b.e - .2) };
