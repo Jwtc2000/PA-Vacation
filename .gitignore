@@ -15,3 +15,9 @@ coverage
 __pycache__
 *.pyc
 *.log
+
+# Keys and tokens saved next to the code
+*secret*.rtf
+*secret*.txt
+*token*.rtf
+*token*.txt
