@@ -1,0 +1,180 @@
+"""Walls drawn as street photos show them, piece by piece: src/regions/pa/facades.ts explains the kinds of piece. Every number below was read by eye off a photo of that wall, straightened with a metre grid
+(tools/pa/wall_grid.py), so x and h are metres on the photo: x to the right for somebody facing the wall, h up. Each wall says where on the photo it starts (x0) and stands (h0), and how much to
+stretch the photo (kx, ky) so that it fits the outline and the height of the building, since the camera's place is only good to a few metres.
+Also takes the two-storey front of building 228 off the three storeys behind it. Writes `fa` on the buildings. Run from the repository root after make_motels.py; safe to repeat.   python tools/pa/photo_walls.py"""
+import collections, glob, json, math
+
+W = collections.defaultdict(dict); WHITE, DARK = '#e6e2d8', '#2f2a27'
+
+
+class Wall:
+    """The pieces of one wall. Methods take photo metres."""
+    def __init__(s, b, e, x0=0, h0=0, kx=1, ky=1): s.t, s.q = (x0, h0, kx, ky), []; W[b][e] = s.q
+    def x(s, v): return round((v - s.t[0]) * s.t[2], 2)
+    def h(s, v): return round((v - s.t[1]) * s.t[3], 2)
+    def put(s, k, a, b, lo, hi, c, *m): s.q.append([k, s.x(a), s.x(b), s.h(lo), s.h(hi), c, *m]); return s
+    def panel(s, a, b, lo, hi, c, mat='stucco', o=.03): return s.put('P', a, b, lo, hi, c, mat, o)
+    def win(s, a, b, lo, hi, nx=1, ny=1, frame=WHITE, glass='#4a5258', o=.05): return s.put('W', a, b, lo, hi, frame, nx, ny, glass, o)
+    def door(s, a, b, lo, hi, c, glass=0): return s.put('D', a, b, lo, hi, c, glass)
+    def box(s, a, b, lo, hi, c, o0=0, o1=.1, mat='plaster'): return s.put('B', a, b, lo, hi, c, mat, o0, o1)
+    def eave(s, a, b, deep, c, out, side=0):
+        """The edge of a flat roof: how deep, how far out over the wall. Its heights are from the top of the wall; side: how far past the corners."""
+        s.q.append(['E', round(s.x(a) - side, 2), round(s.x(b) + side, 2), -deep, .06, c, out]); return s
+    def hedge(s, a, b, lo, hi, c, o0, o1): return s.put('H', a, b, lo, hi, c, o0, o1)
+    def ledge(s, a, b, lo, hi, c): return s.put('T', a, b, lo, hi, c)
+    def bar(s, a, b, lo, hi, c, t=.1, o=.06): return s.put('L', a, b, lo, hi, c, t, o)
+    def rail(s, a, b, lo, hi, c, o): return s.put('R', a, b, lo, hi, c, o)
+    def skirt(s, a, b, lo, hi, c, o, p, q): return s.put('M', a, b, lo, hi, c, o, s.x(p), s.x(q))
+    def gable(s, a, b, lo, hi, c, ridge, depth, roof, edge=WHITE): return s.put('G', a, b, lo, hi, c, s.x(ridge), depth, roof, edge)
+    def bay(s, a, b, lo, hi, c, o0, o1, cap): return s.put('F', a, b, lo, hi, c, o0, o1, cap)
+    def flat(s): s.q.append(['-', 0, 0, 0, 0, WHITE]); return s
+    def sign(s, a, b, lo, hi, o): return s.put('S', a, b, lo, hi, WHITE, o)
+
+
+def inns():
+    # ---- 394: three storeys, two of them folded into bays over open parking, brown between pale pink ends, white brick piers
+    BROWN, PINK, BRICK, EAVE, TINT = '#63544c', '#c6b8ad', '#a5a29b', '#453a34', '#a3b5ae'
+    w = Wall(394, 1, 8.2, .9, 1.355, 1.36); w.panel(8.2, 39.7, 2.85, 7.4, BROWN).panel(8.2, 39.7, .9, 2.85, '#292624', 'plaster').box(8.2, 39.7, 2.72, 2.88, EAVE, 0, .12)
+    for x in (11.7, 13.9, 16.2, 18.5, 20.7, 29.8, 32, 34.2, 36.3): w.box(x, x + .14, .9, 2.8, '#b9b4aa', 0, .25)
+    for a, b in ((8.25, 9.1), (38.9, 39.65)): w.box(a, b, .9, 2.85, BRICK, 0, .4, 'brick')
+    for a, b in ((8.2, 9.3), (38.75, 39.7)): w.panel(a, b, 2.88, 7, PINK, o=.05)
+    w.box(22.7, 27.7, .9, 2.8, '#cdbbae', 0, .35).win(22.9, 23.85, 1.15, 2.6, frame=WHITE, o=.4).win(24.05, 24.65, 1.15, 2.6, o=.4).win(24.85, 25.5, 1, 2.6, 1, 2, frame='#4a4541', o=.4).win(26.55, 27.4, 1.25, 2.6, o=.4).box(25.75, 26.4, .95, 2.55, '#4c3a33', .35, .4)
+    folds = [(9.3, .9, 12.65, 0), (12.65, 0, 13.2, .9), (13.2, .9, 16, 0), (16, 0, 16.9, .9), (16.9, .9, 19.5, 0), (19.5, 0, 20.6, .9), (20.6, .9, 22.8, 0), (22.8, 0, 24.05, .9), (24.05, .9, 25.5, 0), (25.5, 0, 27.2, .9), (27.2, .9, 28.85, 0), (28.85, 0, 31, .9), (31, .9, 32.2, 0), (32.2, 0, 34.5, .9), (34.5, .9, 35.45, 0), (35.45, 0, 38.1, .9), (38.1, .9, 38.75, .1)]
+    for a, p, b, q in folds:
+        w.bay(a, b, 2.88, 7.4, BROWN, p, q, EAVE)
+        if a in (22.8, 24.05): w.win(a + .12, b - .12, 3.45, 6.95, 1, 3, glass='#5d6a6d')     # the stairs, glass from top to bottom
+        else:
+            for lo, hi in ((3.72, 4.72), (5.72, 6.75)):
+                w.win(a + .12, b - .1, lo, hi, 2 if b - a > 2 else 1, glass=TINT)
+                if b - a > 1.6: w.box((a + b) / 2 - .4, (a + b) / 2 + .4, lo - .34, lo - .08, '#a39a90', .01, .1)
+        w.box(a, b, 6.98, 7.42, EAVE, 0, .5)
+    w.flat().sign(32.4, 35.2, 2.96, 3.6, 1.05)
+    w = Wall(394, 0, -.4, .6, 1.175, 1.1); w.panel(-.4, 7.6, 2.9, 8.6, PINK, 'siding').panel(-.4, 7.6, .6, 2.9, '#5c4b45', 'brick').box(6.9, 7.6, .6, 2.9, BRICK, 0, .12, 'brick').panel(4.75, 5.95, 2.9, 8.1, BROWN, o=.05).win(4.8, 5.9, 3.95, 5.35, 1, 2, glass=TINT, o=.09).win(4.8, 5.9, 6.6, 8, 1, 2, glass=TINT, o=.09).eave(-.4, 7.6, .5, EAVE, .45)
+    w = Wall(394, 2, 3.3, 0, .88, .88); w.panel(3.3, 14, 2.75, 10, PINK, 'siding').panel(3.3, 14, 0, 2.75, BRICK, 'brick').panel(4.12, 5.68, 2.75, 9.7, BROWN, o=.05).win(4.17, 5.63, 4, 5.85, 1, 2, glass=TINT, o=.09).win(4.17, 5.63, 7.4, 9.3, 1, 2, glass=TINT, o=.09).eave(3.3, 14, .5, EAVE, .45)
+    for a, b, p, q in ((4.7, 7.8, 1.35, 2.45), (7.8, 10.9, 2.45, 1.35), (4.7, 7.8, 1.35, .25), (7.8, 10.9, .25, 1.35)): w.bar(a, b, p, q, '#c9c3b6', .16, .05)
+
+    # ---- 174: the corner office under a tall copper-brown skirt of roof, white brick below, pink boards and rows of windows above
+    PINK, BRICK, EAVE, COPPER = '#d3c3b5', '#aaa59b', '#483a32', '#80604f'
+    w = Wall(174, 10, -5.5, .1); w.panel(-5.5, 5.7, 3.05, 5.9, PINK, 'siding').panel(-5.5, 5.7, 0, 3.05, BRICK, 'brick').box(-5.5, 2.6, 2.72, 3.1, EAVE, 0, .5).eave(-5.5, 2.6, .5, EAVE, .5).win(-5.35, -1.75, 3.95, 4.95, 4).win(-1.6, 2.4, 3.95, 4.95, 4).box(-.55, .6, 3.35, 3.72, '#b8b2a6', 0, .16).box(-4.5, -3.4, 3.35, 3.72, '#b8b2a6', 0, .16)
+    w.win(-5.3, -1.8, .6, 2.62, 4, frame=EAVE, glass='#33393c').win(-1.65, 1.85, .6, 2.62, 4, frame=EAVE, glass='#33393c').box(-5.5, 5.4, 0, .4, BRICK, 0, .55, 'brick').skirt(2.2, 7.2, 2.85, 6.35, COPPER, 1.5, 2.95, 5.72)
+    w = Wall(174, 0, .2, .9, 1.26, 1.78); w.panel(.2, 8.4, 2.6, 4.2, PINK, 'siding').panel(.2, 8.4, .9, 2.6, BRICK, 'brick').door(1, 1.55, .95, 2.25, '#7c2f2a', 1).win(1.7, 2.45, 1.4, 2.3, 2, frame=EAVE).win(2.75, 3.6, 1.4, 2.3, 2, frame=EAVE).door(3.75, 4.35, .95, 2.25, '#33302e', 1).win(4.6, 5.8, 1.95, 2.35, 3, frame=EAVE).win(6.95, 8.2, 1.95, 2.35, 3, frame=EAVE)
+    w.win(5.2, 6.25, 3.05, 3.7, 2).win(7.25, 8.3, 3.05, 3.7, 2).box(7.7, 8.25, 2.75, 2.92, '#b8b2a6', 0, .16).eave(4.4, 8.4, .6, EAVE, .5).box(4.4, 8.4, 2.5, 2.64, EAVE, 0, .5).skirt(-.99, 5.6, 2.45, 4.48, COPPER, 1.5, .19, 4.35).sign(1.6, 4.1, 2.75, 3.03, 1.32)
+    w = Wall(174, 9, -.6, 0, .9); w.panel(-.6, 6.1, 3.1, 6.6, PINK, 'siding').panel(-.6, 6.1, 0, 3.1, PINK).eave(-.6, 6.1, .4, EAVE, 1.4, .1).box(-.6, 6.1, 2.72, 3.08, EAVE, 0, 1.3).rail(-.6, 6.1, 3.1, 4.4, '#e6e3da', 1.3).win(-.55, 1.4, .75, 2.3, 2).win(2.5, 5.2, 1.5, 2.35, 3).win(-.5, 1.4, 4.4, 5.5, 2).door(2.2, 3.3, 3.12, 5.6, '#4b3d35').win(3.5, 5.7, 4.2, 5.5, 2)
+
+    # ---- 90228: the inn's front, a chalet with brick below, brown boards between white posts above and a balcony round the corner
+    BOARD, BELT, BRICK, IRON = '#85745f', '#ddd6c6', '#7a5c52', '#37322f'
+    w = Wall(90228, 2, 0, .65, 1.4, 1.4); w.panel(0, 6.55, 2.95, 5.3, BOARD).panel(0, 6.55, .65, 2.95, BRICK, 'brick').box(0, 6.55, .65, 1.2, BRICK, 0, .9, 'brick').hedge(.1, 6.4, 1.2, 1.55, '#3c4527', .15, .8).win(2.05, 4.6, 1.52, 2.32, 4, frame='#c9c2b2', glass='#33393c').box(0, 6.55, 2.92, 3.08, BELT, 0, .06).box(0, 6.55, 4.93, 5.05, BELT, 0, .06)
+    for x in (0, 1.95, 4.65, 6.42): w.box(x, x + .13, 3.05, 5.3, BELT, 0, .06)
+    w.win(2.12, 3.25, 4, 4.95, 2).win(3.4, 4.6, 4, 4.95, 2).door(.85, 1.3, 3.65, 4.9, '#84694f').box(0, 6.55, 3.42, 3.62, IRON, 0, 1.3).rail(0, 6.55, 3.62, 4.32, IRON, 1.3)
+    for x in (.3, 2.2, 4.3, 6.2): w.box(x, x + .14, 3.2, 3.42, IRON, 0, 1.2)
+    w = Wall(90228, 3, 2.7, .1, 1.26, 1.14); w.panel(2.7, 22, 2.75, 6, BOARD).panel(5, 12, .1, 2.75, BOARD).panel(2.7, 5.05, .1, 2.8, BRICK, 'brick').panel(5.05, 12, .1, .95, BRICK, 'brick', .06).panel(12, 17, .1, 2.8, '#2b2725', 'plaster').panel(17, 19, .1, 3.3, BRICK, 'brick', .08).panel(19, 21.1, .1, 5.6, '#51402f', 'plaster').panel(21.1, 22, .1, 2.6, BRICK, 'brick', .1)
+    w.win(3.15, 4.4, .15, 2.55, 2, 1, frame='#a27c4b', glass='#3a4144').box(3.4, 4.75, 2.98, 5.2, '#5a2b27', 0, .16).sign(3.42, 4.73, 4.0, 4.24, .18).win(6.95, 8.2, 1, 1.95, 2)
+    for x in (5.2, 6.35, 8.6, 11.9, 15): w.box(x, x + .14, .95 if x < 9 else .1, 2.8, BELT, 0, .07)
+    for x in (2.7, 5.7, 12.5, 15.6, 17.4, 19.2): w.box(x, x + .14, 2.8, 5.6, BELT, 0, .07)
+    w.box(5.2, 19, 3.3, 3.55, IRON, 0, 1.3).rail(5.2, 19, 3.55, 4.55, IRON, 1.3).win(6.9, 8, 4.15, 5.4, 2).door(9.15, 9.95, 3.6, 5.4, '#dcd8ce', 1).win(12.75, 14.4, 4.15, 5.3, 2).win(16.2, 17.2, 4.15, 5.3).box(3.9, 5.1, 5.3, 7.5, BRICK, -1.6, -.5, 'brick')
+
+    # ---- 509 and 515: one storey of brown stucco under a deep dark eave, small white windows, brick planter to the street
+    BROWN, EAVE = '#8a6e54', '#2f2925'
+    w = Wall(509, 3, -1.9, .5, 1, 1.05); w.panel(-1.9, 27.2, .5, 3.6, BROWN).eave(-1.9, 27.2, .4, EAVE, .45).box(9.8, 11.2, 1.3, 1.75, '#b3aea4', 0, .25)
+    for x in (-1.35, 2.85, 5.6, 11, 14.1, 16.2, 20, 23.8): w.win(x, x + .75, 2.1, 2.85, 2)
+    for x in (5.2, 12.7, 16.9, 22.5): w.box(x, x + .09, .5, 3.1, '#6b5040', 0, .1)
+    w = Wall(515, 3, 2.2, 0); w.panel(2.2, 45.4, 0, 3.4, BROWN).eave(2.2, 45.4, .42, EAVE, .45, .4)
+    for x, l in ((8.35, .7), (10, 1.8), (14.3, .7), (20.7, .7), (23, .7)): w.win(x, x + l, 1.98, 2.66, 2)
+    for x in (7.2, 15.8, 26.5): w.box(x, x + .09, 0, 2.8, '#6b5040', 0, .1)
+    w = Wall(515, 2); w.panel(0, 9.2, 0, 3.4, BROWN).eave(0, 9.2, .42, EAVE, .45, .4).win(1.1, 1.8, 1.8, 2.4, 2).win(3.6, 4.3, 1.8, 2.4, 2).win(6.6, 7.3, 1.8, 2.4, 2)
+    w = Wall(515, 1, -2.3, .3); w.panel(-2.3, 4.9, .3, 3.6, BROWN).eave(-2.3, 4.9, .42, EAVE, .45, .4).door(-1.95, -1.15, .6, 2.45, '#7c423d').win(-.75, -.12, 1.55, 2.35, 2, 3).hedge(-.6, 4, .3, .95, '#36401f', .15, .8)
+    for m in (.95, 2.95):       # trellises like open fans
+        for d in (-.5, -.25, 0, .25, .5): w.bar(m + d * .15, m + d, .9, 2.6, '#6d2b25', .045)
+    w = Wall(515, 4, .3, -1, 1, .82); w.panel(.3, 9, -1, 5, BROWN).eave(.3, 9, .45, EAVE, .9, .45).box(.3, 9, -1, .5, '#6f4f45', 0, 1.1, 'brick').hedge(.4, 8.9, .5, .95, '#3c4527', .15, 1).win(5.95, 8.85, 1.95, 3.45, 6, 3).box(1.5, 2.85, 2.5, 3.15, '#a8926f', 0, .07).box(4.75, 4.85, .5, 4, '#6b5040', 0, .1)
+
+    # ---- 638: a yellow western false front with a porch, pale blue sides
+    BLUE, YELLOW, TRIM = '#a4b8c2', '#d0a850', '#ebe8de'
+    w = Wall(638, 4, -2.1, .6, 1.33, 1.4); w.panel(-2.1, 4.9, 3.2, 5.6, YELLOW, 'siding').panel(-2.1, 4.9, .6, 3.2, BLUE, 'siding')
+    for a, b, h in ((-2.1, 4.9, 4.72), (-1.2, 4, 4.98), (.1, 2.7, 5.2)): w.box(a, b, 4.6, h, YELLOW, -.25, .05, 'siding').box(a - .06, b + .06, h, h + .08, TRIM, -.3, .14)
+    for x in (-.95, 1.05, 3.05): w.win(x, x + .75, 3.42, 4.32, 1, 2, frame=TRIM, glass='#59646a')
+    for x in (-2, -.35, 2.1): w.win(x + .75, x + 1.55, 1.25, 2.35, 1, frame=TRIM, glass='#3a4144').door(x + .1, x + .6, .85, 2.35, TRIM, 1)
+    w.win(3.8, 4.7, 1.25, 2.35, 1, frame=TRIM, glass='#3a4144').win(-2, 4.8, 2.45, 2.75, 10, frame=TRIM, glass='#3a4144').box(-2.1, 4.9, .6, .84, '#a5b5ba', 0, 1.6).box(-2.1, 4.9, 2.92, 3.08, TRIM, 0, 1.7).rail(-2.1, 4.9, 3.08, 3.42, TRIM, 1.65)
+    for x in (-2.05, -.35, 1.35, 3.1, 4.75): w.box(x, x + .1, .84, 2.95, TRIM, 1.45, 1.58)
+    w = Wall(638, 5, 4.6, .4); w.panel(4.6, 11.6, 0, 6.9, BLUE, 'siding').box(4.6, 4.75, .4, 6.7, TRIM, 0, .06).win(6.5, 7.1, 4.8, 5.5, frame=TRIM).win(8.2, 8.9, 1.5, 2.9, 1, 2, frame=TRIM)
+
+    # ---- 657 and 942: pink stone below, cream boards above, red eaves
+    STONE, CREAM, RED = '#bda9a6', '#e6e0d4', '#86504b'
+    w = Wall(657, 0, -.4, .1); w.panel(-.4, 7.6, 1.95, 3.8, CREAM, 'siding').panel(-.4, 7.6, .1, 1.95, STONE, 'stone').box(-.4, 7, .1, .9, STONE, 0, .7, 'stone').hedge(-.2, 6.8, .9, 1.25, '#4a5530', .1, .6).gable(-.4, 7.6, 3.5, 4.4, CREAM, 3.9, 9, '#8b8478', RED).box(7.1, 7.6, .8, 3.4, '#d8d0c2', 0, .06)
+    w = Wall(942, 0, .9, .9, 1.19, 1.12); w.panel(.9, 8.1, .9, 3.9, STONE, 'stone').win(1.4, 4.8, 1.05, 3, 4, frame='#d9d4c8', glass='#343b3e').door(4.95, 5.6, .95, 2.95, '#3a3a38', 1).box(6.3, 6.8, 1.75, 2.5, RED, 0, .2).box(1.6, 8.1, 3.6, 5.25, CREAM, -1.4, -1.1).gable(.9, 8.1, 3.32, 4.05, CREAM, 4.5, 1, '#8b8478', RED).sign(5.75, 7.95, 2.98, 3.28, .08)
+    for e in (1, 3): Wall(942, e).panel(0, 23.6, 0, 3.4, STONE, 'stone').eave(0, 23.6, .3, RED, .4, .4)
+
+    # ---- 1025 and 519: cream walls with dark upright battens to the street, red eaves
+    w = Wall(1025, 0); w.panel(0, 10.8, 0, 5.8, '#efe9db').eave(0, 10.8, .36, RED, .7, .5)
+    for k in range(17): w.box(.35 + k * .62, .49 + k * .62, .15, 5.4, '#5d463c', 0, .06)
+    Wall(519, 11).panel(0, 32.8, 0, 5.8, '#efe9db').eave(0, 32.8, .36, RED, .6, .5)
+
+    # ---- 86: cream cottages with white windows either side
+    w = Wall(86, 4, 0, -.2); w.panel(0, 7.5, -.2, 3, '#efdca6', 'siding').win(1, 1.6, .95, 2.1, 1, 2).win(5.2, 6, .95, 2.1, 1, 2).eave(0, 7.5, .2, '#e3cf98', .2)
+
+    # ---- 11521: slate blue ends over a band of ledge stone
+    for e, l in ((2, 11.3), (5, 10.6)): Wall(11521, e).panel(0, l, 1.5, 5.6, '#323a4c').panel(0, l, 0, 1.5, '#4c4640', o=.03).ledge(0, l, 0, 1.5, '#85786a').eave(0, l, .36, '#23262c', .5, .3)
+
+    # ---- 11520: white walls between slate blue fins that stand above the roof, a window with its cooling unit or a balcony in each bay, and the way in under a slate blue gable
+    SLATE, WALL, RAIL = '#3a4250', '#dedfdd', '#24272c'
+    def bays(e, L, wide, over, skip=()):
+        w = Wall(11520, e); w.panel(0, L, 0, 7.2, WALL).eave(0, L, .3, RAIL, .9).box(0, L, 3.25, 3.5, SLATE, 0, 1.15 if over else .3); k = round(L / wide); d = L / k
+        for j in range(k + 1):
+            x = min(L - .3, max(0, j * d - .15))
+            if not any(a < x < b for a, b in skip): w.box(x, x + .3, 0, 7.5, SLATE, 0, 1.3)
+        for j in range(k):
+            a, b = j * d + .15, (j + 1) * d - .15; m = (a + b) / 2
+            if any(p < m < q for p, q in skip): continue
+            for y in (.25, 3.5):
+                if over and b < over:
+                    w.win(a + .35, a + 2.1, y + .05, y + 2.15, 2, glass='#59636a').win(b - 2.1, b - .35, y + .05, y + 2.15, 2, glass='#59636a').rail(a, b, y, y + 1.02, RAIL, 1.15)
+                else: w.win(m - .85, m + .85, y + 1.05, y + 2.25, 2, frame='#3b3f45', glass='#59636a').box(m - .5, m + .5, y + .45, y + .85, '#c3c3bf', 0, .16)
+        return w
+    bays(0, 9.8, 3.27, 0).sign(6.75, 9.45, 2.75, 3.2, .4); bays(6, 48.6, 6.1, 24.5)
+    w = bays(2, 128.5, 6.12, 200, ((55.2, 67.2),)); w.panel(55.1, 67.4, 0, 7.2, '#343a44', o=.05).win(57, 65.5, .3, 2.9, 6, frame=RAIL, glass='#2c3236', o=.09).win(57, 65.5, 3.7, 6.3, 5, frame=RAIL, glass='#2c3236', o=.09).box(55.1, 55.7, 0, 7.6, SLATE, 0, 1.3).box(66.8, 67.4, 0, 7.6, SLATE, 0, 1.3).box(55.1, 67.4, 3.05, 3.45, '#d8d8d4', 0, .3).gable(55.1, 67.4, 6.9, 9.6, SLATE, 61.25, 9, '#4b4d50', RAIL)
+
+
+def split(C):
+    """The inn's two-storey front, on the street side of a line across building 228."""
+    for c in C.values():
+        B = c.get('b', []); b = next((b for b in B if b['i'] == 228), None)
+        if not b or any(q['i'] == 90228 for q in B): continue
+        p = b['p']; P = [p[k:k + 2] for k in range(0, len(p), 2)]; u, v = P[2], P[3]; t = ((P[6][0] - u[0]) * (v[0] - u[0]) + (P[6][1] - u[1]) * (v[1] - u[1])) / math.dist(u, v) ** 2; X = [round(u[0] + (v[0] - u[0]) * t, 2), round(u[1] + (v[1] - u[1]) * t, 2)]
+        front = [P[6], X, P[3], P[4], P[5]]; rest = P[:3] + [X] + P[6:]; L = math.dist(X, P[3]); wide = math.dist(P[3], P[4]); d = [(P[3][k] - X[k]) / L for k in (0, 1)]; m = [(X[k] + P[3][k]) / 2 + (P[4][k] - P[3][k]) / 2 for k in (0, 1)]
+        b['p'] = [v for q in rest for v in q]
+        B.append({**{k: b[k] for k in ('g', 'gm', 's', 'rc', 'mt')}, 'i': 90228, 'p': [v for q in front for v in q], 'c': '#85745f', 'f': 2, 'e': 6.4, 'tp': 8.2, 'r': {'t': 'g', 'r': [[round(m[0], 3), round(m[1], 3), round(L + 1.2, 1), round(wide + 1.2, 1), round(math.atan2(d[1], d[0]), 3), 8.3, 0]]}, 'en': b.pop('en', [])})
+
+
+# 86 and 11521: roofs that slope down over the end walls as well; colour of the roof where the aerial photo has it wrong
+ROOFS = {86: ('#8a6655', (0, 1)), 11521: (None, (0, 1, 2, 3))}
+
+
+def main():
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); inns(); n = 0; done = set()
+    for f, c in C.items():
+        for b in c.get('b', []):
+            b.pop('fa', None)
+            if b['i'] in ROOFS:
+                c0, hip = ROOFS[b['i']]; b['rc'] = c0 or b['rc']
+                for k in hip: b['r']['r'][k][6] = 1
+            if b['i'] not in W: continue
+            p = list(zip(b['p'][::2], b['p'][1::2])); turned = sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(p, p[1:] + p[:1])) > 0; b['fa'] = {}; done.add(b['i'])
+            for e, q in W[b['i']].items():
+                L = math.dist(p[e], p[(e + 1) % len(p)]); assert not turned, b['i']; out = []
+                for k, x, y, *m in q:       # nothing past the corners, but for what stands out over them
+                    if k in 'PBWDRTH': x, y = max(0, x), min(L, y)
+                    if y - x > .03 or k == '-': out.append([k, round(x, 2), round(y, 2), *m]); n += 1
+                b['fa'][e] = out
+        s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
+        if s != was[f]: open(f, 'w', encoding='utf8').write(s)
+    assert done == set(W), set(W) - done; P = 'public/data-pa/pois.json'; pois = json.load(open(P, encoding='utf8'))
+    for q in pois:      # the inn's sign is by its own office door, not on the motel next to it
+        if q['n'] == 'Gull Inn' and q['b'] in (174, 228, 90228):
+            b = next(b for c in C.values() for b in c.get('b', []) if b['i'] == 90228); a, d = b['p'][6:8], b['p'][8:10]; L = math.dist(a, d); q.update(b=90228, x=round(a[0] + (d[0] - a[0]) * 1.7 / L, 3), z=round(a[1] + (d[1] - a[1]) * 1.7 / L, 3), nx=round((d[1] - a[1]) / L, 3), nz=round(-(d[0] - a[0]) / L, 3))
+    Q = 'public/data-pa/uses.json'; U = json.load(open(Q, encoding='utf8'))
+    for v in U.values():      # its front is the same kind of building as the rest of the inn
+        if 228 in v and 90228 not in v: v.append(90228)
+    json.dump(U, open(Q, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    json.dump(pois, open(P, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False); print(len(W), 'buildings,', sum(map(len, W.values())), 'walls,', n, 'pieces')
+
+
+if __name__ == '__main__': main()
