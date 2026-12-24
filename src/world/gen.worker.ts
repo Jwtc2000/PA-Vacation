@@ -13,6 +13,7 @@ import { Patch } from '../regions/pa/ridge';
 import { cleared, paths } from '../regions/pa/nature/ground';
 import { isRamp } from '../regions/pa/fleet/ramps';
 import { beach } from '../regions/pa/shore/beach';
+import { layLots, lotsIn, type Lots } from '../regions/pa/ridgelots';
 import { inTunnel, plan, ridgeRoad, type Plan } from '../regions/pa/ridgeroad';
 import { frontDoor, garageDoor, mailbox, walkOf } from '../regions/pa/porch';
 
@@ -346,23 +347,23 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
 
 /** Open country: real main roads, and trees wherever the aerial photographs show forest. */
 interface Photo { d: Uint8ClampedArray; n: number; x: number; z: number; s: number }
-let land: Promise<{ ph: Photo[]; roads: Map<string, RData[]>; lots: AData[]; ridge: Plan | null }> | null = null;
+let land: Promise<{ ph: Photo[]; roads: Map<string, RData[]>; lots: AData[]; ridge: Plan | null; lay: Lots | null }> | null = null;
 const openLand = () => land ??= (async () => {
   const one = async (f: string, x: number, z: number, s: number): Promise<Photo> => { const b = await createImageBitmap(await (await fetch(import.meta.env.DEV || !R.webp ? `${data}photo_${f}.jpg` : `${data}photo_${f}.webp`)).blob(), { resizeWidth: 1024, resizeHeight: 1024 }), c = new OffscreenCanvas(1024, 1024).getContext('2d')!; c.drawImage(b, 0, 0); b.close(); return { d: c.getImageData(0, 0, 1024, 1024).data, n: 1024, x, z, s }; };
   const rn = T.far.j.rn, [ph, w] = await Promise.all([Promise.all([one('r', rn.x, rn.z, rn.s), one('c', 0, 0, 80000), one('d', 0, 0, 260000)]), fetch(`${data}roads_wide.json`).then(r => r.json()) as Promise<{ e: [number, number, number[], number, number, string, number, number][]; /** Parking lots out of town. */ a?: AData[]; /** Where the mountain road's own entries start. */ ridge?: { e: number } }>]), roads = new Map<string, RData[]>();
   const up = w.ridge ? w.e.slice(w.ridge.e) : []; const ridge = up.length ? plan((x, z) => T.at(x, z), up.map(e => e[2]), (w.a ?? []).map(l => l.p)) : null; for (const e of w.e) { const p = e[2], mt = up.includes(e) && e[5] !== 'ser'; for (let i = 0; i + 3 < p.length; i += 2) { const [ax, az, bx, bz] = [p[i], p[i + 1], p[i + 2], p[i + 3]], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 40)), seen = new Set<string>(); for (let k = 0; k <= n; k++) for (const [ox, oz] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) seen.add(Math.floor((ax + (bx - ax) * k / n + ox) / CH) + '_' + Math.floor((az + (bz - az) * k / n + oz) / CH)); const tn = mt && inTunnel(ridge!, ax, az, bx, bz); for (const k of seen) { const l = roads.get(k) ?? roads.set(k, []).get(k)!, o = l[l.length - 1], m = o?.p.length; if (mt && m && o.mt && !!o.tn === tn && o.p[m - 2] === ax && o.p[m - 1] === az) { o.p.push(bx, bz); continue; } /* one line for the whole bend, so the paint has no nick at every joint */ l.push({ k: 'A', c: e[5], w: e[4], la: e[7], ...(e[6] ? { o: 1 } : {}), ...(mt ? { mt: 1, ...(tn ? { tn: 1 } : {}) } : {}), p: [ax, az, bx, bz] } as RData); } } }
-  return { ph, roads, lots: w.a ?? [], ridge };
+  return { ph, roads, lots: w.a ?? [], ridge, lay: ridge && layLots((w.a ?? []).map(l => l.p), up.map(e => e[2]), (x, z) => T.at(x, z)) };
 })();
 async function open(cx: number, cz: number): Promise<ChunkData> {
-  const { ph, roads, lots } = await openLand(), pa = R.id === 'pa', r = [...roads.get(cx + '_' + cz) ?? [], ...(pa ? paths(cx, cz) : [])], t: number[] = [], a = lots.filter(l => { const q = pts(l.p); return q.some(([x, z]) => x > cx * CH - 60 && x < cx * CH + CH + 60 && z > cz * CH - 60 && z < cz * CH + CH + 60); });
+  const { ph, roads, lots, lay } = await openLand(), park = lay && lotsIn(lay, cx, cz), pa = R.id === 'pa', r = [...roads.get(cx + '_' + cz) ?? [], ...(pa ? paths(cx, cz) : [])], t: number[] = [], a = lots.filter(l => { const q = pts(l.p); return q.some(([x, z]) => x > cx * CH - 60 && x < cx * CH + CH + 60 && z > cz * CH - 60 && z < cz * CH + CH + 60); });
   for (let i = 0; i < 170; i++) {
     const s = cx * 7919 + cz * 104729 + i * 31, x = (cx + hash(s, 1)) * CH, z = (cz + hash(s, 2)) * CH, y = T.at(x, z); if (y > 2250 || y < 1.6 || Math.abs(y - W.lake) < 1.7) continue;
     const p = ph.find(q => Math.abs(x - q.x) < q.s * .48 && Math.abs(z - q.z) < q.s * .48); if (!p) continue; const o = (Math.min(p.n - 1, ((z - p.z) / p.s + .5) * p.n | 0) * p.n + Math.min(p.n - 1, ((x - p.x) / p.s + .5) * p.n | 0)) * 4, [R, G, B] = [p.d[o], p.d[o + 1], p.d[o + 2]], l = R * .3 + G * .5 + B * .2, want = l < 62 ? 1 : l < 82 && G >= R - 4 ? .5 : l < 120 && G >= R ? .12 : .015; if (hash(s, 3) > want * (y > 1900 ? .35 : 1)) continue;
-    if (a.some(l => inPoly(x, z, l.p)) || pa && cleared(x, z)) continue;
+    if (a.some(l => inPoly(x, z, l.p)) || pa && cleared(x, z) || park?.p?.some(q => Math.hypot(q[1] - x, q[2] - z) < 4.5) || park?.l?.some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue;
     if (r.some(q => { for (let i = 0; i + 3 < q.p.length; i += 2) { const ax = q.p[i], az = q.p[i + 1], dx = q.p[i + 2] - ax, dz = q.p[i + 3] - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * u, z - az - dz * u) < q.w / 2 + (q.c === 'pat' ? 1.4 : 5)) return true; } return false; })) continue;
     const h = (12 + 20 * hash(s, 4)) * (y > 1500 ? .6 : 1); t.push(Math.round(x * 10) / 10, Math.round(z * 10) / 10, h, hash(s, 5) < .88 || y > 500 ? 1 : 0, h * .16 + 1);
   }
-  return { r, t, a };
+  return { r, t, a, ...park };
 }
 async function gen(q: GenReq): Promise<GenRes> {
   const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); dress(d, q.cx, q.cz); }
