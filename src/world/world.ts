@@ -18,6 +18,7 @@ import { streams } from './streams';
 import { initSea } from '../regions/pa/sea';
 import { strung } from '../regions/pa/wires';
 import { ZONE, inside } from './bounds';
+import { STRAY, nearTrail } from '../regions/pa/nature/ground';
 import { Patch } from '../regions/pa/ridge';
 import { buildLandmarks, REPLACED, type Landmark } from './landmarks';
 import type { GenReq, GenRes } from './gen.worker';
@@ -112,7 +113,7 @@ export class World {
   }
   private dist(cx: number, cz: number, x: number, z: number) { return Math.hypot(Math.max(cx * CH - x, 0, x - (cx + 1) * CH), Math.max(cz * CH - z, 0, z - (cz + 1) * CH)); }
   /** True where there is no ground at all, far past the mountains. */
-  outside(x: number, z: number) { return inside(x, z, ZONE) < 0; }
+  outside(x: number, z: number) { return inside(x, z, ZONE) < 0 && !(REGION.id === 'pa' && nearTrail(x, z, STRAY)); }
   /** Where the real map has streets and buildings you can walk up to. */
   mapped(x: number, z: number) { const o = this.meta.outer; return x > o.x0 + 90 && z > o.z0 + 90 && x < o.x0 + o.w * o.cell - 90 && z < o.z0 + o.h * o.cell - 90; }
   /** Open country past the mapped city gets ground to stand on too, but not under water. */
