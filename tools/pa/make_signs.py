@@ -8,6 +8,7 @@ Run from the repository root after make_drives.py and before make_boxes.py; safe
 data/raw-pa/signposts.json, from the city's public map server.   python tools/pa/make_signs.py"""
 import collections, glob, json, math, os, urllib.parse, urllib.request
 from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import nearest_points
 from shapely.strtree import STRtree
 from make_carts import KINDS as LATER       # these are placed last, round everything else
 
@@ -116,8 +117,11 @@ def main():
         if (x, z, r) not in used and not any(math.dist((x, z), (p.x, p.y)) < 25 for p in lights):
             s = free(*edge(x, z, r), 9)
             if s: stand('stop', s, r); n['stop signs away from corners'] += 1
+    isles = [Polygon(pairs(q)).buffer(0) for q in {tuple(q) for c in V for q in c.get('ti', [])}]      # the raised islands of make_ramps.py: a keep right sign stands on the one it was seen by
     for ks, x, z, r in group:
-        s = free(*edge(x, z, r), 1.2, 5)
+        isle = min(isles, key=lambda q: q.distance(Point(x, z)), default=None) if 'keepR' in ks else None; bed = isle.buffer(-.4) if isle is not None and isle.distance(Point(x, z)) < 10 else None
+        s = nearest_points(bed, Point(x, z))[0] if bed is not None and not bed.is_empty else free(*edge(x, z, r), 1.2, 5)
+        n['signs on islands'] += bed is not None
         if s is None: n['no room for a sign'] += 1; continue
         stand('signpost', s, r); plates.append([round(s.x, 2), round(s.y, 2), round(r, 2), *ks])
     for k, far in (('hydrant', 25), ('bench', 6)):
