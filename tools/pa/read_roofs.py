@@ -1,4 +1,4 @@
-"""Measures the roofs of Port Angeles houses in the 2017 lidar (tools/regions/pa.json names it): how each part slopes, and how high its eave and ridge are.
+"""Measures the roofs of Port Angeles houses, and of the shops and offices whose roof in the game was clearly off, in the 2017 lidar (tools/regions/pa.json names it): how each part slopes, and how high its eave and ridge are.
 Run from the repository root after small_roofs.py; needs laspy[lazrs], 3 GB of memory and about 6 minutes. Writes tools/regions/pa-roofs.json.   python tools/pa/read_roofs.py"""
 import collections, glob, json, math, multiprocessing as mp, re
 import cv2, numpy as np
@@ -119,14 +119,26 @@ def solve(job):
     out=[]
     for k,f,m,r,ax,hip,x0,z0,x1,z1 in pick:
         U,V=(x0+x1)/2,(z0+z1)/2; W,D=x1-x0,z1-z0; out.append([round(U*c-V*s,2),round(U*s+V*c,2),round(W if ax==0 else D,2),round(D if ax==0 else W,2),round((a+ax*math.pi/2)%math.pi,3),round(float(m+r),2),hip,round(float(m),2)])
-    return b['i'],out,round(float(share),2),round(total(pick)/(len(y)*C*C),3)
+    return b['i'],out,round(float(share),2),round(total(pick)/(len(y)*C*C),3),round(was(b,uu,vv,y,a),3)
+
+
+def was(b,uu,vv,y,a):
+    """How far the roof the building has now lies from the lidar, in metres on average."""
+    c,s=math.cos(a),math.sin(a); x,z=uu*c-vv*s,uu*s+vv*c; t=np.full(len(y),float(b['e']))
+    for cx,cz,w,l,a,rh,hip,*o in b['r'].get('r',[]):
+        e=max(b['e'],o[0] if o else 0); c,s=math.cos(a),math.sin(a); u,v=(x-cx)*c+(z-cz)*s,-(x-cx)*s+(z-cz)*c; k=0*u if hip==2 else 1-abs(v)/(l/2)
+        if hip==1: k=np.minimum(k,(w/2-abs(u))/max(min(l,w)/2,.1))
+        t=np.where((abs(u)<=w/2+.3)&(abs(v)<=l/2+.3),np.maximum(t,e+(rh-e)*k.clip(0,1)),t)
+    for q in b['r'].get('u',[]) or []: t=np.where(contains_xy(Polygon(list(zip(q['p'][::2],q['p'][1::2]))),x,z),q['y1'],t)
+    return float(np.minimum(abs(t-y),CAP).mean())
 
 
 def main():
-    R = json.load(open('tools/regions/pa.json')); B = list({b['i']: b for f in sorted(glob.glob('public/data-pa/c/*.json')) for b in json.load(open(f)).get('b', []) if b['s'] == 'house' and not b.get('bg')}.values()); P = points(B, R); s = np.searchsorted(P[:, 0], np.arange(1, len(B) + 2)); sh = R.get('lidar_shift', (0, 0))
+    R = json.load(open('tools/regions/pa.json')); B = list({b['i']: b for f in sorted(glob.glob('public/data-pa/c/*.json')) for b in json.load(open(f)).get('b', []) if b['s'] not in ('shed', 'canopy') and not b.get('bg')}.values()); P = points(B, R); s = np.searchsorted(P[:, 0], np.arange(1, len(B) + 2)); sh = R.get('lidar_shift', (0, 0))
     with mp.Pool() as pool: F = pool.map(solve, ((b, P[s[k]:s[k + 1]], sh) for k, b in enumerate(B)), chunksize=16)
-    O = {i: w for i, w, _, *e in F if w and e[0] <= .6}; about = 'Roofs of Port Angeles houses measured in the 2017 lidar, by building id. Each part: middle x, z, length along the ridge, width across it, angle, height of the ridge, 0 gable, 1 hip or 2 flat, height of the eave; heights in metres above the ground at the building.'
-    open('tools/regions/pa-roofs.json', 'w').write('{"about":' + json.dumps(about) + ',\n"roofs":{\n' + ',\n'.join(f'"{i}":' + json.dumps(w, separators=(',', ':')) for i, w in sorted(O.items())) + '}}\n'); print(len(O), 'of', len(B))
+    home = {b['i'] for b in B if b['s'] == 'house'}; O = {i: w for i, w, _, *e in F if w and e[0] <= .6 and i in home}; S = {i: w for i, w, _, *e in F if w and e[0] <= .6 and e[1] - e[0] > .15 and i not in home}       # run it on chunks that make_roofs.py has not changed yet
+    about = 'Roofs of Port Angeles houses measured in the 2017 lidar, by building id. Each part: middle x, z, length along the ridge, width across it, angle, height of the ridge, 0 gable, 1 hip or 2 flat, height of the eave; heights in metres above the ground at the building.'
+    open('tools/regions/pa-roofs.json', 'w').write('{"about":' + json.dumps(about) + ',\n"roofs":{\n' + ',\n'.join(f'"{i}":' + json.dumps(w, separators=(',', ':')) for i, w in sorted(O.items())) + '},\n"shops":{\n' + ',\n'.join(f'"{i}":' + json.dumps(w, separators=(',', ':')) for i, w in sorted(S.items())) + '}}\n'); print(len(O), 'of', len(B))
 
 
 if __name__ == '__main__': main()

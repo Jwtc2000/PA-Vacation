@@ -1,4 +1,5 @@
 /** Warns at the edge of the playable map, counts down, then puts the player back a few steps inside it. Campus royale has a tighter edge and returns to Red Square. */
+import { past } from '../regions/pa/past';
 import { G } from '../core/ctx';
 import { blockedAt } from '../npc/mass';
 import { ZONE, inside } from '../world/bounds';
@@ -21,7 +22,7 @@ export function road(x: number, z: number, g = G.veh.car): [number, number] {
 }
 let left = 0, el: HTMLElement | null = null;
 export function edge(dt: number) {
-  const P = G.player, p = P.p, out = !G.game.scene && !sled.on && !G.royale?.air && !G.titan?.air && !G.ss.flying && !G.mission?.air && !G.transit?.wire() /* a bus stays on its route */ && (G.royale?.on ? inside(p.x, p.z) < 0 : G.world.outside(p.x, p.z));
+  const P = G.player, p = P.p, out = !G.game.scene && !past.on && !sled.on && !G.royale?.air && !G.titan?.air && !G.ss.flying && !G.mission?.air && !G.transit?.wire() /* a bus stays on its route */ && (G.royale?.on ? inside(p.x, p.z) < 0 : G.world.outside(p.x, p.z));
   if (!out) { if (el) { el.remove(); el = null; } left = 0; return; }
   if (!el) { left = LIMIT; el = document.createElement('div'); el.className = 'edge'; el.setAttribute('role', 'alert'); document.querySelector('#ui')!.append(el); }
   left -= dt; el.innerHTML = `<b>Leaving the map</b><span>Taking you back in <i>${Math.max(1, Math.ceil(left))}</i></span><em>Turn around to stay</em>`;
