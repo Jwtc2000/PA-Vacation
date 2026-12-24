@@ -156,6 +156,12 @@ It also cuts creek beds and writes `streams.json`, which `src/world/streams.ts` 
 and embankments. It is safe to repeat. Run it
 before `grade_roads.py` below; on ground that is already graded it can be run again, and leaves road surfaces alone.
 
+`python tools/pa/shore_floor.py data/cache` (from the root, after `grade_roads.py`) lays in the real beaches and sea bed from the USGS CoNED
+survey (1 m, Strait of Juan de Fuca, public domain, read straight from NOAA's copy; needs `rasterio`): the marina's west breakwater, the old
+mill's spit, the wide low-tide beaches and how gently the bed shelves. It carries creeks over the new beach, moves the coast on `map.jpg`, and
+takes off trees that the lidar saw in masts and piles. It marks `world.json` with `shore` and will not run twice on the same map. Then run
+`tools/pa/place_shore.py`, `tools/pa/far_woods.py` and `tools/skate/make_rails.py pa`.
+
 ## Roads
 
 `REGION=pa REGION_ANY_DIR=1 python tools/grade_roads.py` then grades every road and car park into the ground (`terrain.bin`): smooth
@@ -222,6 +228,8 @@ python tools/make_far_buildings.py
 python tools/carve_water.py
 python tools/edmonds/clear_terminal.py
 python tools/grade_roads.py
+python tools/pa/shore_floor.py data/cache
+python tools/pa/place_shore.py data/raw-pa
 ```
 
 `clear_terminal.py` takes the dock, its buildings and the names of real businesses out of the map, because the game models the terminal itself
