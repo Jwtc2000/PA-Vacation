@@ -130,7 +130,7 @@ class Boating {
   private trails() {
     const L: { x: number; z: number; yaw: number; v: number; id: BoatId; d: number }[] = [], r = this.cur; if (r) L.push({ x: r.pos.x, z: r.pos.z, yaw: this.way.yaw, v: Math.abs(r.speed), id: r.type as BoatId, d: 0 });
     for (const o of this.others()) L.push(o); L.sort((a, b) => a.d - b.d); let n = 0;
-    for (const o of L) { if (o.v < .8 || o.d > 400 || n > 3) continue; const w = this.wakes[n] ??= this.newWake(); n++; const skiffy = o.id === 'skiff', b = BOATS[o.id], back = b.L * (skiffy ? .4 : .1); w.visible = true; w.position.set(o.x - Math.sin(o.yaw) * back, this.sea + .05, o.z - Math.cos(o.yaw) * back); w.rotation.y = o.yaw; w.scale.set(skiffy ? .1 : .035, 1, skiffy ? .05 + o.v * .011 : .02); (w.material as THREE.ShaderMaterial).uniforms.k.value = skiffy ? Math.min(1, o.v / 7) : Math.min(.35, o.v / 9); }
+    for (const o of L) { if (o.v < .8 || o.d > 400 || n > 3) continue; const w = this.wakes[n] ??= this.newWake(); n++; const skiffy = o.id === 'skiff', b = BOATS[o.id], back = b.L * (skiffy ? .4 : .1); w.visible = true; w.position.set(o.x - Math.sin(o.yaw) * back, this.sea + .15 /* the sea is one huge sheet and its depth is a few cm off: any lower and the wake blinks */, o.z - Math.cos(o.yaw) * back); w.rotation.y = o.yaw; w.scale.set(skiffy ? .1 : .035, 1, skiffy ? .05 + o.v * .011 : .02); (w.material as THREE.ShaderMaterial).uniforms.k.value = skiffy ? Math.min(1, o.v / 7) : Math.min(.35, o.v / 9); }
     for (let i = n; i < this.wakes.length; i++) this.wakes[i].visible = false;
   }
   private newWake() { const w = wake(); w.visible = false; w.frustumCulled = false; G.scene.add(w); return w; }
