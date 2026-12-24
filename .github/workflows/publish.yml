@@ -1,0 +1,44 @@
+# Builds the game's server image for hosting (docs/pa/HOSTING.md). Does nothing until the owner adds the repository variable PUBLISH.
+#   PUBLISH = manual   only when someone presses "Run workflow"
+#   PUBLISH = auto     also after every merge to main, once CI has passed
+# It needs no keys of ours: GitHub's own token for this run may write this repository's packages and nothing else.
+name: Publish
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  image:
+    if: >-
+      github.ref == 'refs/heads/main' && (
+      (github.event_name == 'workflow_dispatch' && (vars.PUBLISH == 'manual' || vars.PUBLISH == 'auto')) ||
+      (vars.PUBLISH == 'auto' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      IMAGE: ghcr.io/jwtc2000/pa-vacation
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.SHA }}
+      - run: docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$IMAGE:live" -t "$IMAGE:$SHA" .
+      # Must answer before it is published.
+      - run: |
+          docker run -d --name try -p 3000:3000 --read-only --cap-drop ALL "$IMAGE:live"
+          for i in $(seq 20); do curl -fsS localhost:3000/health && exit 0; sleep 1; done
+          docker logs try; exit 1
+      - run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$SHA" && docker push "$IMAGE:live"
+        env:
+          TOKEN: ${{ github.token }}
