@@ -11,12 +11,12 @@ const WHY: Record<string, string> = { far: 'Get closer to the start first.', kin
 export interface Side { /** Its name, and where it starts. */ about(on: string): { n: string; x: number; z: number } | null; /** What to bring. */ bring(c: Crew): string; /** Busy with one alone. */ busy(): boolean }
 
 class Together {
-  list: Crew[] = []; sides: Partial<Record<Crew['k'], Side>> = {}; private sock?: Socket; private seat = ''; private told = new Set<number>(); private asking = false;
+  list: Crew[] = []; sides: Partial<Record<Crew['k'], Side>> = {}; private sock?: Socket; private seat = ''; private told = new Set<number>(); private asking = false; /** Those the player has left, in case news of them is still on its way here. */ quits = new Set<number>();
   get on() { return G.net?.on && !G.net.lost && G.net.mode === 'hang'; }
   /** Someone else is here to do things with. */
   get company() { return !!this.on && [...G.net.members.values()].some(m => m.on && m.pid !== G.net.pid && !G.others.blocked.has(m.pid)); }
   /** The one the player is in. */
-  get mine() { return this.list.find(c => c.who.some(m => m.pid === G.net.pid)); }
+  get mine() { return this.list.find(c => !this.quits.has(c.id) && c.who.some(m => m.pid === G.net.pid)); }
   me(c: Crew) { return c.who.find(m => m.pid === G.net.pid); }
   name(pid: string) { return pid === G.net.pid ? 'You' : G.net.members.get(pid)?.name ?? 'Someone'; }
   names(c: Crew) { return c.who.map(m => this.name(m.pid)).join(', '); }
@@ -24,17 +24,17 @@ class Together {
   left(c: Crew) { return (c.startAt - G.net.now()) / 1000; }
   about(c: Crew) { return this.sides[c.k]?.about(c.on) ?? null; }
   /** The player can still get into this one. */
-  free(c: Crew) { return !this.me(c) && (c.phase === 'open' || c.phase === 'run' && c.k === 'job' && c.on !== 'ride') && c.who.length < (c.k === 'race' ? FIELD : JOBS[c.on as JobId].most); }
+  free(c: Crew) { return (!this.me(c) || this.quits.has(c.id)) && (c.phase === 'open' || c.phase === 'run' && c.k === 'job' && c.on !== 'ride') && c.who.length < (c.k === 'race' ? FIELD : JOBS[c.on as JobId].most); }
   private ask(d: Record<string, unknown>): Promise<Answer> { return new Promise(ok => { if (!this.on || !G.net.sock) return ok({ ok: false, err: 'off' }); G.net.sock.timeout(6000).emit('crew', d, (e: unknown, r: Answer) => ok(e ? { ok: false, err: 'off' } : r)); }); }
   private async tell(d: Record<string, unknown>) { if (this.asking) return false; this.asking = true; const r = await this.ask(d); this.asking = false; if (!r.ok) G.ui.toast(WHY[r.err ?? ''] ?? 'That did not work. Try again.', 'warn'); return r.ok; }
   /** Opens one that others can join for a minute. */
   open(k: Crew['k'], on: string) { return this.tell({ op: 'open', k, on }); }
   async join(c: Crew) {
-    if (Object.values(this.sides).some(s => s.busy())) { G.ui.toast(WHY.busy, 'warn'); return; } if (!await this.tell({ op: 'join', id: c.id })) return; const a = this.about(c); if (!a || c.phase !== 'open') return;
+    if (Object.values(this.sides).some(s => s.busy())) { G.ui.toast(WHY.busy, 'warn'); return; } if (!await this.tell({ op: 'join', id: c.id })) return; this.quits.delete(c.id); const a = this.about(c); if (!a || c.phase !== 'open') return;
     if (c.k === 'race') G.game.mark(a.x, a.z, a.n); G.ui.toast(`You are in. ${this.sides[c.k]!.bring(c)}`, 'note');
   }
   go() { return this.tell({ op: 'go' }); }
-  quit() { if (this.on && this.mine) { const id = this.mine.id; this.list = this.list.filter(c => c.id !== id); void this.ask({ op: 'quit' }); } }
+  quit() { if (this.on && this.mine) { this.quits.add(this.mine.id); void this.ask({ op: 'quit' }); } }
   hand(i: number) { return this.ask({ op: 'hand', i }).then(r => r.ok); }
   bump() { void this.ask({ op: 'bump' }); }
   /** In one that isn't over for the player yet. */
@@ -49,7 +49,7 @@ class Together {
   /** Called by races.ts each frame, which comes first in the list of things to do. */
   update() {
     const s = G.net?.sock; if (s && s !== this.sock) { this.sock = s; s.on('crew', (L: Crew[]) => { if (this.on) this.hear(L); }); }
-    const seat = this.on ? G.net.code + G.net.pid + (s?.id ?? '') : G.net?.on ? this.seat : ''; if (seat === this.seat) return; this.seat = seat; if (!seat) { this.list = []; this.told.clear(); return; } void this.ask({ op: 'state' }).then(r => { if (r.ok && r.list) this.hear(r.list); });
+    const seat = this.on ? G.net.code + G.net.pid + (s?.id ?? '') : G.net?.on ? this.seat : ''; if (seat === this.seat) return; this.seat = seat; if (!seat) { this.list = []; this.told.clear(); this.quits.clear(); return; } void this.ask({ op: 'state' }).then(r => { if (r.ok && r.list) this.hear(r.list); });
   }
 }
 export const together = new Together();

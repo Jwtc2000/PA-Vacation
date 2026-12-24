@@ -61,7 +61,7 @@ UW Simulator did this for the University of Washington campus. Strait Up keeps t
 - **Commandeer a vehicle.** Step in front of traffic, walk to the car, truck or bus that stops, and press F. The driver will have something to say.
 - **Get around** by skateboard, scooter, bike, car, wall run or backflip.
 - **Get creative when you play alone.** `Z` flies, `K` opens a menu of every vehicle and 19 props to spawn, stack, throw and crash into, and `U` takes the last one back.
-- **Bring friends.** Port Angeles has its own online servers.
+- **Bring friends.** Port Angeles has its own online servers. Race each other or share an odd job and its pay.
 
 <table>
 <tr>
@@ -150,6 +150,7 @@ Some links in the guides and issue forms still lead to the original project. For
 - [x] Online play in Port Angeles
 - [ ] Downtown landmarks
 - [x] First jobs, races and places to visit in Port Angeles
+- [x] Races and odd jobs with other players online
 - [x] A first mission, The Golden Crab Pot
 - [x] Three missions from local history
 - [ ] More missions for Port Angeles

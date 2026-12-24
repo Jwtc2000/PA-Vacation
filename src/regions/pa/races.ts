@@ -110,7 +110,7 @@ class Races implements Thing {
   }
   private lobby: Crew | null = null; private shown = 0;
   /** The wait ended with no race: nobody else came to the line, or the player wasn't there. */
-  private alone(was: Crew) { if (together.left(was) > 1) return; /* left before the start */ const c = this.courses.find(q => q.r.id === was.on), p = G.player.p; if (!c) return; const [x, z] = c.w.at(0); if (G.veh.cur?.kind === was.kind && Math.hypot(p.x - x, p.z - z) < 60) { G.ui.toast(was.kind === 'car' ? 'Nobody else came to the line, so Dot and Big Earl will race you.' : 'Nobody else came to the line. Race the clock!', 'note'); this.start(c); } else G.ui.toast('The race started without you.', 'note'); }
+  private alone(was: Crew) { if (together.quits.has(was.id)) return; const c = this.courses.find(q => q.r.id === was.on), p = G.player.p; if (!c) return; const [x, z] = c.w.at(0); if (G.veh.cur?.kind === was.kind && Math.hypot(p.x - x, p.z - z) < 60) { G.ui.toast(was.kind === 'car' ? 'Nobody else came to the line, so Dot and Big Earl will race you.' : 'Nobody else came to the line. Race the clock!', 'note'); this.start(c); } else G.ui.toast('The race started without you.', 'note'); }
   /** How far along another racer is, looking only near the last checkpoint the server saw them pass. */
   private along(R: Run, q: Crew['who'][number]) { if (q.time) return R.c.w.L + 1e6 - q.time; const o = G.others.map.get(q.pid), lo = q.gate * GATE; if (!o?.s) return Math.max(lo, R.at.get(q.pid) ?? 0); const s = R.c.w.near(o.x, o.z, lo - 40, lo + GATE + 60).s; R.at.set(q.pid, s); return s; }
   update(dt: number) {
