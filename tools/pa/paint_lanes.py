@@ -16,7 +16,6 @@ R = json.load(open('tools/regions/pa.json')); SRC = 'tools/regions/pa-lanes.json
 KINDS = {'arrow--left': 'L', 'arrow--right': 'R', 'arrow--straight': 'S', 'arrow--split-left-or-straight': 'LS', 'arrow--split-right-or-straight': 'RS', 'stop-line': 'T', 'crosswalk-zebra': 'Z'}
 DASH, EDGE, BIKE, DOUBLE, YELLOW, TURN_L, TURN_R = range(7)      # as in src/world/gen.worker.ts
 BIKE_W, PARK_W = 1.6, 2.4
-WIDE = {(-204.45, -79.49): 15.5}      # First Street between Oak and Laurel, kerb to kerb on the city's map: place_city.py left it at 8.9 m
 
 
 def fetch():
@@ -52,9 +51,9 @@ def along(l, s):
 def way(l):
     """The OpenStreetMap way a piece of street came from, and whether it runs the other way."""
     x, y, dx, dy = along(l, l.length / 2); best = None
-    for j in WT.query(Point(x, y).buffer(3)):
+    for j in WT.query(Point(x, y).buffer(7.5)):     # centre_streets.py has moved the streets off OpenStreetMap's lines
         g = W[j]; d = g.distance(Point(x, y)); _, _, a, b = along(g, g.project(Point(x, y))); c = dx * a + dy * b
-        if abs(c) > .97 and d < 3 and (best is None or d < best[0]): best = (d, j, c < 0)
+        if abs(c) > .97 and d < 7.5 and (best is None or d < best[0]): best = (d, j, c < 0)
     return best and (S['ways'][best[1]]['t'], best[2])
 
 
@@ -104,9 +103,6 @@ key = lambda r: (r['c'], tuple(r['p'])); roads = {}
 for c in files.values():
     c.pop('mk', None)
     for r in c.get('r', []): r.pop('lm', None); roads.setdefault(key(r), r)
-for c in files.values():
-    for r in c.get('r', []):
-        if r['c'] == 'sec' and tuple(r['p'][:2]) in WIDE: r['w'] = WIDE[tuple(r['p'][:2])]
 CAR = {k: r for k, r in roads.items() if r['c'] not in ('foo', 'pat', 'ste', 'ped', 'cyc') and not r.get('sv') and r['k'] in 'AM' and len(r['p']) > 3}
 plan = {}; L = {k: line(k[1]) for k in CAR}
 for k, r in CAR.items():

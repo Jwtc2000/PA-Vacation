@@ -12,7 +12,7 @@ export function linesStayOnTheirStreet() {
 }
 export function streetsReadRight() {
   for (const r of lined) { const k = kinds(r); if (r.o) assert.ok(!k.some(q => q === DOUBLE || q === TURN_L || q === TURN_R), 'no centre line on a one-way street'); else { assert.ok(!k.includes(YELLOW)); assert.ok(k.includes(DOUBLE) !== k.includes(TURN_L), 'one middle'); } assert.equal(k.includes(TURN_L), k.includes(TURN_R)); assert.ok(k.every(q => q >= DASH && q <= TURN_R)); }
-  const first = lined.find(r => r.c === 'sec' && r.p[0] === -204.45)!; assert.equal(first.w, 15.5); assert.equal(kinds(first).filter(k => k === BIKE).length, 2); assert.equal(kinds(first).filter(k => k === EDGE).length, 2); assert.ok(first.o);
+  const first = lined.find(r => r.c === 'sec' && Math.hypot(r.p[0] + 204.3, r.p[1] + 79.4) < 3)!; assert.equal(first.w, 15.5); assert.equal(kinds(first).filter(k => k === BIKE).length, 2); assert.equal(kinds(first).filter(k => k === EDGE).length, 2); assert.ok(first.o);
 }
 export function carsKeepBetweenTheLines() {
   const nav = JSON.parse(readFileSync('public/data-pa/nav.json', 'utf8')).car.e as { ln?: number; w: number; o?: number }[], e = nav.filter(q => q.ln !== undefined); assert.ok(e.length > 200);
