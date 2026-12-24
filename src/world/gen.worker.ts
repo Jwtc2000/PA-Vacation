@@ -12,6 +12,7 @@ import { campusLooks, extrasOf, sideOf } from './campus';
 import { Patch } from '../regions/pa/ridge';
 import { isRamp } from '../regions/pa/fleet/ramps';
 import { inTunnel, plan, ridgeRoad, type Plan } from '../regions/pa/ridgeroad';
+import { onHill } from '../regions/pa/events/hill';
 import { frontDoor, walkOf } from '../regions/pa/porch';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
@@ -355,7 +356,7 @@ async function open(cx: number, cz: number): Promise<ChunkData> {
   for (let i = 0; i < 170; i++) {
     const s = cx * 7919 + cz * 104729 + i * 31, x = (cx + hash(s, 1)) * CH, z = (cz + hash(s, 2)) * CH, y = T.at(x, z); if (y > 2250 || y < 1.6 || Math.abs(y - W.lake) < 1.7) continue;
     const p = ph.find(q => Math.abs(x - q.x) < q.s * .48 && Math.abs(z - q.z) < q.s * .48); if (!p) continue; const o = (Math.min(p.n - 1, ((z - p.z) / p.s + .5) * p.n | 0) * p.n + Math.min(p.n - 1, ((x - p.x) / p.s + .5) * p.n | 0)) * 4, [R, G, B] = [p.d[o], p.d[o + 1], p.d[o + 2]], l = R * .3 + G * .5 + B * .2, want = l < 62 ? 1 : l < 82 && G >= R - 4 ? .5 : l < 120 && G >= R ? .12 : .015; if (hash(s, 3) > want * (y > 1900 ? .35 : 1)) continue;
-    if (a.some(l => inPoly(x, z, l.p))) continue;
+    if (a.some(l => inPoly(x, z, l.p)) || W.ridge && onHill(x, z)) continue;
     if (r.some(q => { for (let i = 0; i + 3 < q.p.length; i += 2) { const ax = q.p[i], az = q.p[i + 1], dx = q.p[i + 2] - ax, dz = q.p[i + 3] - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * u, z - az - dz * u) < q.w / 2 + 5) return true; } return false; })) continue;
     const h = (12 + 20 * hash(s, 4)) * (y > 1500 ? .6 : 1); t.push(Math.round(x * 10) / 10, Math.round(z * 10) / 10, h, hash(s, 5) < .88 || y > 500 ? 1 : 0, h * .16 + 1);
   }

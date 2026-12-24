@@ -4,7 +4,8 @@ import { U } from './materials';
 import { SHADOW_ONLY } from '../core/lod';
 import { REGION } from '../core/region';
 import { seaMaterial, seaSky } from '../regions/pa/sea';
-import { mustSnow, settle, settled, Snowfall } from '../regions/pa/snow';
+import { highSnow, LOW, mustSnow, settle, settled, Snowfall } from '../regions/pa/snow';
+import { soloMs } from '../regions/pa/events/calendar';
 import { G } from '../core/ctx';
 
 const D2R = Math.PI / 180, LAT = 47.655 * D2R, DECL = 5 * D2R;
@@ -44,7 +45,7 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.),el=sun.
     const N = 5200, p = new Float32Array(N * 6); for (let i = 0; i < N; i++) { const x = Math.random() * 44 - 22, y = Math.random() * 22, z = Math.random() * 44 - 22; p.set([x, y, z, x + .03, y + .55, z], i * 6); }
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.BufferAttribute(p, 3));
     this.rain = new THREE.LineSegments(rg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: U.uTime, a: { value: 0 }, c: { value: new THREE.Vector3() }, l: { value: 1 } }, vertexShader: 'uniform float t;uniform vec3 c;varying float v;void main(){vec3 p=position;float e=fract(position.y*7.)+0.;p.y-=t*13.;p.x-=c.x;p.z-=c.z;p.y-=c.y;p.x=mod(position.x-c.x,44.)-22.;p.z=mod(position.z-c.z,44.)-22.;float y0=mod(floor(gl_VertexID==0?0.:float(gl_VertexID/2))*1.37-t*14.-c.y,22.)-8.;p.y=y0+float(gl_VertexID&1)*.5;v=1.-length(p.xz)/22.;gl_Position=projectionMatrix*viewMatrix*vec4(p+c,1.);}', fragmentShader: 'uniform float a,l;varying float v;void main(){gl_FragColor=vec4(vec3(.72,.78,.84)*l,a*.34*v);}' })); this.rain.frustumCulled = false; this.rain.renderOrder = 20; scene.add(this.rain);
-    this.flakes = new Snowfall(scene, U.uTime); if (mustSnow(REGION, false, Date.now())) { this.weather = 'snow'; this.snowed = settled(REGION, false, Date.now()); }
+    this.flakes = new Snowfall(scene, U.uTime); if (mustSnow(REGION, false, soloMs())) { this.weather = 'snow'; this.snowed = settled(REGION, false, soloMs()); }
     this.wm = new THREE.ShaderMaterial({
       transparent: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), t: U.uTime, sun: { value: this.dir }, night: U.uNight, sk: { value: new THREE.Color() }, rn: { value: 0 }, view: { value: 900 }, mask: { value: null }, sw: { value: 0 } }, fog: true,
       vertexShader: 'varying vec3 w;\n#include <fog_pars_vertex>\nvoid main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;vec4 mvPosition=viewMatrix*q;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
@@ -55,7 +56,7 @@ void main(){if(distance(w.xz,cameraPosition.xz)>view||texture2D(mask,w.xz/15000.
   }
   set(w: Weather) { this.weather = w; }
   update(hour: number, dt: number, p: THREE.Vector3, cam: THREE.Vector3) {
-    const c = this.cur, W = this.sunny ? { ...WX.clear, cloud: 0 } : WX[this.weather], k = this.sunny ? 1 : 1 - Math.exp(-dt * .12); c.cloud += (W.cloud - c.cloud) * k; c.rain += (W.rain - c.rain) * Math.min(1, k * 2); c.fog += (W.fog - c.fog) * k; c.wet += (W.wet - c.wet) * k * (W.wet > c.wet ? 1 : .25); c.snow += ((W.snow ?? 0) - c.snow) * Math.min(1, k * 2); U.uSnow.value = settle(U.uSnow.value, c.snow, c.rain, W.snow ? this.snowed : 0, dt);
+    const hi = highSnow(cam.y) /* up in the mountains in winter, rain falls as snow */, c = this.cur, W = this.sunny ? { ...WX.clear, cloud: 0 } : WX[this.weather], k = this.sunny ? 1 : 1 - Math.exp(-dt * .12); c.cloud += (W.cloud - c.cloud) * k; c.rain += (W.rain * (1 - hi) - c.rain) * Math.min(1, k * 2); c.fog += (W.fog - c.fog) * k; c.wet += (W.wet - c.wet) * k * (W.wet > c.wet ? 1 : .25); c.snow += (Math.max(W.snow ?? 0, W.rain * hi) - c.snow) * Math.min(1, k * 2); LOW.value = settle(LOW.value, W.snow ? c.snow : 0, W.rain, W.snow ? this.snowed : 0, dt); U.uSnow.value = Math.max(LOW.value, hi);
     const { lat: LAT, decl: DECL, noon } = this.sol, H = (hour - noon) * 15 * D2R, sy = Math.sin(LAT) * Math.sin(DECL) + Math.cos(LAT) * Math.cos(DECL) * Math.cos(H), e = -Math.cos(DECL) * Math.sin(H), no = Math.cos(LAT) * Math.sin(DECL) - Math.sin(LAT) * Math.cos(DECL) * Math.cos(H);
     this.dir.set(e, sy, -no).normalize(); const day = THREE.MathUtils.smoothstep(sy, -.06, .2); this.night = 1 - THREE.MathUtils.smoothstep(sy, -.1, .09); U.uNight.value = Math.max(this.night, c.cloud > .9 ? .12 : 0); U.uWet.value = c.wet; this.mat.uniforms.cloud.value = c.cloud;
     { const gd = (1 - THREE.MathUtils.smoothstep(sy, .03, .2)) * (1 - c.cloud * .5), ov = THREE.MathUtils.smoothstep(c.cloud, .6, .92), pt = THREE.MathUtils.smoothstep(c.cloud, .26, .48) * (1 - ov); (this.mat.uniforms.W.value as THREE.Vector4).set((1 - ov - pt) * (1 - gd), pt * (1 - gd), ov * (1 - gd * .4), gd * (1 - ov * .6)); }

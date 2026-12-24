@@ -2,6 +2,7 @@
  *  outside the campus, and src/regions/campus.ts puts this in their place, so the game sets it up, asks it for prompts and updates it where it would have asked them. */
 import type { Prompt } from '../../game/game';
 import { REGION } from '../../core/region';
+import { events } from './events';
 import { places } from './places';
 import { races } from './races';
 import { work } from './work';
@@ -9,7 +10,7 @@ import { work } from './work';
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
-export const THINGS: Thing[] = [races, work, places];
+export const THINGS: Thing[] = [races, work, places, events];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); },

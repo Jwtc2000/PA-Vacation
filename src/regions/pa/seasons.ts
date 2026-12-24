@@ -4,12 +4,13 @@
 import * as THREE from 'three';
 import { REGION } from '../../core/region';
 import { Rng } from '../../world/types';
+import { soloMs } from './events/calendar';
 
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn';
 /** The season on a month and day (January is 1). Average leaf fall and leaf out near sea level on the north Olympic Peninsula. */
 export const seasonOn = (m: number, d: number): Season => { const q = m * 100 + d; return q >= 1115 || q < 401 ? 'winter' : q < 501 ? 'spring' : q < 1008 ? 'summer' : 'autumn'; };
 /** Today's season where the region really is, or null on the campus, which keeps its own look. */
-export function season(now = new Date(), search = typeof location === 'undefined' ? '' : location.search): Season | null {
+export function season(now = new Date(soloMs()), search = typeof location === 'undefined' ? '' : location.search): Season | null {
   if (!REGION.live) return null; const w = new URLSearchParams(search).get('season'); if (w === 'winter' || w === 'spring' || w === 'summer' || w === 'autumn') return w;
   const p = new Intl.DateTimeFormat('en-US', { timeZone: REGION.live.tz, month: 'numeric', day: 'numeric' }).formatToParts(now), n = (t: string) => +(p.find(q => q.type === t)?.value ?? 1); return seasonOn(n('month'), n('day'));
 }

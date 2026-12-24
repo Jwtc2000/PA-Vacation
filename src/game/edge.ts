@@ -3,6 +3,7 @@ import { G } from '../core/ctx';
 import { blockedAt } from '../npc/mass';
 import { ZONE, inside } from '../world/bounds';
 import { REGION } from '../core/region';
+import { sled } from '../regions/pa/events/sled';
 const LIMIT = 6, SPAWN = { x: REGION.spawn[0], z: REGION.spawn[1], yaw: REGION.spawn[2] };
 /** A clear spot at or near a point, so people who arrive at the same place do not stand inside each other. */
 export function spread(x: number, z: number): [number, number] {
@@ -18,7 +19,7 @@ export function road(x: number, z: number, g = G.veh.car): [number, number] {
 }
 let left = 0, el: HTMLElement | null = null;
 export function edge(dt: number) {
-  const P = G.player, p = P.p, out = !G.game.scene && !G.royale?.air && !G.titan?.air && !G.ss.flying && !G.mission?.air && (G.royale?.on ? inside(p.x, p.z) < 0 : G.world.outside(p.x, p.z));
+  const P = G.player, p = P.p, out = !G.game.scene && !sled.on && !G.royale?.air && !G.titan?.air && !G.ss.flying && !G.mission?.air && (G.royale?.on ? inside(p.x, p.z) < 0 : G.world.outside(p.x, p.z));
   if (!out) { if (el) { el.remove(); el = null; } left = 0; return; }
   if (!el) { left = LIMIT; el = document.createElement('div'); el.className = 'edge'; el.setAttribute('role', 'alert'); document.querySelector('#ui')!.append(el); }
   left -= dt; el.innerHTML = `<b>Leaving the map</b><span>Taking you back in <i>${Math.max(1, Math.ceil(left))}</i></span><em>Turn around to stay</em>`;
