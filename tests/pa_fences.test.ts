@@ -1,6 +1,6 @@
 // Back-yard fences in Port Angeles (tools/pa/make_fences.py, src/regions/pa/fences.ts).
 import fs from 'fs';
-import { GIVE, gives, touched } from '../src/regions/pa/fencecrash';
+import { drawn, GIVE, gives, touched } from '../src/regions/pa/fencecrash';
 import { PANEL, yardFence } from '../src/regions/pa/fences';
 import { Geo } from '../src/world/geo';
 import { inPoly, type ChunkData } from '../src/world/types';
@@ -27,4 +27,9 @@ export function carsTouchWhatTheyHit() {
 /** A slow car is stopped by a whole fence, but one that is already breaking through is not caught by the length beside the gap. */
 export function breakingThroughGoesOn() {
   ok(!gives('link', 5, 1e9) && gives('link', 5, .2), 'chain link beside the gap'); ok(!gives('board', 3, 1e9) && gives('board', 3, .2), 'boards beside the gap'); ok(!gives('picket', 1, .2) && !gives('board', 4, 2), 'a crawl never breaks one');
+}
+/** The mesh is drawn around the lengths that are gone, with nothing else missing and no empty part. */
+export function brokenLengthsAreSkipped() {
+  const f: number[] = [], g = new Geo(); for (let i = 0; i < 4; i++) yardFence('board', g, f, true, i * 2.4, 5, 1, 0, 2.4, 1.8, 0, 1); const all = g.idx.length, n = f[10], parts = (...k: number[]) => JSON.stringify(drawn(f, k.map(i => i * PANEL), all));
+  ok(parts() === `[[0,${all}]]`, 'whole'); ok(parts(2, 1) === `[[0,${f[PANEL + 9]}],[${f[3 * PANEL + 9]},${n}]]`, `two side by side: ${parts(2, 1)}`); ok(parts(0, 1, 2, 3) === '[]', 'all gone'); ok(parts(0) === `[[${n},${all - n}]]`, 'the first');
 }
