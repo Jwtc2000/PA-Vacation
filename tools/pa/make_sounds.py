@@ -13,12 +13,26 @@ cache = pathlib.Path(sys.argv[1]); cache.mkdir(parents=True, exist_ok=True); out
 LOOPS = {
  'surf': (372020, 1.5, 23, 60, 9000, .6, 'amb'), 'harbour': (254130, 1.2, 22, 90, 9000, .5, 'amb'), 'town': (319184, .5, 26, 70, 7000, .5, 'amb'), 'drizzle': (387225, .5, 13, 150, 12000, .5, 'amb'), 'puddles': (202898, 1, 15, 150, 12000, .45, 'amb'),
  'creek': (405138, .5, 14, 120, 10000, .5, 'amb'), 'ferry': (328615, 1, 17, 28, 3000, .8, 'amb'),
- 'road': (184609, 1, 17, 90, 9000, .7, 'sfx'), 'diesel': (186935, .1, 4.6, 45, 5000, .6, 'sfx'),
+ 'road': (184609, 1, 17, 90, 9000, .7, 'sfx'),
 }
+# Engines, from recordings made while driving: kind: [(clip, start, end, firings a second at the start, firings a turn)]. src/regions/pa/motor.ts plays whichever stretch was running at the speed it needs.
+DRIVES = {
+ # an ordinary car pulling through its gears, recorded inside it, and another settling to idle after it starts
+ 'car': [(362943, 11.7, 19.9, 58, 2), (152661, 2.2, 5.4, 58, 2), (152661, 6.4, 8.25, 122, 2), (152661, 9.2, 13.6, 103, 2), (152661, 16.7, 20.5, 126, 2), (152661, 21.6, 25.1, 112, 2), (362938, 1.85, 3.4, 90, 2), (362938, 3.75, 5.75, 112, 2), (362938, 6.55, 7.75, 67, 2)],
+ # an old Mazda with the microphone under the hood
+ 'old': [(19025, 1.1, 10.3, 66, 2), (19024, 2.45, 3.95, 62, 2), (19024, 6.45, 10, 58, 2), (19024, 11.9, 13.9, 78, 2), (19024, 15.4, 16.2, 97, 2)],
+ # a Mercedes 190E 2.3-16 pulling up to the redline and running down again, by the headlight and behind the exhaust
+ 'sport': [(162515, .2, 8, 34.4, 2), (162499, 1.2, 4.1, 65, 2), (162501, .1, 2.15, 62, 2), (162502, .1, 3.7, 228, 2)],
+ # a V8 Holden pickup, from behind
+ 'v8': [(143601, 4.5, 7.1, 58, 4), (143601, 7.3, 10.2, 52, 4), (143599, .1, 2.6, 52, 4)],
+ # three heavy trucks: one waiting at a light, one driving away, one working its way out of the dirt
+ 'truck': [(125169, .1, 3.5, 36.2, 3), (125169, 4, 6, 62, 3), (134898, 1.8, 8.8, 64, 3), (331336, 1.7, 5.2, 115, 4), (331336, 8.6, 12, 125, 4)],
+}
+CREDITED = {19024, 19025, 143599, 143601} # CC BY 3.0: used with credit; everything else is CC0
 # One-shots: name: (gain, [(clip, (start, end) pairs, or a number of footfalls to find, seconds each)], high pass, low pass, denoise)
 SHOTS = {
  'step_concrete': (.4, [(431902, 5, .3), (219673, 7, .3), (272380, 4, .3)], 110, 9000, 1), 'step_grass': (.34, [(48248, 8, .36), (335176, 6, .38)], 150, 9000, 1), 'step_dirt': (.36, [(353799, 6, .5), (398778, 8, .4)], 110, 10000, 0),
- 'step_dock': (.55, [(275252, 8, .42), (405114, 5, .38)], 45, 7000, 1), 'step_wet': (.2, [(404472, 10, .34), (48248, 4, .34)], 400, 11000, 1),
+ 'step_dock': (.36, [(275252, 8, .42), (405114, 5, .38)], 45, 7000, 1), 'step_wet': (.2, [(404472, 10, .34), (48248, 4, .34)], 400, 11000, 1),
  'gull': (.5, [(73497, [(0, 1.9), (1.75, 3.65)]), (318092, [(1.9, 6), (6.9, 13.4)]), (331685, [(2.8, 5.6), (6.4, 10), (10.4, 14.2), (15.4, 18.4), (18.5, 21.4), (24.8, 27.5)])], 600, 9500, 0),
  'songbird': (.3, [(394851, [(5.4, 9.8), (13.6, 16.2)]), (394850, [(1.2, 4), (16.8, 19.2)])], 1500, 11000, 1), 'eagle': (.4, [(39338, [(3, 4.2), (4.15, 5)])], 1300, 10000, 1), 'owl': (.5, [(398734, [(1, 3.6), (1.3, 2.2)])], 250, 1500, 1),
  'fardog': (.35, [(35296, [(.4, 4), (7.2, 9.4), (11.6, 15.4)]), (317538, [(.2, 1.9), (6.4, 7.9), (9.5, 11.9)])], 250, 3500, 1),
@@ -39,7 +53,7 @@ def fetch(path):
 INFO = {i: dict(v, set=s) for s in ('dev', 'eval') for i, v in json.loads(fetch(f'metadata/{s}_clips_info_FSD50K.json').read_text('utf8')).items()}
 used: dict = {}
 def load(i, name):
-    v = INFO[str(i)]; assert CC0 in v['license'], f'{i} is not CC0: {v["license"]}'
+    v = INFO[str(i)]; assert CC0 in v['license'] or i in CREDITED and 'licenses/by/3.0' in v['license'], f'{i}: {v["license"]}'
     if name not in used.setdefault(i, []): used[i].append(name)
     x, sr = sf.read(fetch(f'clips/{v["set"]}/{i}.wav'), dtype='float64'); x = x.mean(1) if x.ndim > 1 else x; return x if sr == SR else resample_poly(x, SR, sr)
 def band(x, hp, lp): return sosfiltfilt(butter(2, [hp, lp], 'band', fs=SR, output='sos'), x)
@@ -73,15 +87,33 @@ for name, (g, src, hp, lp, hiss) in SHOTS.items():
         x = load(i, name); x = band(x, hp, lp); x = clean(x) if hiss else x
         for y in (hits(x, cut, d[0]) if d else [x[int(a * SR):int(b * SR)] for a, b in cut]): f = f'{name}{len(fs)}.mp3'; s = len(y) / SR; save(loud(fade(y, .003 if s < 1 else .03, s * .4 if s < .6 else .25)), f, '-q:a', '5'); fs.append('pa/' + f)
     man[name] = dict(f=fs, v=g); print(name, len(fs), flush=True)
-(out / 'sounds.json').write_text(json.dumps(dict(s=man), separators=(',', ':')), 'utf8')
+
+def turns(x, f0):
+    """The clip as the crankshaft saw it: follows the firing frequency from f0 and returns, for each sample, how many firings there have been, and the frequency."""
+    n = 4096; h = 256; F, t, Z = stft(x, SR, nperseg=n, noverlap=n - h, nfft=n * 4); A = np.abs(Z); f = f0; tr = []
+    for k in range(A.shape[1]):
+        w = np.abs(F - f) < max(3.5, f * .05); f = .5 * f + .5 * F[w][A[w, k].argmax()]; tr.append(f)
+    f = np.interp(np.arange(len(x)) / SR, t, np.convolve(np.pad(tr, 6, 'edge'), np.ones(13) / 13, 'valid')); ph = np.cumsum(f) / SR
+    # what is left between that and the recording itself, so that every firing falls on a whole number
+    lo = butter(2, 5, 'low', fs=SR, output='sos'); z = x * np.exp(-2j * np.pi * ph); z = sosfiltfilt(lo, z.real) + 1j * sosfiltfilt(lo, z.imag); d = np.unwrap(np.angle(z)) / 2 / np.pi; ph = ph + d; return ph, np.gradient(ph) * SR
+def drive(L, name):
+    """The stretches one after another in a file, evenly loud, and for each the moment of every firing (tenths of a millisecond, each counted from the one before)."""
+    y = [np.zeros(int(AT * SR))]; marks = []; n = len(y[0])
+    for i, a, b, f0, o in L:
+        x = band(load(i, name), 22, 12000)[int((a - .1) * SR):int((b + .1) * SR)]; ph, _ = turns(band(x, 20, 2000), f0); w = int(.6 * SR); e = np.sqrt(np.convolve(np.pad(x ** 2, w // 2, 'edge'), np.ones(w) / w, 'valid')[:len(x)]); x = fade(x * .15 / e, .02, .02); lim = np.abs(x) > .7; x[lim] = np.sign(x[lim]) * (.7 + .25 * np.tanh((np.abs(x[lim]) - .7) / .25))
+        k = np.arange(np.ceil(ph[int(.05 * SR)]), np.floor(ph[-int(.05 * SR)])); t = np.interp(k, ph, np.arange(len(x))); q = np.round((t + n) / SR * 1e4).astype(int); marks.append(dict(o=o, t=[int(q[0]), *map(int, np.diff(q))])); y += [x, np.zeros(int(.05 * SR))]; n += len(x) + int(.05 * SR); print(i, a, name, f'{60 / o * SR / np.diff(t)[:9].mean():.0f} to {60 / o * SR / np.diff(t)[-9:].mean():.0f} rpm', flush=True)
+    save(np.concatenate(y), f'{name}.mp3', '-b:a', '96k'); return marks
+marks = {}
+for k, L in DRIVES.items(): marks[k] = drive(L, f'drive_{k}'); man[f'drive_{k}'] = dict(f=[f'pa/drive_{k}.mp3'], v=1)
+(out / 'sounds.json').write_text(json.dumps(dict(s=man, car=marks), separators=(',', ':')), 'utf8')
 
 # the records: one for each clip, added after the ones that are there
 def put(path, key, new, mine):
     p = pathlib.Path(path); d = json.loads(p.read_text('utf8')); raw = p.read_text('utf8'); l = d if key is None else d[key]; l[:] = [r for r in l if not mine(r)] + new
     asc = '\\u' in raw # as the file is already written, so that only the new records change
     p.write_text((json.dumps(d, indent=1, ensure_ascii=asc) if '\n' in raw.strip() else json.dumps(d, ensure_ascii=asc, separators=((', ', ': ') if '": ' in raw else (',', ':')))) + raw[len(raw.rstrip()):], 'utf8')
-L0 = 'https://creativecommons.org/publicdomain/zero/1.0/'; page = lambda i: f'https://freesound.org/s/{i}/'; T = lambda i: INFO[str(i)]['title']; U = lambda i: INFO[str(i)]['uploader']
-put('docs/sounds.json', None, [dict(file=T(i), author=U(i), license='CC0 1.0', licenseUrl=L0, page=page(i), used=[f'pa/{n}' for n in u]) for i, u in used.items()], lambda r: r['page'].startswith('https://freesound.org/s/'))
-put('docs/assets.json', None, [dict(id=f'freesound {i}', use='sound ' + ', '.join(f'pa/{n}' for n in u), title=T(i), source=page(i), license='CC0 1.0', licenseUrl=L0, authors=[U(i)], changes='cut, filtered, levelled and converted to MP3') for i, u in used.items()], lambda r: r['id'].startswith('freesound '))
-put('public/assets/credits.json', 'sounds', [dict(id=T(i), authors=[U(i)], license='CC0 1.0', source=page(i)) for i in used], lambda r: r['source'].startswith('https://freesound.org/s/'))
-print(len(man), 'sounds,', sum(len(m['f']) for m in man.values()), 'files,', len(used), 'recordings,', sum(f.stat().st_size for f in out.iterdir()) // 1024, 'KB')
+L0 = 'https://creativecommons.org/publicdomain/zero/1.0/'; LN = lambda i: 'CC BY 3.0' if i in CREDITED else 'CC0 1.0'; LU = lambda i: 'https://creativecommons.org/licenses/by/3.0/' if i in CREDITED else L0; page = lambda i: f'https://freesound.org/s/{i}/'; T = lambda i: INFO[str(i)]['title']; U = lambda i: INFO[str(i)]['uploader']
+put('docs/sounds.json', None, [dict(file=T(i), author=U(i), license=LN(i), licenseUrl=LU(i), page=page(i), used=[f'pa/{n}' for n in u]) for i, u in used.items()], lambda r: r['page'].startswith('https://freesound.org/s/'))
+put('docs/assets.json', None, [dict(id=f'freesound {i}', use='sound ' + ', '.join(f'pa/{n}' for n in u), title=T(i), source=page(i), license=LN(i), licenseUrl=LU(i), authors=[U(i)], changes='cut, filtered, levelled and converted to MP3') for i, u in used.items()], lambda r: r['id'].startswith('freesound '))
+put('public/assets/credits.json', 'sounds', [dict(id=T(i), authors=[U(i)], license=LN(i), source=page(i)) for i in used], lambda r: r['source'].startswith('https://freesound.org/s/'))
+print(len(man), 'sounds,', sum(len(m['f']) for m in man.values()), 'files,', len(used), 'recordings,', sum((out.parent / f).stat().st_size for m in man.values() for f in m['f']) // 1024, 'KB')
