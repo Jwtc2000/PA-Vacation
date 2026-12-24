@@ -46,5 +46,5 @@ export function carPrompts(L: Prompt[]) { const p = G.player.p; if (Math.hypot(p
 async function sell() {
   const L = SHOP.filter(i => i.kind === 'car' && !i.secret), lv = G.econ.level, i = await G.ui.choose(`${WORDS.dealer} · you have ${usd(G.s.money)}`, [...L.map(c => `${c.n} · ${usd(c.price)}${G.s.owned.includes(c.id) ? ' · yours' : lv < c.lvl ? ` · level ${c.lvl}` : ''}`), 'Just looking']);
   const c = L[i]; if (!c) return; if (G.s.owned.includes(c.id)) { G.ui.toast('You already own that one. Your Garage app can bring it to you.', 'note'); return; } if (lv < c.lvl) { G.ui.toast(`That one needs level ${c.lvl}.`, 'warn'); return; }
-  if (!G.econ.spend(c.price, `${WORDS.dealer}: ${c.n}`)) return; G.s.owned.push(c.id); const q = LOT.sold; G.veh.park(c.car![0], G.s.carPaint[c.id] ?? c.car![1], q.x, G.world.T.at(q.x, q.z), q.z, OUT, c.id); G.ui.banner('Sold!', `${c.n}. It is parked on the lot. Keys are in it.`); void G.game.save();
+  if (!G.econ.spend(c.price, `${WORDS.dealer}: ${c.n}`, { t: 'buy', id: c.id, w: `${WORDS.dealer}: ${c.n}` })) return; G.s.owned.push(c.id); const q = LOT.sold; G.veh.park(c.car![0], G.s.carPaint[c.id] ?? c.car![1], q.x, G.world.T.at(q.x, q.z), q.z, OUT, c.id); G.ui.banner('Sold!', `${c.n}. It is parked on the lot. Keys are in it.`); void G.game.save();
 }

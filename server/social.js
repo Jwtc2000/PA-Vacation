@@ -87,7 +87,7 @@ export class Social {
   }
   /** Closes an account, or a browser that has none, and puts whoever is using it out now. A browser can forget its secret, so for those the address stays shut for a while too. */
   async close(key, why) {
-    await this.store.close(key, why); for (const q of [...this.lobby.queue]) if (Social.of(q.socket) === key) { q.socket.emit('bye', { why: 'closed' }); q.socket.disconnect(true); }
+    await this.store.close(key, why); if (why === 'underage') await this.books?.forget(key); for (const q of [...this.lobby.queue]) if (Social.of(q.socket) === key) { q.socket.emit('bye', { why: 'closed' }); q.socket.disconnect(true); }
     for (const [m, c] of [...this.seated()]) if (Social.key(m) === key) { const s = m.socket; if (key.startsWith('b:') && s?.data.ip && this.cfg.shutMs) this.shut.set(s.data.ip, { till: Date.now() + this.cfg.shutMs, key }); c.remove(m); s?.emit('bye', { why: 'closed' }); s?.disconnect(true); }
   }
   /** Lets an account back in, and the address it was put out from. */

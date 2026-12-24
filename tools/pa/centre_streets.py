@@ -20,6 +20,11 @@ n = collections.Counter(); pairs = lambda p: list(zip(p[::2], p[1::2])); line = 
 kf = lambda x, z: (round(x, 1), round(z, 1))
 
 
+def ringed(R):
+    """A paved area with its holes: six blocks have a sidewalk all the way round, and are not paved inside."""
+    g = sorted((Polygon(r).buffer(0) for r in R), key=lambda g: -g.area); return g[0].difference(unary_union(g[1:])).buffer(0)
+
+
 def along(l, s):
     a, b, p = l.interpolate(max(s - .5, 0)), l.interpolate(min(s + .5, l.length)), l.interpolate(s); m = math.hypot(b.x - a.x, b.y - a.y) or 1
     return p.x, p.y, (b.x - a.x) / m, (b.y - a.y) / m
@@ -159,7 +164,7 @@ def main():
             if j is None or d > 0: keep += [v] if j is None or not on(p, .8) else []; n['cars with no room'] += len(keep) and keep[-1] is not v; continue
             x, z = move(v[0], v[1], 2); g = W0[j] / 2 - L[j].distance(p); q = Point(x, z); a, b, dx, dz = along(L2[j], L2[j].project(q)); s = 1 if (x - a) * -dz + (z - b) * dx > 0 else -1; o = W[j] / 2 - g; v[0], v[1] = round(a - dz * o * s, 2), round(b + dx * o * s, 2); keep.append(v); n['cars moved with their street'] += 1
         if 'v' in c: c['v'] = keep
-    live = lambda q: q['t'].get('Status', 'Active') == 'Active'; pave = [g for g in (Polygon(max(q['r'], key=len)).buffer(0) for q in D['walkarea'] if live(q)) if not g.is_empty]
+    live = lambda q: q['t'].get('Status', 'Active') == 'Active'; pave = [g for g in (ringed(q['r']) for q in D['walkarea'] if live(q)) if not g.is_empty]
     tar = unary_union([L2[j].buffer(half[j] - .1, cap_style='flat') for j in range(len(L2))]); PT = prep(tar)
     for c in C.values():
         for k in ('r', 'a'):

@@ -1,6 +1,7 @@
 node_modules
 dist
 dist-next
+play-results
 /data
 /archive
 /reel
@@ -21,3 +22,4 @@ __pycache__
 *secret*.txt
 *token*.rtf
 *token*.txt
+backup.env

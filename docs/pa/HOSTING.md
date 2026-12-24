@@ -18,7 +18,7 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 - [ ] **The age check, report, block and chat filter** are merged and tried by two people.
 - [ ] **[What we keep about you](../../public/privacy.html)** is true and has a contact you are happy with. Have someone who knows the law look at it and at the 18+ rule.
 - [ ] **Credits** still open from the title screen and name OpenStreetMap, the original game and its author.
-- [ ] **A backup.** Supabase Free makes none. Now and then: `supabase db dump --data-only -f accounts.sql`, kept somewhere private.
+- [ ] **A backup.** Supabase Free makes none. Turn on ours ([Backups](#backups)), copy one to your computer, and put it back once into a spare project to see that it works.
 
 ## 1. Supabase
 
@@ -55,12 +55,46 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 5. Open https://YOUR-ADDRESS/health. It should say `"status":"ok"`. Then sign in and play in two browsers.
 6. To fetch new versions by itself: `systemctl enable --now pa-update.timer`. Each new version puts everyone out of their room for a moment.
 
+## Backups
+
+Supabase Free makes no backups and Pro, which does, costs $25 a month. Instead the server copies the players' data out of Supabase every night and keeps 30 days of it. It costs nothing. Each copy is locked with a key that only your computer has, so somebody who gets into the server cannot read them.
+
+1. **Make the key, on your own computer.** On a Mac: `brew install age libpq`, then `age-keygen -o pa-backup-key.txt`. Keep that file in your password manager as well: without it no backup can be opened. It also prints a public key that starts with `age1`.
+2. **On the server**, fill in `/opt/pa-vacation/backup.env`: the host and user from Supabase's **Connect, Session pooler**, the database password, and the public key as `BACKUP_KEY`. (The direct connection does not work from most servers: on Free it is IPv6 only.)
+3. Try it, then turn it on:
+
+   ```sh
+   /opt/pa-vacation/backup.sh
+   systemctl enable --now pa-backup.timer
+   ```
+
+4. **Copy them to your computer** now and then, so that losing the server does not lose them too:
+
+   ```sh
+   rsync -a root@SERVER_IP:/opt/pa-vacation/backups/ ~/pa-backups/
+   ls ~/pa-backups | tail -2                       # is last night there?
+   find ~/pa-backups -name '*.age' -mtime +30 -delete   # then forget the old ones
+   ```
+
+   The [privacy notice](../../public/privacy.html) promises that nothing older than 30 days is kept, so do the last line on your computer too, but only when newer ones have arrived.
+5. **Is it still working?** `systemctl status pa-backup` shows the last night. Nothing tells you by itself when it stops, so look when you copy them.
+
+**Putting one back**, from your computer. This replaces what is there now, so make a fresh backup first, and stop the game (`docker compose stop game`) until it is done.
+
+```sh
+export PATH="$(brew --prefix libpq)/bin:$PATH"
+export PGHOST=... PGUSER=postgres.YOUR-PROJECT PGPASSWORD='...'
+bash hosting/restore.sh pa-backup-key.txt ~/pa-backups/DATE-game.sql.gz.age
+```
+
+`game` holds progress, friends, blocks, reports and closed accounts. Everything since that night is lost, and people who deleted their account stay deleted. If the whole Supabase project is gone, make a new one, run the migrations, put back `signin` first and then `game`, and set up Google and Discord again with the same ids and secrets.
+
 ## Looking after it
 
 - **Close an account:** in Supabase's Table Editor add a row to `pa_closed` with key `u:` and the account's id, and the reason. The player is put out within five minutes. With the reason `underage`, run `select pa_close('u:ID', 'underage')` in the SQL Editor instead, which also deletes their progress and friends. Delete the row to let someone back in.
-- **Reports** are in `pa_reports`.
+- **Reports** are in `pa_reports`, and are deleted after 90 days.
 - **Too slow or full:** `/health` shows players, people waiting and processor use. 23 players used 5% of one core and 85 MB in a test. Raise `MAX_PLAYERS` in `.env`, and `mem_limit` in `compose.yaml` on a larger server.
 - **Turn it off:** `docker compose down`. **Go back a version:** put the older commit's id in place of `live` in `compose.yaml`.
 - **A leaked secret key:** make a new one in Supabase, put it in `.env`, run `docker compose up -d`, then delete the old one.
 
-Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`.
+Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`. Money and progress from playing online are then small files in `/opt/pa-vacation/data/players` (`BOOK_DIR`), one for each browser. With accounts they are in the `pa_books` table.

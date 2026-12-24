@@ -32,6 +32,8 @@ export const config = {
   moveCheck: process.env.MOVE_CHECK !== 'false',
   /** Friends, blocks, reports and closed accounts are kept in this file (server/store.js). Empty: only until the server stops. */
   socialFile: process.env.SOCIAL_FILE || '',
+  /** Money, belongings and progress of players online, one file each, in this folder (server/book.js). With accounts on they are in the database instead. Empty: only until the server stops. */
+  bookDir: process.env.BOOK_DIR || '',
   /** Opens the owner's tools (server/moderate.js) to whoever has this. At least 24 characters. Empty: closed. */
   ownerToken: process.env.OWNER_TOKEN || '',
   /** Online play needs a yes to the age question (src/social/gate.ts). 'false' only for tests. */
