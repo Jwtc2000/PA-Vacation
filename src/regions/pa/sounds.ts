@@ -11,13 +11,10 @@ import type { Stream } from '../../world/streams';
 import { localClock } from './transit';
 import { eagle } from './eagle';
 import { calls, shipAt, type Ship } from './fleet/sailing';
-import { Gearbox } from '../../audio/engine';
-import { Motor, type Take } from './motor';
+import { Auto, Motor, stretches, type Marks, type Stretch } from './motor';
 
 /** What sound.ts lends: its context, a bus by name, its one-shot player and its loops. */
 export interface Deck { ctx: AudioContext; bus(n: string): AudioNode; smp(n: string, v: number, out?: AudioNode, rate?: number, vary?: number, at?: number): AudioBufferSourceNode | null; level(n: string, v: number, rate?: number, ease?: number): void; loop(n: string): { b: AudioBuffer; at: number; end: number; v: number } | null; /** Every take of a sound. */ takes(n: string): AudioBuffer[] }
-/** From sounds.json: each engine recording's rpm and the length of its loop, which starts at seconds in. */
-export interface CarList { on: [number, number][]; off: [number, number][]; at: number }
 
 /** The spine of Ediz Hook from west to east. North of it is the open Strait, south of it the harbour it shelters. */
 const HOOK: [number, number][] = [[-2700, -1800], [-1900, -2230], [-700, -2560], [700, -2560], [1900, -2450], [2450, -2380]], TIP = HOOK[HOOK.length - 1], MARINA = [-1650, -830], BUOY = [1500, -1500];
@@ -37,7 +34,7 @@ export const hush = (lying: number, falling: number) => 1 - .55 * clamp(Math.max
 
 /** Something with an engine near the player. */
 export interface Mover { key: unknown; x: number; z: number; heavy: boolean }
-interface Voice { key: unknown; x: number; z: number; v: number; seen: number; s?: AudioBufferSourceNode; f: BiquadFilterNode; g: GainNode; p: StereoPannerNode; rate: number; heavy: boolean; m?: Motor; box: Gearbox; pull: number }
+interface Voice { key: unknown; x: number; z: number; v: number; seen: number; s?: AudioBufferSourceNode; f: BiquadFilterNode; g: GainNode; p: StereoPannerNode; rate: number; heavy: boolean; m?: Motor; box: Auto; pull: number }
 /** Cars are heard within FAR metres; at most this many at once, the nearest ones. */
 const FAR = 75, VOICES = 4;
 /** The mix: the steady layers under everything, and the calls that stand out of them. */
@@ -47,7 +44,7 @@ export class PaSounds {
   private gate = new Gate(); private voices: Voice[] = []; private foot0 = 1; private in: { type: string } | null = null; private inAt = -9; private steady = 0; private rpm = 0; private skidT = 0; private dt = 1 / 60;
   private shore = { d: 999, open: 0, x: 0, z: 0, t: 0 }; private ship: Ship | null = null; private leaves = 0; private shipT = 0; private winter = 1; private gust = .5; private doors = new Map<unknown, boolean>();
   private gull = new Now(14, 48); private crow = new Now(35, 110); private song = new Now(16, 55); private cry = new Now(50, 140); private owl = new Now(50, 150); private dog = new Now(55, 170); private rig = new Now(11, 34); private bell = new Now(9, 32); private fog = new Now(38, 70);
-  constructor(private d: Deck, private cars?: CarList) { void fetch(REGION.data + 'streams.json').then(r => r.json()).then((j: { s: Stream[] }) => { this.beds = j.s.flatMap(q => { const o: number[] = []; for (let i = 0; i < q.p.length; i += 12) o.push(q.p[i], q.p[i + 2]); return o; }); }).catch(() => { /* no creek, no sound of it */ }); }
+  constructor(private d: Deck, private marks?: Marks) { void fetch(REGION.data + 'streams.json').then(r => r.json()).then((j: { s: Stream[] }) => { this.beds = j.s.flatMap(q => { const o: number[] = []; for (let i = 0; i < q.p.length; i += 12) o.push(q.p[i], q.p[i + 2]); return o; }); }).catch(() => { /* no creek, no sound of it */ }); }
   private get t() { return this.d.ctx.currentTime; }
   private get sky() { return G.world.sky; }
   /** Plays one take somewhere in the world: quieter, duller and to one side as it should be from here. ref is how far it carries at full loudness. */
@@ -72,23 +69,22 @@ export class PaSounds {
   /** Someone else's horn. A whole queue of cars stuck behind something does not honk in chorus. */
   hornAt(x: number, z: number) { if (!this.gate.ok('hornAt', this.t, 7)) return; const c = G.veh.traffic.find(q => Math.abs(q.p.x - x) < 1 && Math.abs(q.p.z - z) < 1); this.at('horn', x, z, .7, 10, 140, this.toot(c?.type ?? ''), .015); }
   ui(n: string) { return this.gate.ok('ui_' + n, this.t, n === 'type' ? .03 : .07); }
-  private kit: { on: Take[]; off: Take[] } | null = null; private mine?: Motor; private mineOf = ''; private mineT = 0;
-  /** The recordings of a car's engine, once they are here. */
-  private set() { const C = this.cars, L = (n: 'on' | 'off') => { const b = this.d.takes('car_' + n); return b.length === C![n].length ? b.map((q, i) => ({ b: q, rpm: C![n][i][0], at: C!.at, end: C!.at + C![n][i][1] })) : []; }; if (!this.kit && C) { const on = L('on'), off = L('off'); if (on.length && off.length) this.kit = { on, off }; } return this.kit; }
+  private runs?: Stretch[]; private mine?: Motor; private mineOf = ''; private mineT = 0; private box = new Auto();
+  /** An engine out of the recorded drive, once it is here. */
+  private motor(out: AudioNode, tone: number) { const b = this.d.takes('drive')[0]; if (!b || !this.marks) return undefined; return new Motor(this.d.ctx, b, this.runs ??= stretches(this.marks), out, tone); }
   /** Each model runs a little higher or lower than the next. */
   private pitch(type: string) { let h = 0; for (const c of type) h = (h * 33 + c.charCodeAt(0)) >>> 0; return .86 + h % 7 * .035; }
-  /** The player's engine: silent until the door has shut and the starter has turned, then quieter the longer it runs at one speed. Trucks and buses have a diesel, which turns slower. */
-  engine(rpm: number, load: number, loud: number) {
-    const type = this.in?.type ?? '', big = (CARS[type]?.len ?? 4.5) > 6, v = loud * this.eased(rpm, load); if (this.mine && this.mineOf !== type) { this.mine.stop(); this.mine = undefined; }
-    if (!this.mine) { const c = this.d.ctx, o = this.d.bus('sfx'); if (big) { const l = this.d.loop('diesel'); if (!l) return; const q = [{ b: l.b, rpm: 800, at: l.at, end: l.end }]; this.mine = new Motor(c, { on: q, off: q }, o); } else { const s = this.set(); if (!s) return; this.mine = new Motor(c, s, o, this.pitch(type)); } this.mineOf = type; }
-    const r = rpm / 6000; this.mineT = this.t; this.mine.set(big ? 700 + (rpm - 800) * .28 : rpm, load, v * (.3 + load * .4 + r * .3), 700 + load * 2100 + r * 2400);
+  /** The player's engine: silent until the door has shut and the starter has turned, then quieter the longer it runs at one speed. Trucks and buses turn slower, with a diesel's clatter on top. */
+  engine(load: number, loud: number) {
+    const type = this.in?.type ?? '', big = (CARS[type]?.len ?? 4.5) > 6; if (this.mine && this.mineOf !== type) { this.mine.stop(); this.mine = undefined; } if (!this.mine) { this.mine = this.motor(this.d.bus('sfx'), big ? .66 : this.pitch(type)); this.mineOf = type; this.box = new Auto(); }
+    const B = this.box.step(G.veh.cur?.speed ?? 0, load, this.dt), rpm = big ? 650 + (B.rpm - 800) * .5 : B.rpm, v = loud * this.eased(B.rpm, B.load); this.mineT = this.t; this.mine?.set(rpm, v * (.42 + B.load * .5 + B.rpm / 6000 * .3), 1800 + B.load * 6000 + B.rpm * .5); if (big) this.d.level('diesel', v * (.3 + B.load * .35), rpm / 800, .1);
   }
   private eased(rpm: number, load: number) { const dt = this.dt; this.steady = Math.abs(rpm - this.rpm) > 160 || load > .92 && this.steady < 2 ? Math.max(0, this.steady - dt * 6) : this.steady + dt; this.rpm += (rpm - this.rpm) * Math.min(1, dt * 1.2); return .75 * cruise(this.steady) * clamp((this.t - this.inAt - .7) / .5, 0, 1); }
   /** The tire squeal is one short loop, so its pitch wanders. */
   skid() { this.skidT += this.dt; return 1 + Math.sin(this.skidT * 5.3) * .06 + Math.sin(this.skidT * 13.1) * .04; }
 
   update(dt: number) {
-    this.dt = dt; if (this.mine && this.t - this.mineT > .15) { this.mine.stop(); this.mine = undefined; }
+    this.dt = dt; if (this.mine && this.t - this.mineT > .15) { this.mine.stop(); this.mine = undefined; this.d.level('diesel', 0, 0, .1); }
     const p = G.player.p, cur = this.sky.cur, night = this.sky.night, hr = G.s.hour, ride = G.veh.cur, car = ride?.kind === 'car', cab = car ? .45 : 1, L = (n: string, v: number, rate = 0, ease = .8) => this.d.level(n, v * LAYER, rate, ease), town = townAt(p.x, p.z), wild = 1 - town, soft = hush(U.uSnow.value, cur.snow), dry = cur.rain < .25 && cur.snow < .4 /* birds, owls and crickets sit out snow as they do rain */, day = night < .5, high = clamp((p.y - 200) / 900, 0, 1);
     this.look(dt); const S = this.shore, sea = clamp(1 - S.d / 110, 0, 1) ** 1.4 * clamp(1 - (p.y - 8) / 30, .15, 1), open = S.open; this.gust = clamp(this.gust + (Math.random() - .5) * dt * 1.1 + (.5 - this.gust) * dt * .12, 0, 1); const wind = (.1 + cur.cloud * .22 + sea * .15 + high * .35) * (.45 + this.gust * .9);
     // steady layers
@@ -126,14 +122,14 @@ export class PaSounds {
     if (dt <= 0) return; const p = G.player.p, L: Mover[] = []; for (const c of G.veh.traffic) L.push({ key: c, x: c.p.x, z: c.p.z, heavy: c.type === 'bus' || (CARS[c.type]?.len ?? 0) > 6 }); const B = G.transit.near; for (const b of B) L.push({ key: b.key, x: b.x, z: b.z, heavy: true });
     for (const b of B) { const w = this.doors.get(b.key); if (w !== undefined && w !== b.open && this.gate.ok('doors', this.t, 1.5)) { this.at('busdoor', b.x, b.z, .6, 9, 60); if (!b.open) this.at('airbrake', b.x, b.z, .35, 9, 60); } this.doors.set(b.key, b.open); } if (this.doors.size > 60) this.doors.clear();
     const D = (m: Mover) => Math.hypot(m.x - p.x, m.z - p.z), near = L.filter(m => D(m) < FAR).sort((a, b) => D(a) - D(b)).slice(0, VOICES), yaw = this.facing(), t = this.t;
-    if (!this.voices.length) this.voices = Array.from({ length: VOICES }, () => { const c = this.d.ctx, f = c.createBiquadFilter(), g = c.createGain(), o = c.createStereoPanner(); f.type = 'lowpass'; g.gain.value = 0; f.connect(g); g.connect(o); o.connect(this.d.bus('sfx')); return { key: null, x: 0, z: 0, v: 0, seen: 0, f, g, p: o, rate: 1, heavy: false, box: new Gearbox(), pull: 0 }; });
+    if (!this.voices.length) this.voices = Array.from({ length: VOICES }, () => { const c = this.d.ctx, f = c.createBiquadFilter(), g = c.createGain(), o = c.createStereoPanner(); f.type = 'lowpass'; g.gain.value = 0; f.connect(g); g.connect(o); o.connect(this.d.bus('sfx')); return { key: null, x: 0, z: 0, v: 0, seen: 0, f, g, p: o, rate: 1, heavy: false, box: new Auto(), pull: 0 }; });
     for (const v of this.voices) if (v.key && !near.some(m => m.key === v.key)) { v.key = null; v.g.gain.setTargetAtTime(0, t, .15); v.seen = t; v.s?.stop(t + .9); v.s = undefined; v.m?.stop(); v.m = undefined; }
     for (const m of near) {
-      let v = this.voices.find(q => q.key === m.key); if (!v) { v = this.voices.find(q => !q.key && t - q.seen > 1); const l = this.d.loop(m.heavy ? 'diesel' : 'road'); if (!v || !l) continue; const s = this.d.ctx.createBufferSource(); s.buffer = l.b; s.loop = true; s.loopStart = l.at; s.loopEnd = l.end; s.connect(v.f); s.start(0, l.at + Math.random() * (l.end - l.at)); Object.assign(v, { key: m.key, x: m.x, z: m.z, v: 0, s, heavy: m.heavy, rate: .88 + Math.random() * .24, box: new Gearbox(), pull: 0 }); const k = !m.heavy && this.set(); v.m = k ? new Motor(this.d.ctx, k, v.p, v.rate) : undefined; }
+      let v = this.voices.find(q => q.key === m.key); if (!v) { v = this.voices.find(q => !q.key && t - q.seen > 1); const l = this.d.loop(m.heavy ? 'diesel' : 'road'); if (!v || !l) continue; const s = this.d.ctx.createBufferSource(); s.buffer = l.b; s.loop = true; s.loopStart = l.at; s.loopEnd = l.end; s.connect(v.f); s.start(0, l.at + Math.random() * (l.end - l.at)); Object.assign(v, { key: m.key, x: m.x, z: m.z, v: 0, s, heavy: m.heavy, rate: .88 + Math.random() * .24, box: new Auto(), pull: 0 }); v.m = m.heavy ? undefined : this.motor(v.p, v.rate); }
       const go = Math.hypot(m.x - v.x, m.z - v.z) / dt; if (go < 45) { const was = v.v; v.v += (go - v.v) * Math.min(1, dt * 5); v.pull += (clamp((v.v - was) / dt * .45 + v.v * .012, 0, 1) - v.pull) * Math.min(1, dt * 4); } const d = D(m), was = Math.hypot(v.x - p.x, v.z - p.z), dop = go < 45 ? clamp((was - d) / dt / 340, -.08, .08) : 0; v.x = m.x; v.z = m.z; const k = Math.min(1, v.v / 14), wet = this.sky.cur.wet;
       v.g.gain.setTargetAtTime((m.heavy ? .22 + k * .45 : k ** 1.4 * (.5 + wet * .2)) * fall(d, 9, FAR) * cab, t, .12); v.f.frequency.setTargetAtTime(Math.min(dull(d), m.heavy ? 900 + k * 2200 : 700 + k * 2600 + wet * 4500), t, .15); v.p.pan.setTargetAtTime(side(m.x - p.x, m.z - p.z, yaw), t, .08); v.s!.playbackRate.setTargetAtTime(v.rate * (1 + dop) * (m.heavy ? .72 + k * .5 : .75 + k * .4), t, .2);
-      if (v.m) { v.box.step(v.v, v.pull, dt); v.m.set(v.box.rpm * (1 + dop), v.pull, (.16 + v.pull * .3 + v.box.rpm / 6000 * .22) * fall(d, 7, FAR) * cab, Math.min(dull(d), 900 + v.pull * 1600 + k * 900)); }
+      if (v.m) { v.box.step(v.v, v.pull, dt); v.m.set(v.box.rpm * (1 + dop), (.14 + v.pull * .3 + v.box.rpm / 6000 * .12) * fall(d, 7, FAR) * cab, Math.min(dull(d), 1500 + v.pull * 3000)); }
     }
-    const u = Math.min(1, Math.abs(own) / 36); this.d.level('road', u ** 1.3 * (.4 + this.gust * .12) * (1 + this.sky.cur.wet * .25), .7 + u * .5, .2);
+    const u = Math.min(1, Math.abs(own) / 36); this.d.level('road', u ** 1.3 * (.28 + this.gust * .1) * (1 + this.sky.cur.wet * .25), .7 + u * .5, .2);
   }
 }

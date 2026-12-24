@@ -99,7 +99,7 @@ export class Sound {
   private eng?: { s: AudioBufferSourceNode; f: BiquadFilterNode; g: GainNode }; private engT = 0; private engBuf?: AudioBuffer;
   /** The car the player drives: rpm from the gearbox (engine.ts), load 0 (coasting) to 1 (flat out), loud 1 for a normal car. Fades out when the calls stop. */
   engine(rpm: number, load: number, loud = 1) {
-    const c = this.ctx; if (!c || c.state !== 'running') return; if (this.pa) { this.pa.engine(rpm, load, loud); return; } this.engT = c.currentTime;
+    const c = this.ctx; if (!c || c.state !== 'running') return; if (this.pa) { this.pa.engine(load, loud); return; } this.engT = c.currentTime;
     if (!this.eng) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.engBuf ??= renderEngineLoop(c); s.loop = true; f.type = 'lowpass'; f.Q.value = 1.2; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.bus.sfx); s.start(); this.eng = { s, f, g }; }
     const t = c.currentTime, r = rpm / 6000; this.eng.s.playbackRate.setTargetAtTime(Math.max(.15, rpm / BASE_RPM), t, .04); this.eng.f.frequency.setTargetAtTime(500 + load * 2600 + r * 2200, t, .06); this.eng.g.gain.setTargetAtTime(loud * (.22 + load * .3 + r * .25), t, .06);
   }

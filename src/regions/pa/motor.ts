@@ -1,27 +1,46 @@
-/** A car's engine from recordings (tools/pa/make_sounds.py): the same engine held at a few speeds, once pulling and once coasting. This plays them all at the
- *  speed the engine turns and fades between the nearest two, so none is ever stretched far from how it was recorded. The loops are cut firing on firing
- *  and started together, so they stay in step and do not beat against each other. */
+/** A car's engine, from recordings made inside moving cars (tools/pa/make_sounds.py). Nothing is looped or held: this finds a stretch of a real drive where the engine
+ *  was turning as fast as it should turn now, lets it run on, and moves to another stretch when the two drift apart. It changes over between one firing and the next, so the beat goes on. */
 import { clamp } from '../../core/ctx';
 
-/** One recording: its loop inside the buffer, and the rpm it was made at. */
-export interface Take { b: AudioBuffer; rpm: number; at: number; end: number }
-/** How loud each recording is at this rpm: the two either side share it, by how near they are on a scale where doubling is one step. */
-export function shares(rpm: number, at: number[]) {
-  const w = at.map(() => 0); if (rpm <= at[0]) { w[0] = 1; return w; } for (let i = 1; i < at.length; i++) if (rpm <= at[i]) { const k = Math.log(rpm / at[i - 1]) / Math.log(at[i] / at[i - 1]) * Math.PI / 2; w[i - 1] = Math.cos(k); w[i] = Math.sin(k); return w; } w[at.length - 1] = 1; return w;
+/** For each stretch, the moment of every firing in tenths of a millisecond: the first from the start of the file, the others from the one before. */
+export type Marks = number[][];
+export interface Stretch { t: number[]; rpm: number[] }
+/** Seconds and rpm at every firing. */
+export const stretches = (m: Marks): Stretch[] => m.map(q => { let a = 0; const t = q.map(d => (a += d) / 1e4), n = t.length; return { t, rpm: t.map((_, i) => { const l = Math.max(0, i - 6), r = Math.min(n - 1, i + 6); return 30 * (r - l) / (t[r] - t[l]); }) }; });
+/** Seconds that must be left of a stretch to begin there. */
+const LEFT = .35;
+/** Where to go on for this rpm: any firing recorded within an eighth of it, not near where it has just been; failing that, one of the nearest. */
+export function seek(S: Stretch[], rpm: number, was: number[] = [], rnd = Math.random): { s: number; i: number } {
+  const near: { s: number; i: number; c: number }[] = []; let best = { s: 0, i: 0, c: 9 };
+  S.forEach((q, s) => { const end = q.t[q.t.length - 1] - LEFT; for (let i = 0; q.t[i] < end; i++) { const c = Math.abs(Math.log(rpm / q.rpm[i])) + (was.some(w => Math.abs(w - q.t[i]) < .25) ? .15 : 0); if (c < best.c) best = { s, i, c }; if (c < .12) near.push({ s, i, c }); } });
+  return near.length ? near[Math.floor(rnd() * near.length)] : best;
 }
-interface Part { s: AudioBufferSourceNode; g: GainNode; rpm: number }
+
+/** An automatic gearbox, driven as people drive: it changes up early with a light foot and late with a heavy one, slips a little at a crawl, and cruises low. */
+export class Auto {
+  gear = 0; rpm = 800; load = 0; private hold = 0; static G = [330, 195, 128, 90, 66];
+  step(speed: number, throttle: number, dt: number) {
+    const v = Math.abs(speed), G = Auto.G, up = 2000 + 2100 * this.load; this.load += (clamp(throttle, 0, 1) - this.load) * Math.min(1, dt * 3.5); this.hold -= dt;
+    if (this.hold < 0) { if (v * G[this.gear] > up && this.gear < G.length - 1 && speed > 0) { this.gear++; this.hold = .7; } else if (this.gear > 0 && v * G[this.gear - 1] < up * .72) { this.gear--; this.hold = .35; } }
+    const slip = 800 + this.load * 1100 * clamp(1 - v / 9, 0, 1), want = clamp(Math.max(slip, v * G[this.gear] + this.load * 120), 780, 4600); this.rpm += (want - this.rpm) * Math.min(1, dt * (want < this.rpm ? 5 : 6)); return this;
+  }
+}
+
+interface Run { s: AudioBufferSourceNode; g: GainNode; n: number; at: number; t0: number; rate: number }
 export class Motor {
-  private parts: { on: Part[]; off: Part[] }; private f: BiquadFilterNode; private g: GainNode;
+  private f: BiquadFilterNode; private g: GainNode; private run?: Run; private next = 0; private was: number[] = []; private sway = 0; private S: Stretch[];
   /** tone: 1 for the engine as recorded, lower for a bigger one. */
-  constructor(private c: AudioContext, set: { on: Take[]; off: Take[] }, out: AudioNode, private tone = 1) {
-    this.f = c.createBiquadFilter(); this.f.type = 'lowpass'; this.f.Q.value = .3; this.f.frequency.value = 900; this.g = c.createGain(); this.g.gain.value = 0; this.f.connect(this.g); this.g.connect(out); const t = c.currentTime + .02;
-    const make = (L: Take[]) => L.map(q => { const s = c.createBufferSource(), g = c.createGain(); s.buffer = q.b; s.loop = true; s.loopStart = q.at; s.loopEnd = q.end; s.playbackRate.value = 1000 / q.rpm * tone; g.gain.value = 0; s.connect(g); g.connect(this.f); s.start(t, q.at); return { s, g, rpm: q.rpm }; });
-    this.parts = { on: make(set.on), off: make(set.off) };
+  constructor(private c: AudioContext, private b: AudioBuffer, S: Stretch[], out: AudioNode, private tone = 1) { this.S = S; this.f = c.createBiquadFilter(); this.f.type = 'lowpass'; this.f.Q.value = .2; this.f.frequency.value = 2000; this.g = c.createGain(); this.g.gain.value = 0; this.f.connect(this.g); this.g.connect(out); }
+  /** rpm, how loud, and how high the sound still reaches (Hz). Call it every frame. */
+  set(rpm: number, v: number, cut: number) {
+    const c = this.c, now = c.currentTime; this.f.frequency.setTargetAtTime(cut, now, .1); this.g.gain.setTargetAtTime(v, now, .08); if (now + .03 < this.next) return;
+    const T = Math.max(this.next, now + .015); this.next = T + .06; this.sway = clamp(this.sway + (Math.random() - .5) * .003, -.006, .006); const want = rpm * (1 + this.sway) / this.tone; let frac = 0;
+    if (this.run) {
+      const r = this.run, q = this.S[r.n], p = r.at + (T - r.t0) * r.rate; let i = 0; while (i < q.t.length - 2 && q.t[i + 1] <= p) i++;
+      const k = want / q.rpm[i], left = q.t[q.t.length - 1] - p; if (left > .16 && Math.abs(Math.log(k)) < .13) { r.at = p; r.t0 = T; r.rate = k * this.tone; r.s.playbackRate.setValueAtTime(r.rate, T); return; }
+      frac = clamp((p - q.t[i]) / (q.t[i + 1] - q.t[i]), 0, 1); r.g.gain.setValueAtTime(1, T); r.g.gain.linearRampToValueAtTime(0, T + .08); r.s.stop(T + .1); this.was = [p, ...this.was].slice(0, 5);
+    }
+    const { s: n, i } = seek(this.S, want, this.was), q = this.S[n], at = q.t[i] + frac * (q.t[i + 1] - q.t[i]), rate = want / q.rpm[i] * this.tone, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.b; s.playbackRate.value = rate; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(1, T + (this.run ? .08 : .02)); s.connect(g); g.connect(this.f); s.start(T, at); s.onended = () => g.disconnect(); this.run = { s, g, n, at, t0: T, rate }; this.was = [at, ...this.was].slice(0, 5);
   }
-  /** rpm, how hard it pulls (0 to 1), how loud, and how high the sound still reaches (Hz). */
-  set(rpm: number, load: number, v: number, cut: number) {
-    const t = this.c.currentTime, k = clamp(load, 0, 1) * Math.PI / 2; this.f.frequency.setTargetAtTime(cut, t, .08); this.g.gain.setTargetAtTime(v, t, .07);
-    for (const [L, w] of [[this.parts.on, Math.sin(k)], [this.parts.off, Math.cos(k) * .7]] as const) { const q = shares(rpm, L.map(p => p.rpm)); L.forEach((p, i) => { p.s.playbackRate.setTargetAtTime(Math.max(.2, rpm / p.rpm * this.tone), t, .04); p.g.gain.setTargetAtTime(q[i] * w, t, .06); }); }
-  }
-  stop() { const t = this.c.currentTime; this.g.gain.setTargetAtTime(0, t, .12); for (const p of [...this.parts.on, ...this.parts.off]) p.s.stop(t + .9); setTimeout(() => this.g.disconnect(), 1200); }
+  stop() { const t = this.c.currentTime; this.g.gain.setTargetAtTime(0, t, .12); this.run?.s.stop(t + .8); this.run = undefined; setTimeout(() => this.g.disconnect(), 1000); }
 }

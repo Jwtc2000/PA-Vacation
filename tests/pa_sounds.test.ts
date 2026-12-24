@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { Bag, dull, fall, Gate, Now, side } from '../src/audio/variety';
 import { blast, cruise, hush, knock, openWater, townAt } from '../src/regions/pa/sounds';
 import { SONGS } from '../src/pa/music';
-import { shares } from '../src/regions/pa/motor';
+import { Auto, seek, stretches } from '../src/regions/pa/motor';
 import { shipAt } from '../src/regions/pa/fleet/sailing';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const M = JSON.parse(fs.readFileSync('public/assets/snd/pa/sounds.json', 'utf8')).s as Record<string, { f: string[]; v: number; loop?: string; at?: number; len?: number }>;
@@ -40,11 +40,15 @@ export function ferrySoundsItsHorn() {
 export function knocksAndCruise() { ok(knock(.2).smash === 0 && knock(1).smash === 1 && knock(.2).thud < knock(.6).thud, 'knock'); ok(cruise(0) === 1 && cruise(20) < .6, 'cruise'); }
 /** Snow quiets the town and the traffic, whether it lies or falls. */
 export function snowHushes() { ok(hush(0, 0) === 1 && Math.abs(hush(1, 0) - .45) < 1e-9 && hush(0, .5) < 1 && hush(.2, .9) === hush(.9, .2), 'hush'); }
-/** The recorded engine: at any speed at most two recordings sound, their power adds up to one, neither is played far from its own pitch, and each loop is a whole number of engine cycles. */
-export function engineFadesBetweenRecordings() {
-  const car = JSON.parse(fs.readFileSync('public/assets/snd/pa/sounds.json', 'utf8')).car as Record<'on' | 'off', [number, number][]>; let far = 0;
-  for (const n of ['on', 'off'] as const) {
-    const at = car[n].map(q => q[0]); ok(M['car_' + n].f.length === at.length, 'a recording for each speed'); for (const [rpm, len] of car[n]) { const c = len * rpm / 120; ok(Math.abs(c - Math.round(c)) < .02, `${rpm}: ${c} cycles`); }
-    for (let r = 800; r <= 5000; r += 50) { const w = shares(r, at); ok(w.filter(q => q > 1e-6).length <= 2 && Math.abs(w.reduce((a, q) => a + q * q, 0) - 1) < 1e-9, `${r} rpm`); w.forEach((q, i) => { if (q > .5) far = Math.max(far, Math.abs(Math.log2(r / at[i]))); }); }
-  } ok(far < .8, `played ${far.toFixed(2)} octaves off`); return `at most ${far.toFixed(2)} octaves off`;
+/** The recorded drive has a stretch for every speed the gearbox asks for, played near its own pitch, and a steady engine does not keep coming back to the same place. */
+export function engineFindsItsPlace() {
+  const S = stretches(JSON.parse(fs.readFileSync('public/assets/snd/pa/sounds.json', 'utf8')).car); let far = 0; for (const q of S) for (let i = 1; i < q.t.length; i++) { const f = 30 / (q.t[i] - q.t[i - 1]); ok(f > 600 && f < 5200 && Math.abs(Math.log(f / q.rpm[i])) < .3, `a firing out of time: ${f.toFixed(0)} rpm where it ran at ${q.rpm[i].toFixed(0)}`); }
+  for (let r = 800; r < 4500; r += 40) { const { s, i } = seek(S, r); far = Math.max(far, Math.abs(Math.log2(r / S[s].rpm[i]))); } ok(far < .2, `${far.toFixed(2)} octaves off`);
+  for (const r of [800, 2200, 3400]) { const was: number[] = [], seen = new Set<number>(); for (let k = 0; k < 40; k++) { const { s, i } = seek(S, r, was), t = S[s].t[i]; ok(!was.length || Math.abs(t - was[0]) > .1, `straight back to ${t}`); was.unshift(t); was.length = Math.min(5, was.length); seen.add(Math.round(t * 4)); } ok(seen.size > 3, `${r} rpm comes from ${seen.size} places`); } return `at most ${far.toFixed(2)} octaves off`;
+}
+/** Flat out it changes up late, gently early; at 60 mph it turns about 2000 rpm; stopped it idles in first. */
+export function gearboxDrivesLikePeople() {
+  const go = (a: number, th: number, to: number) => { const b = new Auto(); let v = 0, top = 0, n = 0; for (let i = 0; i < 60 * 60; i++) { v = Math.min(to, v + a / 60); const g = b.gear; b.step(v, v < to ? th : .15, 1 / 60); top = Math.max(top, b.rpm); n += Math.abs(b.gear - g); } return { b, top, n }; };
+  const hard = go(6, 1, 36), soft = go(2, .3, 26.8); ok(hard.top > 3400 && hard.top < 4600, `flat out to ${hard.top}`); ok(soft.top < 3100, `gently to ${soft.top}`); ok(soft.b.rpm > 1500 && soft.b.rpm < 2300, `60 mph at ${soft.b.rpm}`); ok(hard.n <= 5 && soft.n <= 5, `hunting: ${hard.n}, ${soft.n} changes`);
+  for (let i = 0; i < 600; i++) soft.b.step(0, 0, 1 / 60); ok(soft.b.gear === 0 && Math.abs(soft.b.rpm - 800) < 30, `idle ${soft.b.rpm}`); return `${Math.round(hard.top)} flat out, ${Math.round(soft.top)} gently`;
 }
