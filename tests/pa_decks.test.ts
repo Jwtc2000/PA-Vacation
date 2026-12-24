@@ -48,3 +48,8 @@ export function lauridsenIsOneDeck() {
   for (const [, q] of C) for (const r of q.r ?? []) if (r.c === 'foo') for (const i of [0, r.p.length - 2]) ends.forEach((e, k) => { if (Math.abs(Math.hypot(r.p[i] - e[0], r.p[i + 1] - e[1]) - 6.8) < .02) met.add(`${k} ${r.p[i]} ${r.p[i + 1]}`); });
   assert.equal(met.size, 4, 'a sidewalk at each corner'); assert.deepEqual([kerbs(0, 14), kerbs(5, 14), kerbs(12, 14)], [[.03, .16], [.16, .16], [.16, .03]]);
 }
+/** 47 feet across: two lanes, two bicycle lanes and two sidewalks, with no step in the roadway. */
+export function eighthStreetHasSidewalks() {
+  const two = cars.filter(d => d.c === 'ter' && d.p.length > 150); assert.equal(two.length, 2);
+  for (const d of two) { assert.equal(d.w, 14.7); assert.deepEqual(d.lm, [2, -3.7, 2, 3.7, 3, 0]); for (let i = 3; i < d.p.length; i += 3) assert.ok(Math.abs(d.p[i + 1] - d.p[i - 2]) < .3, 'a step in the deck'); }
+}

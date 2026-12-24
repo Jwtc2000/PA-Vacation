@@ -2,6 +2,7 @@
 its deck: so firs in a ravine grew up through the roadway. This takes out every tree whose trunk or crown comes through a deck, and the brush that would.
 What stays lower than the deck stays. It also sets the height of traffic on each bridge to its deck, and stands the street lights the city lists on a bridge at the deck's edge: they stood in the ravine under it.
 Before that it makes Lauridsen Boulevard's bridge the single deck the aerial photo shows: the map had a roadway and two footbridges with gaps between.
+It does the same for the two 8th Street bridges, from their published widths.
 Run from the repo root after grade_roads.py, fill_woods.py, tree_kinds.py, read_brush.py and make_lamps.py; safe to repeat. Needs numpy."""
 import collections, glob, json, math
 import numpy as np
@@ -36,6 +37,24 @@ if road['w'] != WIDE:
                 if r['c'] != 'foo' or not any(near((p[i], p[i + 1]), e) for e in ends): continue
                 e = min((EAST, WEST), key=lambda q: math.dist(q, p[i:i + 2])); s = 1 if (p[i] - e[0]) * -az + (p[i + 1] - e[1]) * ax > 0 else -1; p[i:i + 2] = [round(e[0] - az * s * WALK, 2), round(e[1] + ax * s * WALK, 2)]; hit = True; n['sidewalks joined'] += 1
         if hit: save(g, c)
+# West 8th Street over Tumwater and Valley Creeks: 47 feet wide, with two 12-foot lanes, two 5-foot bicycle lanes and two 6.5-foot sidewalks (Peninsula Daily News,
+# 24 February 2009). The map had a bare deck of 8.9 m. The laser caught a dip of over a metre just before one end: that end now runs straight down to its bank.
+EIGHTH = (((-1396.11, 114.61), (-1606.45, -14.56)), ((-956.97, 384.59), (-1172.7, 249.5))); ACROSS, STEP_UP, RUN = 14.7, 6.15, 40
+_k = json.load(open(OUT + 'walks.json', encoding='utf8')); _e = {v for e in _k['e'] for v in e[:2]}; corners = [(_k['n'][2 * v] / 10, _k['n'][2 * v + 1] / 10) for v in _e]
+for f, c in F.items():
+    for d in c.get('d', []):
+        p = d['p']; e = [(p[0], p[2]), (p[-3], p[-1])]
+        if d['c'] != 'ter' or d['w'] == ACROSS or not any(near(e[0], a) and near(e[1], b) for a, b in EIGHTH): continue
+        d.update(w=ACROSS, lm=LINES); n['8th Street bridges'] += 1; q = np.array(p).reshape(-1, 3); s = np.hypot(q[:, 0] - q[0, 0], q[:, 2] - q[0, 2])
+        for t in (s, s[-1] - s):
+            i = np.argsort(t); t, y = t[i], q[i, 1]
+            if np.abs(np.diff(y[t < RUN])).max() > .3: q[i, 1] = np.where(t < RUN, np.interp(t, [0, RUN], [y[0], np.interp(RUN, t, y)]), y).round(2)
+        d['p'] = [float(v) for v in q.ravel()]; ux, uz = (e[1][0] - e[0][0]) / s[-1], (e[1][1] - e[0][1]) / s[-1]
+        for (x, z), out in ((e[0], -1), (e[1], 1)):          # a short path from each of the bridge's sidewalks to the city's sidewalk on the bank
+            for side in (1, -1):
+                a = (round(x - uz * side * STEP_UP + ux * out * .3, 2), round(z + ux * side * STEP_UP + uz * out * .3, 2)); b = min((v for v in corners if ((v[0] - x) * -uz + (v[1] - z) * ux) * side > 0 and ((v[0] - x) * ux + (v[1] - z) * uz) * out > -1), key=lambda v: math.dist(a, v)); assert math.dist(a, b) < 12, (a, b)
+                g = f"{OUT}c/{math.floor((a[0] + b[0]) / 256)}_{math.floor((a[1] + b[1]) / 256)}.json"; F[g].setdefault('r', []).append({'k': 'C', 'c': 'foo', 'w': 1.9, 'p': [*a, *b]}); save(g, F[g]); n['sidewalks joined'] += 1
+        save(f, c)
 for c in F.values():
     for d in c.get('d', []):
         p = np.array(d['p'], float).reshape(-1, 3); m = d['w'] / 2 + 12; decks.append((d, p, p[:, 0].min() - m, p[:, 2].min() - m, p[:, 0].max() + m, p[:, 2].max() + m))
@@ -65,7 +84,7 @@ def through(x, z, h, k, r):
 N = json.load(open(OUT + 'nav.json', encoding='utf8')); was = json.dumps(N)
 for e in N['car']['e']:
     p = e['p']
-    if near(p[:2], EAST) and near(p[-2:], WEST): e['ln'] = 1.85          # in the lane, clear of the bike lane
+    if any(near(p[:2], a) and near(p[-2:], b) for a, b in ((EAST, WEST), *EIGHTH)): e['ln'] = 1.85          # in the lane, clear of the bike lane
     for i in range(len(e.get('y', []))):
         y = [h for d, off, h, _, _ in over(p[2 * i], p[2 * i + 1]) if d['c'] not in FOOT and off < 1]
         if y: h = round(min(y, key=lambda h: abs(h - e['y'][i])), 2); n['traffic heights set'] += h != e['y'][i]; e['y'][i] = h
