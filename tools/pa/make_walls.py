@@ -21,7 +21,8 @@ def main():
             if len(w) > 1: n['style'] += b['s'] != w[1]; b['s'] = w[1]
             b.pop('mt', None); seen += 1
             if b['s'] != 'store': b.pop('bk', None)      # only shops have plain backs
-            if len(w) > 2: b['ro'] = w[2]; n['roll-up doors'] += w[2][1]
+            if len(w) > 3: b['c'], b['f'] = w[3:]
+            if len(w) > 2 and w[2]: b['ro'] = w[2]; n['roll-up doors'] += w[2][1]
             if w[0] and w[0] != OWN.get(b['s']): b['mt'] = w[0]; n[w[0]] += 1
         if seen: s = json.dumps(c, separators=(',', ':'), ensure_ascii=False); open(f, 'w', encoding='utf8').write(s)
     print(dict(n))
