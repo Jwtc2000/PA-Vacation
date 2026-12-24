@@ -157,6 +157,16 @@ def inns():
     w = bays(2, 128.5, 6.12, 200, ((55.2, 67.2),)); w.panel(55.1, 67.4, 0, 7.2, '#343a44', o=.05).win(57, 65.5, .3, 2.9, 6, frame=RAIL, glass='#2c3236', o=.09).win(57, 65.5, 3.7, 6.3, 5, frame=RAIL, glass='#2c3236', o=.09).box(55.1, 55.7, 0, 7.6, SLATE, 0, 1.3).box(66.8, 67.4, 0, 7.6, SLATE, 0, 1.3).box(55.1, 67.4, 3.05, 3.45, '#d8d8d4', 0, .3).gable(55.1, 67.4, 6.9, 9.6, SLATE, 61.25, 9, '#4b4d50', RAIL)
 
 
+def shops():
+    # ---- 599: a flooring shop, black above shop windows set in wood, then a bright blue shop under a sloped glass roof, then two white storeys of glass at the east end (the building's own colour, wall_colors.py)
+    WOOD, BLUE, PALE, GLASS = '#74452b', '#2148d6', '#e9e8e3', '#39424a'
+    w = Wall(599, 3, 10.5); w.panel(10.5, 33.9, 0, 3.51, '#1d1d20', 'siding').panel(11.2, 24.8, .1, 2.25, WOOD, 'planks', .05)
+    w.win(12.2, 14.9, .5, 2.1, 2, frame=DARK).door(15.2, 16, .1, 2.1, DARK, 1).win(16.3, 19, .5, 2.1, 2, frame=DARK).door(19.1, 19.8, .1, 2.1, DARK).win(20.6, 22.5, .5, 2, frame=DARK).win(22.7, 24.2, .5, 2, frame=DARK)
+    w.box(23.4, 25.2, 2.35, 3.45, '#b07a45', 0, .08, 'planks').sign(13.3, 18.7, 2.5, 3.4, .06)
+    w.panel(24.8, 33.9, 0, 2.3, BLUE, o=.05).door(25.2, 26.1, 0, 2, BLUE, 1).win(27, 28.1, .7, 2).win(28.5, 29.6, .7, 2).win(30.3, 31.3, .7, 2).door(31.8, 32.6, 0, 1.95, DARK).skirt(26.5, 31.8, 2.3, 3.3, '#2f3840', .6, 26.5, 31.8)
+    w.win(34.3, 45.9, .4, 3, 6, 2, frame=PALE, glass=GLASS)
+
+
 def split(C):
     """The inn's two-storey front, on the street side of a line across building 228."""
     for c in C.values():
@@ -173,7 +183,7 @@ ROOFS = {86: ('#8a6655', (0, 1)), 11521: (None, (0, 1, 2, 3))}
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); inns(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); inns(); shops(); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             b.pop('fa', None)
