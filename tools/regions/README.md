@@ -230,3 +230,5 @@ python tools/grade_roads.py
 `python tools/pa/fill_woods.py` thickens the woods near streets, paths and houses: where the 2017 lidar shows leaves over 4.5 m but the map has no trunk near, it adds a thinner tree as high as the canopy there. Run it after `make_drives.py`, `make_signs.py` and `make_boxes.py`; it needs `data/cache/pa-brush.npz` from `read_brush.py`. It takes its own trees out first, which it knows by a crown radius that ends in a 1.
 
 `python tools/pa/tree_kinds.py` (after fill_woods.py) makes each tree an evergreen or a tree that is bare in winter: about 1,850 as winter street photos show them (`tools/regions/pa-trees.json`, read by `tools/pa/read_trees.py`), the rest by how they look to the 2017 lidar. It needs `pip install scikit-learn` and data/cache/pa-brush.npz from read_brush.py.
+
+`python tools/pa/small_roofs.py` (any time after land_use.py) gives garages, sheds and small houses the low pitched roofs that street photos show, and a way in on the wall nearest a driveway or street, where porch.ts hangs a door. Run make_wires.py after it.
