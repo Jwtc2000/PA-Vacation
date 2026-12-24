@@ -7,11 +7,11 @@ import { hash, inPoly, pts } from '../../world/types';
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
 export interface Door { x: number; z: number; /** Along the wall and out of it. */ ux: number; uz: number; nx: number; nz: number; /** How much wall it has to itself. */ room: number; /** How far the wall goes to either side. */ lo: number; hi: number }
-const HOMES = new Set(['house']), HALLS = new Set(['panel', 'brick', 'brickmod', 'stone', 'brickold', 'concrete']);
+const HALLS = new Set(['store', 'panel', 'brick', 'brickmod', 'stone', 'brickold', 'concrete']);
 
 /** The place for the door: on the wall the map data names, beside the windows of a house, or in place of one on a larger building. */
 export function doorOf(b: BData): Door | null {
-  const e = b.en?.find(q => q[4]) ?? b.en?.[0], home = HOMES.has(b.s); if (!e || b.bg || !home && !HALLS.has(b.s)) return null; const q = pts(b.p); let best: Door | null = null, near = .4;
+  const e = b.en?.find(q => q[4]) ?? b.en?.[0], home = b.s === 'house'; if (!e || b.bg || !home && !HALLS.has(b.s)) return null; const q = pts(b.p); let best: Door | null = null, near = .4;
   for (let i = 0; i < q.length; i++) {
     const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < (home ? 4 : 3)) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = Math.min(L, Math.max(0, (e[0] - ax) * ux + (e[1] - az) * uz)), d = Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]); if (d >= near || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
     const n = Math.max(1, bays(STYLES[b.s], L)), w = L / n; let at: number;
@@ -42,7 +42,7 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
   } else { // a bay of dark metal with two glass doors
     const W = Math.min(o.room - .1, 3.6), H = Math.min(tall - .2, 2.95); g.set(P('panel'), [62, 66, 70]); box(0, .06, y - .05, W, H, .16); g.set(P('metal'), METAL); box(0, .09, y, 2.1, 2.45, .16);
     for (const s of [-1, 1]) { const [x0, z0] = at(s * .5 - .43, .178), [x1, z1] = at(s * .5 + .43, .178); g.set(GLASS, [60, 62, 64], .9, 2.2, 2); g.wall(x0, z0, x1, z1, y + .12, y + 2.32, nx, nz, y + .12); g.set(P('metal'), [170, 174, 178]); box(s * .12, .2, y + .85, .04, .55, .05, true); }
-    if (tall > 3.2) { g.set(P('metal'), METAL); box(0, .7, y + 2.6, Math.max(2.6, W), .16, 1.4, true); }
+    if (tall > 3.2 && b.s !== 'store') { /* shops have awnings */ g.set(P('plaster'), METAL); box(0, .7, y + 2.6, Math.max(2.6, W), .16, 1.4, true); }
   }
   // the landing, and steps down to the ground
   const roof = home && tall > 2.85 && r(33) < .5, W = home ? roof ? 2.1 : 1.5 : 2.6, D = roof ? 1.35 : 1.05, [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low; g.set(P('concrete'), STEP);
