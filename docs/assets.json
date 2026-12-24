@@ -1369,6 +1369,16 @@
   "changes": "lidar read from NOAA Digital Coast's COPC copy on AWS; resampled to 1 m rasters"
  },
  {
+  "id": "2016 USGS Lidar: Western Washington (QL1), USGS 1 m DEM WA_Western_North_2016 and USGS National Map imagery",
+  "use": "Edmonds heights, terrain, roofs, trees, ground colours",
+  "source": "https://www.usgs.gov/3d-elevation-program",
+  "license": "Public domain",
+  "authors": [
+   "U.S. Geological Survey"
+  ],
+  "changes": "lidar read from NOAA Digital Coast's COPC copy on AWS; resampled to 1 m rasters"
+ },
+ {
   "id": "Copernicus Sentinel-2 level 2A true colour, summers 2024 and 2025",
   "use": "Port Angeles: Vancouver Island and other far land that USGS imagery leaves blank",
   "source": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",

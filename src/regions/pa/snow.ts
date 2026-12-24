@@ -7,6 +7,7 @@ import { G } from '../../core/ctx';
 import { REGION, type Region } from '../../core/region';
 import { realClock } from '../live';
 import { ridgeSnow, SNOWLINE, soloMs, when } from './events/calendar';
+import { ROOFED, shelter } from './shelter';
 import { localClock } from './transit';
 
 /** Seconds of snowfall that cover bare ground, and seconds for it to melt away when it stops (rain is quicker). */
@@ -26,7 +27,7 @@ export function settle(cover: number, fall: number, rain: number, already: numbe
 // ---------------- what it does to surfaces
 const ON = !!REGION.live, WHITE = 'vec3(.74,.79,.87)';
 /** Snow on the aerial photographs: open land turns white, forest stays dark between white crowns. */
-export const FAR_SNOW = ON ? `uniform float uSnow;float snowOn(vec3 ph){return uSnow*mix(.34,.9,smoothstep(.05,.2,dot(ph,vec3(.3,.5,.2))));}` : '';
+export const FAR_SNOW = ON ? `${ROOFED}uniform float uSnow;float snowOn(vec3 ph){return uSnow*mix(.34,.9,smoothstep(.05,.2,dot(ph,vec3(.3,.5,.2))));}` : '';
 /** far.ts, land: c is the photograph's colour. */
 export const FAR_LAND = ON ? `float sU=max(uSnow,${when('snow', soloMs()).on ? `smoothstep(${SNOWLINE.map(n => n.toFixed(1)).join()},w.y+(n(w.xz*.006)-.5)*220.)` : '0.'});if(sU>.004)c=mix(c,${WHITE},sU*mix(.34,.9,smoothstep(.05,.2,dot(c,vec3(.3,.5,.2))))*smoothstep(.45,.7,N.y));` : '';
 /** The cover down in town, which is what the far view shows below the snow line. */
@@ -38,7 +39,7 @@ export const FAR_ROOF = ON ? `a=mix(a,${WHITE},uSnow*.92*smoothstep(.45,.75,N.y)
 /** materials.ts, ground: after the puddles. Lawns go white first; streets stay part bare, wet and dark where they are driven on, and paint still shows through. */
 export const GROUND_SNOW = ON ? `float sk=0.;if(uSnow>.004){float dS=distance(vWP,cameraPosition),fS=smoothstep(150.,620.,dS),hard=(a.r+.45*a.g)/sum,big=fbm(vWP.xz*.16+31.),fine=mix(vn(vWP.xz*2.3),.5,smoothstep(30.,120.,dS));
  float th=mix((big*.6+fine*.4)*.95,1.1+(big-.5)*1.7+(fine-.5)*.22,hard);sk=smoothstep(0.,mix(.3,.6,hard),uSnow*1.3-th+.1*hard)*mix(1.,.88,hard)*(1.-.45*max(wl,yl)*hard);sk=mix(sk,snowOn(photo(vWP.xz)),fS);
- sk*=smoothstep(.45,.7,normalize(vWN).y)*smoothstep(1.3,2.2,vWP.y);c=mix(c,${WHITE}*(.86+.1*mic+.16*mac)*mix(.62,1.,ao),sk);r=mix(r,.82,sk);n.xy*=1.-.75*sk;}` : '';
+ sk*=(1.-roofed(vWP.xz))*smoothstep(.45,.7,normalize(vWN).y)*smoothstep(1.3,2.2,vWP.y);c=mix(c,${WHITE}*(.86+.1*mic+.16*mac)*mix(.62,1.,ao),sk);r=mix(r,.82,sk);n.xy*=1.-.75*sk;}` : '';
 /** materials.ts, buildings: whatever faces the sky. */
 export const ROOF_SNOW = ON ? `if(uSnow>.004&&N.y>.4&&lay!=10){float sk=smoothstep(0.,.3,uSnow*1.3-(fbm(vWP.xz*.5)*.6+vn(vWP.xz*3.)*.4)*.95)*smoothstep(.4,.62,N.y);base=mix(base,${WHITE}*(.95+.08*vn(vWP.xz*.9)),sk);gRough=mix(gRough,.82,sk);gN=normalize(mix(gN,N,.7*sk));}` : '';
 /** grass.ts: the tufts are half buried and frosted. */
@@ -61,7 +62,7 @@ export class Snowfall {
       vertexShader: `uniform float t,a,H;uniform vec3 c;attribute float k;varying float v;void main(){vec3 B=vec3(28.,15.,28.)*k,p=position*B;float s=fract(position.x*71.3+position.z*37.7);p.y-=t*(.95+.7*s)*sqrt(k);p.x+=t*.75+sin(t*.9+s*40.)*.3;p.z+=t*.3+cos(t*.7+s*63.)*.3;
 vec3 q=mod(p-c,B)-B*.5;float d=length(q);vec4 e=viewMatrix*vec4(q+c,1.);gl_Position=projectionMatrix*e;float w=(.022+.026*s)*mix(1.,1.5,step(2.,k))*projectionMatrix[1][1]*H*.5/max(.1,-e.z);gl_PointSize=clamp(w,1.5,H*.03);v=min(1.,w/1.5)*smoothstep(.5,1.6,d)*(1.-smoothstep(.38,.5,max(abs(q.x),abs(q.z))/B.x))*a;}`,
       fragmentShader: 'uniform float l;varying float v;void main(){float r=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.93,.96,1.)*l,v*(1.-smoothstep(.2,.5,r))*.92);}' }));
-    const sz = new THREE.Vector2(); m.onBeforeRender = r => { this.u.H.value = r.getRenderTarget()?.height ?? r.getDrawingBufferSize(sz).y; }; m.frustumCulled = false; m.renderOrder = 20; m.visible = false; scene.add(m);
+    const sz = new THREE.Vector2(); m.onBeforeRender = r => { this.u.H.value = r.getRenderTarget()?.height ?? r.getDrawingBufferSize(sz).y; }; m.frustumCulled = false; m.renderOrder = 20; m.visible = false; shelter(m, 'q+c'); scene.add(m);
   }
   update(fall: number, cam: THREE.Vector3, light: number, low: boolean) { const m = this.mesh; if (!m) return; m.visible = fall > .02; if (!m.visible) return; this.u.a.value = Math.min(1, fall * 1.5); this.u.c.value.copy(cam); this.u.l.value = light; m.geometry.setDrawRange(0, Math.ceil((NEAR + FAR) * fall * (low ? .5 : 1))); }
 }

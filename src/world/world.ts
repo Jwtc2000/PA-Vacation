@@ -18,6 +18,7 @@ import { streams } from './streams';
 import { initSea } from '../regions/pa/sea';
 import { strung } from '../regions/pa/wires';
 import { lettering, letters } from '../regions/pa/names';
+import { covers } from '../regions/pa/covers';
 import { ZONE, inside } from './bounds';
 import { Patch } from '../regions/pa/ridge';
 import { buildLandmarks, REPLACED, type Landmark } from './landmarks';
@@ -66,7 +67,7 @@ export class World {
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
     const sc = await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
     const dull = brush(); if (dull) for (const q of sc) for (const { m } of q.parts) m.color.multiply(dull); // shrubs and ferns by the season
-    this.scatter.push(...await strung(this.scene, (x, z) => this.T.at(x, z))); await lettering(this.scene, (x, z) => this.T.at(x, z));
+    this.scatter.push(...await strung(this.scene, (x, z) => this.T.at(x, z))); await Promise.all([lettering, covers].map(f => f(this.scene, (x, z) => this.T.at(x, z))));
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, p: pd, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, has: REGION.uw ? [] : [...this.exists], base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
     for (const p of meta.places as { n: string; x: number; z: number }[]) if (ART.test(p.n)) arts.push({ ...p, r: hash(p.x | 0, p.z | 0) * 6.28 });
@@ -133,7 +134,7 @@ export class World {
       this.wants.sort((a, b) => a.d - b.d);
     }
     while (this.wants.length) { const w = this.wants[0]; if (!this.pend.has(key(w.cx, w.cz)) && !this.request(w.cx, w.cz, w.near)) break; this.wants.shift(); }
-    this.grass.update(p, true); this.far.update(this.sky, cam, this.view, t); ((this.sky.water.material as THREE.ShaderMaterial).uniforms.view).value = this.view; if (this.turn = !this.turn) this.trees.update(c.x, c.z, f.x, f.z, this.view); else { for (const n in this.pools) this.pools[n].update(c.x, c.z, f.x, f.z); for (const s of this.scatter) s.update(c.x, c.z, f.x, f.z); } // turn about: a frame late is inside the slack of the view test
+    this.grass.update(p, true); this.far.update(this.sky, cam, this.view, t); ((this.sky.water.material as THREE.ShaderMaterial).uniforms.view).value = this.view; if (REGION.realSea) (this.sky.sea.material as THREE.ShaderMaterial).uniforms.view.value = this.view + 200; /* PA-Vacation: over the map squares that stick out past the view, or their sea floor shows */ if (this.turn = !this.turn) this.trees.update(c.x, c.z, f.x, f.z, this.view); else { for (const n in this.pools) this.pools[n].update(c.x, c.z, f.x, f.z); for (const s of this.scatter) s.update(c.x, c.z, f.x, f.z); } // turn about: a frame late is inside the slack of the view test
     for (const l of this.landmarks) { const d = Math.hypot(l.x - p.x, l.z - p.z) - l.r; l.obj.visible = d < l.far; const on = d < 90, b = this.lmBody.get(l.name + l.x); if (on && !b) { const v = new Float32Array(l.col.v), q = new Uint32Array(l.col.i); if (q.length) this.lmBody.set(l.name + l.x, [this.phys.createCollider(this.R.ColliderDesc.trimesh(v, q).setCollisionGroups(grp(CG.BUILD, 0xffff)))]); } else if (!on && b && d > 130) { b.forEach(e => this.phys.removeCollider(e, false)); this.lmBody.delete(l.name + l.x); } }
     if (this.jets) { const u = (this.jets.m.material as THREE.ShaderMaterial).uniforms; u.t.value = t; u.l.value = 1 - this.sky.night * .8; this.jets.m.visible = Math.hypot(p.x - this.jets.m.position.x, p.z - this.jets.m.position.z) < 500; }
   }
