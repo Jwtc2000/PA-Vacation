@@ -10,6 +10,7 @@ import type { Npc } from '../npc/crowd';
 import { Kit, KM } from '../world/kit';
 import { REGION } from '../core/region';
 import { SPRING } from '../world/sky';
+import { past } from '../regions/pa/past';
 import { mustSnow, settled } from '../regions/pa/snow';
 import { PREVIEW, soloMs } from '../regions/pa/events/calendar';
 import { livePlace, liveWeather, pollWeather, realClock, sharedSky, sunOn } from '../regions/live';
@@ -86,7 +87,7 @@ export class Game {
     const s = G.crowd.seatNear(p.x, p.z); if (s && G.others.free(s.x, s.z)) L.push({ label: 'Sit down', go: () => P.sit(s.x, s.y, s.z, s.yaw), d: 1.6 }); const v = G.veh.nearest(); if (v) L.push({ label: v.label, go: v.go, d: 5, key: 'ride' }); L.sort((a, b) => a.d - b.d);
   }
   update(dt: number) {
-    const s = G.s, P = G.player, p = P.p; s.playtime += dt; this.clock(dt); if (this.scene) this.prompts.length = 0;
+    const s = G.s, P = G.player, p = P.p; s.playtime += dt; this.clock(dt); past.time(); if (this.scene) this.prompts.length = 0;
     this.routeT -= dt; if (s.waypoint && Math.hypot(s.waypoint.x - p.x, s.waypoint.z - p.z) < 9) { G.ui.toast(`Arrived: ${s.waypoint.n}.`); s.waypoint = null; this.routeT = 0; } this.target = s.waypoint; if (this.routeT <= 0) { this.routeT = 2.5; this.route = this.target ? this.gps.find(p.x, p.z, this.target.x, this.target.z) : null; }
     const t = this.target; this.marker.visible = !!t; if (t) { this.marker.position.set(t.x, Math.max(G.world.T.at(t.x, t.z), G.world.meta.lake), t.z); this.marker.children[0].scale.setScalar(1 + Math.sin(G.t * 4) * .06); this.marker.children[1].rotation.y = G.t * 1.6; this.marker.children[1].position.y = Math.sin(G.t * 2.4) * .12; }
     DUCKS.forEach(([x, z, n], i) => { if (Math.abs(x - p.x) < 2 && Math.hypot(x - p.x, z - p.z) < 1.7 && !s.found.includes('d' + i)) { s.found.push('d' + i); G.econ.reward('duck', 'd' + i); this.syncDucks(); const c = DUCKS.filter((_, j) => s.found.includes('d' + j)).length; G.snd.ui('found'); G.ui.banner(`Duck ${c} of ${DUCKS.length}`, `Found by ${n}`); if (c === DUCKS.length) G.ui.toast('All ducks found'); } });
