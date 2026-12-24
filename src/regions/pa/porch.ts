@@ -32,6 +32,12 @@ export function walkOf(b: BData, d: ChunkData, x0: number, z0: number, size: num
     if (d.a?.some(q => (q.k === 'C' || q.k === 'A') && inPoly(x, z, q.p)) || d.r?.some(r => !r.x && on(x, z, r.p, r.w / 2))) return s < 2 ? null : [o.x, o.z, x, z];
   } return null;
 }
+/** What feet find on a flight of steps: a slope along the edges of the steps, closed at its sides. Boxes in the shape of the steps held people up, most of all at a stroll, when the walker is lifted onto each one anew.
+ *  at: a place from metres down the flight and sideways. */
+export function climb(col: Col, at: (q: number, w: number) => [number, number], half: number, run: number, top: number, drop: number, low: number) {
+  const p = (q: number, w: number, y: number): V3 => { const [x, z] = at(q, w); return [x, y, z]; }, e = run + .06, foot = top - drop * e / run; low = Math.min(low, foot - .1);
+  col.quad(p(-.02, -half, top), p(-.02, half, top), p(e, half, foot), p(e, -half, foot)); for (const s of [-half, half]) col.quad(p(0, s, low), p(e, s, low), p(e, s, foot), p(0, s, top));
+}
 const PAINT: V3[] = [[122, 32, 34], [34, 58, 84], [38, 70, 54], [226, 222, 212], [92, 58, 38], [52, 54, 58], [176, 128, 48], [70, 100, 112]], METAL: V3 = [36, 39, 42], STEP: V3 = [176, 172, 163];
 /** ground: height of the ground at a place. floor: of the ground floor. top: of the wall. */
 export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top: number, ground: (x: number, z: number) => number, taken: { x: number; z: number }[], roads: ChunkData['r'] = []) {
@@ -52,11 +58,16 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
   // the landing, and steps down to the ground
   const roof = home && !o.deep && tall > 2.85 && (b.hd ? true : r(33) < .3), W = home ? roof ? 2.1 : 1.5 : 2.6, D = o.deep ?? (roof ? 1.35 : 1.05), [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low; g.set(P('concrete'), STEP);
   if (drop > .06) { const f = Math.min(low, ground(...at(W / 2, D)), ground(...at(-W / 2, D)), ground(...at(W / 2, 0)), ground(...at(-W / 2, 0))) - .3; if (!o.deep) { box(0, D / 2, f, W, y - .02 - f, D); const [cx, cz] = at(0, D / 2); col?.box(cx, f, cz, W, y - .02 - f, D, ux, uz); }
-    // as many steps as it takes to meet the ground, which may fall away as they go out; none into the traffic
-    const h = (n: number) => { const [x, z] = at(0, D + n * .3 + .15); return roads!.some(r => r.k !== 'C' && !r.x && on(x, z, r.p, r.w / 2)) ? null : y - .02 - ground(x, z); };
-    let n = 0, best = 9; for (let i = 0; i <= 12; i++) { const q = h(i); if (q === null) break; if (q / (i + 1) < best) { best = q / (i + 1); n = i; } if (best <= .23) break; } // or the gentlest there is
-    const fall = (h(n) ?? 0) / (n + 1); for (let i = 1; i <= n; i++) { const s = D + (i - .5) * .3, [sx, sz] = at(0, s), f = ground(sx, sz) - .4, t = y - .02 - i * fall; if (t < f + .4) continue; box(0, s, f, 1.3, t - f, .3); col?.box(sx, f, sz, 1.3, t - f, .3, ux, uz); }
-    if (home && n > 0) railing(b, g, at, ux, uz, nx, nz, y - .02, y - .02 - (n + 1) * fall, D - .06, D + n * .3 + .02, .65); }
+    // as many steps as it takes to meet the ground, which may fall away as they go out; none into the traffic. side: 0 straight out, or 1 and -1 along the wall
+    const spot = (side: number, q: number, w = 0) => side ? at(side * (W / 2 + q), D / 2 + w) : at(w, D + q), flight = (side: number) => {
+      const h = (n: number) => { const [x, z] = spot(side, n * .3 + .15); return !side && roads!.some(r => r.k !== 'C' && !r.x && on(x, z, r.p, r.w / 2)) ? null : y - .02 - ground(x, z); }, most = side ? Math.min(12, Math.floor(((side > 0 ? o.hi : -o.lo) - W / 2) / .3)) : 12;
+      let n = 0, best = 9; for (let i = 0; i <= most; i++) { const q = h(i); if (q === null) break; if (q / (i + 1) < best) { best = q / (i + 1); n = i; } if (best <= .23) break; } // or the gentlest there is
+      return { side, n, fall: (h(n) ?? 0) / (n + 1), best };
+    };
+    let go = flight(0); if (go.best > .3 && !o.deep) for (const s of [1, -1]) { const f = flight(s); if (f.best < go.best - .1) go = f; } // an alley right at the door: the steps go down along the wall
+    const { side, n, fall } = go, wide = side ? Math.min(1.1, D - .04) : 1.3; for (let i = 1; i <= n; i++) { const [sx, sz] = spot(side, (i - .5) * .3), f = ground(sx, sz) - .4, t = y - .02 - i * fall; if (t < f + .4) continue; if (side) box(side * (W / 2 + (i - .5) * .3), D / 2, f, .3, t - f, wide); else box(0, D + (i - .5) * .3, f, wide, t - f, .3); }
+    if (col) climb(col, (q, w) => spot(side, q, w), wide / 2, (n + 1) * .3, y - .02, fall * (n + 1), f);
+    if (home && n > 0 && !side) railing(b, g, at, ux, uz, nx, nz, y - .02, y - .02 - (n + 1) * fall, D - .06, D + n * .3 + .02, .65); }
   const rc: V3 = [parseInt(b.rc.slice(1, 3), 16), parseInt(b.rc.slice(3, 5), 16), parseInt(b.rc.slice(5, 7), 16)];
   if (roof && b.hd) hood(b, g, o.x, o.z, ux, uz, nx, nz, y, tall, D, roofing(rc), () => g.set(P('siding'), [parseInt(b.c.slice(1, 3), 16), parseInt(b.c.slice(3, 5), 16), parseInt(b.c.slice(5, 7), 16)]));
   else if (roof) {
