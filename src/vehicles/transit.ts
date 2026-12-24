@@ -8,6 +8,7 @@ import { G, angDiff, clamp } from '../core/ctx';
 import { REGION, type BusLine } from '../core/region';
 import { CG, grp } from '../world/world';
 import type { Prompt } from '../game/game';
+import type { State } from '../net/proto';
 import { U } from '../world/materials';
 import { Person, type Look } from '../npc/chars';
 import { busLights, busMaker, busStop, DOORS, FLOOR, LAP, LEN, SEATS, WID, type BusView } from './busmodel';
@@ -98,6 +99,7 @@ export class Transit {
   private boards() { for (const q of this.stops) { if (Math.hypot(q.at.x - G.player.p.x, q.at.z - G.player.p.z) > 60) continue; const L = this.buses.map((_, i) => this.eta(i, q.s)).sort((a, b) => a - b), f = (t: number) => t <= 0 ? 'now' : t < 60 ? `${Math.ceil(t / 10) * 10} s` : `${Math.round(t / 60)} min`; q.board([['Next bus', f(L[0])], ['Then', f(L[1])]]); } }
   /** E prompts: board at a stop, sit or stand, get off at a stop. Returns true while on board (no other prompts then). */
   prompts(L: Prompt[]) {
+    if (this.real?.riding.prompts(L)) return true;
     const P = G.player, o = this.on;
     if (!o) { if (P.mode !== 'foot') return false; for (const [i, b] of this.buses.entries()) { if (b.stop < 0) continue; const d = this.world(b, -1.6, 0, 4.7); if (Math.hypot(d.x - P.p.x, d.z - P.p.z) < 3) L.push({ label: `Board the 45 to ${STOPS[this.name((b.stop + 1) % STOPS.length)][0]}`, go: () => this.board(i), d: .2 }); } return false; }
     const b = this.buses[o.b];
@@ -114,9 +116,10 @@ export class Transit {
     this.on = null; P.mode = 'foot'; P.col.setEnabled(true); P.want = this.want || 4.2; P.teleport(w.x, P.floor(w.x, w.y + 2, w.z, 6), w.z, b.yaw - Math.PI / 2); P.person.play('Idle_Loop', .2); G.ui.toast(STOPS[this.name(b.stop)][0], 'note');
   }
   /** Network: bus number and seat for this player's packet. */
-  wire() { const o = this.on; return o ? { car: o.b, paint: o.seat < 0 ? 255 : o.seat } : null; }
+  wire() { const o = this.on; return this.real ? this.real.riding.wire() : o ? { car: o.b, paint: o.seat < 0 ? 255 : o.seat } : null; }
   /** Places another rider: their world position at time `then` (s) put back on this copy of the bus now. */
-  remote(i: number, x: number, y: number, z: number, yaw: number, then: number) {
+  remote(i: number, x: number, y: number, z: number, yaw: number, then: number, s0?: State) {
+    if (this.real && s0) return this.real.riding.remote(s0);
     const b = this.buses[i] ?? this.buses[0], p = this.pose(i, then, { p: new V3(), yaw: 0, pitch: 0, stop: -1, s: 0 }), dx = x - p.p.x, dz = z - p.p.z, c = Math.cos(-p.yaw), s = Math.sin(-p.yaw), lx = dx * c + dz * s, lz = -dx * s + dz * c;
     return { p: this.world(b, clamp(lx, -1.1, 1.1), FLOOR, clamp(lz, -5.8, 5.6)), yaw: b.yaw + angDiff(p.yaw, yaw) };
   }

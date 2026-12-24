@@ -7,11 +7,12 @@ import { nature } from './nature/guide';
 import { places } from './places';
 import { races } from './races';
 import { work } from './work';
+import { arrival } from './arrive';
 
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
-export const THINGS: Thing[] = [races, caper, work, places, nature];
+export const THINGS: Thing[] = [races, caper, work, places, nature, arrival];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); },
