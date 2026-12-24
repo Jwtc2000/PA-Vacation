@@ -5,7 +5,7 @@ import type { Look, Manifest } from '../../npc/chars';
 
 /** Adds this region's bodies, outfits, skins and headwear to the shared list. New outfits go after the shared ones, so saved looks keep theirs. */
 export async function addPeople(m: Manifest) {
-  if (REGION.id !== 'pa') return; const P = await (await fetch('assets/chars/pa_people.json')).json() as Manifest;
+  if (REGION.uw) return; const P = await (await fetch('assets/chars/pa_people.json')).json() as Manifest;
   for (const s in P.shapes) m.shapes[s] = [...m.shapes[s] ?? [], ...P.shapes[s]]; Object.assign(m.hair, P.hair); Object.assign(m.skins, P.skins); m.extra = P.extra;
 }
 

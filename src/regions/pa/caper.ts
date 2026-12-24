@@ -14,6 +14,8 @@ import { work } from './work';
 export const NAME = 'The Golden Crab Pot';
 /** Nettie on City Pier, the stand the trophy belongs on, and Walt out at Sail and Paddle Park. */
 export const NETTIE = { x: 165, z: -246, yaw: -.4 }, STAND = { x: 168.5, z: -247.5 }, WALT = { x: -1003.5, z: -2512.4 };
+/** Where Walt stands beside the trophy, if Nettie hears it was him. */
+const PROUD = { x: STAND.x + 1.6, z: STAND.z + .6 };
 export interface Clue { x: number; z: number; n: string; t: string[] }
 export const CLUES: Clue[] = [
   { x: 139, z: -166, n: 'Hollywood Beach', t: ['*|Gold flecks in the sand, still shiny. Boot prints next to them, heading west.', 'me|Somebody carried it this way. Somebody with big feet.'] },
@@ -37,6 +39,8 @@ export class Tail {
 
 const nettie = () => wear({ shape: 'f2', hair: -1, x: ['beanie', 'under'], hat: '#c8472f', skin: 1, hairTint: '#d3d1cc', h: .97 }, 'Cable Sweater'), walt = () => wear({ shape: 'm2', hair: -1, x: ['cap', 'under', 'beard'], hat: '#1f2c40', skin: 0, hairTint: '#a9a9ac', h: 1 }, 'Flannel Shirt');
 
+/** What Nettie says between the parts of the story that need her. */
+export const nettieSays = (at: At, end = 0) => at === At.Clues ? 'them|Anything yet? Try the beach, the ferry landing and Pebble Beach Park. Look down. The gilding flakes.' : at === At.Follow || at === At.Walt ? 'them|A blue pickup by the marina, you say? Then what are you doing on my pier? Go!' : end === 1 ? 'them|Look at him, grinning like a seal. Come back for the festival. First crab’s on us.' : 'them|Shiniest it has ever been. Funny, that. Come back for the festival. First crab’s on us.';
 /** Where the story stands: not begun, looking for clues, following the pickup, talking to Walt, bringing it home, done. */
 export const enum At { New, Clues, Follow, Walt, Home, Done }
 class Caper implements Thing {
@@ -56,7 +60,7 @@ class Caper implements Thing {
   private stage() {
     const at = this.at, w = this.way!; this.spots.forEach((g, i) => { g.visible = at === At.Clues && !(this.found >> i & 1); }); this.pot!.children[1].visible = at === At.Done;
     G.crowd.setActor({ id: 'nettie', name: 'Nettie Halvorsen', look: nettie(), x: NETTIE.x, z: NETTIE.z, yaw: NETTIE.yaw, anim: 'Idle_Loop' });
-    const told = at === At.Done && G.s.stats.caperEnd === 1; if (at === At.Walt || at === At.Home || told) G.crowd.setActor({ id: 'walt', name: 'Walt Pruitt', look: walt(), x: told ? STAND.x + 1.6 : WALT.x, z: told ? STAND.z + .6 : WALT.z, yaw: told ? -.4 : 3, anim: 'Idle_Loop' }); else G.crowd.removeActor('walt');
+    const told = at === At.Done && G.s.stats.caperEnd === 1; if (at === At.Walt || at === At.Home || told) G.crowd.setActor({ id: 'walt', name: 'Walt Pruitt', look: walt(), x: told ? PROUD.x : WALT.x, z: told ? PROUD.z : WALT.z, yaw: told ? -.4 : 3, anim: 'Idle_Loop' }); else G.crowd.removeActor('walt');
     this.truck?.free(); this.truck = null; if (at === At.Follow || at === At.Walt || at === At.Home) { this.truck = G.veh.spare('pickup', '#2f5fa8'); G.scene.add(this.truck.g); stand(w, { g: this.truck.g, s: at === At.Follow ? 0 : w.L, v: 0, side: 3.4, roll: 0 }, 0); }
   }
   private go(at: At) { G.s.stats.caper = at; this.stage(); const n = this.next(); if (n && at !== At.Done) G.game.mark(n.x, n.z, n.n); else if (G.s.waypoint) { G.s.waypoint = null; G.game.reroute(); } void G.game.save(); }
@@ -74,11 +78,12 @@ class Caper implements Thing {
   }
   prompts(L: Prompt[]) {
     if (!this.way || this.talking || G.player.mode !== 'foot') return; const p = G.player.p, at = this.at, near = (q: { x: number; z: number }, r: number) => Math.hypot(q.x - p.x, q.z - p.z) < r;
-    if ((at === At.New || at === At.Home) && near(NETTIE, 3)) L.push({ label: 'Talk to Nettie', go: () => void this.talk(at === At.New ? () => this.ask() : () => this.home()), d: -5 });
-    if (at === At.Walt && near(WALT, 3)) L.push({ label: 'Talk to the driver', go: () => void this.talk(() => this.walt()), d: -5 });
+    if (near(NETTIE, 3)) L.push({ label: 'Talk to Nettie', go: () => void this.talk(at === At.New ? () => this.ask() : at === At.Home ? () => this.home() : () => this.chat('Nettie Halvorsen', nettieSays(at, G.s.stats.caperEnd))), d: -5 });
+    if (at === At.Walt && near(WALT, 3)) L.push({ label: 'Talk to the driver', go: () => void this.talk(() => this.walt()), d: -5 }); else if ((at === At.Home && near(WALT, 3)) || (at === At.Done && G.s.stats.caperEnd === 1 && near(PROUD, 2.5))) L.push({ label: 'Talk to Walt', go: () => void this.talk(() => this.chat('Walt Pruitt', at === At.Home ? 'them|Go on, she’ll be pacing the pier by now. And mind the gilding.' : 'them|Forty years I kept that quiet. Feels good to stand next to it, I’ll admit.')), d: -5 });
     if (at === At.Clues) CLUES.forEach((c, i) => { if (!(this.found >> i & 1) && near(c, 2.6)) L.push({ label: 'Look closer', go: () => void this.talk(() => this.look(i)), d: -5 }); });
   }
   private async talk(f: () => Promise<void>) { if (this.talking) return; this.talking = true; try { await f(); } finally { this.talking = false; } }
+  private async chat(who: string, line: string) { await G.ui.dialogue([line], who); }
   private async ask() {
     const n = await G.ui.dialogue(['them|You look like you have two good legs and nothing to do.', 'them|See that empty stand? That’s where the Golden Crab Pot lives. Forty years of crab festivals, and this morning it’s gone.', 'them|It was here at dawn. Whoever has it went along the waterfront, and the gilding comes off if you look at it wrong. There’ll be flecks.'], 'Nettie Halvorsen', ['I’ll find it', 'Not right now']);
     if (n !== 0) return; G.s.stats.caperSeen = 0; this.go(At.Clues); G.ui.banner(NAME, 'Find three clues along the waterfront.', true);
