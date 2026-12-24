@@ -51,9 +51,9 @@ function whorls(bloom: boolean) {
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-export function rhododendrons(k: Kit, at: At, month: number): THREE.InstancedMesh {
+export function rhododendrons(k: Kit, at: At, month: number, where = RHODIES): THREE.InstancedMesh {
   const R = new Rng(4), rows: [number, number, number, number, number, number][] = [];
-  for (const [x, z, r, h] of RHODIES) { const y = at(x, z); for (let i = 0; i < 5; i++) { const a = i * 1.257 + R.r(-.3, .3), l = h * .55; k.cyl(.05, .09, l, { p: [x + Math.cos(a) * r * .25, y + l * .45, z + Math.sin(a) * r * .25], r: [Math.sin(a) * .5, 0, -Math.cos(a) * .5], c: '#4b3d31', g: .95 }, 6); }
+  for (const [x, z, r, h] of where) { const y = at(x, z); for (let i = 0; i < 5; i++) { const a = i * 1.257 + R.r(-.3, .3), l = h * .55; k.cyl(.05, .09, l, { p: [x + Math.cos(a) * r * .25, y + l * .45, z + Math.sin(a) * r * .25], r: [Math.sin(a) * .5, 0, -Math.cos(a) * .5], c: '#4b3d31', g: .95 }, 6); }
     for (let i = 0; i < 6; i++) { const a = i * 1.047, d = i ? r * .42 : 0; rows.push([x + Math.cos(a) * d, y + h * (i ? .1 : .3) + R.r(-.1, .1), z + Math.sin(a) * d, r * R.r(.62, .78), h * (i ? .66 : .7), R.r(0, 6.283)]); } }
   const m = new THREE.InstancedMesh(mound(17), cloth(whorls(month === 5 || month === 6), '#e6efd6', .4, .75), rows.length), o = new THREE.Object3D(); rows.forEach(([x, y, z, r, h, a], i) => { o.position.set(x, y, z); o.scale.set(r, h, r); o.rotation.y = a; o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); return m;
 }

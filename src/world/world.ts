@@ -23,6 +23,8 @@ import { strung } from '../regions/pa/wires';
 import { fences } from '../regions/pa/fencecrash';
 import { lettering, letters } from '../regions/pa/names';
 import { buildCourthouse } from '../regions/pa/courthouse';
+import { buildTemple } from '../regions/pa/temple';
+import { TEMPLE } from '../regions/pa/temple_lot';
 import { roadsigns } from '../regions/pa/roadsigns';
 import { polesigns } from '../regions/pa/polesigns';
 import { flags } from '../regions/pa/flags';
@@ -87,7 +89,7 @@ export class World {
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, p: pd, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, has: REGION.uw ? [] : [...this.exists], base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
     for (const p of meta.places as { n: string; x: number; z: number }[]) if (ART.test(p.n)) arts.push({ ...p, r: hash(p.x | 0, p.z | 0) * 6.28 });
-    this.landmarks = REGION.uw ? buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }) : REGION.id === 'pa' ? [buildCourthouse(this.T, this.mats.arch), buildGateway(this.T)] : []; for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
+    this.landmarks = REGION.uw ? buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }) : REGION.id === 'pa' ? [buildCourthouse(this.T, this.mats.arch), buildTemple(this.T, this.mats.arch), buildGateway(this.T)] : []; for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
   }
   private mkJets(x: number, y: number, z: number) {
     const n = 9000, p = new Float32Array(n * 3), v = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const c = i < 3600, a = Math.random() * 6.28, rg = (i % 24) / 24 * 6.283; p.set(c ? [0, 0, 0] : [Math.cos(rg) * 15, 0, Math.sin(rg) * 15], i * 3); const s = c ? Math.random() ** 1.6 * 1.5 : .4; v.set(c ? [Math.cos(a) * s, 15.5 + Math.random() * 2, Math.sin(a) * s, Math.random()] : [-Math.cos(rg) * 3 + (Math.random() - .5) * .5, 7 + Math.random(), -Math.sin(rg) * 3 + (Math.random() - .5) * .5, Math.random()], i * 4); }
@@ -97,7 +99,7 @@ export class World {
 
   private request(cx: number, cz: number, near: boolean) {
     const k = key(cx, cz); let w = 0; for (let i = 1; i < this.ws.length; i++) if (this.load[i] < this.load[w]) w = i; if (this.load[w] >= 2) return false;
-    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : [], signs: near ? signsNear(this.signs, cx, cz, k) : [] } satisfies GenReq); return true;
+    this.load[w]++; this.pend.set(k, { near, w }); this.ws[w].postMessage({ id: ++this.nid, cx, cz, near, wild: !this.exists.has(k), skip: REGION.uw ? REPLACED : REGION.id === 'pa' ? [TEMPLE.id] : [], signs: near ? signsNear(this.signs, cx, cz, k) : [] } satisfies GenReq); return true;
   }
   private install(q: GenRes) {
     const k = key(q.cx, q.cz); this.pend.delete(k); const old = this.chunks.get(k); if (old) this.drop(old, false);
