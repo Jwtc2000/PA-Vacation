@@ -42,7 +42,7 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
   } else { // a bay of dark metal with two glass doors
     const W = Math.min(o.room - .1, 3.6), H = Math.min(tall - .2, 2.95); g.set(P('panel'), [62, 66, 70]); box(0, .06, y - .05, W, H, .16); g.set(P('metal'), METAL); box(0, .09, y, 2.1, 2.45, .16);
     for (const s of [-1, 1]) { const [x0, z0] = at(s * .5 - .43, .178), [x1, z1] = at(s * .5 + .43, .178); g.set(GLASS, [60, 62, 64], .9, 2.2, 2); g.wall(x0, z0, x1, z1, y + .12, y + 2.32, nx, nz, y + .12); g.set(P('metal'), [170, 174, 178]); box(s * .12, .2, y + .85, .04, .55, .05, true); }
-    if (tall > 3.2) { g.set(P('metal'), METAL); box(0, .7, y + 2.6, Math.max(2.6, W), .16, 1.4, true); }
+    if (tall > 3.2 && b.s !== 'store') { /* shops have awnings */ g.set(P('plaster'), METAL); box(0, .7, y + 2.6, Math.max(2.6, W), .16, 1.4, true); }
   }
   // the landing, and steps down to the ground
   const roof = home && tall > 2.85 && r(33) < .5, W = home ? roof ? 2.1 : 1.5 : 2.6, D = roof ? 1.35 : 1.05, [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low; g.set(P('concrete'), STEP);
