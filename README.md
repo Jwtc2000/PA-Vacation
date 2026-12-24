@@ -108,6 +108,7 @@ npm run dev
 | `npm run build` | Type check and build into `dist` |
 | `npm run check` | Type check only |
 | `npm test` | All tests, multiplayer server included |
+| `npm run play` | Opens the built game in Chrome and plays it: ferry, skip, bus, a walk and a drive (about 3 minutes; run `npm run build` first) |
 
 ## Help us build Port Angeles
 

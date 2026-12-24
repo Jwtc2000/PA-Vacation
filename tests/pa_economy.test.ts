@@ -1,7 +1,7 @@
 // Port Angeles's small-town economy (src/regions/pa/trade/): fishing and crabbing, the market tables and the homes for rent.
 import fs from 'fs';
 import { ground, LAKE, street, wall, within } from './pa_ground';
-import { cleanHome, cleanItems, FACE, GOODS, KINDS, MOST, TABLES } from '../server/market.js';
+import { cleanHome, FACE, GOODS, KINDS, MOST, TABLES } from '../server/market.js';
 import { ALL, bite, chances, CRABS, FISH, haul, hooked, kind, lbs, makes, POT, price, reel, RODS, RUNS, SPOTS, wanted, weigh, type Fight } from '../src/regions/pa/trade/sea';
 import { fits, fixed, frame, hits, HOMES, into, out, PIECES, settle, TURN } from '../src/regions/pa/trade/rooms';
 import { IDS, over, rate, sell, shelve, STAY } from '../src/regions/pa/trade/shop';
@@ -82,5 +82,5 @@ export function furnitureFits() {
 export function anySaveIsMended() {
   const e = mend(undefined); ok(!e.home && !e.pots && !e.shop.open && !Object.keys(e.fish).length, 'an empty one is not empty'); const j = mend({ fish: { coho: { n: 2, lb: 'x' }, a: null }, rod: 99, pots: -4, out: [{ at: 3 }, { at: 'pier', t: 5 }], store: { coffee: 2.7, gold: 99 }, shop: { name: [99], items: [{ k: 'coffee', n: 1e9, p: -3 }, { k: 'coffee' }, { k: 'zzz' }, null] }, home: { unit: 7 }, have: { bed: 1, x: -1 } });
   ok(j.rod === 2 && j.pots === 0 && j.out.length === 1 && j.store.coffee === 2 && !('gold' in j.store) && j.shop.items.length === 1 && j.shop.items[0].n === MOST && j.shop.items[0].p === 1 && j.shop.name.length === 2 && j.home === null && j.have.bed === 1 && !('x' in j.have), JSON.stringify(j));
-  const g = mend({ home: { unit: 1, until: 5e12, wall: 1, floor: 1, open: true, items: [{ k: 'bed', x: 1, z: 1, r: 0 }] } }); ok(g.home?.until === 5e12 && g.home.items.length === 1 && g.home.open, 'a good home was lost'); ok(JSON.stringify(mend(g)) === JSON.stringify(g), 'mending twice changes it'); ok(cleanItems(j.shop.items.map(q => ({ k: q.k, n: q.n, p: q.p }))), 'the server refuses a mended shelf');
+  const g = mend({ home: { unit: 1, until: 5e12, wall: 1, floor: 1, open: true, items: [{ k: 'bed', x: 1, z: 1, r: 0 }] } }); ok(g.home?.until === 5e12 && g.home.items.length === 1 && g.home.open, 'a good home was lost'); ok(JSON.stringify(mend(g)) === JSON.stringify(g), 'mending twice changes it'); ok(j.shop.items.every(q => q.n <= MOST && q.p <= GOODS[q.k].f * 3), 'a mended shelf is over the limits');
 }

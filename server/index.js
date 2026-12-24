@@ -10,6 +10,8 @@ import { Lobby } from './lobby.js';
 import { registerSockets, clientIp, settle } from './sockets.js';
 import { Social, ownerRoutes } from './social.js';
 import { Store } from './store.js';
+import { Books } from './book.js';
+import { FileBooks, MemoryBooks } from './bookstore.js';
 import { Bucket } from './validate.js';
 import { WEATHER_HOSTS, homeRegion } from './regions.js';
 import { Accounts, accountRoutes, accountSockets, watchClosed } from './accounts.js';
@@ -31,7 +33,7 @@ export function createServer(over = {}) {
   const io = new Server(server, { maxHttpBufferSize: 8 * 1024, pingInterval: 10000, pingTimeout: 8000, cors: cfg.corsOrigins.length ? { origin: cfg.corsOrigins } : undefined,
     allowRequest: (req, cb) => { const ok = okOrigin(req) && (conns.get(ipOf(req)) ?? 0) < cfg.maxPerIp; cb(ok ? null : 'blocked', ok); } });
   io.engine.on('connection', raw => { const ip = ipOf(raw.request); conns.set(ip, (conns.get(ip) ?? 0) + 1); raw.once('close', () => { const n = (conns.get(ip) ?? 1) - 1; if (n > 0) conns.set(ip, n); else conns.delete(ip); }); });
-  const lobby = new Lobby(io, cfg), store = cfg.store ?? (accounts.on ? accounts.store() : new Store(cfg.socialFile)), social = new Social(lobby, store, cfg); lobby.seated = s => settle(s, social); lobby.swept = t => social.sweep(t); accountSockets(io, accounts); registerSockets(io, lobby, cfg, social, accounts); accountRoutes(app, accounts); server.on('close', watchClosed(accounts, lobby)); ownerRoutes(app, social, cfg, express.json({ limit: '4kb' }));
+  const lobby = new Lobby(io, cfg), store = cfg.store ?? (accounts.on ? accounts.store() : new Store(cfg.socialFile)), social = new Social(lobby, store, cfg), books = new Books(cfg.books ?? (accounts.on ? accounts.books() : cfg.bookDir ? new FileBooks(cfg.bookDir) : new MemoryBooks())); social.books = accounts.kept = books; lobby.seated = s => settle(s, social, books); lobby.swept = t => { social.sweep(t); books.sweep(t); }; accountSockets(io, accounts); registerSockets(io, lobby, cfg, social, accounts, books); accountRoutes(app, accounts); server.on('close', watchClosed(accounts, lobby)); ownerRoutes(app, social, cfg, express.json({ limit: '4kb' }));
   app.get('/health', (_q, r) => { r.setHeader('Cache-Control', 'no-store'); r.json({ status: 'ok', uptime: Math.round((Date.now() - started) / 1000), ...lobby.stats(), load: lobby.loadStats() }); });
   // Vite puts a hash in the names of scripts and styles, so those can be kept forever. Models and map data keep their names.
   // The build leaves a .br and a .gz next to large files. Sending those costs a small host nothing; Brotli is smaller, gzip is the fallback.
@@ -41,10 +43,10 @@ export function createServer(over = {}) {
   // The game, and links to a friend's campus such as /ABCD, or /ABCDEF for a private one.
   app.get(/^\/([A-Za-z]{4}|[A-Za-z]{6})?$/, homeRegion(cfg.homeRegion), (_q, r) => { r.setHeader('Cache-Control', 'no-cache'); r.sendFile(path.join(dist, 'index.html')); });
   app.use((_q, r) => r.status(404).json({ error: 'Not found' })); app.use((e, _q, r, _n) => { console.error(e); r.status(500).json({ error: 'Server error' }); });
-  return { app, server, io, lobby, cfg, social, accounts };
+  return { app, server, io, lobby, cfg, social, accounts, books };
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { server, io, lobby, cfg, social } = createServer(); server.listen(cfg.port, cfg.host, () => console.log(`Strait Up: Port Angeles on http://localhost:${cfg.port} · ${cfg.hardCap} players per server, ${cfg.maxServers} servers`));
-  let off = false; const stop = () => { if (off) return; off = true; io.emit('bye', { why: 'restart' }); void social.store.flush?.(); lobby.close(); setTimeout(() => { io.close(); server.close(() => process.exit(0)); }, 300); setTimeout(() => process.exit(0), 4000).unref(); };
+  const { server, io, lobby, cfg, social, books } = createServer(); server.listen(cfg.port, cfg.host, () => console.log(`Strait Up: Port Angeles on http://localhost:${cfg.port} · ${cfg.hardCap} players per server, ${cfg.maxServers} servers`));
+  let off = false; const stop = () => { if (off) return; off = true; io.emit('bye', { why: 'restart' }); void social.store.flush?.(); lobby.close(); const saved = books.flush().catch(e => console.error('book', e)); setTimeout(() => { io.close(); server.close(() => void saved.then(() => process.exit(0))); }, 300); setTimeout(() => process.exit(0), 4000).unref(); };
   process.on('SIGTERM', stop); process.on('SIGINT', stop); process.on('unhandledRejection', e => console.error('unhandled rejection', e));
 }
