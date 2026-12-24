@@ -5,8 +5,8 @@ const DK = '#24292b', PU = REGION.uw ? '#4b2e83' : '#1f4e5f' /* PA-Vacation: no 
 export function propKits(): Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> {
   const o: Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> = {}, add = (n: string, dist: number, max: number, f: (k: Kit) => void) => { const k = new Kit(); f(k); o[n] = { k, dist, max }; };
   add('streetlamp', 420, 260, k => { k.cyl(.11, .17, .5, { p: [0, .25, 0], c: '#767c7f', m: .6, g: .5 }); k.cyl(.07, .11, 8.2, { p: [0, 4.4, 0], c: '#8b9194', m: .6, g: .45 }); k.cyl(.045, .06, 2.2, { p: [0, 8.6, 1], r: [1.25, 0, 0], c: '#8b9194', m: .6, g: .45 }); k.rbox(.32, .12, .75, .05, { p: [0, 8.95, 2.25], c: '#5c6265', m: .5 }); k.box(.24, .02, .55, { p: [0, 8.88, 2.25], c: '#ffd9a3', e: 7 }); });
-  const pole = (k: Kit) => { const WD = { c: '#6b5a48', g: .95 }; k.cyl(.12, .17, 11, { p: [0, 5.5, 0], ...WD }); k.box(.1, .11, 2.3, { p: [.14, 10.2, 0], ...WD }); for (const z of [-1.05, -.45, .45, 1.05]) k.cyl(.045, .06, .2, { p: [.14, 10.36, z], c: '#7f8a8c', g: .3 }); };
-  add('pole', 420, 420, pole); // a wooden utility pole; polelamp carries a street light on an arm
+  const pole = (k: Kit) => { const WD = { c: '#6b5a48', g: .95 }; k.cyl(.12, .17, 11, { p: [0, 5.5, 0], ...WD }); };
+  add('pole', 420, 420, pole); // a wooden utility pole, whose crossarms and wires are in src/regions/pa/wires.ts; polelamp carries a street light on an arm
   add('polelamp', 420, 200, k => { pole(k); k.cyl(.035, .045, 2.2, { p: [0, 8.2, 1.1], r: [1.4, 0, 0], c: '#8b9194', m: .6, g: .45 }); k.rbox(.3, .12, .7, .05, { p: [0, 8.4, 2.25], c: '#5c6265', m: .5 }); k.box(.22, .02, .5, { p: [0, 8.33, 2.25], c: '#ffd9a3', e: 7 }); });
   add('gassign', 420, 20, k => { // a fuel station's price sign
     for (const x of [-.95, .95]) k.box(.16, 5.6, .16, { p: [x, 2.8, 0], c: '#d9dad6', g: .6 }); k.box(2.3, 1.15, .3, { p: [0, 5.1, 0], c: '#b3262a', g: .5 }); k.box(2.3, .16, .32, { p: [0, 4.42, 0], c: '#f1efe8', g: .6 });
