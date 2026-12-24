@@ -83,4 +83,4 @@ export const SHOP_ROOM = REGION.uw ? '' : `float pane=0.,neon=0.;vec3 stuck=vec3
 /** After the window's colour is known. */
 export const SHOP_PANE = REGION.uw ? '' : `if(pane>0.){wc=mix(wc,neon>0.?stuck*.2:stuck*.75,pane);we=mix(we,neon>0.?stuck*(1.1+uNight*1.6):stuck*.02,pane);glass=glass&&pane<.5;wr=mix(wr,.4,pane);}`;
 /** The same behind the doors and panes of a named shop. */
-export const SHOP_DOOR = REGION.uw ? 'vec3 r=room(vec2(x-w*.5,y),vt,max(w,3.2),3.2,vA.x*7.+floor(vWP.x));' : 'vec3 r=vA.w>1.5?shopWindow(vec2(x-w*.5,y),vt,3.4,3.4,floor(vWP.x*.5)*3.+floor(vWP.z*.5),0.)*1.5:room(vec2(x-w*.5,y),vt,max(w,3.2),3.2,vA.x*7.+floor(vWP.x));';
+export const SHOP_DOOR = REGION.uw ? 'vec3 r=room(vec2(x-w*.5,y),vt,max(w,3.2),3.2,vA.x*7.+floor(vWP.x));' : 'vec3 r=vA.w>1.9?shopWindow(vec2(x-w*.5,y),vt,3.4,3.4,floor(vWP.x*.5)*3.+floor(vWP.z*.5),0.)*1.5:room(vec2(x-w*.5,y),vt,max(w,3.2),3.2,vA.x*7.+floor(vWP.x));';

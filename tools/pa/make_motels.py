@@ -1,4 +1,4 @@
-"""Gives the motels of Port Angeles their outside walkways, stairs, room doors and colours. Which wall has what was read off street photos by eye (tools/regions/pa-motels.json).
+"""Gives the motels and apartment houses of Port Angeles their outside walkways, stairs, room doors and colours. Which wall has what was read off street photos by eye (tools/regions/pa-motels.json).
 Writes `mo` on those buildings; src/regions/pa/motels.ts draws it. Also takes out a "building" that is really the outline of a motel's whole lot, and paves the lot round the motel instead,
 and moves parked cars, trees and poles out of the way of the walkways. Run from the repository root after small_roofs.py; safe to repeat.   python tools/pa/make_motels.py"""
 import collections, glob, json, math, os
@@ -17,14 +17,18 @@ def walls(b, w, deep=0):
 
 
 def main():
-    J = json.load(open('tools/regions/pa-motels.json', encoding='utf8')); M = {int(k): v for k, v in J['motels'].items()}; gone = {int(k) for k in J['gone']}; lots = [Polygon(ring(p)).buffer(0) for p in J['gone'].values()]
+    J = json.load(open('tools/regions/pa-motels.json', encoding='utf8')); M, F = ({int(k): v for k, v in J[q].items()} for q in ('motels', 'flats')); U = json.load(open('public/data-pa/uses.json', encoding='utf8')); homes = set(U['apartments']) - set(M); gone = {int(k) for k in J['gone']}; lots = [Polygon(ring(p)).buffer(0) for p in J['gone'].values()]
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; strips = []
     for c in C.values():
         for b in c.get('b', []):
             if b['i'] in gone: n['made-up buildings taken out'] += 1
         if 'b' in c: c['b'] = [b for b in c['b'] if b['i'] not in gone]
         for b in c.get('b', []):
-            b.pop('mo', None); m = M.get(b['i'])
+            b.pop('mo', None); m = M.get(b['i']) or F.get(b['i'])
+            if b['i'] in F: b.update(s='panel', c=m['c']); b.pop('bk', None)
+            if b['i'] in homes and b['s'] == 'panel':      # the other apartment houses: siding, white window frames and an eave, no office wall
+                m = m or {'t': ('#e4e2da', '#d8d6ce', '#6b655c')[b['i'] % 3], 'd': '#5b5148', 'rail': ('bars', 'slats')[b['i'] % 2], 'rc': '#4b4d50', 'walls': [], 'ends': {}}; rise = b['e'] - (b['gm'] - b['g']) / 2
+                b.update(f=max(1, m['walls'][0]['n'] if m['walls'] else round((rise - .3) / 2.9)), mo={'flat': 1, **{k: m[k] for k in ('t', 'd', 'rail', 'rc', 'walls', 'ends')}}); n['apartment houses'] += 1; strips += [walls(b, w) for w in m['walls']]; continue
             if not m: continue
             assert all(w['e'] < len(b['p']) // 2 for w in m['walls']), b['i']
             b.update(s='panel', c=m['c'], f=m['n'], mo={'t': m['t'], 'd': m['d'], 'rail': m['rail'], 'rc': m['rc'], 'walls': m['walls'], 'ends': m['ends']}); b.pop('bk', None); n['motels'] += 1; strips += [walls(b, w) for w in m['walls']]
@@ -35,7 +39,7 @@ def main():
         c['a'] = [a for a in c.get('a', []) if not a.get('mo')]
         if not c['a']: del c['a']
         for b in c.get('b', []):
-            if 'mo' not in b: continue
+            if 'mo' not in b or not b['mo']['walls'] and 'flat' in b['mo'] or any('bal' in w for w in b['mo']['walls']): continue
             p = Polygon(ring(b['p'])).buffer(0); lot = next((k for k in lots if p.within(k)), None) or max((T.geometries[k] for k in T.query(p)), key=lambda g: g.intersection(p).area, default=None)
             if lot is not None: court.append((lot, unary_union([walls(b, w, 17) for w in b['mo']['walls']] or [Point(0, 0)]).buffer(1).intersection(lot).difference(p.buffer(.05))))
     solid = unary_union([q.buffer(.05) for q in near]); paved = unary_union([g for _, g in court]).difference(solid); lawn = unary_union(lots).difference(unary_union([paved, solid]))
@@ -64,7 +68,7 @@ def main():
                 if best is None or far < best[0]: best = far, (a[0] + d[0]) / 2, (a[1] + d[1]) / 2, nx, nz
             q.update(b=i, x=round(best[1], 3), z=round(best[2], 3), nx=round(best[3], 3), nz=round(best[4], 3)); n['signs moved'] += 1
     json.dump(pois, open('public/data-pa/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    U = json.load(open('public/data-pa/uses.json', encoding='utf8')); U = {k: q for k, v in U.items() if (q := [i for i in v if i not in gone])}; json.dump(U, open('public/data-pa/uses.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    U = {k: q for k, v in U.items() if (q := [i for i in v if i not in gone])}; json.dump(U, open('public/data-pa/uses.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
     for k, v in n.items(): print('  ', k, v)
 
 
