@@ -24,6 +24,8 @@ import { lettering, letters } from '../regions/pa/names';
 import { buildCourthouse } from '../regions/pa/courthouse';
 import { roadsigns } from '../regions/pa/roadsigns';
 import { polesigns } from '../regions/pa/polesigns';
+import { flags } from '../regions/pa/flags';
+import { buildGateway } from '../regions/pa/gateway';
 import { withBoard } from '../regions/pa/oldtown';
 import { covers } from '../regions/pa/covers';
 import { ZONE, inside } from './bounds';
@@ -76,11 +78,11 @@ export class World {
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist);
     const sc = await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
     const dull = brush(); if (dull) for (const q of sc) for (const { m } of q.parts) m.color.multiply(dull); // shrubs and ferns by the season
-    for (const f of [strung, overgrown]) this.scatter.push(...await f(this.scene, (x, z) => this.T.at(x, z))); await Promise.all([lettering, roadsigns, polesigns, covers].map(f => f(this.scene, (x, z) => this.T.at(x, z))));
+    for (const f of [strung, overgrown]) this.scatter.push(...await f(this.scene, (x, z) => this.T.at(x, z))); await Promise.all([lettering, roadsigns, polesigns, flags, covers].map(f => f(this.scene, (x, z) => this.T.at(x, z))));
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, p: pd, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, has: REGION.uw ? [] : [...this.exists], base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
     for (const p of meta.places as { n: string; x: number; z: number }[]) if (ART.test(p.n)) arts.push({ ...p, r: hash(p.x | 0, p.z | 0) * 6.28 });
-    this.landmarks = REGION.uw ? buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }) : REGION.id === 'pa' ? [buildCourthouse(this.T, this.mats.arch)] : []; for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
+    this.landmarks = REGION.uw ? buildLandmarks(this.T, this.mats.arch, arts, { x: -161, z: 464.3 }) : REGION.id === 'pa' ? [buildCourthouse(this.T, this.mats.arch), buildGateway(this.T)] : []; for (const l of this.landmarks) { l.obj.visible = false; this.scene.add(l.obj); if (l.obj.userData.fountain !== undefined) this.mkJets(l.x, l.obj.userData.fountain, l.z); }
   }
   private mkJets(x: number, y: number, z: number) {
     const n = 9000, p = new Float32Array(n * 3), v = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const c = i < 3600, a = Math.random() * 6.28, rg = (i % 24) / 24 * 6.283; p.set(c ? [0, 0, 0] : [Math.cos(rg) * 15, 0, Math.sin(rg) * 15], i * 3); const s = c ? Math.random() ** 1.6 * 1.5 : .4; v.set(c ? [Math.cos(a) * s, 15.5 + Math.random() * 2, Math.sin(a) * s, Math.random()] : [-Math.cos(rg) * 3 + (Math.random() - .5) * .5, 7 + Math.random(), -Math.sin(rg) * 3 + (Math.random() - .5) * .5, Math.random()], i * 4); }

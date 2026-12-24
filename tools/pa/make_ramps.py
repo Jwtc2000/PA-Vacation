@@ -4,6 +4,7 @@ Pads go in where a main street is near; which corners really have one is a guess
 Run from the repository root after paint_lanes.py; safe to repeat.   python tools/pa/make_ramps.py"""
 import collections, glob, json, math
 from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 OUT, CH = 'public/data-pa', 128; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); MAIN = ('pri', 'sec', 'ter'); n = collections.Counter(); pairs = lambda p: list(zip(p[::2], p[1::2]))
@@ -35,12 +36,14 @@ def main():
         p = e['p']
         if e['t']['Type'] != 'Street' or len(p) < 4 or math.dist(p[0], p[-1]) > 1: continue
         g = Polygon(p).buffer(0)
-        if g.geom_type != 'Polygon' or not 4 < g.area < 80: continue
-        j = [j for j in T.query(g) if L[j].buffer(R[j]['w'] / 2).contains(g)]
-        if not j or min(L[j[0]].project(Point(q)) for q in p) < 0: continue
+        if g.geom_type != 'Polygon' or not 4 < g.area < 130: continue
+        on = [L[j].buffer(R[j]['w'] / 2) for j in T.query(g.buffer(9))]
+        if not any(o.contains(g) for o in on) and (g.area < 80 or unary_union(on).intersection(g).area < .85 * g.area): continue      # within one street, or a larger one where streets fork
         g = g.simplify(.05); c = g.centroid; f = file(c.x, c.y); G.append(g); C[f].setdefault('ti', []).append([round(v, 2) for q in list(g.exterior.coords)[:-1] for v in q]); n['islands'] += 1
     for e in nav['car']['e']:      # cars pass an island on their own side
         l = LineString(pairs(e['p'])); own = [g for g in G if l.buffer(e['w'] / 2).intersects(g) and l.distance(g) < .5]
+        side = min((l.distance(g) for g in G), default=99)      # a one-way street that runs along an island: its cars stay nearer its own middle
+        if e.get('o') and e['c'] != 'ser' and side > 1.4 and side - 1.4 < e.get('ln', e['w'] / 4): e['ln'] = round(side - 1.4, 2); n['one-way streets beside an island'] += 1; print('   ', e.get('n'), 'island', round(side, 1), 'm off, cars at', e['ln'])
         if not own or e['c'] == 'ser' or e['l'] > 260: continue
         far = max((l.distance(Point(q)) for g in own for q in g.intersection(l.buffer(6, cap_style='flat')).convex_hull.exterior.coords), default=0); want = round(min(far + 1.25, e['w'] / 2 - 1.1), 2)
         if far and want > e.get('ln', 0): e['ln'] = want; n['streets where cars keep clear of an island'] += 1; print('   ', e.get('n'), 'width', e['w'], 'island reaches', round(far, 1), 'cars at', want, 'length', e['l'])
