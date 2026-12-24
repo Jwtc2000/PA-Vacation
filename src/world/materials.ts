@@ -15,6 +15,7 @@ import { MURAL, MURAL_GLSL, REAR, REAR_WINDOW } from '../regions/pa/backs';
 import { MOTEL, MOTEL_SHIFT, MOTEL_WINDOW } from '../regions/pa/motels';
 import { CLAD, CLAD_BOARDS, CLAD_BUMP, CLAD_KIND } from '../regions/pa/walls';
 import { SHOP, SHOP_DOOR, SHOP_PANE, SHOP_ROOM } from '../regions/pa/oldtown';
+import { FIRST, GOODS, GOODS_PANE } from '../regions/pa/goods';
 import { FAR_SNOW, GROUND_SNOW, ROOF_SNOW } from '../regions/pa/snow';
 import { SHUTTER } from '../regions/pa/fronts';
 import { LOW_SIDING } from '../regions/pa/stoop';
@@ -105,7 +106,7 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
  float h=h21(vec2(id,3.7));vec3 w=mix(vec3(.72,.68,.6),mix(vec3(.5,.56,.6),vec3(.62,.45,.36),h),.55);
  vec3 c=k==t.z?w*(.75+.25*step(.45,fract(q.x*.7+h))*step(q.y,1.9)):k==t.x?w*.8:(d.y>0.?vec3(.85)*(1.+2.*step(.35,fract(q.x*.5))*step(abs(fract(q.z*.45)-.5),.12)):vec3(.3,.25,.2));
  if(k==t.z&&q.y<1.1+h*.5&&h21(vec2(floor(q.x*1.1),id))>.45)c*=.35;return c*(1.-.1*q.z);}
-${SHOP}${MURAL_GLSL}`).replace('#include <map_fragment>', `
+${SHOP}${GOODS}${MURAL_GLSL}`).replace('#include <map_fragment>', `
 {
  vec3 N=normalize(vWN);vec3 dpx=dFdx(vWP),dpy=dFdy(vWP);vec2 dux=dFdx(vU),duy=dFdy(vU);float det=dux.x*duy.y-duy.x*dux.y;det=abs(det)<1e-12?1e-12:det;
  vec3 Tg=normalize((dpx*duy.y-dpy*dux.y)/det+vec3(1e-9)),Bg=normalize((dpy*dux.x-dpx*duy.x)/det+vec3(1e-9));
@@ -149,7 +150,7 @@ ${SHOP}${MURAL_GLSL}`).replace('#include <map_fragment>', `
  }else if(sid==90){
   float w=vA.x,h=vA.y,x=vU.x,y=vU.y,leaf=w>1.5?w*.5:w;float lx=w>1.5?abs(x-w*.5):x;vec2 e=vec2(min(lx,leaf-lx),min(y,h-y));float fr=min(e.x,e.y);texAmt=0.;gRough=.45;
   float g=vA.w>1.5?step(.05,fr):vA.w>.5?step(.13,fr)*step(.28,y)*(1.-step(h-.55,y)*step(y,h-.47)):step(.18,e.x)*step(1.25,y)*step(y,h-.25);
-  if(g>.5){vec3 vt=vec3(dot(vd,Tg),dot(vd,Bg),-dot(vd,N));${SHOP_DOOR}base=vec3(.015);gRough=.06;gEmis=r*mix(vA.w>2.5?vec3(.34,.29,.22):vec3(.10,.09,.08),vec3(1.,.8,.55)*.9,uNight);}
+  if(g>.5){vec3 vt=vec3(dot(vd,Tg),dot(vd,Bg),-dot(vd,N));${GOODS_PANE(SHOP_DOOR)}base=vec3(.015);gRough=.06;gEmis=r*mix(vA.w>2.5&&vA.w<${FIRST}.-.5?vec3(.34,.29,.22):vec3(.10,.09,.08),vec3(1.,.8,.55)*.9,uNight);}
   else if(vA.w<1.5){float hd=step(abs(y-1.02),.16)*step(abs(lx-(w>1.5?.09:leaf-.1)),.018);base=mix(base*(.9+.1*step(.02,abs(fr-.1))),vec3(.6),hd);gRough=mix(.45,.25,hd);}
  ${MURAL_GLSL&&`}else if(sid==${MURAL}){base=pow(mural(vU,vA.xy,vA.w,pow(vC,vec3(1./2.2)),max(fwidth(vU.x),fwidth(vU.y))),vec3(2.2));lay=${layer('plaster')};texAmt=.35;gRough=.8;`}}else if(sid==92){vec2 cell=vec2(mod(vA.w,${this.signCols}.),floor(vA.w/${this.signCols}.));vec2 uvS=(cell+vec2(vU.x/vA.x,1.-vU.y/vA.y))/vec2(${this.signCols}.,${this.signRows}.);float t=textureGrad(uSign,vec2(uvS.x,1.-uvS.y),dFdx(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.),dFdy(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.)).r;
   base=mix(base,FG[clamp(int(vF.x+.5),0,11)],t);gEmis=base*(.06+uNight*.9);gRough=.4;texAmt=0.;}
