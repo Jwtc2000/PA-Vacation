@@ -1,7 +1,7 @@
 """Paints Port Angeles buildings in their real wall colours, read from street photos into tools/regions/pa-walls.json by tools/pa/read_walls.py.
 Homes and sheds that no photo shows get the colour of one of the 30 nearest of their kind that a photo does show: a guess, but the street as a whole then has the right mix.
 A shed within 18 m of such a home takes the home's colour: the photos show that most do.
-Run from the repo root after tools/pa/land_use.py. Safe to repeat. Brick, stone and other walls with a colour of their own stay as they are."""
+Run from the repo root after tools/pa/land_use.py. Safe to repeat with the same pa-walls.json; after new photos put public/data-pa/c back first, or old guesses stay. Brick, stone and other walls with a colour of their own stay as they are."""
 import glob, json, os, re, sys
 import numpy as np
 from scipy.spatial import cKDTree

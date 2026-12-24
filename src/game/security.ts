@@ -7,6 +7,7 @@ import { CLOTHES } from './gear';
 import * as THREE from 'three';
 import { G, damp, lerp, on } from '../core/ctx';
 import { Person } from '../npc/chars';
+import { officer } from '../regions/pa/people';
 import { CG, grp } from '../world/world';
 import { FINE, NEMESIS_RANKS } from './econ.data';
 import { usd } from './econ';
@@ -24,7 +25,7 @@ const clothes = () => JSON.stringify({ ...G.s.look, wear: (G.s.look.wear ?? 0) &
 export class Security {
   stars = 0; private cops: Cop[] = []; private cart?: { g: THREE.Group; free: () => void; x: number; z: number; yaw: number; v: number; w: Walker; way: [number, number][]; plan: number }; private hidden = 0; private look = ''; private ready = false; private caught = 0; private bush = false; private bushT = 0; private seenAt = new V3();
   async init() {
-    const shapes = ['m0', 'f0', 'm1', 'f1']; for (let i = 0; i < 4; i++) { const p = await Person.make({ shape: shapes[i], outfit: 0, hair: i % 4, skin: (i * 2) % 6, ...LOOK }); p.root.visible = false; G.scene.add(p.root); this.cops.push({ p, n: NAMES[i], x: 0, z: 0, y: 0, yaw: 0, tx: 0, tz: 0, retarget: 0, sees: false, dive: 0, nem: i === 0, w: new Walker(.34, 1), way: [], plan: 0 }); }
+    const shapes = ['m0', 'f0', 'm1', 'f1']; for (let i = 0; i < 4; i++) { const p = await Person.make({ shape: shapes[i], outfit: 0, hair: i % 4, skin: (i * 2) % 6, ...LOOK, ...officer }); p.root.visible = false; G.scene.add(p.root); this.cops.push({ p, n: NAMES[i], x: 0, z: 0, y: 0, yaw: 0, tx: 0, tz: 0, retarget: 0, sees: false, dive: 0, nem: i === 0, w: new Walker(.34, 1), way: [], plan: 0 }); }
     on('crime', e => this.crime(e.k, e.x, e.z)); this.look = clothes(); this.ready = true;
   }
   /** Nemesis rank name, from how many times they have caught you. */

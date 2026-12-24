@@ -7,6 +7,7 @@ import { usd } from '../../../game/econ';
 import { btn, h, miles } from '../../../ui/dom';
 import { roll, today, type Deed, type Page, type Part } from './life';
 import { bar } from './skills';
+import { gatherRow } from './gather';
 
 /** One kind of thing to do. sizes: how much is asked for, one of them each day. */
 export interface Job { id: string; k: Deed; sizes: number[]; t(n: number): string; /** How a part of it reads. */ part(n: number): string }
@@ -18,6 +19,7 @@ export const JOBS: Job[] = [
   { id: 'photo', k: 'photo', sizes: [2, 3, 4], t: n => `Take ${n} photos in different spots`, part: n => String(Math.floor(n)) },
   { id: 'fish', k: 'fish', sizes: [2, 3, 4], t: n => `Catch ${n} fish or crabs`, part: n => String(Math.floor(n)) },
   { id: 'wild', k: 'wild', sizes: [2, 3, 4], t: n => `Log ${n} things in the Field Guide`, part: n => String(Math.floor(n)) },
+  { id: 'find', k: 'find', sizes: [2, 3, 4], t: n => `Pick up ${n} things on the beach`, part: n => String(Math.floor(n)) },
 ];
 /** What a day is worth. */
 export const EACH = { cash: 40, xp: 30 }, STAMPS = 7, CARD = 500;
@@ -69,10 +71,10 @@ export const todayPage: Page = {
     const n = stamps() % STAMPS || (stamps() && st('done') === 7 ? STAMPS : 0), row = h('div'); row.style.cssText = 'display:flex;gap:7px;justify-content:center;margin:10px 0 4px;flex:none'; row.role = 'img'; row.ariaLabel = `${n} of ${STAMPS} stamps`;
     for (let i = 0; i < STAMPS; i++) { const s = h('div'); s.style.cssText = `width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:2px ${i < n ? 'solid' : 'dashed'} var(--ac);background:${i < n ? 'var(--ac)' : 'none'}`; row.append(s); } b.append(row);
     b.append(h('p', 'dt', st('done') === 7 ? 'All done. New ones at midnight.' : `Do all three for a stamp. ${STAMPS} stamps pay ${usd(CARD)}.`));
-    t.list(b, three().map((e, i) => {
+    t.list(b, [...three().map((e, i) => {
       const d = done(i), p = G.player.p, at = e.at, r = t.li(null, e.t, d ? 'Done' : at ? `${miles(Math.hypot(at.x - p.x, at.z - p.z))} away · ${usd(EACH.cash)}` : `${e.part(st(String(i)))} of ${e.part(e.need)} · ${usd(EACH.cash)}`, at && !d ? ['Map', () => { G.game.mark(at.x, at.z, at.n); t.ui.close(); G.ui.toast(`Marked ${at.n}`, 'note'); }] : undefined);
       (r.querySelector('b') as HTMLElement).style.whiteSpace = 'normal'; if (!at) bar(r, d ? 1 : st(String(i)) / e.need); if (canSwap(i)) { const k = btn('Swap', () => { G.snd.ui('click'); swap(i); }, 'pb l'); k.title = 'Trade this for something else, once a day'; r.append(k); } return r;
-    }));
+    }), gatherRow(t)]);
     b.append(h('p', 'pt', 'Your card keeps its stamps. Take a day off whenever you like.'));
   },
 };
