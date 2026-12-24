@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BED, CELL, FULL, LOW, REACH, bent, kept, mown, plants, swept, tall, unpack, wider } from '../src/regions/pa/thicket';
+import { BED, CELL, EACH, FULL, LOW, REACH, bent, kept, mown, plants, shaded, swept, tall, unpack, wider } from '../src/regions/pa/thicket';
 import { stops, TOWN_RAILS } from '../src/regions/pa/rails';
 
 const raw = readFileSync('public/data-pa/brush.bin'), b = unpack(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength) as ArrayBuffer);
@@ -21,8 +21,8 @@ export function noneGrowsInAHouseOrAStreet() {
 }
 export function eachSquareGrowsOnePlantOfOneKind() {
   let x = 0, z = 0, most = 0; for (let j = 0; (j + 1) * 32 < b.h; j += 3) for (let i = 0; (i + 1) * 32 < b.w; i += 3) { let q = 0; for (let e = 0; e < 1024; e += 5) if (b.v[(j * 32 + (e >> 5)) * b.w + i * 32 + (e & 31)]) q++; if (q > most) { most = q; x = i; z = j; } } let n = 0; for (let j = z * 32; j < (z + 1) * 32; j++) for (let i = x * 32; i < (x + 1) * 32; i++) if (b.v[j * b.w + i]) n++;
-  const at = () => 5, leafy = plants(b, x, z, false, at), bare = plants(b, x, z, true, at); assert.ok(n > 50); assert.equal((leafy.length + bare.length) / 8, n); assert.deepEqual(plants(b, x, z, false, at), leafy);
-  for (const o of [leafy, bare]) for (let i = 0; i < o.length; i += 8) { if (i) assert.ok(o[i + 7] >= o[i - 1], 'in order of rank'); assert.ok(o[i + 5] > .1 && o[i + 5] < 9); assert.ok(tall(b, o[i], o[i + 2]) > 0, 'inside its own square'); }
+  const at = () => 5, leafy = plants(b, x, z, false, at), bare = plants(b, x, z, true, at); assert.ok(n > 50); assert.equal((leafy.length + bare.length) / EACH, n); assert.deepEqual(plants(b, x, z, false, at), leafy);
+  for (const o of [leafy, bare]) for (let i = 0; i < o.length; i += EACH) { if (i) assert.ok(o[i + 7] >= o[i + 7 - EACH], 'in order of rank'); assert.ok(o[i + 5] > .1 && o[i + 5] < 9); assert.ok(tall(b, o[i], o[i + 2]) > 0, 'inside its own square'); }
 }
 export function farHillsidesStayCovered() {
   assert.equal(kept(10), 1); assert.equal(wider(10), 1); let last = 1;
@@ -45,8 +45,21 @@ export function noShrubInAStreetOrADoorway() {
   assert.ok(street <= 3, `${street} street points`); assert.ok(door <= 3, `${door} doors`);
 }
 export function gardenPlantsKeepToTheirSquare() {
-  let k = 0; for (let j = 20; j < 60 && k < 3; j++) for (let i = 20; i < 90 && k < 3; i++) for (const bare of [false, true]) { const o = plants(beds, i, j, bare, () => 5); if (o.length) k++; for (let q = 0; q < o.length; q += 8) { assert.ok(tall(beds, o[q], o[q + 2]) > 0); assert.ok(o[q + 4] < 1.8 && o[q + 5] < 5); } } assert.ok(k);
+  let k = 0; for (let j = 20; j < 60 && k < 3; j++) for (let i = 20; i < 90 && k < 3; i++) for (const bare of [false, true]) { const o = plants(beds, i, j, bare, () => 5); if (o.length) k++; for (let q = 0; q < o.length; q += EACH) { assert.ok(tall(beds, o[q], o[q + 2]) > 0); assert.ok(o[q + 4] < 1.8 && o[q + 5] < 5); } } assert.ok(k);
 }
 export function guardRailsStandClear() { const l = TOWN_RAILS.flatMap(r => stops(r.p, .8)), m = mown({ ...b, v: b.v.slice() }), n = l.filter(q => tall(b, q.x, q.z)).length; assert.ok(n > 10, `${n} places cleared`); assert.ok(l.every(q => !tall(m, q.x, q.z))); }
 /** Nobody has to walk through a bush on a sidewalk, and the gardens beside it stay. */
 export function sidewalksStandClear() { const w = JSON.parse(readFileSync('public/data-pa/walks.json', 'utf8')), t0 = performance.now(); return [b, beds].map(q => { const m = swept({ ...q, v: q.v.slice() }, w), ms = performance.now() - t0; let was = 0, all = 0, gone = 0; for (const [a, z, k, , mid] of w.e) { if (k === 2) continue; const p = [w.n[a * 2], w.n[a * 2 + 1], ...mid, w.n[z * 2], w.n[z * 2 + 1]].map((v: number) => v / 10); for (let i = 0; i + 3 < p.length; i += 2) for (const u of [0, .3, .5, .8]) { const x = p[i] + (p[i + 2] - p[i]) * u, y = p[i + 1] + (p[i + 3] - p[i + 1]) * u; if (tall(q, x, y)) was++; assert.equal(tall(m, x, y), 0); } } q.v.forEach((v, i) => { if (v) { all++; if (!m.v[i]) gone++; } }); assert.ok(gone < all * .06, `${gone} of ${all} gone`); return `${was} places cleared, ${gone} of ${all} squares, ${ms.toFixed(0)} ms`; }).join('; '); }
+
+/** Lots that run on down a bluff behind the house are as wild there as the rest of the slope. */
+export function banksBehindHousesAreOvergrown() { for (const [x, z] of [[-1279, -365], [-1247, -109], [-1441, 111], [-369, -95], [-1273, 765]]) { let n = 0; for (let i = -6; i <= 6; i += 2) for (let j = -6; j <= 6; j += 2) if (tall(b, x + i, z + j)) n++; assert.ok(n > 20, `${n} of 49 squares at ${x}, ${z}`); } }
+export function plantsLieAlongTheSlope() {
+  let x = 0, z = 0; for (let k = 0; k < b.v.length; k += 7) if (b.v[k]) { x = Math.floor(k % b.w / 32); z = Math.floor(Math.floor(k / b.w) / 32); break; }
+  const o = plants(b, x, z, false, (u, v) => u * .5 - v * .25), steep = plants(b, x, z, false, u => u * 4); assert.ok(o.length && Math.abs(o[8] - .5) < 1e-3 && Math.abs(o[9] + .25) < 1e-3); assert.ok(Math.abs(steep[8] - 1) < 1e-3, 'never more than 45 degrees');
+}
+export function theGroundUnderBrushIsNotLawn() {
+  let n = 0; const o = shaded(-1408, -512, 128, b); for (let i = 0; i < o.length; i += 3) { assert.ok(o[i] >= -1408 && o[i] + o[i + 2] <= -1280 && o[i + 1] >= -512 && o[i + 1] < -384); for (let e = 1; e < o[i + 2]; e += 2) { n++; assert.ok(tall(b, o[i] + e, o[i + 1] + 1)); } }
+  let all = 0; for (let i = 1; i < 128; i += 2) for (let j = 1; j < 128; j += 2) if (tall(b, -1408 + i, -512 + j)) all++; assert.ok(all > 100); assert.equal(n, all); assert.deepEqual(shaded(0, 0, 128, undefined), [], 'none before the map of brush is read');
+}
+/** Both are easily lost: read_brush.py writes the whole map of brush again, and clear_bridges.py has to run after it. */
+export function newBeachesStayClear() { const { rows } = JSON.parse(readFileSync('tools/regions/pa-shore-bare.json', 'utf8')) as { rows: number[][] }; assert.ok(rows.length > 300); for (const [x, z, l] of rows) for (let e = 1; e < l; e += 2) assert.equal(tall(b, x + e, z + 1), 0, `${x + e}, ${z}`); }

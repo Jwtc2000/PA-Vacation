@@ -1,6 +1,6 @@
 """Where thick undergrowth stands in Port Angeles, and how high, from the 2017 USGS lidar: on brush the laser stops between knee and twice head height
 instead of reaching the ground. Writes public/data-pa/brush.bin, which src/regions/pa/thicket.ts plants with brambles and bare shrubs.
-Run from the repo root after anything that moves streets, driveways or buildings, so none grows in one. The first run reads the lidar tiles from
+Run from the repo root after anything that moves streets, driveways or buildings, so none grows in one, and run clear_bridges.py after it. The first run reads the lidar tiles from
 NOAA's copy (about 2 minutes, needs laspy[lazrs]) and keeps a summary in data/cache/pa-brush.npz; later runs only need that."""
 import collections, concurrent.futures as cf, glob, json, os, re, sys, time
 import cv2, numpy as np
@@ -10,6 +10,7 @@ from read_yards import home_lots
 R = json.load(open('tools/regions/pa.json')); CACHE = 'data/cache/pa-brush.npz'; STEP = 2
 BANDS = [.3, .6, 1.2, 2, 3, 4.5, 99]      # metres above the ground
 GREEN = .025
+STEEP = 20      # degrees: nobody gardens a bank steeper than this
 
 
 def read():
@@ -60,6 +61,8 @@ def raster():
             if a['k'] not in 'WGCUS': cv2.fillPoly(m, [at(a['p'])], 1)
     yards = np.zeros_like(m)      # the shrubs of a home are make_gardens.py's
     for q in home_lots(built, at): cv2.fillPoly(yards, [q], 1)
+    dz, dx = np.gradient(ndi.gaussian_filter(d['g'], 1), STEP); bank = np.hypot(dx, dz) > np.tan(np.radians(STEEP))      # many lots run on down the bluff or ravine behind the house, and that part is as wild as the rest of the slope
+    yards[cv2.resize(bank.astype(np.uint8), yards.shape[::-1], interpolation=cv2.INTER_NEAREST) > 0] = 0
     m = cv2.dilate(m, np.ones((3, 3), np.uint8)) | yards
     for c in C:
         for r in c.get('r', []): cv2.polylines(m, [at(r['p'])], False, 1, int(r['w'] + 2.5))
@@ -76,6 +79,7 @@ yes = (share > .34) & (stop < .3) & (d['g'] > 1.6) & green; yes = ndi.binary_ope
 lab, k = ndi.label(yes, np.ones((3, 3))); size = ndi.sum(yes, lab, np.arange(k + 1)); yes &= size[lab] >= 24      # 100 square metres or more: a lone shrub is a garden's
 pile = np.stack([ndi.uniform_filter(n[:, :, i], 3) for i in range(5)], 2); cum = np.cumsum(pile, 2) / np.maximum(pile.sum(2, keepdims=True), 1e-3); top = np.array([.6, 1.1, 1.8, 2.6, 3.4])[np.argmax(cum >= .7, 2)]
 v = np.where(yes, np.clip(np.round(ndi.gaussian_filter(top, .8) * 4), 2, 15), 0).astype(np.uint8)      # height in 25 cm steps
+for x, z, l in json.load(open('tools/regions/pa-shore-bare.json'))['rows']: v[(z - Z0) // STEP, (x - X0) // STEP:(x - X0 + l) // STEP] = 0
 out = bytearray(); q = v.ravel(); cut = np.flatnonzero(np.diff(q)) + 1; at = np.concatenate([[0], cut]); run = np.diff(np.concatenate([at, [q.size]]))
 for h, r in zip(q[at].tolist(), run.tolist()):      # rows of 2 m squares, packed: height and how many alike; a bare run takes a second byte for its length
     m = 16 if h else 4096
