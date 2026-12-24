@@ -268,7 +268,7 @@ class Board implements Rider {
   }
 
   // ---- lips
-  private lipOrCoping(r: RampData, L: Lip, v: Vec3) { if (Math.abs(dot(v, L.t)) > 2.5 && this.rail()) return true; if (Math.abs(v[1]) > T.lipFast + 1.5 || L.past) return false; this.lipOn(r, L); return true; }
+  private lipOrCoping(r: RampData, L: Lip, v: Vec3) { if (Math.abs(dot(v, L.t)) > 2.5 && this.rail()) return true; if (Math.abs(v[1]) > T.lipFast + 1.5 || L.past || L.d > T.lipReach) return false; this.lipOn(r, L); return true; }
   private lipOn(r: RampData, L: Lip) {
     const star = this.both('grind', 'grab'), m = this.take('grind')!, hand = this.held('grab'); this.wrap(); if (this.k !== 'GroundedRiding') this.turned(); if (Math.round(this.spin / Math.PI) & 1) this.stance = M.other(this.stance); this.go = null; this.spin = this.roll = 0; this.crouch = 0; this.pos = L.p; this.vel = [0, 0, 0]; this.up = UP; this.fwd = mul(L.out, -1); this.ramp = r.id; this.lip = L.s; this.hold(star ? M.SPECIAL.lip : M.lipFor(m.way, hand), r.id); this.start(); this.to('LipStall');
   }
