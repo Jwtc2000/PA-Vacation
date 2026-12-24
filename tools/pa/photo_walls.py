@@ -158,13 +158,13 @@ def inns():
 
 
 def shops():
-    # ---- 599: a flooring shop, black above shop windows set in wood, then a bright blue shop under a sloped glass roof, then two white storeys of glass at the east end
+    # ---- 599: a flooring shop, black above shop windows set in wood, then a bright blue shop under a sloped glass roof, then two white storeys of glass at the east end (the building's own colour, wall_colors.py)
     WOOD, BLUE, PALE, GLASS = '#74452b', '#2148d6', '#e9e8e3', '#39424a'
-    w = Wall(599, 3, 10.5); w.panel(11.2, 24.8, .1, 2.25, WOOD, 'planks')
+    w = Wall(599, 3, 10.5); w.panel(10.5, 33.9, 0, 3.51, '#1d1d20', 'siding').panel(11.2, 24.8, .1, 2.25, WOOD, 'planks', .05)
     w.win(12.2, 14.9, .5, 2.1, 2, frame=DARK).door(15.2, 16, .1, 2.1, DARK, 1).win(16.3, 19, .5, 2.1, 2, frame=DARK).door(19.1, 19.8, .1, 2.1, DARK).win(20.6, 22.5, .5, 2, frame=DARK).win(22.7, 24.2, .5, 2, frame=DARK)
     w.box(23.4, 25.2, 2.35, 3.45, '#b07a45', 0, .08, 'planks').sign(13.3, 18.7, 2.5, 3.4, .06)
-    w.panel(24.8, 33.9, 0, 2.3, BLUE).door(25.2, 26.1, 0, 2, BLUE, 1).win(27, 28.1, .7, 2).win(28.5, 29.6, .7, 2).win(30.3, 31.3, .7, 2).door(31.8, 32.6, 0, 1.95, DARK).skirt(26.5, 31.8, 2.3, 3.3, '#2f3840', .6, 26.5, 31.8)
-    w.panel(33.9, 46.3, 0, 6.75, PALE, o=.2).win(34.3, 45.9, .4, 3, 6, 2, frame=PALE, glass=GLASS, o=.24).win(34.3, 45.9, 3.8, 6.2, 6, 2, frame=PALE, glass=GLASS, o=.24).box(33.9, 46.3, 6.45, 6.75, '#4f6f62', .2, .5)
+    w.panel(24.8, 33.9, 0, 2.3, BLUE, o=.05).door(25.2, 26.1, 0, 2, BLUE, 1).win(27, 28.1, .7, 2).win(28.5, 29.6, .7, 2).win(30.3, 31.3, .7, 2).door(31.8, 32.6, 0, 1.95, DARK).skirt(26.5, 31.8, 2.3, 3.3, '#2f3840', .6, 26.5, 31.8)
+    w.win(34.3, 45.9, .4, 3, 6, 2, frame=PALE, glass=GLASS)
 
 
 def split(C):
