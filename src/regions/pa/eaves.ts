@@ -6,6 +6,7 @@ import type { Geo, V3 } from '../../world/geo';
 import { REGION } from '../../core/region';
 import { layer, PLAIN } from '../../world/spec';
 import { hash } from '../../world/types';
+import { LOW_SIDING } from './stoop';
 import { eaveOf, roofAt } from './wings';
 
 const PLASTER = PLAIN + layer('plaster'), OUT = .45, STEP = .5;
@@ -17,7 +18,7 @@ export const moss = (b: BData, uw = REGION.uw) => { if (uw) return 0; const h = 
 /** Moss on the shingles, for the building shader: vA.w holds the share. It starts in the shade of the ridge's north side and grows in clumps. */
 export const MOSS = REGION.uw ? '' : `if(sid==${PLAIN + layer('shingle')}&&vA.w>.01&&N.y>.4){float mk=vA.w*(N.z<-.05?1.25:.75),mn=fbm(vWP.xz*.8)*.6+fbm(vWP.zx*4.3)*.4;mk=smoothstep(.78-mk*.62,.9-mk*.5,mn);base=mix(base,mix(vec3(.075,.066,.024),vec3(.042,.052,.018),vn(vWP.xz*7.)),mk*.8);bump*=1.+mk;}`;
 /** The concrete a house stands on, where its siding stops short of the ground: three in four show some. */
-export const FOOTING = REGION.uw ? '' : `if(sid==0){float fq=h21(vec2(vA.w*37.,17.)),ft=fq<.75?.14+fq*.36:0.;if(vU.y<ft&&vU.y>=0.){base=vec3(.36,.35,.33)*(.85+.3*vn(vec2(vU.x*1.7,vU.y*3.)));lay=3;texAmt=1.;}else base*=1.-.35*step(.01,ft)*(1.-smoothstep(ft,ft+.05,vU.y));}`;
+export const FOOTING = REGION.uw ? '' : `if(sid==0){float fq=h21(vec2(vA.w*37.,17.)),ft=fq<.75&&${LOW_SIDING}>-.1?.06+fq*.3:0.;if(vU.y<ft&&vU.y>=0.){base=vec3(.36,.35,.33)*(.85+.3*vn(vec2(vU.x*1.7,vU.y*3.)));lay=3;texAmt=1.;}else base*=1.-.35*step(.01,ft)*(1.-smoothstep(ft,ft+.05,vU.y));}`;
 
 /** An edge of a wing's roof that water runs to: middle of the edge, the way along it, the way out, half its length. */
 export interface Edge { /** Which side of the ridge, 0 for the ends of a hip. */ s: number; x: number; z: number; tx: number; tz: number; nx: number; nz: number; h: number }

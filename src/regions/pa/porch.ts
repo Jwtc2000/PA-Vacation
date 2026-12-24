@@ -2,6 +2,7 @@
  *  A house gets a painted door, steps down to the ground, a lamp or a small porch roof, and a path to the sidewalk; flats, offices and schools get glass doors. */
 import { roofing } from './eaves';
 import { behind, hood } from './fronts';
+import { railing } from './stoop';
 import type { BData, ChunkData } from '../../world/types';
 import type { Col, Geo, V3 } from '../../world/geo';
 import { GLASS, PLAIN, STYLES, bays, layer } from '../../world/spec';
@@ -54,7 +55,8 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
     // as many steps as it takes to meet the ground, which may fall away as they go out; none into the traffic
     const h = (n: number) => { const [x, z] = at(0, D + n * .3 + .15); return roads!.some(r => r.k !== 'C' && !r.x && on(x, z, r.p, r.w / 2)) ? null : y - .02 - ground(x, z); };
     let n = 0, best = 9; for (let i = 0; i <= 12; i++) { const q = h(i); if (q === null) break; if (q / (i + 1) < best) { best = q / (i + 1); n = i; } if (best <= .23) break; } // or the gentlest there is
-    const fall = (h(n) ?? 0) / (n + 1); for (let i = 1; i <= n; i++) { const s = D + (i - .5) * .3, [sx, sz] = at(0, s), f = ground(sx, sz) - .4, t = y - .02 - i * fall; if (t < f + .4) continue; box(0, s, f, 1.3, t - f, .3); col?.box(sx, f, sz, 1.3, t - f, .3, ux, uz); } }
+    const fall = (h(n) ?? 0) / (n + 1); for (let i = 1; i <= n; i++) { const s = D + (i - .5) * .3, [sx, sz] = at(0, s), f = ground(sx, sz) - .4, t = y - .02 - i * fall; if (t < f + .4) continue; box(0, s, f, 1.3, t - f, .3); col?.box(sx, f, sz, 1.3, t - f, .3, ux, uz); }
+    if (home && n > 0) railing(b, g, at, ux, uz, nx, nz, y - .02, y - .02 - (n + 1) * fall, D - .06, D + n * .3 + .02, .65); }
   const rc: V3 = [parseInt(b.rc.slice(1, 3), 16), parseInt(b.rc.slice(3, 5), 16), parseInt(b.rc.slice(5, 7), 16)];
   if (roof && b.hd) hood(b, g, o.x, o.z, ux, uz, nx, nz, y, tall, D, roofing(rc), () => g.set(P('siding'), [parseInt(b.c.slice(1, 3), 16), parseInt(b.c.slice(3, 5), 16), parseInt(b.c.slice(5, 7), 16)]));
   else if (roof) {

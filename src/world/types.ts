@@ -2,6 +2,7 @@ import type { Shop } from '../pa/brands';
 import { STYLES } from './spec';
 import type { Motel } from '../regions/pa/motels';
 import type { Deck, Porch } from '../regions/pa/fronts';
+import { raised } from '../regions/pa/stoop';
 import type { Dormer } from '../regions/pa/dormers';
 import type { Patch, PatchInfo } from '../regions/pa/ridge';
 
@@ -62,13 +63,14 @@ export function levels(b: BData, T: Terrain): { y0: number; fh: number; nf: numb
   const top = b.g + b.e;
   let y0 = main ? T.at(main[0] + main[2], main[1] + main[3]) + .06 : b.g + .1;
   y0 = Math.min(Math.max(y0, b.g), Math.max(b.g, Math.min(b.gm + .3, top - 2.6)));
-  const av = top - y0 - .25, st = STYLES[b.s];
+  let av = top - y0 - .25, st = STYLES[b.s];
   let nf = Math.max(1, b.f);
   const mn = b.mo ? 2.3 : b.s === 'house' || b.s === 'panel' || b.s === 'brick' ? 2.55 : 3;
   while (nf > 1 && av / nf < mn) nf--;
   // tall single rooms: sheds, sports halls and shops with high ceilings keep fewer, taller storeys
   const pref = b.s === 'sport' ? 30 : b.s === 'industrial' || b.s === 'shed' ? 9 : b.s === 'store' ? 7.5 : 5.4;
   while (av / nf > pref) nf++;
+  if (b.s === 'house') { y0 = raised(b, y0, nf); av = top - y0 - .25; }
   const fh = Math.max(st.bay > 20 ? 2.3 : 2.5, av / nf);
   return { y0, fh, nf, nb: Math.max(0, Math.round((y0 - b.g) / fh - .15)) };
 }
