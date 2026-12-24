@@ -44,7 +44,7 @@ export abstract class Tale {
   }
   /** Ends the story: pay, XP, and the true part of it. */
   protected finish(title: string) {
-    this.go(this.done); const r = G.econ.reward('job', 'pa:tale:' + this.id); G.econ.money(PAY, this.n); G.ui.banner(title, `${this.fact}\n+${r.xp} XP, +${usd(r.money + PAY)}`, true);
+    this.go(this.done); const r = G.econ.reward('job', 'pa:tale:' + this.id); G.econ.money(PAY, this.n, 'tale:' + this.id); G.ui.banner(title, `${this.fact}\n+${r.xp} XP, +${usd(r.money + PAY)}`, true);
   }
   /** The small box at the top left, or nothing. */
   protected hud(head = '', big = '', sub = '') {

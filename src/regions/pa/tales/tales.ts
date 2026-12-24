@@ -15,7 +15,7 @@ class Tales implements Thing {
   init() { Tale.elsewhere = () => !!work.run || !!races.run; for (const t of TALES) t.init(); }
   prompts(L: Prompt[]) { for (const t of TALES) t.prompts(L); }
   update(dt: number) {
-    for (const t of TALES) t.update(dt); if (!G.s.stats['tale:all'] && TALES.every(t => t.over)) { G.s.stats['tale:all'] = 1; G.econ.money(ALL, 'All three town stories'); G.ui.banner('Town historian', `You know all three stories. +${usd(ALL)}`, true); void G.game.save(); }
+    for (const t of TALES) t.update(dt); if (!G.s.stats['tale:all'] && TALES.every(t => t.over)) { G.s.stats['tale:all'] = 1; G.econ.money(ALL, 'All three town stories', 'tales'); G.ui.banner('Town historian', `You know all three stories. +${usd(ALL)}`, true); void G.game.save(); }
   }
   marks(): Mark[] { return TALES.flatMap(t => t.marks()); }
 }
