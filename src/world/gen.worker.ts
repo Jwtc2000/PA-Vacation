@@ -18,6 +18,7 @@ import { toned, yardFence } from '../regions/pa/fences';
 import { STYLES, SID, LAYERS, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
+import { packed, wallTrades } from '../regions/pa/goods';
 import { pierFoot } from '../regions/pa/shopfronts';
 import { BACK, dressBack, isBack } from '../regions/pa/backs';
 import { THEATER, cornice, theater } from '../regions/pa/oldtown';
@@ -39,7 +40,7 @@ import { attic, eaveOf, rises, roofAt } from '../regions/pa/wings';
 import { cut, deck, openings, porch, recess, shut } from '../regions/pa/fronts';
 import { eaves, moss, roofing } from '../regions/pa/eaves';
 
-export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; /** Ground under brush: x, z and length of rows 2 m deep (src/regions/pa/thicket.ts). */ shade?: number[]; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number }[] }
+export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; /** Ground under brush: x, z and length of rows 2 m deep (src/regions/pa/thicket.ts). */ shade?: number[]; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number; /** Its trade (src/regions/pa/goods.ts). */ t?: number }[] }
 export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[]; /** Lengths of yard fence, PANEL numbers each (src/regions/pa/fences.ts). */ fences?: number[] }
 
 let W: WorldMeta, T: Terrain, R: Region = regionOf(null), data = '', aveSign = 0;
@@ -122,7 +123,9 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
         g.set(P('concrete'), [184, 178, 164]); g.box((ax + bx) / 2 + nx * .35, m - .3, (az + bz) / 2 + nz * .35, L, .3, .9, ux, uz, true); g.box((ax + bx) / 2 + nx * .5, hi - .5, (az + bz) / 2 + nz * .5, L, .6, 1.4, ux, uz, true);
         if (near) { const k = Math.round(L / 5.8); for (let j = 0; j <= k; j++) { const t = j / k, x = ax + (bx - ax) * t + nx * .45, z = az + (bz - az) * t + nz * .45; g.box(x, foot, z, .55, m - foot, .6, ux, uz); g.box(x, m - 1, z, 1.5, .7, .6, ux, uz, true); } const f = Math.round(L / 1.45); for (let j = 0; j <= f; j++) { const t = j / f; g.box(ax + (bx - ax) * t + nx * .95, m, az + (bz - az) * t + nz * .95, .14, hi - m - .4, .5, ux, uz); } } continue;
       }
-      g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : c, L, fh, seed, floors, !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
+      const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : c, L, fh, seed + t, floors, !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
+      if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else if (shops.length < 2) g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
+      else for (const [p0, p1, t] of shops) { const P = (d: number, h: number): V3 => [ax + ux * d, h, az + uz * d]; face(t); g.quad(P(p0, lo), P(p1, lo), P(p1, hi), P(p0, hi), [nx, 0, nz], [p0, lo - y, p1, lo - y, p1, hi - y, p0, hi - y]); }
       if (parapet || hi > roofY) {
         const t = .28; g.set(P('concrete'), shade(trim, .92));
         g.wall(bx - nx * t, bz - nz * t, ax - nx * t, az - nz * t, roofY, hi, -nx, -nz, roofY);
@@ -182,7 +185,10 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   const way = b.en?.find(e => e[4]) ?? b.en?.[0], door = way ? T.at(way[0] + way[2], way[1] + way[3]) + .06 : b.g + .1;
   for (const w of steps?.out ?? []) { // the walls of a house with parts of different heights: under a high eave the floor can be level with the door
     const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az), ux = (w.bx - w.ax) / L, uz = (w.bz - w.az) / L, s0 = w.edge < 0 ? 0 : Math.hypot(w.ax - b.p[w.edge * 2], w.az - b.p[w.edge * 2 + 1]);
-    for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.wall(w.ax + ux * (s - s0), w.az + uz * (s - s0), w.ax + ux * (t - s0), w.az + uz * (t - s0), open ? under : low, hi, w.nx, w.nz, y0); } if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
+    for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) {
+      const p = (d: number, h: number): V3 => [w.ax + ux * (s - s0 + d), h, w.az + uz * (s - s0 + d)], [ax, , az] = p(0, 0), [bx, , bz] = p(t - s, 0), lo = open ? under : low;
+      for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
+    } if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
     if (near && b.s === 'store' && w.edge >= 0 && L > 5 && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L);
     if (near && w.edge >= 0 && isBack(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
   }
@@ -441,8 +447,9 @@ async function gen(q: GenReq): Promise<GenRes> {
     const b = d.b?.find(e => e.i === s.b); if (!b || atDoor(W, s.b, s.x, s.z)) continue; if (!R.uw && s.b === THEATER) { theater(b, s, g, col, (x, z) => T.at(x, z)); continue; } const y = T.at(s.x + s.nx, s.z + s.nz) + .05, ux = s.nz, uz = -s.nx, c = rgb(s.c);
     g.set(P('panel'), shade(c, .5)); g.box(s.x + s.nx * .12, y + 2.75, s.z + s.nz * .12, 4.4, .85, .24, ux, uz, true);
     g.set(SIGN, c, 4.2, .7, s.i); g.wall(s.x - ux * 2.1 + s.nx * .26, s.z - uz * 2.1 + s.nz * .26, s.x + ux * 2.1 + s.nx * .26, s.z + uz * 2.1 + s.nz * .26, y + 2.82, y + 3.52, s.nx, s.nz, y + 2.82);
-    g.set(P('metal'), [36, 39, 42]); for (const e of [-1.7, -.62, .62, 1.7]) g.box(s.x + ux * e + s.nx * .07, y, s.z + uz * e + s.nz * .07, .09, 2.75, .14, ux, uz);
-    for (const e of [-1, 0, 1]) { g.set(GLASS, [60, 62, 64], 1.05, 2.45, 2); const X = s.x + ux * e * 1.16, Z = s.z + uz * e * 1.16, h = e ? .5 : .56; g.wall(X - ux * h + s.nx * .055, Z - uz * h + s.nz * .055, X + ux * h + s.nx * .055, Z + uz * h + s.nz * .055, y + .1, y + 2.55, s.nx, s.nz, y); }
+    g.set(P('metal'), [36, 39, 42]); const foot = (e: number) => R.uw ? y : Math.min(y, T.at(s.x + ux * e + s.nx * .14, s.z + uz * e + s.nz * .14) - .04); for (const e of [-1.7, -.62, .62, 1.7]) { const f = foot(e); g.box(s.x + ux * e + s.nx * .07, f, s.z + uz * e + s.nz * .07, .09, y + 2.75 - f, .14, ux, uz); }
+    { const f = Math.min(foot(-1.7), foot(0), foot(1.7)); if (f < y - .02) { g.set(P('concrete'), [150, 148, 142]); g.box(s.x + s.nx * .05, f, s.z + s.nz * .05, 3.4, y + .1 - f, .1, ux, uz, true); } } // on a slope the front stands on a sill
+    for (const e of [-1, 0, 1]) { g.set(GLASS, [60, 62, 64], 1.05, 2.45, R.uw ? 2 : packed(s.t ?? 0, e, s.i)); const X = s.x + ux * e * 1.16, Z = s.z + uz * e * 1.16, h = e ? .5 : .56; g.wall(X - ux * h + s.nx * .055, Z - uz * h + s.nz * .055, X + ux * h + s.nx * .055, Z + uz * h + s.nz * .055, y + .1, y + 2.55, s.nx, s.nz, y); }
     if (hash(s.i, 3) > .4) { // awning
       g.set(P('carpet'), c); const p = (a: number, o: number, yy: number): V3 => [s.x + ux * a + s.nx * o, yy, s.z + uz * a + s.nz * o]; col?.quad(p(-2.2, .2, y + 2.8), p(2.2, .2, y + 2.8), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35)); g.quad(p(-2.2, .2, y + 2.8), p(2.2, .2, y + 2.8), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35), [s.nx * .39, .92, s.nz * .39], [0, 0, 4.4, 0, 4.4, 1.1, 0, 1.1]); g.quad(p(-2.2, .2, y + 2.78), p(2.2, .2, y + 2.78), p(2.2, 1.25, y + 2.33), p(-2.2, 1.25, y + 2.33), [0, -1, 0], [0, 0, 4.4, 0, 4.4, 1.1, 0, 1.1]); g.quad(p(-2.2, 1.25, y + 2.15), p(2.2, 1.25, y + 2.15), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35), [s.nx, 0, s.nz], [0, 0, 4.4, 0, 4.4, .2, 0, .2]);
     }
