@@ -3,7 +3,7 @@ import type { ChunkData } from '../../world/types';
 
 type Prop = NonNullable<ChunkData['p']>[number];
 /** Every kind of lamp: how far out along its arm the light hangs, and how wide the pool of light on the ground is (metres). */
-export const POOL: Record<string, [number, number]> = { streetlamp: [2.2, 15], polelamp: [2.2, 15], lamp: [0, 10], avelamp: [0, 10], busstop: [0, 5], arclamp: [2.2, 15], arclamp2: [0, 17], lotlamp: [.6, 13], lotlamp2: [0, 16], lotdisc: [0, 14], mastlamp: [0, 17] };
+export const POOL: Record<string, [number, number]> = { streetlamp: [2.2, 15], polelamp: [2.2, 15], lamp: [0, 10], avelamp: [0, 10], busstop: [0, 5], arclamp: [2.2, 15], arclamp2: [0, 17], lotlamp: [.6, 13], lotlamp2: [0, 16], lotdisc: [0, 14], mastlamp: [0, 17], rwylight: [0, 4], rwygreen: [0, 3] };
 /** The farthest a lamp's light reaches from its post: 15 m around a head that hangs 2.2 m out (masks() in src/world/gen.worker.ts). */
 export const FAR = 17.2;
 

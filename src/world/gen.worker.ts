@@ -3,6 +3,7 @@ import { POOL } from '../regions/pa/lamps';
 import { ramps } from '../regions/pa/ramps';
 import { divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
 import { cutsLines, paintLines, paintMarks } from '../regions/pa/lanes';
+import { paintShapes } from '../regions/pa/airfield';
 import { lampsAround } from '../regions/pa/lamps';
 import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
@@ -276,7 +277,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   const zeb: number[][] = [], zr: RData[] = []; for (const r of rs) if (r.x === 1) { /* many crossings are mapped twice, once per direction */ const e = r.p.length, m = [(r.p[0] + r.p[e - 2]) / 2, (r.p[1] + r.p[e - 1]) / 2, r.p[e - 2] - r.p[0], r.p[e - 1] - r.p[1]]; if (zeb.some(q => Math.hypot(q[0] - m[0], q[1] - m[1]) < 4.5 && Math.abs(q[2] * m[2] + q[3] * m[3]) > .8 * Math.hypot(q[2], q[3]) * Math.hypot(m[2], m[3]))) continue; zeb.push(m); zr.push(r); }
   for (const m of zeb) for (const [x, z] of jn) if (Math.hypot(m[0] - x, m[1] - z) < 24) ln([x, z, m[0], m[1]], '#000', 5); // no scraps of centre line between a crosswalk and its junction
   for (const r of zr) { ln(r.p, '#000', 4.6); ln(r.p, '#f00', 2.8, [.55, .6]); }
-  if (d.mk) paintMarks(p, d.mk);
+  if (d.mk) paintMarks(p, d.mk); if (d.pt) paintShapes(p, d.pt);
   const N = (n >> 1), ao = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!; ao.fillStyle = '#fff'; ao.fillRect(0, 0, N, N); const s = (N - 2) / CH; ao.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s);
   for (const q of d.b ?? []) { const t = Math.min(q.e, 14); for (const [w, al] of [[t * .9, .13], [t * .45, .2], [1.2, .3]]) { ao.strokeStyle = `rgba(0,0,0,${al})`; ao.lineWidth = w; ao.lineJoin = 'round'; ao.beginPath(); path(ao, q.p, true); ao.stroke(); } ao.fillStyle = 'rgba(0,0,0,.5)'; ao.beginPath(); path(ao, q.p, true); ao.fill(); }
   for (const r of d.r ?? []) if (r.tn) { ao.strokeStyle = 'rgba(0,0,0,.92)'; ao.lineWidth = 12; ao.lineCap = 'butt'; ao.beginPath(); path(ao, r.p, false); ao.stroke(); }
