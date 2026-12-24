@@ -19,9 +19,10 @@ export function doorOf(b: BData): Door | null {
     near = d; best = { x: ax + ux * at, z: az + uz * at, ux, uz, nx: e[2], nz: e[3], room: w };
   } return best;
 }
+const on = (x: number, z: number, p: number[], w: number) => { for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], t = Math.min(1, Math.max(0, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) < w) return true; } return false; };
 /** The path from a front door to the sidewalk or the street, straight out from the house. Null when there is none close by, or something is in the way. */
 export function walkOf(b: BData, d: ChunkData, x0: number, z0: number, size: number): number[] | null {
-  const o = b.s === 'house' && doorOf(b); if (!o) return null; const on = (x: number, z: number, p: number[], w: number) => { for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], t = Math.min(1, Math.max(0, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) < w) return true; } return false; };
+  const o = b.s === 'house' && doorOf(b); if (!o) return null;
   for (let s = 1; s < 22; s += .5) {
     const x = o.x + o.nx * s, z = o.z + o.nz * s; if (x < x0 || z < z0 || x > x0 + size || z > z0 + size) return null; if (d.b?.some(q => q !== b && inPoly(x, z, q.p))) return null;
     if (d.a?.some(q => (q.k === 'C' || q.k === 'A') && inPoly(x, z, q.p)) || d.r?.some(r => !r.x && on(x, z, r.p, r.w / 2))) return s < 2 ? null : [o.x, o.z, x, z];
@@ -29,7 +30,7 @@ export function walkOf(b: BData, d: ChunkData, x0: number, z0: number, size: num
 }
 const PAINT: V3[] = [[122, 32, 34], [34, 58, 84], [38, 70, 54], [226, 222, 212], [92, 58, 38], [52, 54, 58], [176, 128, 48], [70, 100, 112]], METAL: V3 = [36, 39, 42], STEP: V3 = [176, 172, 163];
 /** ground: height of the ground at a place. floor: of the ground floor. top: of the wall. */
-export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top: number, ground: (x: number, z: number) => number, taken: { x: number; z: number }[]) {
+export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top: number, ground: (x: number, z: number) => number, taken: { x: number; z: number }[], roads: ChunkData['r'] = []) {
   const o = doorOf(b); if (!o || taken.some(s => Math.hypot(s.x - o.x, s.z - o.z) < 3.6)) return; const { ux, uz, nx, nz } = o, at = (a: number, out: number): [number, number] => [o.x + ux * a + nx * out, o.z + uz * a + nz * out], home = b.s === 'house';
   const box = (a: number, out: number, y: number, w: number, h: number, d: number, under = false) => { const [x, z] = at(a, out); g.box(x, y, z, w, h, d, ux, uz, under); }, [fx, fz] = at(0, 1), y = Math.max(floor, ground(fx, fz) + .03), tall = top - y; if (tall < 2.2) return;
   const r = (k: number) => hash(b.i, k), trim: V3 = [232, 228, 218];
@@ -46,8 +47,10 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
   // the landing, and steps down to the ground
   const roof = home && tall > 2.85 && r(33) < .5, W = home ? roof ? 2.1 : 1.5 : 2.6, D = roof ? 1.35 : 1.05, [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low; g.set(P('concrete'), STEP);
   if (drop > .06) { const f = Math.min(low, ground(...at(W / 2, D)), ground(...at(-W / 2, D)), ground(...at(W / 2, 0)), ground(...at(-W / 2, 0))) - .3; box(0, D / 2, f, W, y - .02 - f, D); const [cx, cz] = at(0, D / 2); col?.box(cx, f, cz, W, y - .02 - f, D, ux, uz);
-    for (let i = 1; i <= 16; i++) { // down to wherever the ground is: it may fall away as the steps go out
-      const s = D + (i - .5) * .3, h = y - .02 - i * .18, [sx, sz] = at(0, s), gy = ground(sx, sz); if (h < gy + .02) break; const f = gy - .4; box(0, s, f, 1.3, h - f, .3); col?.box(sx, f, sz, 1.3, h - f, .3, ux, uz); } }
+    // as many steps as it takes to meet the ground, which may fall away as they go out; none into the traffic
+    const h = (n: number) => { const [x, z] = at(0, D + n * .3 + .15); return roads!.some(r => r.k !== 'C' && !r.x && on(x, z, r.p, r.w / 2)) ? null : y - .02 - ground(x, z); };
+    let n = 0; for (let i = 0; i <= 10; i++) { const q = h(i); if (q === null) break; if (q / (i + 1) <= .23) { n = i; break; } }
+    const fall = (h(n) ?? 0) / (n + 1); for (let i = 1; i <= n; i++) { const s = D + (i - .5) * .3, [sx, sz] = at(0, s), f = ground(sx, sz) - .4, t = y - .02 - i * fall; if (t < f + .4) continue; box(0, s, f, 1.3, t - f, .3); col?.box(sx, f, sz, 1.3, t - f, .3, ux, uz); } }
   if (roof) {
     const rc: V3 = [parseInt(b.rc.slice(1, 3), 16), parseInt(b.rc.slice(3, 5), 16), parseInt(b.rc.slice(5, 7), 16)], hi = y + Math.min(2.78, tall - .05), lo = y + 2.36, w = W / 2 + .12, p = (a: number, out: number, h: number): V3 => { const [x, z] = at(a, out); return [x, h, z]; }, out = D + .12, l = Math.hypot(out, hi - lo);
     g.set(P('shingle'), rc); g.quad(p(-w, 0, hi), p(w, 0, hi), p(w, out, lo), p(-w, out, lo), [nx * (hi - lo) / l, out / l, nz * (hi - lo) / l], [0, 0, w * 2, 0, w * 2, l, 0, l]);
