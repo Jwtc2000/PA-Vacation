@@ -36,7 +36,7 @@ export class Touch {
     const { el, base } = this; el.hidden = true; base.append(this.knob); el.append(base); ui.root.prepend(el); ui.root.append(this.turn); { const s = document.createElement('style'); s.textContent = touchCss(); document.head.append(s); }
     for (const a of ALL) { const k = h('button', `tb tb-${a}`); k.type = 'button'; k.tabIndex = -1; k.hidden = true; k.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (this.on.has(a)) return; k.setPointerCapture(e.pointerId); this.on.set(a, e.pointerId); this.press(a, true); }; k.onpointerup = k.onpointercancel = k.onlostpointercapture = e => { if (this.on.get(a) === e.pointerId) this.free(a); }; this.b.set(a, k); el.append(k); }
     const top = h('div', 'ttop'), t = (n: string, f: () => void) => { const k = h('button', '', n); k.type = 'button'; k.tabIndex = -1; k.onclick = f; top.append(k); return k; }, tap = (a: Action) => () => G.input.press(a);
-    t('Menu', tap('cancel')); t('Phone', tap('phone')); t('View', tap('cam')); t('•••', () => moreActions(ui)).ariaLabel = 'More actions'; el.append(top);
+    t('Menu', tap('cancel')); t('Phone', tap('phone')).classList.add('tph'); t('View', tap('cam')); t('•••', () => moreActions(ui)).ariaLabel = 'More actions'; el.append(top);
     el.onpointerdown = e => {
       if ((e.target as HTMLElement).closest('button')) return; e.preventDefault(); el.setPointerCapture(e.pointerId); const left = (G.set.touch.lefty ? innerWidth - e.clientX : e.clientX) < innerWidth * .42 && e.clientY > innerHeight * .3;
       if (left && !this.move && !this.ui.photoMode) { this.move = { id: e.pointerId, x: e.clientX, y: e.clientY }; base.style.left = `${e.clientX}px`; base.style.top = `${e.clientY}px`; base.classList.add('on'); this.steer(0, 0); }
