@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Relief, type ReliefInfo, type Terrain, type WorldMeta } from './types';
 import { PHOTO, PHOTOS } from './materials';
 import type { Sky } from './sky';
+import { evening } from '../regions/pa/dusk';
 import { loadBaked } from '../core/assets';
 import { FAR_LIGHTS } from '../regions/pa/lamps';
 interface Info extends ReliefInfo { roads: { p: number[]; b: number; w: number; n: string }[] }
@@ -72,7 +73,7 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),s=q.w,ho=ste
   /** Inside the mapped area, where the detailed city replaces these buildings. */
   private local(x: number, z: number, r: number) { const b = this.bounds; return x - r > b[0] && z - r > b[1] && x + r < b[2] && z + r < b[3]; }
   update(sky: Sky, cam: THREE.PerspectiveCamera, view: number, t: number) {
-    const c = this.cam; c.position.copy(cam.position); c.quaternion.copy(cam.quaternion); c.fov = cam.fov; c.aspect = cam.aspect; c.updateProjectionMatrix(); c.updateMatrixWorld(); const u = this.u, s = sky.sun, dd = THREE.MathUtils.smoothstep(sky.dir.y, -.12, .2), f = (sky.scene.fog as THREE.FogExp2).color; u.view.value = view; for (const h of this.homes) { const q = Math.hypot(h.x - cam.position.x, h.z - cam.position.z), e = q - h.r; h.m.visible = q + h.r > view + 90 || !this.local(h.x, h.z, h.r); h.g.instanceCount = Math.ceil(h.n * (e < 1500 ? 1 : e < 2800 ? .55 : e < 4500 ? .25 : .1)); } /* each district lists its largest buildings first; from afar the photograph carries the rest */ u.t.value = t; u.night.value = sky.night; u.sun.value.copy(s.position).sub(s.target.position).normalize(); u.sunC.value.copy(s.color).multiplyScalar(s.visible ? s.intensity : 0); u.ambC.value.setRGB(.05 + .62 * dd, .06 + .72 * dd, .1 + .86 * dd); u.haze.value.copy(f).multiplyScalar(1.15);
+    const c = this.cam; c.position.copy(cam.position); c.quaternion.copy(cam.quaternion); c.fov = cam.fov; c.aspect = cam.aspect; c.updateProjectionMatrix(); c.updateMatrixWorld(); const u = this.u, s = sky.sun, dd = THREE.MathUtils.smoothstep(sky.dir.y, -.12, .2), f = (sky.scene.fog as THREE.FogExp2).color; u.view.value = view; for (const h of this.homes) { const q = Math.hypot(h.x - cam.position.x, h.z - cam.position.z), e = q - h.r; h.m.visible = q + h.r > view + 90 || !this.local(h.x, h.z, h.r); h.g.instanceCount = Math.ceil(h.n * (e < 1500 ? 1 : e < 2800 ? .55 : e < 4500 ? .25 : .1)); } /* each district lists its largest buildings first; from afar the photograph carries the rest */ u.t.value = t; u.night.value = sky.night; u.sun.value.copy(s.position).sub(s.target.position).normalize(); u.sunC.value.copy(s.color).multiplyScalar(s.visible ? s.intensity : 0); u.ambC.value.setRGB(.05 + .62 * dd, .06 + .72 * dd, .1 + .86 * dd); if (REGION.realSea) u.ambC.value.add(evening(sky.dir.y)); u.haze.value.copy(f).multiplyScalar(1.15);
     const K = sky.cur; u.hz.value = 1.1e-5 + 2.2e-5 * K.cloud * K.cloud + Math.max(0, K.fog - .0005) * .9; u.hz.value += (2.5e-6 - u.hz.value) * this.clear; const sh = (sky.sea.material as THREE.ShaderMaterial).uniforms.hz; if (sh) sh.value = u.hz.value;
   }
 }
