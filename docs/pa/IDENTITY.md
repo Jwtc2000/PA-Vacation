@@ -41,6 +41,17 @@ In `src/pa/palette.ts`, and as variables in `src/pa/theme.css`.
 
 Sockeye is for dark backgrounds and for fills with ink on top. It is too pale for text on snow; use Beacon.
 
+## The phone
+
+The first page shows one card in Sockeye, the newest message you have not read, and nothing else in that colour but the small counts. Under it: what to do next, who is here, search, four folders and a dock. No page scrolls.
+
+![The phone: first page, a folder, search, notifications, and held sideways](../images/pa/phone.webp)
+
+- **Every app is two taps away.** Put a new app in a folder and give it one line of words in `src/pa/phone/folders.ts`. Until then it lands in "Things to do" by itself.
+- **To say something on the first page**, add to `GLANCES` (`src/regions/pa/firstpage.ts`). Toasts with a heading are kept under Notifications (`src/pa/phone/notices.ts`).
+- **Only things you look up or choose from are apps.** What you do with your body, like walking or getting on a board, is always there and never on the phone.
+- Tabs in an app: a `.two` row of buttons with `aria-pressed`, so LB and RB turn them.
+
 ## Lettering
 
 - **National Park** for names and headings. It is drawn after the routed wooden signs at park entrances, which is the kind of sign this town has at the end of the road.
