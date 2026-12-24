@@ -1,8 +1,10 @@
 """Lays the driveways of Port Angeles: the city has drawn the edges of about 8,000, each open where it meets the street, a garage or a wall.
 They are closed there, checked to be driveways and not the lawns between them, and added to the map's areas with `dw` set: A asphalt, C concrete, D gravel.
+Trees, poles and lamps that stood in one go beside it. A third of those with room for it get a parked car (`v` with 2 as its fourth number), up by the house.
 Run from the repository root, after anything that moves buildings or streets and before make_wires.py; safe to repeat.
 Needs data/raw-pa/city.json (REGION=pa python ../../tools/fetch_city.py, from data/raw-pa).   python tools/pa/make_drives.py"""
-import collections, glob, json, math, os, sys
+import collections, glob, hashlib, json, math, sys
+import numpy as np, shapely
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 from shapely.strtree import STRtree
@@ -21,10 +23,12 @@ def longer(p, by):
 
 def main():
     D = json.load(open(RAW)); files = sorted(glob.glob(OUT + '/*.json')); C = {f: json.load(open(f, encoding='utf8')) for f in files}
+    M = json.load(open('public/data-pa/world.json', encoding='utf8')); H = np.fromfile('public/data-pa/terrain.bin', '<u2').reshape(M['h'], M['w'])
+    ground = lambda x, z: float(H[min(max(round((z - M['z0']) / M['cell']), 0), M['h'] - 1), min(max(round((x - M['x0']) / M['cell']), 0), M['w'] - 1)]) * M['hs']
     for c in C.values():
+        if 'v' in c: c['v'] = [v for v in c['v'] if len(v) < 4 or v[3] != 2]
         if 'a' in c:
             c['a'] = [a for a in c['a'] if not a.get('dw')]
-            if not c['a']: del c['a']
     raw = [q for q in D['lot'] if q['t']['Type'] == 'Driveway' and q['t']['Status'] == 'Active']; E = []
     for q in raw:
         p = [q['p'][0]] + [b for a, b in zip(q['p'], q['p'][1:]) if math.dist(a, b) > .02]
@@ -62,12 +66,13 @@ def main():
         for j, l in run.items(): w[E[j][1]] += l
         got[w.most_common(1)[0][0]].append(f); n['shapes'] += 1
     # ---- into the chunks
+    whole = []
     for k, v in sorted(got.items()):
         for g in parts(unary_union([f.buffer(.04, join_style='mitre') for f in v])):
             cut = [houses[j] for j in TH.query(g)] + [lots[j] for j in TP.query(g)]; g = g.difference(unary_union(cut)) if cut else g
             for q in parts(g.buffer(-.25, join_style='mitre').buffer(.25, join_style='mitre').simplify(.08)):
                 if q.area < 3: continue
-                n['driveways ' + k] += 1; n['m2'] += round(q.area); x0, z0, x1, z1 = q.bounds
+                whole.append(q); n['driveways ' + k] += 1; n['m2'] += round(q.area); x0, z0, x1, z1 = q.bounds
                 for i in range(math.floor((x0 - 2) / CH), math.floor((x1 + 2) / CH) + 1):
                     for j in range(math.floor((z0 - 2) / CH), math.floor((z1 + 2) / CH) + 1):
                         f = f'{OUT}/{i}_{j}.json'
@@ -88,8 +93,51 @@ def main():
                 q = [round(to.x, 2), round(to.y, 2), *q[2:]]; n['trees moved aside'] += 1
             o += q
         if 't' in c: c['t'] = o
+    # ---- the city draws some poles and lamps a little off, in a driveway: they go beside it, never so far that make_wires.py would lose them
+    UP = ('pole', 'polelamp', 'streetlamp', 'lamp'); feet = [LineString(pairs(r['p'])).buffer(r['w'] / 2, cap_style='flat') for c in C.values() for r in c.get('r', []) if r['c'] in FOOT and len(r['p']) > 3]
+    city = STRtree([Point(q['p']) for q in D['pole']]); trunk = STRtree([Point(t[i], t[i + 1]) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)]); TF = STRtree(feet); move = []
+    tar = STRtree([LineString(pairs(r['p'])).buffer(r['w'] / 2) for c in C.values() for r in c.get('r', []) if r['c'] not in FOOT and len(r['p']) > 3])       # round at the ends, for corners
+    near = lambda s: city.geometries[city.nearest(s)].distance(s) < 4.5
+    stand = [Point(q[1], q[2]) for c in C.values() for q in c.get('p', [])]; TS = STRtree(stand)
+    for f, c in C.items():
+        for q in c.get('p', []):
+            p = Point(q[1:3])
+            if q[0] not in UP or not TD.query(p, predicate='intersects').size: continue
+            ring = [Point(q[1] + r * math.cos(a * math.pi / 12), q[2] + r * math.sin(a * math.pi / 12)) for r in (.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5) for a in range(24)]
+            to = next((s for walk in (True, False) for s in ring if free(s, .3) and not tar.query(s, predicate='intersects').size and all(s.distance(m[2]) > .8 for m in move) and not trunk.query(s.buffer(.6), predicate='intersects').size and not (walk and TF.query(s, predicate='intersects').size)
+                       and all(stand[j].distance(p) < .01 for j in TS.query(s.buffer(.8), predicate='intersects')) and ('pole' not in q[0] or near(s)) and f'{OUT}/{math.floor(s.x / CH)}_{math.floor(s.y / CH)}.json' in C), None)
+            if to is None: n['poles and lamps with nowhere to go'] += 1; continue
+            move.append((f, q, to)); n['poles and lamps moved aside'] += 1
+    for f, q, to in move:
+        C[f]['p'].remove(q); g = f'{OUT}/{math.floor(to.x / CH)}_{math.floor(to.y / CH)}.json'; C[g].setdefault('p', []).append([q[0], round(to.x, 2), round(to.y, 2), *q[3:]])
+        if not C[f]['p']: del C[f]['p']
+    # ---- a car in some of them: lengthways, as near the house as it fits, clear of the street, the sidewalk, trees, poles and other cars
+    things = [Point(t[i], t[i + 1]).buffer(.5) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(q[1], q[2]).buffer(.45) for c in C.values() for q in c.get('p', [])]
+    things += [Point(v[0], v[1]).buffer(2.6) for c in C.values() for v in c.get('v', [])]; feet = [LineString(pairs(r['p'])).buffer(r['w'] / 2 + .3, cap_style='flat') for c in C.values() for r in c.get('r', []) if r['c'] in FOOT and len(r['p']) > 3]
+    street = [LineString(pairs(r['p'])) for c in C.values() for r in c.get('r', []) if r['c'] not in FOOT and len(r['p']) > 3]; TX, TF, TW = STRtree(things), STRtree(feet), STRtree(street)
+    def car(x, z, u, l=4.9, w=2.1): v = (-u[1], u[0]); return Polygon([(x + u[0] * a * l / 2 + v[0] * b * w / 2, z + u[1] * a * l / 2 + v[1] * b * w / 2) for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
+    for q in sorted(whole, key=lambda q: q.bounds):
+        cx, cz = q.representative_point().coords[0]; h = int(hashlib.md5(b'%.1f,%.1f' % (cx, cz)).hexdigest()[:8], 16)
+        if h % 100 >= 45 or q.area < 14: continue
+        r = list(q.minimum_rotated_rectangle.exterior.coords); a, b = sorted(((r[1][0] - r[0][0], r[1][1] - r[0][1]), (r[2][0] - r[1][0], r[2][1] - r[1][1])), key=lambda e: -math.hypot(*e)); road = street[TW.nearest(q)]
+        fit = q.buffer(.2); shapely.prepare(fit); x0, z0, x1, z1 = q.bounds; spots = []
+        for e in (a, b):
+            d = math.hypot(*e) or 1; u = (e[0] / d, e[1] / d); v = (-u[1], u[0]); m = q.minimum_rotated_rectangle.centroid; R = math.hypot(x1 - x0, z1 - z0) / 2
+            I, J = (k.ravel() for k in np.meshgrid(np.arange(-R, R + .1, .6), np.arange(-R, R + .1, .6))); X, Z = m.x + u[0] * I + v[0] * J, m.y + u[1] * I + v[1] * J; on = shapely.contains_xy(fit, X, Z)
+            spots += [(-road.distance(Point(x, z)) + abs(j) * .3, x, z, u) for x, z, j in zip(X[on], Z[on], J[on]) if fit.contains(car(x, z, u))]
+            if spots: break
+        for _, x, z, u in sorted(spots, key=lambda s: s[0]):
+            g = car(x, z, u)
+            if any(T.query(g, predicate='intersects').size for T in (TX, TF, TR)) or TH.query(car(x, z, u, 5.3, 2.3), predicate='intersects').size: continue
+            if max(e := [ground(x + u[0] * i + -u[1] * j, z + u[1] * i + u[0] * j) for i in (-2, 0, 2) for j in (-.8, .8)]) - min(e) > .35: n['spots too steep for a car'] += 1; continue
+            f = f'{OUT}/{math.floor(x / CH)}_{math.floor(z / CH)}.json'
+            if f not in C: continue
+            if road.distance(Point(x + u[0], z + u[1])) < road.distance(Point(x - u[0], z - u[1])): u = (-u[0], -u[1])
+            if h // 100 % 5 == 0: u = (-u[0], -u[1])      # most drive in nose first
+            C[f].setdefault('v', []).append([round(x, 2), round(z, 2), round(math.atan2(*u), 2), 2]); n['cars parked'] += 1; break
     if '--dry' not in sys.argv:
         for f, c in C.items():
+            if not c.get('a', 1): del c['a']
             s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
             if s != open(f, encoding='utf8').read(): open(f, 'w', encoding='utf8').write(s); n['chunks written'] += 1
     for k, v in n.items(): print('  ', k, v)
