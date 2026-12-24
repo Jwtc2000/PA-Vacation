@@ -70,7 +70,7 @@ UW Simulator did this for the University of Washington campus. Strait Up keeps t
 </tr>
 </table>
 
-Port Angeles has 20 postcards to find, five odd jobs, three street races and a first mission, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
+Port Angeles has 20 postcards to find, five odd jobs, three street races and a first mission, all listed on your phone. You can also fish and crab at six real spots, sell the catch on City Pier, run your own table at the market there, and rent and furnish a home downtown. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
 
 ## Quick start
 
