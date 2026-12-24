@@ -13,7 +13,7 @@ import { ground, texName } from '../regions/pa/surfaces';
 import { HOUSE_WALL, HOUSE_WINDOW } from '../regions/pa/houses';
 import { MURAL, MURAL_GLSL, REAR, REAR_WINDOW } from '../regions/pa/backs';
 import { MOTEL, MOTEL_SHIFT, MOTEL_WINDOW } from '../regions/pa/motels';
-import { CLAD } from '../regions/pa/walls';
+import { CLAD, CLAD_BOARDS, CLAD_BUMP, CLAD_KIND } from '../regions/pa/walls';
 import { SHOP, SHOP_DOOR, SHOP_PANE, SHOP_ROOM } from '../regions/pa/oldtown';
 import { FAR_SNOW, GROUND_SNOW, ROOF_SNOW } from '../regions/pa/snow';
 
@@ -30,7 +30,7 @@ vec3 photo(vec2 p){vec2 gx=dFdx(p),gy=dFdy(p),a=(p-vec2(${REGION.photoA[0].toFix
  ${PHOTO_GRADE}}`;
 export const U = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uSnow: { value: 0 } };
 const GROUND = ['asphalt', 'g_concrete', 'redsq', 'soil', 'grass', 'gravel', ...(REGION.uw ? [] : ['rock'] /* src/regions/pa/crags.ts */)];
-const TILE: Record<string, number> = { brick: 1.9, brickold: 2, stone: 2.6, concrete: 3.2, stucco: 3, siding: 2.4, metal: 2.2, panel: 3.2, shingle: 2.6, gravelroof: 4, carpet: .7, plaster: 3, planks: 2 };
+const TILE: Record<string, number> = { brick: 1.9, brickold: 2, stone: 2.6, concrete: 3.2, stucco: 3, siding: 2.4, metal: 2.2, panel: 3.2, shingle: 2.6, gravelroof: 4, carpet: .7, plaster: 3, planks: 2, ...(REGION.uw ? {} : { brick: .98, brickold: 2.7 } /* rows of brick 7 cm high, as they are */) };
 
 async function arr(names: readonly string[], sz: number, suffix: string, srgb: boolean, aniso: number) {
   const d = new Uint8Array(sz * sz * 4 * names.length), avg: THREE.Vector3[] = [];
@@ -106,7 +106,7 @@ ${SHOP}${MURAL_GLSL}`).replace('#include <map_fragment>', `
 {
  vec3 N=normalize(vWN);vec3 dpx=dFdx(vWP),dpy=dFdy(vWP);vec2 dux=dFdx(vU),duy=dFdy(vU);float det=dux.x*duy.y-duy.x*dux.y;det=abs(det)<1e-12?1e-12:det;
  vec3 Tg=normalize((dpx*duy.y-dpy*dux.y)/det+vec3(1e-9)),Bg=normalize((dpy*dux.x-dpx*duy.x)/det+vec3(1e-9));
- int sid=int(vA.z+.5);vec3 base=vC;gEmis=vec3(0.);gRough=.9;gN=N;int lay=sid>=100?sid-100:(sid<${SID.length}?int(uS3[sid].x+.5):7);float texAmt=1.,bump=1.;vec3 vd=normalize(vWP-cameraPosition);
+ int sid=int(vA.z+.5);vec3 base=vC;gEmis=vec3(0.);gRough=.9;gN=N;int lay=sid>=100?sid-100:(sid<${SID.length}?int(uS3[sid].x+.5):7);${CLAD_KIND}float texAmt=1.,bump=1.;vec3 vd=normalize(vWP-cameraPosition);
  bool glass=false;float ao=1.;
  if(sid<${SID.length}){
   vec4 a=uS1[sid],b=uS2[sid];float st=uS3[sid].y,L=vA.x,fh=vA.y,nb=(L<a.y+.9||a.x>20.)?0.:max(1.,floor(L/a.x+.5));float fi=floor(vU.y/fh);
@@ -150,9 +150,9 @@ ${SHOP}${MURAL_GLSL}`).replace('#include <map_fragment>', `
   else if(vA.w<1.5){float hd=step(abs(y-1.02),.16)*step(abs(lx-(w>1.5?.09:leaf-.1)),.018);base=mix(base*(.9+.1*step(.02,abs(fr-.1))),vec3(.6),hd);gRough=mix(.45,.25,hd);}
  ${MURAL_GLSL&&`}else if(sid==${MURAL}){base=pow(mural(vU,vA.xy,vA.w,pow(vC,vec3(1./2.2)),max(fwidth(vU.x),fwidth(vU.y))),vec3(2.2));lay=${layer('plaster')};texAmt=.35;gRough=.8;`}}else if(sid==92){vec2 cell=vec2(mod(vA.w,${this.signCols}.),floor(vA.w/${this.signCols}.));vec2 uvS=(cell+vec2(vU.x/vA.x,1.-vU.y/vA.y))/vec2(${this.signCols}.,${this.signRows}.);float t=textureGrad(uSign,vec2(uvS.x,1.-uvS.y),dFdx(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.),dFdy(vU)/vA.xy/vec2(${this.signCols}.,-${this.signRows}.)).r;
   base=mix(base,FG[clamp(int(vF.x+.5),0,11)],t);gEmis=base*(.06+uNight*.9);gRough=.4;texAmt=0.;}
- vec2 tuv=vU/uTile[lay];vec4 tx=texture(uArr,vec3(tuv,float(lay))),nt=texture(uNArr,vec3(tuv,float(lay)));
+ vec2 tuv=vU/uTile[lay];${CLAD_BOARDS}vec4 tx=texture(uArr,vec3(tuv,float(lay))),nt=texture(uNArr,vec3(tuv,float(lay)));
  vec3 tc=tx.rgb/max(uAvg[lay],vec3(.02));if(lay==2||lay==3){tc=vec3(mix(1.,dot(tc,vec3(.333)),.42));${'if(lay==2)base*=vec3(.70,.60,.47);'}}else if(lay==0||lay==1)tc=mix(vec3(1.),tc,.8);base*=mix(vec3(1.),clamp(mix(vec3(dot(tc,vec3(.333))),tc,${'.6'}),0.,2.2),texAmt);
- if(!glass&&texAmt>.2&&bump>.1){vec3 nn=nt.xyz*2.-1.;nn.z=max(nn.z,.2);gN=normalize(Tg*nn.x*bump+Bg*nn.y*bump+N*nn.z);}
+ if(!glass&&texAmt>.2&&bump>.1){vec3 nn=nt.xyz*2.-1.;${CLAD_BUMP}nn.z=max(nn.z,.2);gN=normalize(Tg*nn.x*bump+Bg*nn.y*bump+N*nn.z);}
  if(lay==2&&N.y<.5&&texAmt>.2){float jw=max(fwidth(vU.y),.006)*1.2;float rw=floor(vU.y/.52);vec2 j=vec2(fract(vU.x/1.15+mod(rw,2.)*.5)*1.15,fract(vU.y/.52)*.52);float jo=1.-smoothstep(.0,jw+.012,min(min(j.x,1.15-j.x),min(j.y,.52-j.y)));base*=1.-.22*jo*(1.-smoothstep(.02,.09,jw));base*=.95+.1*h21(vec2(rw,floor(vU.x/1.15+mod(rw,2.)*.5)));}
  ${'if(N.y>.6){float pud=uWet*smoothstep(.45,.7,fbm(vWP.xz*.35));base*=1.-.35*uWet;gRough=mix(gRough,.08,pud);}else gRough=mix(gRough,gRough*.6,uWet);'}${ROOF_SNOW}
  
