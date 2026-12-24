@@ -19,7 +19,7 @@ export const LAYOUT: Record<SkateButton, Place> = {
   dismount: { key: 'ride', pad: [4, 5], touch: 'Exit' },
 };
 /** The game's own action on each controller button: skating takes the press away from it. */
-export const PAD_ACTION = new Map<number, Action>((Object.keys(PAD) as Action[]).map(a => [PAD[a]!, a]));
+export const padActions = (input: object, i: number): Action[] => { const P = (input as { pads?: Partial<Record<Action, number>> }).pads ?? PAD /* the player's own buttons, once settings can change them */; return (Object.keys(P) as Action[]).filter(a => P[a] === i); };
 
 /** Where a touch button sits, in CSS pixels from the bottom right corner inside the safe area, and how wide it is. The thumb rests on Ollie; the way off the board is the furthest reach, so it is not hit by mistake. */
 export interface Spot { r: number; b: number; size: number }
