@@ -8,6 +8,11 @@ import { BERTH, local, world } from '../src/regions/edmonds/dock';
 import { clock12, next, sails, sister } from '../src/regions/edmonds/sailing';
 import { PIER } from '../src/regions/edmonds/pier';
 import { address } from '../src/regions/travel';
+import { FERRY } from '../server/ferry.js';
+import { COLS, Jigsaw, PIECES, REST, ROWS } from '../server/jigsaw.js';
+import { shuffle, tabs } from '../src/regions/edmonds/jigsaw';
+import { CHAIRS } from '../src/regions/edmonds/lounge';
+import { open, planned } from '../src/regions/trips';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const E = regionOf('edmonds'), D = 'public/' + E.data, json = (f: string) => JSON.parse(fs.readFileSync(D + f, 'utf8'));
 function inside(x: number, z: number, p: [number, number][]) { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
@@ -45,3 +50,13 @@ export function madeUpNames() {
   const real = /washington state ferr|wsdot|\bwsf\b|walla walla|spokane|puyallup|sounder|amtrak|bnsf|starbucks|arnies|anthony'?s/i; for (const v of Object.values(NAMES)) ok(!real.test(String(v)), `${v} is a real name`);
   for (const f of ['world.json', 'pois.json', 'registry.json']) { const m = fs.readFileSync(D + f, 'utf8').match(real); ok(!m, `${f} still says ${m?.[0]}`); }
 }
+/** The server and the game agree where the boat lies, and the walkway and the whole boat count as near it. */
+export function sharedFerryIsWhereTheBoatIs() { const [x, z] = world(BERTH.s, BERTH.t); ok(Math.hypot(x - FERRY.BERTH[0], z - FERRY.BERTH[1]) < .1, `the boat is at ${x.toFixed(2)}, ${z.toFixed(2)}`); ok(FERRY.NEAR > 67.05 && FERRY.GAP > 70000, 'too tight'); }
+/** Every piece has one place in the tray, straight sides only at the edge, and a tab for every hole. */
+export function jigsawFitsTogether() {
+  for (let n = 0; n < 40; n++) { ok(new Set(shuffle(n)).size === PIECES, `puzzle ${n} loses a piece`); for (let i = 0; i < PIECES; i++) { const [t, r, b, l] = tabs(n, i), x = i % COLS, y = Math.floor(i / COLS); ok(!t === !y && !l === !x && !r === (x === COLS - 1) && !b === (y === ROWS - 1), `piece ${i} has the wrong straight sides`); if (r) ok(r === -tabs(n, i + 1)[3], `piece ${i} does not fit the next one`); if (b) ok(b === -tabs(n, i + COLS)[0], `piece ${i} does not fit the one below`); } }
+}
+/** Pieces go in once, helpers are counted, and a new puzzle follows a finished one. */
+export function jigsawKeepsCount() { const j = new Jigsaw(3); ok(j.put('a', 'Ann', 0, 1) && !j.put('b', 'Ben', 0, 1) && !j.put('b', 'Ben', PIECES, 1) && !j.put('b', 'Ben', 1.5, 1), 'a bad piece went in'); for (let i = 1; i < PIECES; i++) ok(j.put('b', 'Ben', i, 100), `piece ${i}`); const s = j.state(); ok(s.full === 100 && s.by.a[1] === 1 && s.by.b[1] === PIECES - 1, 'the count is off'); ok(!j.tick(99 + REST) && j.tick(100 + REST) && j.n === 4 && !j.state().on.length, 'no next puzzle'); }
+/** Four chairs at the lounge table, and only trips with a map can be sailed to. */
+export function loungeAndTrips() { ok(CHAIRS.length === 4 && CHAIRS.every(i => Math.abs(SEATS[i].z - 45) < 1.3), 'chairs'); for (const t of open()) ok(regionOf(t.region).id === t.region, `${t.n} has no map`); ok(planned().length >= 2 && planned().every(t => !t.region), 'planned trips'); }
