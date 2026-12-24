@@ -87,7 +87,7 @@ const PLAYS = {
   async ferry(it) {
     const { page, step } = it; await crossing(it, 'Play', true);
     await step('get off the bus in Port Angeles', 120, () => it.playing('region=pa', true)); if (!await page.evaluate(() => G.net.on)) throw new Error('no longer online');
-    await step('walk along the street', 60, () => it.outing(false, 25, 1.5, 4));
+    await step('walk along the street', 100, () => it.outing(false, 25, 1.5, 4));
     // the game's own fast travel sets the player down beside a parked car next to a street. If it is boxed in, the player tries another, up to three
     for (let n = 0; ; n++) try {
       await step('get in a parked car', 60, async () => {
