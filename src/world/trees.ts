@@ -1,12 +1,13 @@
 /** Trees at real mapped positions and lidar heights: full models near the player, baked impostors beyond. */
 import * as THREE from 'three';
 import { Rng } from './types';
+import { G } from '../core/ctx';
 import { U } from './materials';
 import { SHADOW_ONLY, cluster, hidden, thin } from '../core/lod';
 import { loadModel, type Model } from '../core/assets';
 import { dust } from '../regions/pa/snow';
 import { season, wear } from '../regions/pa/seasons';
-import { CEDAR, conifer, FIR, frost, matte, NEEDLES, needles } from '../regions/pa/conifers';
+import { CEDAR, CLEAR, conifer, FIR, frost, matte, NEEDLES, needles } from '../regions/pa/conifers';
 
 const V = THREE.Vector3;
 /** Least width of a conifer for its height. In Port Angeles most stand in the open and spread. */
@@ -94,6 +95,7 @@ export class Trees {
   copy(t: { it: Float32Array; i: number; h: number }) { const { ty, sx } = this.kind(t.it, t.i), o = new THREE.Group(), T = this.types[ty], L = ([[T.g.wood, T.mesh[0]], [T.g.leaf, T.mesh[1]]] as const).map(([g, m]) => { const q = new THREE.InstancedMesh(g, m.material, 1); q.setMatrixAt(0, new THREE.Matrix4().makeScale(sx, t.h, sx)); q.frustumCulled = false; q.castShadow = true; o.add(q); return q; }); return { o, free: () => L.forEach(q => q.dispose()) }; }
   /** items: x, y, z, height, kind, crown radius, variant */
   update(cx: number, cz: number, fx: number, fz: number, far: number) {
+    const me = G.player?.p, away = me ? G.cam.position.distanceTo(me) : 0; CLEAR.value = away < 14 ? Math.max(1.3, away) : 1.3;
     const sets = [this.types.map(t => t.mesh), this.types.map(t => t.mid), this.types.map(t => t.sh)], a = sets.map(q => q.map(m => m[0].instanceMatrix.array as Float32Array)), cnt = sets.map(q => q.map(() => 0)), L2 = this.full * this.full, put = (l: number, ty: number, it: Float32Array, i: number, sx: number, h: number) => { if (cnt[l][ty] >= Trees.MAXN) return false; const o = cnt[l][ty]++ * 16, q = it[i + 6] * 1.7, c = Math.cos(q) * sx, s = Math.sin(q) * sx, m = a[l][ty]; m[o] = c; m[o + 1] = 0; m[o + 2] = -s; m[o + 3] = 0; m[o + 4] = 0; m[o + 5] = h; m[o + 6] = 0; m[o + 7] = 0; m[o + 8] = s; m[o + 9] = 0; m[o + 10] = c; m[o + 11] = 0; m[o + 12] = it[i]; m[o + 13] = it[i + 1]; m[o + 14] = it[i + 2]; m[o + 15] = 1; return true; }, im = this.imp.instanceMatrix.array as Float32Array, cell = this.imp.geometry.attributes.aCell as THREE.InstancedBufferAttribute; let n = 0; const N2 = this.near * this.near, F2 = far * far;
     for (const it of this.items.values()) for (let i = 0; i < it.length; i += 7) {
       const dx = it[i] - cx, dz = it[i + 2] - cz, d2 = dx * dx + dz * dz; if (d2 > F2) continue; const out = hidden(dx, dz, Math.sqrt(d2), fx, fz, 11); if (out && d2 > N2) continue; const k = it[i + 4], ty = k === 0 ? it[i + 6] % 3 : k === 1 ? 3 + it[i + 6] % 2 : 5, h = it[i + 3], T = this.types[ty], sx = Math.min(h * (k === 1 ? 1.25 : 1.7), Math.max(it[i + 5], h * (k === 2 ? .42 : k === 0 ? .2 : SLIM)) / T.g.cr);

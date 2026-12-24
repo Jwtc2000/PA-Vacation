@@ -47,13 +47,18 @@ export function needles(t: THREE.Texture): THREE.Texture {
     const v = (i / 4 / c.width | 0) / c.height, S = SPRAY[v > .615 ? 1 : 0], in_ = Math.min(1, Math.max(0, (v - S[2]) / (S[3] - S[2]))), k = .5 + .5 * Math.min(1, in_ * 1.5), l = p[i] * .3 + p[i + 1] * .6 + p[i + 2] * .1, g = p[i] > p[i + 1] ? .8 : .42; for (let q = 0; q < 3; q++) p[i + q] = (p[i + q] + (l * [.98, 1.02, .8][q] - p[i + q]) * g) * k;
   } x.putImageData(D, 0, 0); const o = new THREE.CanvasTexture(c); o.colorSpace = t.colorSpace; o.flipY = t.flipY; o.wrapS = t.wrapS; o.wrapT = t.wrapT; o.anisotropy = 4; return o;
 }
+/** How far the camera is from the player, in metres: trees.ts keeps it up to date. Boughs nearer than that and in the middle of the picture are left out, or a walk in the woods is a dark screen. */
+export const CLEAR = { value: 0 };
+const part = (s: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => {
+  s.uniforms.uClear = CLEAR; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uClear;').replace('#include <map_fragment>', `{float d=vViewPosition.z;if(d<uClear&&smoothstep(1.,.62,length(vViewPosition.xy)/(.5+d*.9))*smoothstep(0.,.6,uClear-d)>.02+.96*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))))discard;}\n#include <map_fragment>`);
+};
 /** Needles seen edge-on against the sun would shine like frost. */
 export function matte(m: THREE.Material) {
-  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.3;material.specularF90=0.;'); }; m.customProgramCacheKey = () => 'needles';
+  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.3;material.specularF90=0.;').replace('(.3+.7*smoothstep(.02,.16,', '(.36+.36*smoothstep(.0,.1,') /* dark needles hold snow too, snow.ts */; part(s); }; m.customProgramCacheKey = () => 'needles';
 }
 /** With snow on the boughs the dark inside of a tree greys too, or it shows as black holes. */
 export function frost(m: THREE.Material) {
-  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); dust(s, U.uSnow, .5, -1.6, -1.1, true); }; m.customProgramCacheKey = () => 'heartwood';
+  const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was.call(m, s, r); dust(s, U.uSnow, .5, -1.6, -1.1, true); part(s); }; m.customProgramCacheKey = () => 'heartwood';
 }
 /** Tints of the needles: the fir a dark grey green, the cedar more olive. */
 export const NEEDLES = [new THREE.Color(.3, .3, .34), new THREE.Color(.42, .375, .3)];

@@ -1,7 +1,8 @@
 // Port Angeles's evergreens: which trees they are (tools/pa/tree_kinds.py) and how they look (src/regions/pa/conifers.ts).
 import fs from 'node:fs';
+import * as THREE from 'three';
 import { ok } from 'node:assert/strict';
-import { CEDAR, conifer, FIR, keepClear } from '../src/regions/pa/conifers';
+import { CEDAR, CLEAR, conifer, FIR, frost, keepClear, matte } from '../src/regions/pa/conifers';
 
 const D = 'public/data-pa/c/', SEEN: number[][] = JSON.parse(fs.readFileSync('tools/regions/pa-trees.json', 'utf8')).trees;
 /** Trees the photos show stand in the map as the photos show them, and most of the town's trees are green in winter. */
@@ -15,4 +16,11 @@ export function conifersAreWhole() {
 }
 export function noCedarHangsIntoAStreet() {
   const it = new Float32Array([5, 0, 0, 15, 1, 2.5, 7, 30, 0, 0, 15, 1, 2.5, 7, 5, 0, 0, 15, 0, 2.5, 7]); keepClear(it, [{ k: 'A', c: 'res', w: 8, p: [0, -50, 0, 50] }]); ok(it[6] === 8 && it[13] === 7 && it[20] === 7);
+}
+/** The camera must not end up inside a dark tree: needles and wood near it both ask how far off the player is. */
+export function boughsOpenForTheCamera() {
+  for (const f of [matte, frost]) {
+    const m = new THREE.MeshStandardMaterial(); f(m); const s = { uniforms: {} as Record<string, unknown>, vertexShader: '', fragmentShader: '#include <common>\n#include <map_fragment>\n#include <alphatest_fragment>\n#include <lights_physical_fragment>' }; m.onBeforeCompile(s as never, null as never);
+    ok(s.uniforms.uClear === CLEAR && s.fragmentShader.includes('uniform float uClear') && s.fragmentShader.includes('discard'));
+  }
 }
