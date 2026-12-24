@@ -1,0 +1,57 @@
+// The door to online play, friends, blocks, reports, what chat may carry, and the owner's tools (server/social.js, filter.js, store.js).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { io } from 'socket.io-client';
+import { createServer } from '../server/index.js';
+import { contacts, mild, young } from '../server/filter.js';
+import { Store } from '../server/store.js';
+
+const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new Promise((ok, no) => s.timeout(3000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), next = (s, ev) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('no ' + ev)), 3000); s.once(ev, d => { clearTimeout(t); ok(d); }); });
+const look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, bid = n => n.repeat(32).slice(0, 32), TOKEN = 'test-token-test-token-test-token'; let pass = 0;
+async function test(name, over, fn) {
+  const S = createServer({ softCap: 6, hardCap: 6, maxServers: 2, ...over }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${S.server.address().port}`;
+  const dial = async () => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }); open.push(s); await next(s, 'connect'); return s; };
+  const join = async (n, d = {}) => { const s = await dial(), log = [], said = []; s.on('social', q => log.push(q)); s.on('chat', q => said.push(q)); const r = await ask(s, 'join', { adult: true, name: n, look, bid: bid(n), ...d }); await wait(30); return { s, r, log, said, op: q => ask(s, 'social', q) }; };
+  const owner = (p, body, token = TOKEN) => fetch(url + '/owner/' + p, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  try { await fn({ S, dial, join, owner }); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } finally { open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); }
+}
+const chat = async (a, t) => { a.s.emit('chat', { t }); await wait(60); };
+
+await test('nobody takes a seat without a yes to the age question', {}, async ({ join }) => { for (const adult of [false, undefined, 'yes', 1]) assert.equal((await join('A', { adult })).r.err, 'age'); assert.ok((await join('A')).r.ok); });
+await test('two players become friends when both ask, find each other again, and part', {}, async ({ join, S, dial }) => {
+  const a = await join('Ann'), b = await join('Ben'); assert.equal((await a.op({ op: 'friend', pid: b.r.pid })).friends, false); assert.deepEqual(b.log, [{ op: 'ask', pid: a.r.pid, name: 'Ann' }]); await a.op({ op: 'friend', pid: b.r.pid }); assert.equal(b.log.length, 1, 'asking again is not told again');
+  assert.equal((await b.op({ op: 'friend', pid: a.r.pid })).friends, true); assert.deepEqual(a.log, [{ op: 'friends', name: 'Ben' }]); const L = await a.op({ op: 'list' }); assert.equal(L.friends.length, 1); assert.equal(L.friends[0].pid, b.r.pid); assert.equal(L.friends[0].code, b.r.code); assert.ok(!JSON.stringify(L).includes('b:'), 'keys stay on the server');
+  const x = await dial(), H = await ask(x, 'social', { op: 'hello', bid: bid('Ann'), region: 'uw' }); assert.equal(H.friends[0].name, 'Ben'); assert.equal((await ask(await dial(), 'social', { op: 'hello', bid: bid('Ann'), region: 'pa' })).friends[0].code, undefined, 'no code for another map');
+  await b.op({ op: 'unfriend', ref: (await b.op({ op: 'list' })).friends[0].ref }); assert.equal((await a.op({ op: 'list' })).friends.length, 0); assert.ok(S);
+});
+await test('a friend on a private server shows as online, without the code', {}, async ({ join }) => { const a = await join('Ann'), b = await join('Ben'); await a.op({ op: 'friend', pid: b.r.pid }); await b.op({ op: 'friend', pid: a.r.pid }); b.s.disconnect(); await join('Ben', { make: 'private' }); const [f] = (await a.op({ op: 'list' })).friends; assert.equal(f.on, true); assert.equal(f.code, undefined); });
+await test('a block works both ways, survives a new visit, ends the friendship and can be lifted', {}, async ({ join }) => {
+  const a = await join('Ann'), b = await join('Ben'), c = await join('Cat'); await a.op({ op: 'friend', pid: b.r.pid }); await b.op({ op: 'friend', pid: a.r.pid }); a.log.length = b.log.length = 0; assert.ok((await a.op({ op: 'block', pid: b.r.pid })).ok); assert.deepEqual(a.log, [{ op: 'hide', pid: b.r.pid }]); assert.deepEqual(b.log, [], 'the blocked player is not told'); assert.equal((await a.op({ op: 'list' })).friends.length, 0);
+  await chat(b, 'from ben'); await chat(a, 'from ann'); assert.deepEqual(a.said.map(q => q.t), ['from ann']); assert.deepEqual(b.said.map(q => q.t), ['from ben']); assert.equal(c.said.length, 2);
+  await b.op({ op: 'friend', pid: a.r.pid }); assert.equal(a.log.length, 1, 'no friend request gets through'); assert.equal((await b.op({ op: 'duel' })).ok, false);
+  b.s.emit('leave', null, () => { }); await wait(40); const b2 = await join('Ben'); assert.deepEqual((await a.op({ op: 'list' })).hide, [b2.r.pid]); assert.deepEqual((await b2.op({ op: 'list' })).hide, [], 'the blocked player cannot see it'); await chat(b2, 'again'); assert.ok(!a.said.some(q => q.t === 'again'));
+  const L = await a.op({ op: 'list' }); assert.equal(L.blocks[0].name, 'Ben'); await a.op({ op: 'unblock', ref: L.blocks[0].ref }); await chat(b2, 'hello'); assert.ok(a.said.some(q => q.t === 'hello'));
+});
+await test('swearing is starred only for those who ask, and links, mail and numbers for everyone', {}, async ({ join }) => { const a = await join('Ann'), b = await join('Ben', { strict: true }); await chat(a, 'well shit, see evil.com or 360 555 0142 99'); assert.match(a.said[0].t, /shit, see \[hidden\] or/); assert.doesNotMatch(b.said[0].t, /shit/); assert.match(b.said[0].t, /\*\*\*\*/); await a.op({ op: 'prefs', strict: true }); await chat(b, 'shit'); assert.equal(a.said[1].t, '****'); });
+await test('the filters leave ordinary talk alone', {}, async () => {
+  for (const t of ['meet at 5.30', 'I got 10,000 on the pier', 'ok.see you there', '$1,234,567 now', 'the 101 to 112', 'press the button', 'Scunthorpe classic assassin']) { assert.equal(contacts(t), t); assert.equal(mild(t), t); }
+  for (const t of ['me@mail.com', 'http://a.b/c', 'join discord.gg/abc', '360-555-0142 22', '3605550142']) assert.match(contacts(t), /\[hidden\]/, t);
+  for (const t of ["i'm 14", 'im 12 lol', 'I am 15 years old', "I'm only 13.", "i'm in 7th grade", 'im 16 btw']) assert.ok(young(t), t); for (const t of ["I'm 5 minutes away", "i'm 25", "I'm 10 feet up", 'im 12th in the race', "I'm 3 blocks from you", 'my dog is 12', "I'm 1"]) assert.ok(!young(t), t);
+});
+await test('saying the same line over and over stops being passed on', {}, async ({ join }) => { const a = await join('Ann'); for (let i = 0; i < 5; i++) await chat(a, 'buy now'); assert.equal(a.said.length, 3); });
+await test('a report keeps the last lines, and the owner can close the account and open it again', { ownerToken: TOKEN, shutMs: 0 }, async ({ join, owner, S }) => {
+  const a = await join('Ann'), b = await join('Ben'); await chat(b, 'something nasty'); assert.ok((await a.op({ op: 'report', pid: b.r.pid, why: 'harassment', note: 'twice now' })).ok); assert.ok((await a.op({ op: 'report', pid: b.r.pid, why: 'harassment' })).ok); assert.equal((await a.op({ op: 'report', pid: b.r.pid, why: 'nonsense' })).ok, false);
+  const { reports: R } = await (await owner('reports')).json(); assert.equal(R.length, 1, 'the same report twice counts once'); assert.equal(R[0].name, 'Ben'); assert.equal(R[0].said[0].t, 'something nasty'); assert.equal(R[0].note, 'twice now'); assert.equal((await owner('reports', null, 'wrong')).status, 401);
+  const bye = next(b.s, 'bye'); assert.equal((await owner('close', { id: R[0].id, why: 'underage' })).status, 200); assert.equal((await bye).why, 'closed'); assert.equal((await join('Ben')).r.err, 'closed'); assert.ok(S.social.store.closed(R[0].who)); assert.equal((await owner('close', { id: 'none' })).status, 404);
+  assert.equal((await owner('reopen', { id: R[0].id })).status, 200); assert.ok((await join('Ben')).r.ok);
+});
+await test('somebody who says they are under 18 is reported by the game, once', { ownerToken: TOKEN }, async ({ join, owner }) => { const a = await join('Ann'); await chat(a, "i'm 14"); await chat(a, 'im 14 lol'); const { reports: R } = await (await owner('reports')).json(); assert.equal(R.length, 1); assert.equal(R[0].why, 'underage'); assert.equal(R[0].by, 'game'); });
+await test('without a token there are no owner tools', {}, async ({ owner }) => { const r = await owner('reports'); assert.ok(!(r.headers.get('content-type') ?? '').includes('json') || r.status === 404); });
+await test('a closed browser cannot come straight back with a new secret', { ownerToken: TOKEN }, async ({ join, S, owner }) => { const a = await join('Ann'); const k = [...S.social.seated()][0][0].key; await S.social.close(k, 'underage'); assert.equal((await join('Zed')).r.err, 'closed'); assert.equal((await owner('reopen', { id: 'b:' })).status, 404); assert.equal((await owner('reopen', { id: k })).status, 200); assert.ok((await join('Zed')).r.ok, 'opening the account opens the address too'); assert.ok(a); });
+await test('the file brings it all back, and a damaged one stops the server', {}, async () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'social-')), f = path.join(d, 's.json'), a = new Store(f); a.befriend({ key: 'b:1', name: 'A' }, { key: 'b:2', name: 'B' }); a.block('b:1', { key: 'b:3', name: 'C' }); a.close('b:4', 'underage'); a.flush(); const b = new Store(f); assert.equal(b.friends('b:2')[0].name, 'A'); assert.equal(b.blocks('b:1')[0].key, 'b:3'); assert.equal(b.closed('b:4').why, 'underage'); if (process.platform !== 'win32') assert.equal(fs.statSync(f).mode & 0o777, 0o600);
+  fs.writeFileSync(f, '{oops'); assert.throws(() => new Store(f)); fs.rmSync(d, { recursive: true });
+});
+console.log(`${pass} social tests passed`);
