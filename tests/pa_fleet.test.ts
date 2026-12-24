@@ -56,3 +56,11 @@ export function downloadedVehiclesAreComplete() {
   const X = 'public/assets/models/x/', info = JSON.parse(fs.readFileSync(X + 'info.json', 'utf8')), credits = fs.readFileSync('public/assets/credits.json', 'utf8'), bake = JSON.parse(fs.readFileSync('tools/bake.json', 'utf8')), src = JSON.parse(fs.readFileSync('tools/models.json', 'utf8')) as { id: string; uid: string }[];
   for (const id of Object.keys(PA_MODELS)) { ok(fs.statSync(`${X}${id}.glb`).size < 300e3, `${id} is too big`); ok(info[id]?.ax?.length === 3 && info[id].ax[0] > info[id].ax[1], `${id} has no axles`); ok(bake[id].lod > 0, `${id} has no plain shape`); const m = src.find(q => q.id === (bake[id].src ?? id)); ok(!!m && credits.includes(m.uid), `${id} is not credited`); }
 }
+/** Every vehicle's lamps are lit by a rule about where they are (bakedMat in src/core/assets.ts). On the log truck only its lamps may be there, or its tyres and bumper glow at night. */
+export function onlyLampsGlowOnTheLogTruck() {
+  for (const near of [true, false]) {
+    const g = logTruckGeo(near), p = g.getAttribute('position'), u = g.getAttribute('uv'); g.computeBoundingBox(); const half = (g.boundingBox!.max.z - g.boundingBox!.min.z) / 2, lit = new Set<string>();
+    for (let i = 0; i < p.count; i += 3) { const [x, y, z] = [0, 1, 2].map(a => (p.getComponent(i, a) + p.getComponent(i + 1, a) + p.getComponent(i + 2, a)) / 3); if (Math.abs(z) > half - .26 && y > .5 && y < .86 && Math.abs(x) > .42) lit.add(u.getX(i).toFixed(3)); }
+    ok(lit.size === 2, `${lit.size} materials glow, not 2 (${near ? 'near' : 'far'})`);
+  }
+}
