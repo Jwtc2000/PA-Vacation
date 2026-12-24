@@ -66,13 +66,17 @@ export class Player {
   /** A gesture for a number of seconds, or until the player moves when that is 0. */
   emote(clip: string, sec: number) { this.emo = { clip, until: sec ? G.t + sec : 0 }; this.person.play(clip, .2); }
   face(x: number, z: number) { this.yaw = Math.atan2(x - this.p.x, z - this.p.z); }
+  /** PA-Vacation: moves the player with the deck they stand or sit on (the ferry, src/regions/edmonds/crossing.ts), keeping their own movement. */
+  shift(x: number, z: number) { for (const v of [this.p, this.vis, this.head, this.sitAt]) if (v) { v.x += x; v.z += z; } const t = this.body.translation(), q = { x: t.x + x, y: t.y, z: t.z + z }; this.body.setTranslation(q, false); this.body.setNextKinematicTranslation(q); this.person.root.position.x += x; this.person.root.position.z += z; }
   sit(x: number, y: number, z: number, yaw: number) { this.mode = 'sit'; this.sitAt = new THREE.Vector3(x, y, z); this.yaw = yaw; this.person.play('Sitting_Idle_Loop', .3); this.col.setEnabled(false); }
   stand() { if (this.mode !== 'sit') return; this.mode = 'foot'; this.col.setEnabled(true); const s = this.sitAt!; this.teleport(s.x + Math.sin(this.yaw) * .55, s.y, s.z + Math.cos(this.yaw) * .55); }
   /** Puts a ride that has sunk into the ground back on top of it. The solver can let the capsule slip into the terrain mesh, after which it no longer counts as grounded and keeps falling. */
   unsink() { const ty = G.world.T.at(this.p.x, this.p.z); if (ty <= G.world.meta.lake - .5 || this.p.y >= ty - .02 || this.p.y < ty - 4) return; const q = { x: this.p.x, y: ty + .02 + FOOT, z: this.p.z }; this.p.y = ty + .02; this.body.setTranslation(q, true); this.body.setNextKinematicTranslation(q); this.ground = true; }
+  /** Whether the solver refused a sideways step although only level floor touches the capsule. It does this now and then on flat boxes and decks, and the player would stand there stuck; the same step without the push downwards goes through. */
+  private floored(d: THREE.Vector3) { const c = this.cc, m = c.computedMovement(), n = c.numComputedCollisions(); if (d.y > 0 || !n || Math.hypot(m.x, m.z) > .3 * Math.hypot(d.x, d.z)) return false; for (let i = 0; i < n; i++) if ((c.computedCollision(i)?.normal1.y ?? 0) < .98) return false; return true; }
   /** Slides the capsule by a desired motion; shared with boards, bikes and scooters. */
   move(d: THREE.Vector3) {
-    this.cc.computeColliderMovement(this.col, d, undefined, grp(CG.CHAR, this.filter)); const m = this.cc.computedMovement(), t = this.body.translation(), n = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }; if (this.cc.computedGrounded()) { const g = G.world.T.at(n.x, n.z) + FOOT; if (n.y < g && n.y > g - .4) n.y = g; } /* the solver lets a resting capsule creep into the terrain mesh */ this.body.setNextKinematicTranslation(n); this.body.setTranslation(n, false); this.p.set(n.x, n.y - FOOT, n.z); this.ground = this.cc.computedGrounded();
+    this.cc.computeColliderMovement(this.col, d, undefined, grp(CG.CHAR, this.filter)); if (this.floored(d)) this.cc.computeColliderMovement(this.col, { x: d.x, y: 0, z: d.z }, undefined, grp(CG.CHAR, this.filter)); const m = this.cc.computedMovement(), t = this.body.translation(), n = { x: t.x + m.x, y: t.y + m.y, z: t.z + m.z }; if (this.cc.computedGrounded()) { const g = G.world.T.at(n.x, n.z) + FOOT; if (n.y < g && n.y > g - .4) n.y = g; } /* the solver lets a resting capsule creep into the terrain mesh */ this.body.setNextKinematicTranslation(n); this.body.setTranslation(n, false); this.p.set(n.x, n.y - FOOT, n.z); this.ground = this.cc.computedGrounded();
     return { x: m.x, y: m.y, z: m.z, hits: this.cc.numComputedCollisions() };
   }
   update(dt: number) {
