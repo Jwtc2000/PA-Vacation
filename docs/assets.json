@@ -1674,7 +1674,7 @@
  },
  {
   "id": "elvs_hooded_sweat_jacket1",
-  "use": "the hoodie of the people of Port Angeles",
+  "use": "the hoodie, and the hood of the rain shell of the people of Port Angeles",
   "title": "Hooded sweat jacket (MakeHuman shirts02 pack)",
   "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
   "license": "CC BY 4.0",
@@ -1692,7 +1692,18 @@
   "authors": [
    "Elvaerwyn"
   ],
-  "changes": "simplified, fitted to our bodies, texture made neutral with a checked weave"
+  "changes": "simplified, fitted to our bodies, new checked texture"
+ },
+ {
+  "id": "mindfront_knitted_sweater_01",
+  "use": "the jumper under the bibs, and the base of the puffer vest of the people of Port Angeles",
+  "title": "Knitted Sweater 01 (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Mindfront"
+  ],
+  "changes": "simplified, fitted to our bodies, sleeves cut off and padding added for the vest, texture made neutral for dyeing"
  },
  {
   "id": "mindfront_knitted_sweater_02",
@@ -1706,15 +1717,132 @@
   "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
  },
  {
-  "id": "Beard and Moustache Viking",
-  "use": "beards of the people of Port Angeles",
-  "title": "Beard Viking, Moustache Viking (MakeHuman bodyparts05 pack)",
-  "source": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html",
+  "id": "mindfront_lusekofta",
+  "use": "the Nordic cardigan of the people of Port Angeles",
+  "title": "Lusekofta (MakeHuman shirts02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shirts02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Mindfront"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
+ },
+ {
+  "id": "elvs_emt_uniform",
+  "use": "the rain shell and hiking pants of the people of Port Angeles",
+  "title": "EMT uniform jacket and pants, male and female (MakeHuman suits03 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/suits03.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn",
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, badges and bands removed, new texture, hood added"
+ },
+ {
+  "id": "elvs_male_coveralls_1",
+  "use": "the shop coveralls and the deckhand bibs of the people of Port Angeles",
+  "title": "Coveralls 1 (MakeHuman suits03 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/suits03.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, cut down to a bib with straps, new textures"
+ },
+ {
+  "id": "punkduck_male_classic_jeans",
+  "use": "the jeans of the people of Port Angeles",
+  "title": "Classic jeans (MakeHuman pants02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, label removed, texture made neutral for dyeing"
+ },
+ {
+  "id": "elvs_jeans_straight_leg",
+  "use": "the women's jeans of the people of Port Angeles",
+  "title": "Straight leg jeans (MakeHuman pants02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, texture made neutral for dyeing"
+ },
+ {
+  "id": "punkduck_medieval_boots",
+  "use": "the leather boots of the people of Port Angeles",
+  "title": "Medieval boots (MakeHuman shoes03 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shoes03.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, colors changed"
+ },
+ {
+  "id": "punkduck_winter_boots",
+  "use": "the deck boots of the people of Port Angeles",
+  "title": "Winter boots (MakeHuman shoes03 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shoes03.html",
+  "license": "CC BY 3.0",
+  "authors": [
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, cut shorter, new texture"
+ },
+ {
+  "id": "punkduck_running_shoes_01",
+  "use": "the running shoes of the people of Port Angeles",
+  "title": "Running shoes 01 (MakeHuman shoes02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/shoes02.html",
+  "license": "CC BY 3.0",
+  "authors": [
+   "punkduck"
+  ],
+  "changes": "simplified, fitted to our bodies, texture resized"
+ },
+ {
+  "id": "elvs_scruffy_beard1",
+  "use": "the beard and moustache of the people of Port Angeles",
+  "title": "Scruffy beard (MakeHuman bodyparts06 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts06.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, trimmed, texture made neutral for dyeing"
+ },
+ {
+  "id": "elvs_hair",
+  "use": "hair styles of the people of Port Angeles",
+  "title": "Hair: Maxwell, Short Side Do, Braided Rows, Ashley May, Short Daisy, Hazel, Lara, Micky Afro (MakeHuman hair02 pack)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks/hair02.html",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Elvaerwyn"
+  ],
+  "changes": "simplified, fitted to our bodies, textures made neutral for dyeing"
+ },
+ {
+  "id": "MakeHuman community CC0 people parts",
+  "use": "t-shirts, two hair styles, glasses and skins of the people of Port Angeles",
+  "title": "T-shirts, bobs, glasses and skins (MakeHuman shirts01, hair01, glasses01, skins01 and skins02 packs)",
+  "source": "https://static.makehumancommunity.org/assets/assetpacks.html",
   "license": "CC0 1.0",
   "authors": [
-   "Rehman Polanski"
+   "Elvaerwyn",
+   "Joel Palmius",
+   "MRT",
+   "spamrakuen",
+   "onlytheghosts",
+   "Mindfront",
+   "cutoff3d"
   ],
-  "changes": "beard shortened, texture made neutral for dyeing"
+  "changes": "simplified, fitted to our bodies, skins resized and toned"
  },
  {
   "id": "dead_tree_trunk",
