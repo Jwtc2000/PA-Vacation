@@ -1,5 +1,6 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
 import { TEMPLE, underSteps } from '../regions/pa/temple_lot';
+import { POOL } from '../regions/pa/lamps';
 import { ramps } from '../regions/pa/ramps';
 import { divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
 import { cutsLines, paintLines, paintMarks } from '../regions/pa/lanes';
@@ -282,7 +283,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   for (const r of d.r ?? []) if (r.tn) { ao.strokeStyle = 'rgba(0,0,0,.92)'; ao.lineWidth = 12; ao.lineCap = 'butt'; ao.beginPath(); path(ao, r.p, false); ao.stroke(); }
   const t = d.t ?? []; for (let i = 0; i < t.length; i += 5) { const r = t[i + 4] * 1.15, gr = ao.createRadialGradient(t[i], t[i + 1], 0, t[i], t[i + 1], r); gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(.6, 'rgba(0,0,0,.22)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ao.fillStyle = gr; ao.beginPath(); ao.arc(t[i], t[i + 1], r, 0, 7); ao.fill(); }
   const lt = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!; lt.fillStyle = '#000'; lt.fillRect(0, 0, N, N); lt.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s); lt.globalCompositeOperation = 'lighter';
-  for (const q of [...d.p ?? [], ...by /* PA-Vacation: lamps of the chunks around it (src/regions/pa/lamps.ts) */]) if (q[0] === 'streetlamp' || q[0] === 'polelamp' || q[0] === 'lamp' || q[0] === 'avelamp' || q[0] === 'busstop') { const o = q[0] === 'streetlamp' || q[0] === 'polelamp' ? 2.2 : 0, R = q[0] === 'streetlamp' || q[0] === 'polelamp' ? 15 : q[0] === 'lamp' || q[0] === 'avelamp' ? 10 : 5, x = q[1] + Math.sin(q[3]) * o, z = q[2] + Math.cos(q[3]) * o, gr = lt.createRadialGradient(x, z, 0, x, z, R); gr.addColorStop(0, '#d8d8d8'); gr.addColorStop(.35, '#8a8a8a'); gr.addColorStop(.7, '#343434'); gr.addColorStop(1, '#000'); lt.fillStyle = gr; lt.beginPath(); lt.arc(x, z, R, 0, 7); lt.fill(); }
+  for (const q of [...d.p ?? [], ...by /* PA-Vacation: lamps of the chunks around it (src/regions/pa/lamps.ts) */]) if (q[0] in POOL) { const [o, R] = POOL[q[0]], x = q[1] + Math.sin(q[3]) * o, z = q[2] + Math.cos(q[3]) * o, gr = lt.createRadialGradient(x, z, 0, x, z, R); gr.addColorStop(0, '#d8d8d8'); gr.addColorStop(.35, '#8a8a8a'); gr.addColorStop(.7, '#343434'); gr.addColorStop(1, '#000'); lt.fillStyle = gr; lt.beginPath(); lt.arc(x, z, R, 0, 7); lt.fill(); }
   const dl = lt.getImageData(0, 0, N, N).data;
   const da = a.getImageData(0, 0, n, n).data, db = b.getImageData(0, 0, n, n).data, dp = p.getImageData(0, 0, n, n).data, dao = ao.getImageData(0, 0, N, N).data;
   const t1 = new Uint8Array(n * n * 4), t2 = new Uint8Array(N * N * 4), t3 = new Uint8Array(n * n * 4);

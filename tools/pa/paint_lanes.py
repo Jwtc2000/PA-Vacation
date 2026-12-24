@@ -1,7 +1,10 @@
 """Paints Port Angeles' main streets the way they really are: bike lanes, centre turn lanes, edge lines, turn arrows, stop lines and missing crosswalks.
 How many lanes there are, which way they go and where bikes and parked cars have their own come from OpenStreetMap's lane tags (ODbL). Arrows, stop lines
 and crosswalks stand where Mapillary found them in street photos (CC BY-SA 4.0). The width of each lane is a guess that shares out the measured street.
-Writes `lm` (lines) on the roads and `mk` (marks) in the chunks, and `ln` (how far off centre cars drive) in nav.json; src/world/gen.worker.ts draws them.
+Writes `lm` (lines) on the roads and `mk` (marks) in the chunks; src/world/gen.worker.ts draws them. In nav.json it writes where cars drive: `ln` (how far off centre the
+lane by the kerb is), `lf` and `lb` (every lane along the street and against it, metres right of the middle as its cars see it, from the left), `lt` (the centre turn lane),
+`tf` and `tb` (which way the arrows of each lane point, by the next corner), and it moves the spot where cars wait at a red light to the painted stop line.
+`python tools/pa/paint_lanes.py nav` does only the part in nav.json and leaves the chunks alone.
 Then it parks cars where people park along the street (which spaces are taken is made up) and takes away any that stood in a painted lane.
 Run from the repo root after make_signs.py, so that the hydrants stay clear. Reads tools/regions/pa-lanes.json; `python tools/pa/paint_lanes.py fetch` makes that anew and needs
 MAPILLARY_TOKEN and, for the crosswalks, the map_features saved by read_signs.py."""
@@ -89,6 +92,12 @@ def lanes(r, t, back):
             else: out.append((DASH, o))
         if i < k: mid.append((o + lw / 2, -1 if i < b else 0 if i < b + both else 1))
     return [(a, round(o, 2)) for a, o in out], mid, cyc, park
+
+
+def beside(e, o):
+    """Puts the lane by the kerb o metres right of the middle, clear of an island, and leaves out the lanes that no longer fit next to it."""
+    e['ln'] = o
+    for q in ('lf',) if e.get('o') else ('lf', 'lb'): e[q] = [v for v in e.get(q, []) if v < o - 2.6] + [o]
 
 
 key = lambda r: (r['c'], tuple(r['p'])); roads = {}
@@ -190,16 +199,59 @@ for k, g in plan.items():
             if any(math.hypot(a - u, b - v) < 5.6 for u, v in put_down) or any(abs(L[pk[j]].distance(Point(a, b)) - CAR[pk[j]]['w'] / 2 + 1.2) > .2 for j in PS.query(Point(a, b).buffer(4))): continue      # where the street changes width or meets another
             put_down.append((a, b))
             if f in files: files[f].setdefault('v', []).append([round(a, 2), round(b, 2), round(math.atan2(dx * way1, dz * way1), 2), 3]); n['cars parked along the street'] += 1
+ONLY = sys.argv[1:] == ['nav']
 for f, c in files.items():
+    if ONLY: break
     cx, cz = (int(v) * CH for v in os.path.basename(f)[:-5].split('_'))
     for r in c.get('r', []):
         if key(r) in lm: r['lm'] = lm[key(r)]
     mk = sorted(m for m in marks if cx - 9 < m[1] < cx + CH + 9 and cz - 9 < m[2] < cz + CH + 9)
     if mk: c['mk'] = mk
     json.dump(c, open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-nav = json.load(open('public/data-pa/nav.json', encoding='utf8')); PK = list(plan); PT = STRtree([L[k] for k in PK])
-for e in nav['car']['e']:      # cars keep to the middle of the lane nearest the kerb
-    e.pop('ln', None); l = line(e['p']); m = l.interpolate(.5, normalized=True); j = [j for j in PT.query(m.buffer(.5)) if PK[j][0] == e['c'] and L[PK[j]].distance(m) < .1]
-    if j: v = [o for o, d in plan[PK[j[0]]][1] if d == 1]; b = [-o for o, d in plan[PK[j[0]]][1] if d == -1]; e['ln'] = round(max(v) if not b else (max(v) + max(b)) / 2, 2); e['w'] = CAR[PK[j[0]]]['w']
+nav = json.load(open('public/data-pa/nav.json', encoding='utf8')); PK = list(plan); PT = STRtree([L[k] for k in PK]); NE = nav['car']['e']; NL = [line(e['p']) for e in NE]; was = [e.get('ln') for e in NE]
+for e, l in zip(NE, NL):      # cars keep to the middle of the lanes
+    for q in ('ln', 'lf', 'lb', 'lt', 'tf', 'tb'): e.pop(q, None)
+    m = l.interpolate(.5, normalized=True); j = [j for j in PT.query(m.buffer(.5)) if PK[j][0] == e['c'] and L[PK[j]].distance(m) < .1]
+    if not j: continue
+    k = PK[j[0]]; g, h = along(L[k], L[k].project(m)), along(l, l.length / 2); t = 1 if g[2] * h[2] + g[3] * h[3] > 0 else -1; mid = [(o * t, d * t) for o, d in plan[k][1]]
+    v = sorted(o for o, d in mid if d == 1); b = sorted(-o for o, d in mid if d == -1); c = [o for o, d in mid if d == 0]
+    e['ln'] = round(max(v) if not b else (max(v) + max(b)) / 2, 2); e['w'] = CAR[k]['w']; e['lf'] = [round(o, 2) for o in v]
+    if b: e['lb'] = [round(o, 2) for o in b]
+    if c: e['lt'] = round(c[0], 2)
+if ONLY:      # make_ramps.py has moved some streets' cars clear of an island; keep that
+    for e, o in zip(NE, was):
+        if o is None or o == e.get('ln'): continue
+        beside(e, o); n['lanes beside an island kept'] += 1
+# ---- arrows say where a lane may go: from the arrow to the next corner with another street
+AT = collections.defaultdict(list); NT = STRtree(NL)
+for j, e in enumerate(NE):
+    if e['c'] != 'ser': AT[e['a']].append(j); AT[e['b']].append(j)
+def on(x, z, yaw, reach):
+    """The painted street under a mark, the way its traffic runs there, and how far right of the middle that is."""
+    p = Point(x, z); best = None
+    for j in NT.query(p.buffer(reach)):
+        if 'lf' not in NE[j]: continue
+        a, b, dx, dz = along(NL[j], NL[j].project(p)); c = dx * math.sin(yaw) + dz * math.cos(yaw); q = NL[j].distance(p)
+        if abs(c) > .9 and (best is None or q < best[0]): d = 1 if c > 0 else -1; best = (q, j, d, (-(x - a) * dz + (z - b) * dx) * d)
+    return best and best[1:]
+for kind, x, z, yaw in (m[:4] for m in marks if m[0] not in 'BTZ'):
+    q = on(x, z, yaw, 9)
+    if not q: continue
+    j, d, o = q
+    for _ in range(12):
+        e = NE[j]; own = e['lf'] if d > 0 else e.get('lb', []); key_ = 'tf' if d > 0 else 'tb'
+        k = min(range(len(own)), key=lambda i: abs(own[i] - o), default=None)
+        if k is not None and abs(own[k] - o) < 1.2: v = e.setdefault(key_, [''] * len(own)); v[k] = ''.join(sorted(set(v[k]) | set(kind))); n['lanes with an arrow'] += 1
+        node = e['b'] if d > 0 else e['a']; go = [i for i in AT[node] if i != j]
+        if len(go) != 1 or 'lf' not in NE[go[0]]: break
+        j = go[0]; d = 1 if NE[j]['a'] == node else -1
+# ---- cars wait behind the painted stop line
+for s in nav['sig']:
+    e, l = NE[s[0]], NL[s[0]]; best = None
+    for m in marks:
+        if m[0] != 'T' or l.distance(Point(m[1], m[2])) > e['w'] / 2: continue
+        t = l.project(Point(m[1], m[2])); _, _, dx, dz = along(l, t); far = l.length - t if s[1] > 0 else t
+        if (dx * math.sin(m[3]) + dz * math.cos(m[3])) * s[1] > .8 and 5 < far < l.length - 6 and (best is None or far < best): best = far
+    if best: n['lights with a stop line'] += 1; s[4] = round(best + .4, 1)
 json.dump(nav, open('public/data-pa/nav.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
 print(dict(n), collections.Counter(m[0] for m in marks))
