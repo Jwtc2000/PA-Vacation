@@ -106,7 +106,8 @@ class Board implements Rider {
     if (this.held('pop') && !this.crouch && this.mem.pop.at > NEVER) this.crouch = 1e-3; const press = this.has('pop') && !this.held('pop');
     if (this.crouch || press) {
       if (this.held('pop')) this.crouch = Math.min(1, this.crouch + STEP / T.loadTime);
-      else { const v = this.popSpeed(this.crouch); this.mem.pop.at = NEVER; this.crouch = 0; if (V && f[1] > .3) this.pop = { at: this.tick, v }; else { const nose = i.way === 'u'; if (this.open()) this.bank(); this.fwd = f; const n = lean(this.up, UP, .5); this.pos = add(this.pos, this.up, .02); this.leave(add(mul(f, sp), n, v)); this.did(nose ? 'nollie' : 'ollie'); return; } }
+      else if (!press && !(i.up & bit('pop'))) this.crouch = 0; // the button went away without being let go: a window opened
+      else { const v = this.popSpeed(this.crouch); this.mem.pop.at = NEVER; this.crouch = 0; if (V && f[1] > .3) this.pop = { at: this.tick, v }; else { const nose = this.held('low') /* forward is also how you push, so it cannot mean the nose */; if (this.open()) this.bank(); this.fwd = f; const n = lean(this.up, UP, .5); this.pos = add(this.pos, this.up, .02); this.leave(add(mul(f, sp), n, v)); this.did(nose ? 'nollie' : 'ollie'); return; } }
     }
     // the wall ahead
     const c = add(this.pos, this.up, .35), W = sp > .05 ? this.space.ball(c, add(c, f, sp * STEP + .02), .22) : null;
