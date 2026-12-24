@@ -38,7 +38,7 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
   if (home) {
     const c = PAINT[(r(31) * PAINT.length) | 0]; g.set(P('plaster'), trim); box(0, .03, y, 1.16, 2.18, .1); g.set(P('plaster'), c); box(0, .05, y + .01, .92, 2.05, .1);
     g.set(P('plaster'), [c[0] * .8, c[1] * .8, c[2] * .8]); for (const a of [-.21, .21]) box(a, .07, y + .2, .3, .62, .08);
-    if (r(32) < .5) { const [x0, z0] = at(-.34, .115), [x1, z1] = at(.34, .115); g.set(GLASS, [60, 62, 64], .7, .62, 2); g.wall(x0, z0, x1, z1, y + 1.2, y + 1.82, nx, nz, y + 1.2); } else for (const a of [-.21, .21]) box(a, .07, y + 1.02, .3, .8, .08);
+    if (r(32) < .5) { const [x0, z0] = at(-.34, .115), [x1, z1] = at(.34, .115); g.set(GLASS, [60, 62, 64], .7, .62, 1.7); g.wall(x0, z0, x1, z1, y + 1.2, y + 1.82, nx, nz, y + 1.2); } else for (const a of [-.21, .21]) box(a, .07, y + 1.02, .3, .8, .08);
     g.set(P('metal'), [186, 160, 96]); box(.37, .13, y + .98, .06, .06, .06, true);
   } else { // a bay of dark metal with two glass doors
     const W = Math.min(o.room - .1, 3.6), H = Math.min(tall - .2, 2.95); g.set(P('panel'), [62, 66, 70]); box(0, .06, y - .05, W, H, .16); g.set(P('metal'), METAL); box(0, .09, y, 2.1, 2.45, .16);

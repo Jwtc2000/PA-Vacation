@@ -6,10 +6,10 @@ import { GLASS, layer, PLAIN, SID, SIGN } from '../../world/spec';
 import type { BData } from '../../world/types';
 import { BOARD_AT } from './oldtown';
 
-export interface Walkway { /** Edge of the outline. */ e: number; /** Storeys, and how many of them open onto a walkway. */ n: number; k: number; /** Top of the wall above the building's low corner, where it differs from the rest. */ h?: number; /** The storeys above the last walkway stand out over it. */ over?: 1; /** Stairs start at this end of the wall. */ st?: 0 | 1 }
-export interface Motel { t: string; d: string; rail: 'bars' | 'slats' | 'solid' | 'glass'; rc: string; walls: Walkway[]; ends: Record<string, string> }
-/** Values of Geo's flag: a smooth wall with small windows, one with a window beside each room door, one with none, and one with wide windows. */
-export const REST = 3, ROOMS = 4, BARE = 5, WIDE = 6;
+export interface Walkway { /** Edge of the outline. */ e: number; /** Storeys, and how many of them open onto a walkway. */ n: number; k: number; /** Top of the wall above the building's low corner, where it differs from the rest. */ h?: number; /** The storeys above the last walkway stand out over it. */ over?: 1; /** Stairs start at this end of the wall. */ st?: 0 | 1; /** Balconies here and there, no walkway. */ bal?: 1 }
+export interface Motel { /** An apartment house. */ flat?: 1; t: string; d: string; rail: 'bars' | 'slats' | 'solid' | 'glass'; rc: string; walls: Walkway[]; ends: Record<string, string> }
+/** Values of Geo's flag: a smooth wall with small windows, one with a window beside each room door, one with none, one with wide windows, and the wall of an apartment house. */
+export const REST = 3, ROOMS = 4, BARE = 5, WIDE = 6, FLATS = 7;
 /** Width of a room, how far a walkway stands out, and the width of the stairs. */
 export const ROOM = 4, DEEP = 1.45, STAIR = 1.15;
 export const roomsOn = (L: number) => Math.max(1, Math.floor(L / ROOM + .5));
@@ -17,13 +17,14 @@ export const roomsOn = (L: number) => Math.max(1, Math.floor(L / ROOM + .5));
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l), rgb = (c: string): V3 => [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)) as V3, dim = (c: V3, k: number): V3 => [c[0] * k, c[1] * k, c[2] * k];
 /** Everything on one wall of a motel. y0, fh: floor and storey height of the building; top: of its walls. */
 export function motelWall(b: BData, i: number, g: Geo, col: Col | null, near: boolean, ax: number, az: number, bx: number, bz: number, nx: number, nz: number, low: number, y0: number, top: number, ground: (x: number, z: number) => number, signs: { b: number; x: number; z: number }[]) {
-  const m = b.mo!, w = m.walls.find(q => q.e === i), L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, at = (a: number, o: number): [number, number] => [ax + ux * a + nx * o, az + uz * a + nz * o], panel = SID.indexOf('panel');
+  const m = b.mo!, rail = rgb(m.rc), w = m.walls.find(q => q.e === i), L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, at = (a: number, o: number): [number, number] => [ax + ux * a + nx * o, az + uz * a + nz * o], panel = SID.indexOf('panel');
   const box = (a: number, o: number, y: number, wide: number, h: number, d: number, under = true) => { const [x, z] = at(a, o); g.box(x, y, z, wide, h, d, ux, uz, under); }, wall = (o: number, y: number, t: number, base: number) => { const [px, pz] = at(0, o), [qx, qz] = at(L, o); g.wall(px, pz, qx, qz, y, t, nx, nz, base); };
   if (m.ends[i]) { g.set(panel, rgb(m.ends[i]), L, 3, 0, 1, BARE); wall(.05, low, top, y0); }
-  if (!w || L < 3) return;
+  if (m.flat && b.r.t === 'f' && (!w || w.bal) && L > .8) { g.set(P('plaster'), rgb(m.t)); box(L / 2, .2, top - .3, L + .4, .32, .44); }
+  if (!w || L < 3) return; if (w.bal) { balconies(w); return; }
   const bed = Array.from({ length: 9 }, (_, k) => { const [x, z] = at(L * (k + .5) / 9, 1); return ground(x, z); }).sort((p, q) => p - q)[4] + .1; // this wing's own floor, as the lot slopes
   y0 = Math.min(Math.max(bed, b.g), (w.h ? b.g + w.h : top) - 2.4 * w.n);
-  const roof = w.h ? b.g + w.h : top, fh = (roof - y0 - .1) / w.n, seed = (b.i * .137) % 1, trim = rgb(m.t), rail = rgb(m.rc), door = rgb(m.d), c = rgb(b.c), n = roomsOn(L), bay = L / n, last = w.k < w.n;
+  const roof = w.h ? b.g + w.h : top, fh = (roof - y0 - .1) / w.n, seed = (b.i * .137) % 1, trim = rgb(m.t), door = rgb(m.d), c = rgb(b.c), n = roomsOn(L), bay = L / n, last = w.k < w.n;
   const say = signs.filter(s => s.b === b.i).map(s => (s.x - ax) * ux + (s.z - az) * uz).filter((_, k) => { const s = signs.filter(q => q.b === b.i)[k]; return Math.abs((s.x - ax) * nx + (s.z - az) * nz) < 1; }), clear = (a: number, r: number) => say.every(s => Math.abs(s - a) > r);
   const floorAt = (f: number) => y0 + f * fh, feet = (a: number, o: number) => { const [x, z] = at(a, o); return ground(x, z); };
   g.set(panel, c, L, fh, seed, w.k, ROOMS); wall(.05, low, floorAt(w.k), y0);
@@ -33,7 +34,7 @@ export function motelWall(b: BData, i: number, g: Geo, col: Col | null, near: bo
     const s = r % 2 ? -1 : 1, a = (r + .5) * bay + s * Math.min(1.35, bay / 2 - .55), y = floorAt(f); if (!f && (feet(a, .7) > y + .5 || !clear(a, 2.6))) continue;
     g.set(P('plaster'), dim(trim, .9)); box(a, .06, y, 1.08, Math.min(2.16, fh - .3), .06); g.set(P('plaster'), door); box(a, .085, y + .02, .92, Math.min(2.06, fh - .38), .06);
     if (!near) continue; g.set(P('plaster'), [190, 188, 180]); box(a - s * .36, .13, y + .98, .06, .1, .05); g.set(SIGN, [255, 226, 176], 20, 20, BOARD_AT - 1); box(a - s * .66, .12, y + 1.95, .13, .2, .12);
-    if (fh > 2.4) { const u = (r + .5) * bay - s * .6; g.set(P('plaster'), dim(c, .62)); box(u, .1, y + .28, 1.05, .42, .14); g.set(P('plaster'), dim(c, .4)); for (let k = 0; k < 4; k++) box(u, .175, y + .33 + k * .085, .95, .035, .02); }
+    if (fh > 2.4 && !m.flat) { const u = (r + .5) * bay - s * .6; g.set(P('plaster'), dim(c, .62)); box(u, .1, y + .28, 1.05, .42, .14); g.set(P('plaster'), dim(c, .4)); for (let k = 0; k < 4; k++) box(u, .175, y + .33 + k * .085, .95, .035, .02); }
   }
   // ---- the walk along the ground, level with the doors, wherever the ground is not far off it
   const parts = Math.max(1, Math.round(L / 4)), S = L / parts; g.set(P('concrete'), [170, 167, 160]);
@@ -56,12 +57,19 @@ export function motelWall(b: BData, i: number, g: Geo, col: Col | null, near: bo
   }
   for (let f = 1; f <= decks; f++) { const y = floorAt(f), gap = open.find(o => o[0] === f), next = fits && f < decks; if (gap) { const [p, q] = [Math.min(gap[1], gap[2]), Math.max(gap[1], gap[2])]; if (p > .1) railing(0, p, y, DEEP - .04, true); if (q < L - .1) railing(q, L, y, DEEP - .04, true); void next; } else railing(0, L, y, DEEP - .04, true); side(0, y, 0, DEEP); side(L, y, 0, DEEP); }
 
+  /** A balcony with a glass door at every third window, on each storey above the ground. */
+  function balconies(w: Walkway) {
+    const fh = (top - y0 - .25) / w.n, n = Math.max(1, Math.round(L / 3.2)), white: V3 = [226, 226, 220];
+    for (let f = 0; f < w.n; f++) for (let r = 1; r < Math.max(2, n); r += 3) { const a = Math.min(L - 1.8, (r + .5) * L / n), y = y0 + f * fh, wide = Math.min(3.2, L - .4); if (a < 1.7) continue;
+      const [px, pz] = at(a - .9, .09), [qx, qz] = at(a + .9, .09); g.set(P('plaster'), white); box(a, .04, y + .02, 2, 2.12, .08); g.set(GLASS, [48, 54, 58], 1.8, 1.98, 1.7); g.wall(px, pz, qx, qz, y + .08, y + 2.06, nx, nz, y + .08);
+      if (!f) continue; g.set(P('plaster'), rgb(m.t)); box(a, .7, y - .16, wide, .16, 1.4); const [x, z] = at(a, .7); col?.box(x, y - .16, z, wide, .16, 1.4, ux, uz); railing(a - wide / 2, a + wide / 2, y, 1.36, true); side(a - wide / 2 + .03, y, 0, 1.36); side(a + wide / 2 - .03, y, 0, 1.36); }
+  }
   /** A railing along the wall from p to q, o metres out. */
   function railing(p: number, q: number, y: number, o: number, hard: boolean) {
     const a = (p + q) / 2, l = Math.abs(q - p); if (l < .1) return; const [x0, z0] = at(p, o), [x1, z1] = at(q, o); if (hard) col?.wall(x0, z0, x1, z1, y, y + 1.06);
     if (m.rail === 'solid') { g.set(P('plaster'), rail); box(a, o, y - .16, l, 1.2, .1); return; }
     g.set(P('plaster'), rail); box(a, o, y + 1, l, .06, .06);
-    if (m.rail === 'glass') { const k = Math.max(1, Math.round(l / 1.5)); g.set(GLASS, [150, 166, 172], 1.4, .8, 0); for (let j = 0; j < k; j++) box(Math.min(p, q) + l * (j + .5) / k, o, y + .1, l / k - .1, .82, .015); g.set(P('plaster'), rail); if (near) for (let j = 0; j <= k; j++) box(Math.min(p, q) + l * j / k, o, y, .05, 1, .05, false); return; }
+    if (m.rail === 'glass') { const k = Math.max(1, Math.round(l / 1.5)); g.set(GLASS, [150, 166, 172], 1.4, .8, 1.7); for (let j = 0; j < k; j++) box(Math.min(p, q) + l * (j + .5) / k, o, y + .1, l / k - .1, .82, .015); g.set(P('plaster'), rail); if (near) for (let j = 0; j <= k; j++) box(Math.min(p, q) + l * j / k, o, y, .05, 1, .05, false); return; }
     box(a, o, y + .08, l, .05, .05); if (!near) return; const [gap, t] = m.rail === 'slats' ? [.17, .085] : [.14, .022], k = Math.max(1, Math.round(l / gap)); for (let j = 0; j <= k; j++) box(Math.min(p, q) + l * j / k, o, y + .1, t, .9, .022, false);
   }
   /** The same across a walkway's end. */
@@ -73,7 +81,7 @@ export function motelWall(b: BData, i: number, g: Geo, col: Col | null, near: bo
 }
 
 /** GLSL for the building shader (src/world/materials.ts): smooth walls, and which windows they have. */
-export const MOTEL = REGION.uw ? '' : `bool plainW=vF.y>2.5,rooms=vF.y>3.5&&vF.y<4.5;if(plainW){st=0.;lay=${layer('plaster')};texAmt=.5;if(rooms)nb=max(1.,floor(L/${ROOM.toFixed(1)}+.5));if(vF.y>4.5&&vF.y<5.5)nb=0.;}`;
-export const MOTEL_WINDOW = REGION.uw ? '' : `if(plainW){b.x=2.;b.y=1.;b.z=.1;if(rooms){w=1.55;sill=.92;h=min(1.25,fh-sill-.3);}else if(vF.y>5.5){w=2.3;sill=.8;h=min(1.4,fh-sill-.3);}else{w=h21(vec2(bi*3.1+vA.w*53.,fi+L))<.7?.9:0.;sill=1.35;h=min(.75,fh-sill-.3);}}`;
+export const MOTEL = REGION.uw ? '' : `bool plainW=vF.y>2.5,rooms=vF.y>3.5&&vF.y<4.5;if(plainW){st=0.;lay=${layer('plaster')};texAmt=.5;if(rooms)nb=max(1.,floor(L/${ROOM.toFixed(1)}+.5));if(vF.y>4.5&&vF.y<5.5)nb=0.;}bool flats=vF.y>6.5;if(flats){frame=vec3(.8);float gx=abs(fract(vU.x/.3)-.5)*.3;base*=1.-.3*(1.-smoothstep(.0,.03,.15-gx))*(1.-smoothstep(.02,.12,fwidth(vU.x)));}`;
+export const MOTEL_WINDOW = REGION.uw ? '' : `if(plainW){b.x=2.;b.y=1.;b.z=.1;if(flats){float hw=h21(vec2(bi*3.7+vA.w*41.,L));w=hw<.25?.95:1.65;sill=.95;h=min(1.25,fh-sill-.3);}else if(rooms){w=1.55;sill=.92;h=min(1.25,fh-sill-.3);}else if(vF.y>5.5){w=2.3;sill=.8;h=min(1.4,fh-sill-.3);}else{w=h21(vec2(bi*3.1+vA.w*53.,fi+L))<.7?.9:0.;sill=1.35;h=min(.75,fh-sill-.3);}}`;
 /** After the place in the bay is set: a room's window stands beside its door. */
 export const MOTEL_SHIFT = REGION.uw ? '' : `if(rooms)p.x+=(mod(bi,2.)<.5?1.:-1.)*.6;`;

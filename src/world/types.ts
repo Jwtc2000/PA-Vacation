@@ -62,7 +62,7 @@ export function levels(b: BData, T: Terrain): { y0: number; fh: number; nf: numb
   y0 = Math.min(Math.max(y0, b.g), Math.max(b.g, Math.min(b.gm + .3, top - 2.6)));
   const av = top - y0 - .25, st = STYLES[b.s];
   let nf = Math.max(1, b.f);
-  const mn = b.s === 'house' || b.s === 'panel' || b.s === 'brick' ? 2.55 : 3;
+  const mn = b.mo ? 2.3 : b.s === 'house' || b.s === 'panel' || b.s === 'brick' ? 2.55 : 3;
   while (nf > 1 && av / nf < mn) nf--;
   // tall single rooms: sheds, sports halls and shops with high ceilings keep fewer, taller storeys
   const pref = b.s === 'sport' ? 30 : b.s === 'industrial' || b.s === 'shed' ? 9 : b.s === 'store' ? 7.5 : 5.4;
