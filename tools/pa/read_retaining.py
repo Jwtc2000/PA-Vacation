@@ -9,7 +9,7 @@ from scipy import ndimage as ndi
 logging.disable(50)
 OUT = 'public/data-pa/'; M = json.load(open(OUT + 'world.json', encoding='utf8')); OX, OY = M['origin']; X0, Z0, W, H = M['x0'], M['z0'], M['w'] * 2, M['h'] * 2
 FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); LEAST = 8          # metres: the shortest wall kept
-NOT = [(-204, -229, 30), (181, 103, 40), (-198, 265, 60), (2009, 706, 26)]          # low planters and a brushy bank by the photos; the courthouse lawn has its own wall (courtyard.ts); a round tank's footing
+NOT = [(-204, -229, 30), (181, 103, 40), (-198, 265, 60), (2009, 706, 26), (133, 2550, 20)]          # low planters and a brushy bank by the photos; the courthouse lawn has its own wall (courtyard.ts); a round tank's footing; a steep bank in the woods
 HAND = [dict(p=[-150.2, 80, -183.4, 59.4], up=4.2)]          # north side of the street at (-157, 78): concrete with a pipe railing, 3 to 4 m at its east end, running out uphill
 
 
