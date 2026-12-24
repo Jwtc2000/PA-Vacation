@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { U } from '../world/materials';
+import { dust } from '../regions/pa/snow';
 export interface Model { name: string; parts: { g: THREE.BufferGeometry; m: THREE.MeshStandardMaterial }[]; size: THREE.Vector3; min: THREE.Vector3 }
 export const gltf = new GLTFLoader(); gltf.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<Model>>(); export const loaded = new Map<string, Model>();
@@ -31,8 +32,8 @@ export function bakedMat(map: THREE.Texture, ax: number[] | undefined, half: num
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvB=aB;vL=position;${roll ? 'if(aB.w>.2){vec2 o=aB.w>.9?uCk:vec2(uAx.z,aB.w<.5?uAx.x:uAx.y);float q=aB.w>.9?aRoll*.4:aRoll,c=cos(q),s=sin(q);vec2 p=transformed.yz-o;transformed.yz=o+vec2(p.x*c-p.y*s,p.x*s+p.y*c);if(aB.w<.5){vec2 k=vec2(position.x<0.?-uWx:uWx,uAx.x);c=cos(aSteer);s=sin(aSteer);p=transformed.xz-k;transformed.xz=k+vec2(p.x*c+p.y*s,p.y*c-p.x*s);}}' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vB;varying vec3 vL;uniform float uNight,uHalf;')
       .replace('#include <color_fragment>', '#ifdef USE_COLOR\ndiffuseColor.rgb*=mix(vec3(1.),vColor.rgb,vB.x);\n#endif').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vB.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vB.z;');
-    if (roll) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'float lz=smoothstep(uHalf-.32,uHalf-.2,abs(vL.z))*step(.5,vL.y)*step(vL.y,.86)*step(.42,abs(vL.x))*(1.-vB.x);totalEmissiveRadiance+=lz*uNight*(vL.z>0.?vec3(5.,4.6,3.8):vec3(2.6,.06,.04));');
-  }; m.customProgramCacheKey = () => 'bk' + roll; return m;
+    if (roll) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'float lz=smoothstep(uHalf-.32,uHalf-.2,abs(vL.z))*step(.5,vL.y)*step(vL.y,.86)*step(.42,abs(vL.x))*(1.-vB.x);totalEmissiveRadiance+=lz*uNight*(vL.z>0.?vec3(5.,4.6,3.8):vec3(2.6,.06,.04));'); if (ax) dust(s, U.uSnow, .85, .72, .95); /* cars */
+  }; m.customProgramCacheKey = () => 'bk' + roll + (ax ? 's' : ''); return m;
 }
 /** Some car models were exported with the front wheels turned, or with mud flaps and brake parts tagged as wheel; both wobble when the wheel rolls. This straightens each wheel and leaves the other parts still. */
 function trueWheels(g: THREE.BufferGeometry, ax: number[]) {

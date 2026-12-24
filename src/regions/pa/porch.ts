@@ -1,0 +1,60 @@
+/** Front doors for Port Angeles. The map data knows where each building is entered (BData.en) but nothing was drawn there.
+ *  A house gets a painted door, steps down to the ground, a lamp or a small porch roof, and a path to the sidewalk; flats, offices and schools get glass doors. */
+import type { BData, ChunkData } from '../../world/types';
+import type { Col, Geo, V3 } from '../../world/geo';
+import { GLASS, PLAIN, STYLES, bays, layer } from '../../world/spec';
+import { hash, inPoly, pts } from '../../world/types';
+
+const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
+export interface Door { x: number; z: number; /** Along the wall and out of it. */ ux: number; uz: number; nx: number; nz: number; /** How much wall it has to itself. */ room: number }
+const HOMES = new Set(['house']), HALLS = new Set(['panel', 'brick', 'brickmod', 'stone', 'brickold', 'concrete']);
+
+/** The place for the door: on the wall the map data names, beside the windows of a house, or in place of one on a larger building. */
+export function doorOf(b: BData): Door | null {
+  const e = b.en?.find(q => q[4]) ?? b.en?.[0], home = HOMES.has(b.s); if (!e || b.bg || !home && !HALLS.has(b.s)) return null; const q = pts(b.p); let best: Door | null = null, near = .4;
+  for (let i = 0; i < q.length; i++) {
+    const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < (home ? 4 : 3)) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = Math.min(L, Math.max(0, (e[0] - ax) * ux + (e[1] - az) * uz)), d = Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]); if (d >= near || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
+    const n = Math.max(1, bays(STYLES[b.s], L)), w = L / n; let at: number;
+    if (!home) at = (Math.min(n - 1, Math.floor(t / w)) + .5) * w; else if (n > 1) at = Math.min(n - 1, Math.max(1, Math.round(t / w))) * w; else at = L - .85;
+    near = d; best = { x: ax + ux * at, z: az + uz * at, ux, uz, nx: e[2], nz: e[3], room: w };
+  } return best;
+}
+const on = (x: number, z: number, p: number[], w: number) => { for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], t = Math.min(1, Math.max(0, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) < w) return true; } return false; };
+/** The path from a front door to the sidewalk or the street, straight out from the house. Null when there is none close by, or something is in the way. */
+export function walkOf(b: BData, d: ChunkData, x0: number, z0: number, size: number): number[] | null {
+  const o = b.s === 'house' && doorOf(b); if (!o) return null;
+  for (let s = 1; s < 22; s += .5) {
+    const x = o.x + o.nx * s, z = o.z + o.nz * s; if (x < x0 || z < z0 || x > x0 + size || z > z0 + size) return null; if (d.b?.some(q => q !== b && inPoly(x, z, q.p))) return null;
+    if (d.a?.some(q => (q.k === 'C' || q.k === 'A') && inPoly(x, z, q.p)) || d.r?.some(r => !r.x && on(x, z, r.p, r.w / 2))) return s < 2 ? null : [o.x, o.z, x, z];
+  } return null;
+}
+const PAINT: V3[] = [[122, 32, 34], [34, 58, 84], [38, 70, 54], [226, 222, 212], [92, 58, 38], [52, 54, 58], [176, 128, 48], [70, 100, 112]], METAL: V3 = [36, 39, 42], STEP: V3 = [176, 172, 163];
+/** ground: height of the ground at a place. floor: of the ground floor. top: of the wall. */
+export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top: number, ground: (x: number, z: number) => number, taken: { x: number; z: number }[], roads: ChunkData['r'] = []) {
+  const o = doorOf(b); if (!o || taken.some(s => Math.hypot(s.x - o.x, s.z - o.z) < 3.6)) return; const { ux, uz, nx, nz } = o, at = (a: number, out: number): [number, number] => [o.x + ux * a + nx * out, o.z + uz * a + nz * out], home = b.s === 'house';
+  const box = (a: number, out: number, y: number, w: number, h: number, d: number, under = false) => { const [x, z] = at(a, out); g.box(x, y, z, w, h, d, ux, uz, under); }, [fx, fz] = at(0, 1), y = Math.max(floor, ground(fx, fz) + .03), tall = top - y; if (tall < 2.2) return;
+  const r = (k: number) => hash(b.i, k), trim: V3 = [232, 228, 218];
+  if (home) {
+    const c = PAINT[(r(31) * PAINT.length) | 0]; g.set(P('plaster'), trim); box(0, .03, y, 1.16, 2.18, .1); g.set(P('plaster'), c); box(0, .05, y + .01, .92, 2.05, .1);
+    g.set(P('plaster'), [c[0] * .8, c[1] * .8, c[2] * .8]); for (const a of [-.21, .21]) box(a, .07, y + .2, .3, .62, .08);
+    if (r(32) < .5) { const [x0, z0] = at(-.34, .115), [x1, z1] = at(.34, .115); g.set(GLASS, [60, 62, 64], .7, .62, 2); g.wall(x0, z0, x1, z1, y + 1.2, y + 1.82, nx, nz, y + 1.2); } else for (const a of [-.21, .21]) box(a, .07, y + 1.02, .3, .8, .08);
+    g.set(P('metal'), [186, 160, 96]); box(.37, .13, y + .98, .06, .06, .06, true);
+  } else { // a bay of dark metal with two glass doors
+    const W = Math.min(o.room - .1, 3.6), H = Math.min(tall - .2, 2.95); g.set(P('panel'), [62, 66, 70]); box(0, .06, y - .05, W, H, .16); g.set(P('metal'), METAL); box(0, .09, y, 2.1, 2.45, .16);
+    for (const s of [-1, 1]) { const [x0, z0] = at(s * .5 - .43, .178), [x1, z1] = at(s * .5 + .43, .178); g.set(GLASS, [60, 62, 64], .9, 2.2, 2); g.wall(x0, z0, x1, z1, y + .12, y + 2.32, nx, nz, y + .12); g.set(P('metal'), [170, 174, 178]); box(s * .12, .2, y + .85, .04, .55, .05, true); }
+    if (tall > 3.2) { g.set(P('metal'), METAL); box(0, .7, y + 2.6, Math.max(2.6, W), .16, 1.4, true); }
+  }
+  // the landing, and steps down to the ground
+  const roof = home && tall > 2.85 && r(33) < .5, W = home ? roof ? 2.1 : 1.5 : 2.6, D = roof ? 1.35 : 1.05, [ex, ez] = at(0, D + .3), low = ground(ex, ez), drop = y - low; g.set(P('concrete'), STEP);
+  if (drop > .06) { const f = Math.min(low, ground(...at(W / 2, D)), ground(...at(-W / 2, D)), ground(...at(W / 2, 0)), ground(...at(-W / 2, 0))) - .3; box(0, D / 2, f, W, y - .02 - f, D); const [cx, cz] = at(0, D / 2); col?.box(cx, f, cz, W, y - .02 - f, D, ux, uz);
+    // as many steps as it takes to meet the ground, which may fall away as they go out; none into the traffic
+    const h = (n: number) => { const [x, z] = at(0, D + n * .3 + .15); return roads!.some(r => r.k !== 'C' && !r.x && on(x, z, r.p, r.w / 2)) ? null : y - .02 - ground(x, z); };
+    let n = 0, best = 9; for (let i = 0; i <= 12; i++) { const q = h(i); if (q === null) break; if (q / (i + 1) < best) { best = q / (i + 1); n = i; } if (best <= .23) break; } // or the gentlest there is
+    const fall = (h(n) ?? 0) / (n + 1); for (let i = 1; i <= n; i++) { const s = D + (i - .5) * .3, [sx, sz] = at(0, s), f = ground(sx, sz) - .4, t = y - .02 - i * fall; if (t < f + .4) continue; box(0, s, f, 1.3, t - f, .3); col?.box(sx, f, sz, 1.3, t - f, .3, ux, uz); } }
+  if (roof) {
+    const rc: V3 = [parseInt(b.rc.slice(1, 3), 16), parseInt(b.rc.slice(3, 5), 16), parseInt(b.rc.slice(5, 7), 16)], hi = y + Math.min(2.78, tall - .05), lo = y + 2.36, w = W / 2 + .12, p = (a: number, out: number, h: number): V3 => { const [x, z] = at(a, out); return [x, h, z]; }, out = D + .12, l = Math.hypot(out, hi - lo);
+    g.set(P('shingle'), rc); g.quad(p(-w, 0, hi), p(w, 0, hi), p(w, out, lo), p(-w, out, lo), [nx * (hi - lo) / l, out / l, nz * (hi - lo) / l], [0, 0, w * 2, 0, w * 2, l, 0, l]);
+    g.set(P('plaster'), trim); g.quad(p(-w, 0, hi - .1), p(w, 0, hi - .1), p(w, out, lo - .1), p(-w, out, lo - .1), [0, -1, 0], [0, 0, w * 2, 0, w * 2, l, 0, l]); g.quad(p(-w, out, lo - .12), p(w, out, lo - .12), p(w, out, lo + .02), p(-w, out, lo + .02), [nx, 0, nz], [0, 0, w * 2, 0, w * 2, .14, 0, .14]);
+    for (const s of [-1, 1]) { g.quad(p(s * w, 0, lo - .12), p(s * w, out, lo - .12), p(s * w, out, lo + .02), p(s * w, 0, hi), [ux * s, 0, uz * s], [0, 0, out, 0, out, .14, 0, .5]); box(s * (W / 2 - .1), D - .1, y - .02, .11, lo - y - .06, .11); }
+  } else if (home) { g.set(P('metal'), METAL); box(.78, .08, y + 1.72, .12, .24, .14, true); }
+}

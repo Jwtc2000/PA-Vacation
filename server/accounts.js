@@ -1,0 +1,107 @@
+// PA-Vacation: player accounts. Supabase signs people in (Google or Discord, so the game never sees a password) and keeps
+// what a signed-in player should find again on another computer. With no SUPABASE_ settings none of this runs: everyone is a guest.
+//
+// A browser sends its sign-in token when it opens the line; the server checks the token's signature itself and puts the
+// account's id on the socket as data.uid, and server/campus.js copies it to member.uid. It is never sent to other players.
+import crypto from 'node:crypto';
+import express from 'express';
+import { Bucket, isObj } from './validate.js';
+import { REGIONS } from './regions.js';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, SAVE_MAX = 200 * 1024;
+/** Sign-in services the game has buttons for. */
+export const PROVIDERS = ['google', 'discord'];
+export function accountSettings(env = process.env) {
+  const list = (env.ACCOUNT_PROVIDERS || PROVIDERS.join(',')).split(',').map(s => s.trim()).filter(p => PROVIDERS.includes(p));
+  return { url: (env.SUPABASE_URL || '').replace(/\/+$/, ''), key: env.SUPABASE_PUBLISHABLE_KEY || '', secret: env.SUPABASE_SECRET_KEY || '', providers: list, required: env.ACCOUNTS_REQUIRED === 'true' };
+}
+
+export class Accounts {
+  constructor(o) {
+    this.o = o ?? {}; this.on = !!(this.o.url && this.o.key && this.o.secret); this.keys = new Map(); this.keysAt = 0;
+    if (!this.on && (this.o.url || this.o.key || this.o.secret)) console.error('Accounts are off: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY are all needed');
+    if (!this.on && this.o.required) console.error('ACCOUNTS_REQUIRED is on but accounts are not set up: nobody can play online');
+  }
+  /** What a browser may know. */
+  get open() { return this.on ? { on: true, url: this.o.url, key: this.o.key, providers: this.o.providers, required: this.o.required } : { on: false, required: !!this.o.required }; }
+
+  async ask(path, method = 'GET', body) {
+    const r = await fetch(this.o.url + path, { method, signal: AbortSignal.timeout(5000), headers: { apikey: this.o.secret, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const t = await r.text(); if (!r.ok) { let code; try { code = JSON.parse(t).code; } catch { /* not JSON */ } throw Object.assign(new Error(`Supabase answered ${r.status} to ${path.split('?')[0]}`), { status: r.status, code }); }
+    return t ? JSON.parse(t) : null;
+  }
+  rpc(fn, args = {}) { return this.ask('/rest/v1/rpc/' + fn, 'POST', args); }
+
+  /** Supabase's public signing keys, read again after ten minutes, or sooner for a key not seen before. */
+  async signer(kid) {
+    const age = Date.now() - this.keysAt;
+    if (age > 600000 || !this.keys.has(kid) && age > 30000) this.loading ??= this.ask('/auth/v1/.well-known/jwks.json').then(d => { this.keysAt = Date.now(); this.keys = new Map((d.keys ?? []).filter(k => k.kty === 'EC' && k.crv === 'P-256' || k.kty === 'RSA').map(k => [k.kid, { alg: k.kty === 'EC' ? 'ES256' : 'RS256', key: crypto.createPublicKey({ key: k, format: 'jwk' }) }])); }).finally(() => { this.loading = null; });
+    if (this.loading) await this.loading.catch(e => { if (!this.keys.size) throw e; }); return this.keys.get(kid);
+  }
+  /** The account id a sign-in token stands for, or null when it is forged, expired or not for this project. */
+  async verify(token) {
+    if (!this.on || typeof token !== 'string' || token.length > 8000) return null; const p = token.split('.'); if (p.length !== 3) return null;
+    let head, d; try { [head, d] = p.slice(0, 2).map(s => JSON.parse(Buffer.from(s, 'base64url').toString())); } catch { return null; }
+    if (!isObj(head) || !isObj(d) || typeof head.kid !== 'string') return null; const k = await this.signer(head.kid); if (!k || head.alg !== k.alg) return null;
+    if (!crypto.verify('sha256', Buffer.from(p[0] + '.' + p[1]), k.alg === 'ES256' ? { key: k.key, dsaEncoding: 'ieee-p1363' } : k.key, Buffer.from(p[2], 'base64url'))) return null;
+    return d.iss === this.o.url + '/auth/v1' && d.aud === 'authenticated' && d.role === 'authenticated' && !d.is_anonymous && Number.isFinite(d.exp) && d.exp * 1000 > Date.now() && UUID.test(d.sub) ? d.sub : null;
+  }
+  /** Checks a token and opens the account behind it: { id, adult, closed }. Null for a guest, or for an account that was deleted. */
+  async enter(token) {
+    const id = await this.verify(token); if (!id) return null;
+    try { return { id, ...await this.rpc('pa_enter', { p_id: id }) }; } catch (e) { if (e.code === '23503') return null; /* the database is out of reach: they are still who they say */ console.error('account', e.message); return { id, adult: false, closed: null }; }
+  }
+  /** Why this connection may not play online: 'closed', 'signin', or null when it may. o is what the browser sent with join. */
+  gate(s, o) {
+    const a = s.data.account; if (a?.closed) return 'closed'; if (!a && this.o.required) return 'signin';
+    if (a && o?.adult === true && !a.adult) { a.adult = true; void this.rpc('pa_adult', { p_id: a.id }).catch(e => console.error('account', e.message)); } return null;
+  }
+  save(id, region) { return this.rpc('pa_save_get', { p_id: id, p_region: region }); }
+  putSave(id, region, data, at) { return this.rpc('pa_save_put', { p_id: id, p_region: region, p_data: data, p_at: at }); }
+  /** Deletes the account and everything kept with it. */
+  async forget(id) { await this.rpc('pa_forget', { p_id: id }); await this.ask('/auth/v1/admin/users/' + id, 'DELETE').catch(e => { if (e.status !== 404) throw e; }); }
+
+  /** The database behind friends, blocks, reports and closed accounts. Players are named by key: 'u:' and the account id, or 'b:' for a guest's browser. */
+  store() {
+    const q = (f, a) => this.rpc(f, a);
+    return {
+      friends: k => q('pa_friends_of', { p_key: k }), befriend: (a, b) => q('pa_befriend', { p_a: a.key, p_a_name: a.name, p_b: b.key, p_b_name: b.name }), unfriend: (a, b) => q('pa_unfriend', { p_a: a.key, p_b: b.key }),
+      blocks: k => q('pa_blocks_of', { p_key: k }), block: (k, o) => q('pa_block', { p_key: k, p_other: o.key, p_name: o.name }), unblock: (k, o) => q('pa_unblock', { p_key: k, p_other: o }),
+      report: r => q('pa_report', { p_body: r }), reports: () => q('pa_reports_open'), settle: (id, outcome) => q('pa_settle', { p_id: id, p_outcome: outcome }),
+      close: (k, why) => q('pa_close', { p_key: k, p_why: why }), closed: k => q('pa_closed_of', { p_key: k }), reopen: k => q('pa_reopen', { p_key: k }),
+    };
+  }
+}
+
+/** Puts the account on every new connection. Call it before registerSockets, so a slow check never holds one of an address's counted lines. */
+export function accountSockets(io, accounts) {
+  io.use(async (s, next) => { const t = s.handshake.auth?.token; if (accounts.on && t) try { const a = await accounts.enter(t); if (a) { s.data.account = a; s.data.uid = a.id; } } catch (e) { console.error('account', e.message); } next(); });
+}
+/** Every few minutes: puts out anyone whose account was closed by hand in the dashboard. It also keeps a free Supabase project from being paused as unused. */
+export function watchClosed(accounts, lobby, every = 5 * 60000) {
+  if (!accounts.on) return () => { };
+  const look = async () => { try { for (const { key } of await accounts.rpc('pa_closed_since', { p_seconds: Math.ceil(every / 1000) + 120 })) for (const c of lobby.all.values()) for (const m of [...c.members.values()]) if (m.uid && 'u:' + m.uid === key) { const s = m.socket; if (s?.data.account) s.data.account.closed = { why: 'closed' }; c.remove(m); s?.emit('bye', { why: 'closed' }); s?.disconnect(true); } } catch (e) { console.error('account', e.message); } };
+  const t = setInterval(look, every); t.unref(); return () => clearInterval(t);
+}
+
+/** /api/account: what the sign-in screen needs, the saved progress, and deleting the account. */
+export function accountRoutes(app, accounts) {
+  const r = express.Router(), rate = new Map(), sweep = setInterval(() => { for (const [k, b] of rate) if (b.idle) rate.delete(k); }, 5 * 60000); sweep.unref();
+  r.use((_q, a, next) => { a.setHeader('Cache-Control', 'no-store'); next(); });
+  r.get('/', (_q, a) => a.json(accounts.open));
+  if (accounts.on) {
+    r.use(async (q, a, next) => {
+      const t = /^Bearer (\S+)$/.exec(q.headers.authorization ?? '')?.[1], me = t && await accounts.enter(t); if (!me) return a.status(401).json({ error: 'signin' }); if (me.closed) return a.status(403).json({ error: 'closed' });
+      let b = rate.get(me.id); if (!b) rate.set(me.id, b = new Bucket(.1, 12)); if (!b.take()) return a.status(429).json({ error: 'slow' }); q.uid = me.id; next();
+    });
+    r.use('/save', (q, a, next) => REGIONS.includes(q.query.region) ? next() : a.status(400).json({ error: 'region' }));
+    r.get('/save', async (q, a) => a.json(await accounts.save(q.uid, q.query.region)));
+    r.put('/save', express.json({ limit: SAVE_MAX }), async (q, a) => {
+      const d = q.body, at = d?.savedAt; if (!isObj(d) || typeof d.name !== 'string' || !isObj(d.look) || !Number.isSafeInteger(at) || at <= 0 || at > Date.now() + 864e5) return a.status(400).json({ error: 'save' });
+      await accounts.putSave(q.uid, q.query.region, d, at); a.json({ ok: true });
+    });
+    r.delete('/', async (q, a) => { await accounts.forget(q.uid); a.json({ ok: true }); });
+  }
+  r.use((e, _q, a, next) => { if (e.type === 'entity.too.large') return a.status(413).json({ error: 'big' }); if (e.type === 'entity.parse.failed') return a.status(400).json({ error: 'save' }); if (a.headersSent) return next(e); console.error('account', e.message); a.status(503).json({ error: 'off' }); });
+  app.use('/api/account', r);
+}

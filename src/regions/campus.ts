@@ -34,6 +34,9 @@ import { Slip } from '../ragdoll/slip';
 import { Kart } from '../game/kart';
 import { Pets } from '../game/pets';
 import { Pals } from '../pals/pals';
+import { setup } from './pa/life/life';
+import { skills, skillsPage } from './pa/life/skills';
+import { daily, todayPage } from './pa/life/today';
 
 /** Makes these methods do nothing for every object of the class: set-up resolves at once, map marks are an empty list, anything else returns nothing. */
 function off<T extends object>(c: { prototype: T }, ...names: (keyof T & string)[]) { for (const n of names) Object.defineProperty(c.prototype, n, { value: n === 'init' ? async () => undefined : /marks/i.test(n) ? () => [] : () => undefined, writable: true, configurable: true }); }
@@ -45,7 +48,7 @@ export function offCampus() {
   // the Gigs app lists only campus work: jobs on the Ave, errands, football, the barber, pizza runs, time trials, the garage on Jefferson Road
   delete APPS.jobs;
   // jobs and the two kitchens behind them, errands, the secret car's garage, time trials, the Ave neighbours and stalls, campus events and the statue
-  off(Jobs, 'init', 'prompts'); off(Errands, 'init', 'prompts'); off(Secret, 'init', 'prompts'); off(Trials, 'init', 'prompts'); off(Neighbors, 'init', 'prompts'); off(Extras, 'init', 'prompts', 'update');
+  off(Jobs, 'init', 'prompts'); off(Errands, 'init', 'prompts'); off(Secret, 'init', 'prompts'); off(Trials, 'init', 'prompts', 'update'); off(Neighbors, 'init', 'prompts'); off(Extras, 'init', 'prompts', 'update');
   // the mog rivals and chess players on the Quad, the geese and their Goosefather (the seagulls that steal from you still fly), pizza runs, the barbershop, football at the stadium, street races
   off(Mog, 'place'); off(Chess, 'place'); off(Geese, 'init'); off(Thieves, 'prompts'); off(PizzaRun, 'init', 'prompts', 'marks'); off(Barber, 'init', 'prompts', 'marks'); off(Foot, 'init', 'prompts', 'mapMarks'); off(Races, 'prompts', 'toggle');
   // Zoke Jogger and the Tumbling, the side missions (Gubby's cups by the fountain, the Rainier viewfinder), the Undead's dance and the wet-brick fall on Red Square
@@ -60,6 +63,8 @@ export function offCampus() {
   const suit = SHOP.findIndex(i => i.id === 'suit-husky'); if (suit >= 0) SHOP.splice(suit, 1); UNLOCKS.length = 0;
   // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
   const ui = Sound.prototype.ui; Sound.prototype.ui = function (this: Sound, n: string) { if (n !== 'bell') ui.call(this, n); };
+  // Port Angeles's skills and its three things a day
+  if (REGION.id === 'pa') setup([skills, daily], [todayPage, skillsPage]);
 }
 /* Left on outside the campus:
  * - The player's own pet (Pets.init, Pets.out): a crow or corgi bought in the shop app still follows them. Only its stall is gone.
