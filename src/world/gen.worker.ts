@@ -27,6 +27,7 @@ const CANVAS: V3[] = [[38, 66, 54], [118, 34, 36], [32, 42, 70], [44, 44, 46], [
 function canopies(b: BData, g: Geo, col: Col | null, ax: number, az: number, ux: number, uz: number, nx: number, nz: number, L: number) {
   const n = Math.max(1, Math.round(L / 6.5)), w = L / n, own = SIGNS.filter(s => Math.abs((s.x - ax) * nx + (s.z - az) * nz) < 2.5).map(s => (s.x - ax) * ux + (s.z - az) * uz);
   for (let k = 0; k < n; k++) {
+    if (!R.uw && hash(b.i + k, 5) < .25) continue; // a board with nothing on it: shops with a name have their own sign
     let a = k * w + .35, e = (k + 1) * w - .35; for (const o of own) { if (o > a - 2.5 && o < e + 2.5) { if (o - 2.5 - a > e - o - 2.5) e = Math.min(e, o - 2.5); else a = Math.max(a, o + 2.5); } } if (e - a < 1.8) continue;
     const h = hash(b.i * 7 + k, 11), c = CANVAS[(h * CANVAS.length) | 0], m = (a + e) / 2, W = e - a, x = ax + ux * m, z = az + uz * m, y = T.at(x + nx, z + nz) + .05, hi = y + 3.05, lo = y + 2.45, out = 1.3, p = (t: number, o: number, yy: number): V3 => [x + ux * t * W / 2 + nx * o, yy, z + uz * t * W / 2 + nz * o];
     g.set(P('panel'), shade(c, .55)); g.box(x + nx * .07, hi, z + nz * .07, W, .55, .14, ux, uz, true); if (hash(b.i + k, 5) < .25) continue;
