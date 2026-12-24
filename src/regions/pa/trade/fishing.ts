@@ -29,13 +29,13 @@ class Fishing implements Thing {
     B.append(this.head, this.words); this.bar = track('#6fd08c'); this.way = track('#7fc4e8'); document.getElementById('ui')!.append(B);
   }
   /** The post stands beside the spot, clear of the cast. */
-  private stake(s: Spot): [number, number] { return [s.x + Math.cos(s.yaw) * 1.5, s.z - Math.sin(s.yaw) * 1.5]; }
+  private stake(s: Spot): [number, number] { const a = Math.sin(s.yaw), b = Math.cos(s.yaw); return [s.x + b * 1.05 - a * .7, s.z - a * 1.05 - b * .7]; }
   private spot() { const p = G.player.p; return SPOTS.find(s => Math.hypot(s.x - p.x, s.z - p.z) < NEAR); }
   private water() { return (REGION.realSea ? G.world.sky.sea : G.world.sky.water).position.y; }
   prompts(L: Prompt[]) {
     const q = this.line; if (q) {
       if (q.st === 'wait') L.push({ label: 'Reel in and stop', go: () => this.stop(), d: -2 }); else if (q.st === 'bite') L.push({ label: 'Strike!', go: () => this.strike(), d: -2 });
-      else if (q.st === 'reel') L.push({ label: 'Hold to reel, let go to ease off', go: () => { /* held, not pressed */ }, d: -2 }); else if (q.st === 'rest') L.push({ label: 'Cast again', go: () => this.cast(q.s), d: -2 }); return;
+      else if (q.st === 'reel') L.push({ label: 'Hold to reel, let go to ease off', go: () => { /* held, not pressed */ }, d: -2 }); else if (q.st === 'rest') L.push({ label: 'Cast again', go: () => this.cast(q.s), d: -2 }); else L.push({ label: q.st === 'fly' ? 'Casting…' : 'Nice catch', go: () => { /* the fish has the floor */ }, d: -2 }); return;
     }
     const s = this.spot(); if (!s || G.player.mode !== 'foot' || G.veh.cur) return; L.push({ label: `${T().pots ? 'Fish or crab' : 'Fish'} at ${s.n}`, go: () => void this.ask(s), d: 1.2 });
   }
@@ -85,7 +85,7 @@ class Fishing implements Thing {
     else if (q.st === 'show' && q.t > 3.4) { this.clear(); q.st = 'rest'; q.t = 0; } else if (q.st === 'rest' && q.t > 25) { this.stop(); return; }
     // the rod in the right hand, bent by the pull, and the line from its tip
     const R = this.rod!, bone = P.person.bones.hand_r; if (bone) bone.getWorldPosition(this.hand); else this.hand.copy(p).y += 1.05; const bent = q.st === 'reel' ? q.q!.t : q.st === 'bite' ? .35 : 0, lift = q.st === 'fly' ? .9 - q.t * .5 : q.st === 'show' ? 1.05 : .55 - bent * .3; R.position.copy(this.hand); R.rotation.set(-lift, q.s.yaw, 0, 'YXZ'); this.tip.set(0, 0, ROD).applyEuler(R.rotation).add(this.hand);
-    if (q.st === 'show' && this.prize) { const z = this.prize; z.position.copy(this.tip); z.position.y -= .75; z.rotation.set(0, q.s.yaw + Math.PI / 2 + Math.sin(G.t * 3) * .4, Math.sin(G.t * 7) * .1 * Math.max(0, 1 - q.t / 3)); c.copy(z.position); } else if (q.st === 'rest') { c.copy(this.tip); c.y -= .55; }
+    if (q.st === 'show' && this.prize) { const z = this.prize; z.position.copy(this.tip); z.position.y -= .75; z.rotation.set(0, q.s.yaw + Math.PI + Math.sin(G.t * 3) * .5, Math.sin(G.t * 7) * .1 * Math.max(0, 1 - q.t / 3)); c.copy(z.position); } else if (q.st === 'rest') { c.copy(this.tip); c.y -= .55; }
     const a = (this.cord!.geometry.attributes.position as THREE.BufferAttribute), sag = q.st === 'wait' ? 1 : q.st === 'reel' ? .5 * (1 - bent) : .1; for (let i = 0; i < 13; i++) { const k = i / 12; a.setXYZ(i, this.tip.x + (c.x - this.tip.x) * k, this.tip.y + (c.y - this.tip.y) * k - Math.sin(k * Math.PI) * sag * .7, this.tip.z + (c.z - this.tip.z) * k); } a.needsUpdate = true; this.hud(q);
   }
   private hud(q: Line) {

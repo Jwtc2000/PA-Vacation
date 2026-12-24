@@ -1,5 +1,6 @@
 /** The Harbor app: what you have caught and what it fetches, your shop at the pier, and your home. */
 import { G } from '../../../core/ctx';
+import { REGION } from '../../../core/region';
 import { usd } from '../../../game/econ';
 import { btn, h, miles } from '../../../ui/dom';
 import { FIRST, GOODS, KINDS, LAST, MOST, TABLES, type GoodId } from '../../../../server/market.js';
@@ -14,11 +15,11 @@ import { FEE, IDS, mood, rate, shelve, STAY } from './shop';
 import { ALL, chances, kind, lbs, POT, price, RODS, SPOTS, wanted } from './sea';
 
 const TABS: [string, string][] = [['catch', 'Catch'], ['shop', 'Shop'], ['home', 'Home']];
-const far = (x: number, z: number) => miles(Math.hypot(x - G.player.p.x, z - G.player.p.z)), clock = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const far = (x: number, z: number) => miles(Math.hypot(x - G.player.p.x, z - G.player.p.z)), clock = (ms: number) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: REGION.live?.tz });
 /** A Map button that marks a place and closes the phone. */
 const map = (t: Tools, x: number, z: number, n: string): [string, () => void] => ['Map', () => { G.game.mark(x, z, n); t.ui.close(); G.ui.toast(`Marked ${n}`, 'note'); }];
 /** A small button at the end of a row, with words for those who can't see it. */
-const small = (t: Tools, w: string, say: string, f: () => void, off = false) => { const b = btn(w, () => { G.snd.ui('click'); f(); t.refresh(); }, 'pb l'); b.ariaLabel = b.title = say; b.disabled = off; b.style.cssText = 'min-width:44px;padding-left:0;padding-right:0;margin-left:5px'; return b; };
+const small = (t: Tools, w: string, say: string, f: () => void, off = false) => { const b = btn(w, () => { G.snd.ui('click'); f(); t.refresh(); }, 'pb l'); b.ariaLabel = b.title = say; b.disabled = off; b.style.cssText = 'min-width:40px;padding-left:0;padding-right:0;margin-left:-3px'; return b; };
 const wrap = (r: HTMLElement) => { for (const e of r.querySelectorAll<HTMLElement>('.lt b,.lt small')) e.style.whiteSpace = 'normal'; return r; };
 
 export function harborApp(t: Tools, b: HTMLElement) {

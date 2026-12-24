@@ -5,8 +5,9 @@ import { G } from '../../../core/ctx';
 import { CG, grp } from '../../../world/world';
 import { usd } from '../../../game/econ';
 import type { Prompt } from '../../../game/game';
-import type { Look } from '../../../npc/chars';
+import { manifest } from '../../../npc/chars';
 import { FACE, FIRST, GOODS, LAST, TABLES, type GoodId, type Table } from '../../../../server/market.js';
+import { paLooks } from '../people';
 import type { Mark, Thing } from '../town';
 import { nowMs, today } from '../life/life';
 import { drop, sign, table } from './models';
@@ -23,6 +24,8 @@ export const crate = (k: GoodId) => GOODS[k].home ? 3 : 10;
 export const nameOf = (n: [number, number]) => `The ${FIRST[n[0]]} ${LAST[n[1]]}`;
 /** Close enough to the tables to stock one. */
 export const atPier = () => Math.hypot(G.player.p.x - TABLES[3][0], G.player.p.z - TABLES[3][1]) < 32;
+/** One of the town's own people (people.ts). */
+const who = (i: number) => paLooks(16, manifest)[i];
 const pick = <X>(a: X[]) => a[Math.floor(Math.random() * a.length)];
 const THANKS = ['Ooh, one of these, please.', 'My sister will love this.', 'Keep the change. Actually, no, sorry.', 'Smells like the coast in here.', 'You made this? Really?', 'I came for the ferry and stayed for this.'];
 
@@ -35,8 +38,8 @@ class Pier implements Thing {
   private meshes = new Map<number, { k: string; g: THREE.Group }>(); private t = 0; private shoppers = new Set<number>(); private busy = false;
   init() {
     const add = (x: number, z: number, w: number, hh: number, d: number) => { const y = G.world.T.at(x, z); G.phys.createCollider(G.R.ColliderDesc.cuboid(w / 2, hh / 2, d / 2).setTranslation(x, y + hh / 2, z).setRotation({ x: 0, y: Math.sin(FACE / 2), z: 0, w: Math.cos(FACE / 2) }).setCollisionGroups(grp(CG.PROP, 0xffff))); }; for (const [x, z] of TABLES) add(x, z, 2.2, .85, .8);
-    G.crowd.setActor({ id: 'mkt-supply', name: 'Gus', look: { shape: 'm2', outfit: 0, hair: -1, skin: 0, x: ['beanie', 'under', 'beard'], hat: '#5a2a26' } as Look, x: SX - fx * .95, z: SZ - fz * .95, yaw: FACE, anim: 'Idle_Loop' });
-    G.crowd.setActor({ id: 'mkt-buyer', name: 'Oona', look: { shape: 'f2', outfit: 0, hair: 0, skin: 1, hairTint: '#a9a9ac' } as Look, x: BUYER[0], z: BUYER[1], yaw: Math.atan2(TABLES[4][0] - BUYER[0], TABLES[4][1] - BUYER[1]), anim: 'Idle_Loop' }); this.scale();
+    G.crowd.setActor({ id: 'mkt-supply', name: 'Gus', look: who(0), x: SX - fx * .95, z: SZ - fz * .95, yaw: FACE, anim: 'Idle_Loop' });
+    G.crowd.setActor({ id: 'mkt-buyer', name: 'Oona', look: who(3), x: BUYER[0], z: BUYER[1], yaw: Math.atan2(TABLES[4][0] - BUYER[0], TABLES[4][1] - BUYER[1]), anim: 'Idle_Loop' }); this.scale();
     online.onSold = s => { const S = T().shop, q = S.items.find(e => e.k === s.k); if (q && q.n > 0) q.n--; S.sold++; S.all++; S.took += s.p; G.econ.money(s.p, `${GOODS[s.k].n}, sold to ${s.by}`); G.ui.toast(`${s.by} bought ${GOODS[s.k].n.toLowerCase()} from your table. +${usd(s.p)}`); G.ui.redial('trade'); void G.game.save(); };
     if (T().shop.open) this.settle(true);
   }
@@ -50,7 +53,7 @@ class Pier implements Thing {
       const s = !i ? sign([['PIER SUPPLY', '#ffd95e'], ['Rods, pots and crates', '#ffffff']], 1.7, .42) : t ? sign([[nameOf(t.name).toUpperCase(), '#ffd95e'], [t.items.filter(q => q.n).map(q => `${GOODS[q.k].n} ${usd(q.p)}`).join(' · ') || 'Sold out', '#ffffff']], 2, .42) : sign([['TABLE FREE', '#2b1c0e'], ['Open your own shop', '#5a4230']], .8, .3, '#e8d9b8', 256); s.position.set(0, t || !i ? .6 : .98, t || !i ? .45 : .2); if (i && !t) s.rotation.x = -.25; g.add(s); g.position.set(x, G.world.T.at(x, z), z); g.rotation.y = FACE; g.name = 'market:' + i; g.visible = !far; G.scene.add(g); e = { k, g }; this.meshes.set(i, e);
     }
     // someone is always looking over a table that has something on it
-    for (let i = 1; i < TABLES.length; i++) { const on = L.some(q => q.slot === i && q.items.some(e => e.n)); if (on === this.shoppers.has(i)) continue; const id = 'mkt-shop' + i; if (on) { this.shoppers.add(i); const [x, z] = TABLES[i], o = i % 2 ? .6 : -.6; G.crowd.setActor({ id, name: pick(['Lorna', 'Bert', 'Wini', 'Clyde', 'Tess', 'Ivar']), look: { shape: (i % 2 ? 'f' : 'm') + i % 3, outfit: i % 4, hair: i % 4, skin: i % 5, tint: pick(['#7a5b3a', '#35506b', '#8a3b3b', '#3f6b4a']) }, x: x + fx * 1.15 + fz * o, z: z + fz * 1.15 - fx * o, yaw: FACE + Math.PI, anim: 'Idle_Loop' }); } else { this.shoppers.delete(i); G.crowd.removeActor(id); } }
+    for (let i = 1; i < TABLES.length; i++) { const on = L.some(q => q.slot === i && q.items.some(e => e.n)); if (on === this.shoppers.has(i)) continue; const id = 'mkt-shop' + i; if (on) { this.shoppers.add(i); const [x, z] = TABLES[i], o = i % 2 ? .6 : -.6; G.crowd.setActor({ id, name: pick(['Lorna', 'Bert', 'Wini', 'Clyde', 'Tess', 'Ivar']), look: who(4 + i * 2 % 11), x: x + fx * 1.15 + fz * o, z: z + fz * 1.15 - fx * o, yaw: FACE + Math.PI, anim: 'Idle_Loop' }); } else { this.shoppers.delete(i); G.crowd.removeActor(id); } }
   }
   /** Works out what the town has bought. away: since the game was last open. */
   private settle(away = false) {

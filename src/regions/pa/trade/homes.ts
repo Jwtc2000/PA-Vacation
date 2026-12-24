@@ -22,17 +22,25 @@ class Homes implements Thing {
   init() {
     HOMES.forEach((u, i) => { const [x, z, yaw] = u.door, s = sign([['FOR RENT', '#ffd95e'], [u.n.toUpperCase(), '#ffffff'], [`${usd(u.rent)} a week`, '#ffffff']], .9, .62, '#2f4a3a', 384), g = new THREE.Group(), p = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.5, .06), new THREE.MeshStandardMaterial({ color: '#f3efe6' })); p.position.set(0, .75, -.04); s.position.set(0, 1.2, 0); p.castShadow = true; const b = s.clone(); b.rotation.y = Math.PI; b.position.z = -.08; g.add(p, s, b); const sx = x + Math.cos(yaw) * 1.5, sz = z - Math.sin(yaw) * 1.5; g.position.set(sx, G.world.T.at(sx, sz), sz); g.rotation.y = yaw + Math.PI; g.name = 'home:' + i; G.scene.add(g); });
     this.pad = new THREE.Mesh(new THREE.BoxGeometry(1, .015, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false })); this.pad.visible = false; G.scene.add(this.pad); online.onState = () => void this.heard();
+    // indoors the ride key moves furniture, and nobody gets a skateboard out
+    const V = G.veh, near = V.nearest.bind(V), ride = V.enter.bind(V); V.nearest = () => this.in ? this.second() : near(); V.enter = (...a) => { if (!this.in) ride(...a); };
     // indoors: no rain or snow past the camera, and lamplight after dark
     const sky = G.world.sky, was = sky.update.bind(sky); sky.update = (...a) => { was(...a); if (!this.in) return; const q = sky as unknown as { rain: THREE.Object3D; flakes: { mesh?: THREE.Object3D } }; q.rain.visible = false; if (q.flakes.mesh) q.flakes.mesh.visible = false; const n = sky.night; sky.hemi.intensity = Math.max(sky.hemi.intensity, .55 + n * .55); if (n > .3) sky.hemi.color.lerp(LAMP, n * .7); };
   }
   // ---------------- in and out
   prompts(L: Prompt[]) {
     const P = G.player, p = P.p, s = this.in; if (!s) { if (P.mode !== 'foot') return; const i = HOMES.findIndex(u => Math.hypot(u.door[0] - p.x, u.door[1] - p.z) < 2.6); if (i >= 0) L.push({ label: T().home?.unit === i && paid() ? `Go home · ${HOMES[i].n}` : HOMES[i].n, go: () => void this.door(i), d: .4 }); return; }
-    if (P.mode === 'sit') return; const [x, z] = into(s.f, p.x, p.z), h = this.hold; if (h) { L.push({ label: h.ok ? `Put down the ${PIECES[h.k].n.toLowerCase()}` : 'No room for it here', go: () => this.put(), d: -3 }); if (!PIECES[h.k].wall) L.push({ label: 'Turn it', go: () => { h.r += TURN; }, d: -3, key: 'ride' }); return; }
+    if (P.mode === 'sit') return; const [x, z] = into(s.f, p.x, p.z), h = this.hold; if (h) { L.push({ label: h.ok ? `Put down the ${PIECES[h.k].n.toLowerCase()}` : 'No room for it here', go: () => this.put(), d: -3 }); return; }
     if (Math.hypot(x - doorX(s.u), z + s.u.d / 2 - .4) < 1.3) L.push({ label: 'Leave', go: () => void this.leave(), d: -1 });
-    let best = -1, bd = 9; s.v.items.forEach((q, i) => { const e = PIECES[q.k]; if (!e) return; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) - Math.max(e.w, e.d) / 2 + Math.abs(angDiff(P.yaw - s.f.yaw, Math.atan2(dx, dz))) * .3 + (e.flat ? .8 : 0); if (d < 1.25 && d < bd) { bd = d; best = i; } }); const q = s.v.items[best], e = q && PIECES[q.k]; if (!e) return;
-    if (e.sit) L.push({ label: q.k === 'bed' ? 'Sit on the bed' : 'Sit down', go: () => this.sit(best), d: .3 }); if (s.own) L.push({ label: `Move the ${e.n.toLowerCase()}`, go: () => this.lift(best), d: .4, key: 'ride' });
+    const n = this.near(), q = s.v.items[n]; if (q && PIECES[q.k].sit) L.push({ label: q.k === 'bed' ? 'Sit on the bed' : 'Sit down', go: () => this.sit(n), d: .3 });
   }
+  /** The piece of furniture the player is at and facing, or -1. */
+  private near() {
+    const s = this.in!, P = G.player, [x, z] = into(s.f, P.p.x, P.p.z); let best = -1, bd = 9;
+    s.v.items.forEach((q, i) => { const e = PIECES[q.k]; if (!e) return; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz) - Math.max(e.w, e.d) / 2 + Math.abs(angDiff(P.yaw - s.f.yaw, Math.atan2(dx, dz))) * .3 + (e.flat ? .8 : 0); if (d < 1.25 && d < bd) { bd = d; best = i; } }); return best;
+  }
+  /** What the ride key does at home: turns what is in hand, or picks up what the player is at. */
+  private second() { const s = this.in!, h = this.hold; if (h) return PIECES[h.k].wall ? null : { label: 'Turn it', go: () => { h.r += TURN; } }; const n = s.own && G.player.mode === 'foot' ? this.near() : -1; return n < 0 ? null : { label: `Move the ${PIECES[s.v.items[n].k].n.toLowerCase()}`, go: () => this.lift(n) }; }
   private async door(i: number) {
     if (this.busy) return; const u = HOMES[i], h = T().home, mine = h?.unit === i, O: [string, () => void][] = []; if (mine && paid()) O.push(['Go in', () => void this.enter(i, '')]); else if (mine) O.push([`Pay a week, ${usd(u.rent)}, and go in`, () => { if (this.pay()) void this.enter(i, ''); }]); else O.push([`Rent it, ${usd(u.rent)} a week`, () => void this.rent(i)], ['Look around first', () => void this.enter(i, 'tour')]);
     if (online.on) for (const q of online.st.homes) if (q.unit === i && q.pid !== G.net.pid && !G.others.blocked.has(q.pid)) O.push([`Visit ${G.net.members.get(q.pid)?.name ?? 'a neighbor'}`, () => void this.enter(i, q.pid)]);
@@ -48,7 +56,7 @@ class Homes implements Thing {
   async enter(i: number, of: string) {
     if (this.busy || this.in) return; this.busy = true; try {
       const u = HOMES[i], me = T().home; let v: HomeView = { unit: i, wall: 0, floor: 0, open: false, items: [] }; if (!of && me) v = me; if (of && of !== 'tour') { const r = await online.enter(of); if (!r.ok || !r.home) { G.ui.toast('Nobody is answering.', 'note'); return; } v = r.home; } else if (!of) void online.enter(G.net.pid);
-      G.player.speed = 0; G.game.scene = true; G.snd.ui('open'); await G.ui.fade(true); const f = frame(u), s: Stay = this.in = { i, u, f, of: of === 'tour' ? '' : of, own: !of, v, g: room(u, v), items: [], walls: [], cols: [] }; G.scene.add(s.g); this.shell(s); this.furnish(); const [x, z] = out(f, doorX(u), -u.d / 2 + .75); G.player.teleport(x, f.y + .02, z, f.yaw); G.player.cy = f.yaw + Math.PI; G.player.cp = .12; G.player.want = Math.min(G.player.want, 2.6);
+      G.player.speed = 0; G.game.scene = true; G.snd.ui('open'); await G.ui.fade(true); const f = frame(u), s: Stay = this.in = { i, u, f, of: of === 'tour' ? '' : of, own: !of, v, g: room(u, v), items: [], walls: [], cols: [] }; G.scene.add(s.g); this.shell(s); this.furnish(); const [x, z] = out(f, doorX(u) - .3, -u.d / 2 + 2.5); G.player.teleport(x, f.y + .02, z, f.yaw); G.player.cy = f.yaw + Math.PI; G.player.cp = .22; G.player.want = 2.4;
     } finally { G.game.scene = false; this.busy = false; void G.ui.fade(false); }
   }
   async leave() { const s = this.in; if (!s || this.busy) return; this.busy = true; G.game.scene = true; G.snd.ui('close'); await G.ui.fade(true); try { const [x, z, yaw] = s.u.door; this.clear(); G.player.teleport(x, G.world.T.at(x, z) + .1, z, yaw + Math.PI); G.player.cy = yaw; G.player.want = 4.2; } finally { G.game.scene = false; this.busy = false; void G.ui.fade(false); } }
@@ -60,7 +68,7 @@ class Homes implements Thing {
   /** Stands the furniture where it goes. */
   private furnish() { const s = this.in!; for (const m of s.items) drop(m); for (const c of s.cols) G.phys.removeCollider(c, false); s.items = []; s.cols = []; for (const q of s.v.items) { const e = PIECES[q.k]; const m = e ? furniture(q.k) : new THREE.Object3D(); m.position.set(q.x, 0, q.z); m.rotation.y = q.r; s.g.add(m); s.items.push(m); if (e && !e.flat && !e.wall) s.cols.push(this.solid(s.f, q.x, e.h / 2, q.z, Math.max(.1, e.w - .08), e.h, Math.max(.1, e.d - .08), q.r, CG.PROP)); } }
   /** New walls or floor: the room is built again around the player. */
-  repaint() { const s = this.in; if (!s) return; const g = s.g; s.items = []; for (const c of s.cols) G.phys.removeCollider(c, false); s.cols = []; s.g = room(s.u, s.v); G.scene.add(s.g); drop(g); this.furnish(); }
+  repaint() { const s = this.in; if (!s) return; const g = s.g; s.items = []; for (const c of s.cols) G.phys.removeCollider(c, false); s.cols = []; s.g = room(s.u, s.v); G.scene.add(s.g); drop(g); this.furnish(); const h = this.hold; if (h) s.g.add(h.g = furniture(h.k)); }
   /** The shared state changed: put out of a home that closed, or shown its new furniture. */
   private async heard() { const s = this.in; if (!s?.of) return; if (online.room(G.net.pid) !== s.of) { if (!this.busy) { G.ui.toast('The door has closed behind you. Thanks for coming.', 'note'); await this.leave(); } return; } const r = await online.enter(s.of); if (r.ok && r.home && this.in === s && JSON.stringify(r.home) !== JSON.stringify(s.v)) { s.v = r.home; this.repaint(); } }
   // ---------------- furniture

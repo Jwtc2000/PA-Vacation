@@ -9,8 +9,8 @@ export interface Unit {
 }
 export const HOMES: Unit[] = [
   { n: 'The Crow’s Nest studio', t: 'One small room over First Street. Everything is within reach, because it has to be.', rent: 180, b: 357, door: [-161.6, -64.2, 2.6], wall: [-164.46, -67.1, -157.76, -63.01], at: 3.92, w: 6.4, d: 6.4, h: 2.7, up: 4.5, g: 6.82, windows: 2 },
-  { n: 'Laurel Street flat', t: 'Room for a table and friends, with windows on the harbor side.', rent: 320, b: 322, door: [-190.15, -143.02, 2.6], wall: [-170.74, -150.52, -192, -163.64], at: 12.5, w: 9, d: 7.6, h: 2.8, up: 4.9, g: 5.55, windows: 3 },
-  { n: 'Harbor loft', t: 'The top floor. The whole harbor out of the window, and a long way to carry a sofa.', rent: 650, b: 302, door: [-63.3, -22.1, -2.1], wall: [-56.69, -34.95, -83.4, -51.02], at: 15.6, w: 12.4, d: 9.6, h: 3.1, up: 14.7, g: 10.72, windows: 4 },
+  { n: 'Laurel Street flat', t: 'Room for a table and friends, with three windows over the street.', rent: 320, b: 322, door: [-190.15, -143.02, 2.6], wall: [-200.49, -150.2, -179.1, -137.02], at: 12.5, w: 9, d: 7.6, h: 2.8, up: 4.9, g: 5.55, windows: 3 },
+  { n: 'Harbor loft', t: 'The top floor. The whole harbor out of the window, and a long way to carry a sofa.', rent: 650, b: 302, door: [-63.3, -22.1, -2.1], wall: [-56.69, -34.95, -83.4, -51.02], at: 17.15, w: 12.4, d: 9.6, h: 3.1, up: 14.7, g: 10.72, windows: 4 },
 ];
 /** Metres between the building's wall and the room's. */
 export const GAP = .3;
