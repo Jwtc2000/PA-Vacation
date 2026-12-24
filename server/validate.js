@@ -15,10 +15,12 @@ export const cleanChat = v => { const s = plain(v, CHAT_MAX); return s && censor
 export const cleanCode = v => { const s = typeof v === 'string' ? v.trim().toUpperCase() : ''; return (s.length === 4 || s.length === PRIVATE_LEN) && [...s].every(c => CODE.includes(c)) ? s : null; };
 export const cleanToken = v => typeof v === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(v) ? v : null;
 const num = (v, a, b, d) => Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d, hex = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
+/** Bodies (f2 and m2 only exist in Port Angeles) and what can be worn on a head there: src/regions/pa/people.ts. */
+const SHAPES = ['f0', 'f1', 'f2', 'm0', 'm1', 'm2'], WORN = ['beanie', 'cap', 'bucket', 'beard', 'moustache', 'glasses', 'shades'];
 /** A character: shape, clothes, hair and colors. Anything odd falls back to a default. */
 export function cleanLook(v) {
-  const o = isObj(v) ? v : {}, r = { shape: ['f0', 'f1', 'm0', 'm1'].includes(o.shape) ? o.shape : 'f0', outfit: Math.floor(num(o.outfit, 0, 40, 0)), hair: Math.floor(num(o.hair, -1, 40, 0)), skin: Math.floor(num(o.skin, 0, 12, 0)), h: num(o.h, .88, 1.1, 1) };
-  for (const k of ['tint', 'pant', 'hairTint']) { const c = hex(o[k]); if (c) r[k] = c; } const w = Math.floor(num(o.wear, 0, 1023, 0)); if (w) r.wear = w; if (typeof o.cut === 'string' && o.cut.length === 640 && /^[A-Za-z0-9+/]+$/.test(o.cut)) r.cut = o.cut; /* a haircut: src/npc/cut.ts */ /* clothes over clothes, trails and the pet: bits from src/game/gear.ts */ return r;
+  const o = isObj(v) ? v : {}, r = { shape: SHAPES.includes(o.shape) ? o.shape : 'f0', outfit: Math.floor(num(o.outfit, 0, 40, 0)), hair: Math.floor(num(o.hair, -1, 40, 0)), skin: Math.floor(num(o.skin, 0, 12, 0)), h: num(o.h, .88, 1.1, 1) };
+  for (const k of ['tint', 'pant', 'hairTint', 'hat']) { const c = hex(o[k]); if (c) r[k] = c; } const w = Math.floor(num(o.wear, 0, 1023, 0)); if (w) r.wear = w; if (typeof o.cut === 'string' && o.cut.length === 640 && /^[A-Za-z0-9+/]+$/.test(o.cut)) r.cut = o.cut; /* a haircut: src/npc/cut.ts */ /* clothes over clothes, trails and the pet: bits from src/game/gear.ts */ if (Array.isArray(o.x)) { const x = WORN.filter(k => o.x.slice(0, 8).includes(k)); if (x.length) r.x = x; } return r;
 }
 /** One movement update: 28 bytes, with a position that has to be somewhere on the map. */
 export function cleanState(b) {

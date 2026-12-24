@@ -5,6 +5,7 @@ import { C, SWAP } from '../src/pa/palette';
 import { EMBLEMS, FACES, FEED_PA, OURS, SHOPS } from '../src/pa/brands';
 import { FULL, SMALL, line, mark } from '../src/pa/logo';
 import { FOOTER, HEADING, MADE, NAME } from '../src/pa/brand';
+import { SONGS } from '../src/pa/music';
 import { signsNear } from '../src/pa/signs';
 import { swap } from '../src/pa/tint';
 import type { Poi } from '../src/world/types';
@@ -44,4 +45,10 @@ export function everySignFindsItsWall() {
   const D = 'public/data-pa/', P = JSON.parse(read(D + 'pois.json')) as Poi[], at = new Map<number, string>(); for (const f of fs.readdirSync(D + 'c')) for (const b of JSON.parse(read(D + 'c/' + f)).b ?? []) at.set(b.i, f.replace('.json', ''));
   const all = new Map<string, Poi[]>(); for (const p of P) { const k = Math.floor((p.x - p.nx) / 128) + '_' + Math.floor((p.z - p.nz) / 128); (all.get(k) ?? all.set(k, []).get(k)!).push(p); }
   let was = 0, now = 0; for (const p of P) { const k = at.get(p.b)!, [x, z] = k.split('_').map(Number); if (!signsNear(all, x, z, k, false).includes(p)) was++; if (!signsNear(all, x, z, k, true).includes(p)) now++; } ok(now === 0, `${now} signs are never drawn`); return `${was} signs were never drawn before`;
+}
+/** Every song has its file and its author and license in all three records, under a license that lets a game use it. */
+export function songsAreCredited() {
+  const snd = JSON.parse(read('docs/sounds.json')) as { file: string; author: string; license: string; used: string[] }[], docs = JSON.parse(read('docs/assets.json')) as { id: string; use: string; license: string; authors: string[] }[], shown = (Object.values(JSON.parse(read('public/assets/credits.json'))) as unknown[]).flat() as { id?: string; authors?: string[]; license: string }[];
+  for (const s of SONGS) { ok(fs.statSync('public/assets/snd/' + s.f).size > 1e5, s.f); const L = [snd.find(d => d.file === s.n && d.used.includes('music') && d.author.startsWith(s.a))?.license, docs.find(d => d.id === s.n && d.use === 'sound music' && d.authors[0].startsWith(s.a))?.license, shown.find(d => d.id === s.n && d.authors?.[0].startsWith(s.a))?.license]; ok(!!L[0] && L[0] === L[1] && L[1] === L[2] && /^CC (0|BY \d\.\d)/.test(L[0]), `${s.n}: ${L.join(', ')}`); }
+  ok(new Set(SONGS.map(s => s.f)).size === SONGS.length, 'a song is listed twice'); return `${SONGS.length} songs, ${new Set(SONGS.map(s => s.g)).size} kinds`;
 }

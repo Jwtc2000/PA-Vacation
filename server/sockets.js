@@ -63,7 +63,7 @@ export function registerSockets(io, lobby, cfg, social, accounts) {
     // UW Royale. The server keeps the score: solved stones, what each player holds, and the vault code.
     on('roy', 'roy', d => {
       const m = me(), c = here(), R = c?.roy; if (!m || !R || !isObj(d)) return { ok: false }; const now = Date.now();
-      if (d.op === 'step') { if (R.step(m.pid, d.n)) c.sendRoy(); return { ok: true }; }
+      if (d.op === 'step') { const st = m.state; if (st && R.step(m.pid, d.n, st.readFloatLE(0), st.readFloatLE(8))) c.sendRoy(); return { ok: true }; }
       if (d.op === 'claim') { const st = m.state; if (st && R.claim(m.pid, d.code, st.readFloatLE(0), st.readFloatLE(8), now)) { c.sendRoy(); return { ok: true }; } return { ok: false }; }
       if (d.op === 'box') { const k = R.box(m.pid, d.i, now); if (k) c.sendRoy(); return { ok: !!k, k }; }
       if (d.op === 'sab') { if (!R.use(m.pid, d.k)) return { ok: false }; const x = Number(d.x), z = Number(d.z); c.emit('sab', { from: m.pid, k: d.k, to: typeof d.to === 'string' && c.members.has(d.to) ? d.to : null, x: Number.isFinite(x) ? x : 0, z: Number.isFinite(z) ? z : 0, id: Math.floor(Math.random() * 1e9) }); c.sendRoy(); return { ok: true }; }

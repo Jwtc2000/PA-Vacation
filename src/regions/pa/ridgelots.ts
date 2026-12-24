@@ -1,6 +1,7 @@
 /** The lots along the road up to Hurricane Ridge: painted stalls with cars in some of them, and benches, picnic tables and bins looking out over the view.
  *  Where the lots are comes from OpenStreetMap (roads_wide.json "a"). The stalls and the furniture are placed by rule along each lot's outer edge, not surveyed. */
 import type { ChunkData } from '../../world/types';
+import { atHill } from './events/hill';
 const WIDE = 2.65, DEEP = 5, /** Nothing stands closer than this to a road's centre line. */ CLEAR = 4.7, CH = 128;
 export interface Stall { x: number; z: number; /** Heading of a car parked nose first. */ rot: number; car: boolean }
 export interface Lots { stalls: Stall[]; /** The painted lines: middle and heading. Neighbors share one. */ lines: [number, number, number][]; props: [string, number, number, number][] }
@@ -29,7 +30,8 @@ export function layLots(lots: number[][], roads: number[][], at: (x: number, z: 
     stalls.push(...mine); const from = lines.length;
     for (const m of mine) for (const o of [-WIDE / 2, WIDE / 2]) { const x = m.x + Math.cos(m.rot) * o, z = m.z - Math.sin(m.rot) * o, k = lines.findIndex((l, i) => i >= from && Math.hypot(l[0] - x, l[1] - z) < 1.3); if (k < 0) lines.push([x, z, m.rot]); else { const l = lines[k]; lines[k] = [(l[0] + x) / 2, (l[1] + z) / 2, Math.atan2(Math.sin(l[2]) + Math.sin(m.rot), Math.cos(l[2]) + Math.cos(m.rot))]; } } // round a bend the stalls fan out: one line halfway instead of two that cross
   });
-  return { stalls, lines, props };
+  // the sledding hill begins at one lot: no car or bench stands in its way
+  return { stalls: stalls.map(s => s.car && atHill(s.x, s.z) ? { ...s, car: false } : s), lines, props: props.filter(p => !atHill(p[1], p[2])) };
 }
 /** What one chunk of open country shows of them. */
 export function lotsIn(l: Lots, cx: number, cz: number): Pick<ChunkData, 'l' | 'v' | 'p'> {

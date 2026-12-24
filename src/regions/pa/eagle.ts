@@ -17,6 +17,7 @@ class Eagle {
   }
   /** Where it is, for the Field Guide's camera. */
   here() { const o = this.root; return o?.visible ? [{ x: o.position.x, y: o.position.y, z: o.position.z }] : []; }
+  /** Where it is, while it is out. */ get at() { return this.root?.visible ? this.root.position : null; }
   /** A new circle near a point. */
   private roost(x: number, z: number) { const a = Math.random() * 6.283, d = NEAR + Math.random() * (FAR - NEAR); this.r = 28 + Math.random() * 26; this.dir = Math.random() < .5 ? 1 : -1; this.c.set(x + Math.sin(a) * d, 0, z + Math.cos(a) * d); this.y = G.world.T.at(this.c.x, this.c.z) + 45; }
   update(dt: number) {

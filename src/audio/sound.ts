@@ -3,9 +3,11 @@ import { G } from '../core/ctx';
 import { REGION } from '../core/region';
 import { EDM_LEN, renderEdmLoop } from './edm';
 import { BASE_RPM, renderEngineLoop } from './engine';
+import { Bag } from './variety';
+import type { PaSounds } from '../regions/pa/sounds';
 import { U } from '../world/materials';
 type N = AudioNode; const BUS = ['music', 'sfx', 'amb', 'ui'] as const;
-interface Track { n: string; a: string; f: string }
+interface Track { n: string; a: string; f: string; /** Its kind of music, for the buttons in the music app. */ g?: string }
 export const TRACKS: Track[] = [{ n: 'Frolic', a: 'Purrple Cat', f: 'music0.mp3' }, { n: 'Coffee Jelly', a: 'Purrple Cat', f: 'music2.mp3' }];
 /** The title screen's music. It loops until the game starts (tools/make_menu_music.py). */
 export const MENU: Track = { n: 'Chill Wave', a: 'Kevin MacLeod', f: 'menu.mp3' };
@@ -19,15 +21,17 @@ export class Sound {
     if (this.ctx) { void this.ctx.resume(); return; } const c = this.ctx = new AudioContext(), comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; const mute = c.createGain(); mute.gain.value = new URLSearchParams(location.search).has('mute') ? 0 : 1; comp.connect(mute); mute.connect(c.destination); const m = this.bus.master = c.createGain(); m.connect(comp); for (const b of BUS) { const g = this.bus[b] = c.createGain(); g.connect(m); } this.voiceOut = c.createGain(); this.voiceOut.connect(m);
     this.volumes(); void this.samples();
   }
-  private buf: Record<string, AudioBuffer[]> = {}; private gainOf: Record<string, number> = {}; private last: Record<string, number> = {}; private loops: Record<string, { s: AudioBufferSourceNode; g: GainNode }> = {};
+  private buf: Record<string, AudioBuffer[]> = {}; private gainOf: Record<string, number> = {}; private bags: Record<string, Bag> = {}; private span: Record<string, [number, number]> = {}; /** Port Angeles: what the place sounds like (src/regions/pa/sounds.ts). It answers first where it is there. */ private pa?: PaSounds; private loops: Record<string, { s: AudioBufferSourceNode; g: GainNode }> = {};
   private async samples() {
-    const c = this.ctx!; let m: Record<string, { f: string[]; v?: number; loop?: string; len?: number }>; try { m = (await (await fetch('assets/snd/sounds.json')).json()).s; } catch { return; }
-    await Promise.all(Object.entries(m).map(async ([n, q]) => { const L = (await Promise.all(q.f.map(async f => { try { return await c.decodeAudioData(await (await fetch('assets/snd/' + f)).arrayBuffer()); } catch { return null; } }))).filter((b): b is AudioBuffer => !!b); if (!L.length) return; this.buf[n] = L; this.gainOf[n] = q.v ?? 1; if (q.loop) { const s = c.createBufferSource(), g = c.createGain(); const end = Math.min(q.len ?? L[0].duration, L[0].duration); s.buffer = L[0]; s.loop = true; s.loopEnd = end; g.gain.value = 0; s.connect(g); g.connect(this.bus[q.loop] ?? this.bus.amb); s.start(0, Math.random() * end * .95); this.loops[n] = { s, g }; } }));
+    const c = this.ctx!; let m: Record<string, { f: string[]; v?: number; loop?: string; /** Where the loop starts. */ at?: number; len?: number }>; try { m = (await (await fetch('assets/snd/sounds.json')).json()).s; } catch { return; }
+    if (REGION.id === 'pa') try { const [q, { PaSounds }] = await Promise.all([fetch('assets/snd/pa/sounds.json').then(r => r.json()), import('../regions/pa/sounds')]); m = { ...m, ...q.s }; this.pa = new PaSounds({ ctx: c, bus: n => this.bus[n], smp: (...a) => this.take(...a), level: (n, v, r, e) => this.level(n, v, r, e), loop: n => this.buf[n] ? { b: this.buf[n][0], at: this.span[n][0], end: this.span[n][1], v: this.gainOf[n] } : null }); } catch (e) { console.warn('Port Angeles sounds', e); }
+    await Promise.all(Object.entries(m).map(async ([n, q]) => { const L = (await Promise.all(q.f.map(async f => { try { return await c.decodeAudioData(await (await fetch('assets/snd/' + f)).arrayBuffer()); } catch { return null; } }))).filter((b): b is AudioBuffer => !!b); if (!L.length) return; this.buf[n] = L; this.gainOf[n] = q.v ?? 1; if (q.loop) { const s = c.createBufferSource(), g = c.createGain(); const at = q.at ?? 0, end = Math.min(at + (q.len ?? L[0].duration), L[0].duration); this.span[n] = [at, end]; s.buffer = L[0]; s.loop = true; s.loopStart = at; s.loopEnd = end; g.gain.value = 0; s.connect(g); g.connect(this.bus[q.loop] ?? this.bus.amb); s.start(0, at + Math.random() * (end - at) * .95); this.loops[n] = { s, g }; } }));
   }
-  /** Plays a recording with slight pitch change and no immediate repeats. False when there is none. */
-  private smp(n: string, v = 1, out?: N, rate = 1, vary = .06, at = 0, dur = 0): boolean {
-    const c = this.ctx, L = this.buf[n]; if (!c || !L) return false; let i = Math.floor(Math.random() * L.length); if (L.length > 1 && i === this.last[n]) i = (i + 1) % L.length; this.last[n] = i;
-    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + at; s.buffer = L[i]; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = v * this.gainOf[n]; s.connect(g); g.connect(out ?? this.bus.sfx); s.start(t); if (dur) { g.gain.setValueAtTime(v * this.gainOf[n], t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .25); s.stop(t + dur + .3); } return true;
+  /** Plays a recording with slight pitch change, going through all its takes before one comes back. False when there is none. */
+  private smp(n: string, v = 1, out?: N, rate = 1, vary = .06, at = 0, dur = 0): boolean { return !!this.take(n, v, out, rate, vary, at, dur); }
+  private take(n: string, v = 1, out?: N, rate = 1, vary = .06, at = 0, dur = 0): AudioBufferSourceNode | null {
+    const c = this.ctx, L = this.buf[n]; if (!c || !L) return null; const i = (this.bags[n] ??= new Bag(L.length)).next();
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + at; s.buffer = L[i]; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = v * this.gainOf[n]; s.connect(g); g.connect(out ?? this.bus.sfx); s.start(t); if (dur) { g.gain.setValueAtTime(v * this.gainOf[n], t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .25); s.stop(t + dur + .3); } return s;
   }
   private level(n: string, v: number, rate = 0, ease = .3) { const l = this.loops[n], t = this.ctx!.currentTime; if (!l) return; l.g.gain.setTargetAtTime(v * this.gainOf[n], t, ease); if (rate) l.s.playbackRate.setTargetAtTime(rate, t, .15); }
   volumes() { if (!this.ctx) return; const s = G.set, q = (x: number) => x <= 0 ? 0 : x * x; this.bus.master.gain.value = q(s.master); this.bus.music.gain.value = q(s.music) * .9; this.bus.sfx.gain.value = q(s.sfx); this.bus.amb.gain.value = q(s.amb); this.bus.ui.gain.value = q(s.sfx) * .8; }
@@ -53,11 +57,13 @@ export class Sound {
   /** Someone is knocked off their feet. */
   fall(v = 1) { this.smp('body_fall', v); this.smp('land', v * .6); }
   foot(s: string, v: number) {
-    if (!this.ctx || this.ctx.currentTime - this.lastFoot < .08) return; this.lastFoot = this.ctx.currentTime; const wet = G.world.sky.cur.wet > .4, snow = U.uSnow.value > .3 && (s === 'grass' || s === 'dirt' || s === 'hard') /* Port Angeles, src/regions/pa/snow.ts */;
+    if (!this.ctx || this.ctx.currentTime - this.lastFoot < .08) return; this.lastFoot = this.ctx.currentTime; if (this.pa?.foot(s, v)) return; const wet = G.world.sky.cur.wet > .4, snow = U.uSnow.value > .3 && (s === 'grass' || s === 'dirt' || s === 'hard') /* Port Angeles, src/regions/pa/snow.ts */;
     if (s === 'land') this.smp('land', Math.min(1.2, v)); else if (s === 'jump') this.smp('cloth', .6 * v); else { if (snow) this.smp('step_snow', v * (s === 'hard' ? .6 : 1)); if (!snow || s === 'hard') this.smp('step_' + (this.buf['step_' + s] ? s : 'concrete'), v * (.8 + Math.random() * .3) * (snow ? .5 : 1)); } if (wet && !snow) this.smp('step_wet', .6 * v);
   }
-  ui(n: string) { this.smp('ui_' + n, 1, this.bus.ui, 1, .01); }
-  crash(v: number) { this.smp('crash', v); }
+  ui(n: string) { if (this.pa && !this.pa.ui(n)) return; this.smp('ui_' + n, 1, this.bus.ui, 1, this.pa ? .03 : .01); }
+  /** Port Angeles's events: a recording at volume v, played at rate and starting after `at` seconds. */
+  event(n: string, v: number, rate = 1, at = 0) { this.smp(n, v, undefined, rate, .08, at); }
+  crash(v: number) { if (this.pa) this.pa.crash(v); else this.smp('crash', v); }
   /** Siddarth: falling from the sky, landing, taking off, rushing past, eye beams, a car leaving the ground. */
   hero(n: 'fall' | 'boom' | 'launch' | 'whoosh' | 'laser' | 'creak') {
     if (n === 'boom') { this.smp('rage_boom', .75, undefined, 1.1); this.smp('impact_heavy', 1); this.smp('crash', .5, undefined, 1, .06, .15); } else if (n === 'fall') this.smp('hero_whoosh', 1.2, undefined, .6); else if (n === 'laser') this.smp('hero_laser', 1, undefined, 1, .02, 0, 2.1); else this.smp('hero_' + n);
@@ -76,8 +82,8 @@ export class Sound {
   rock(n: 'erupt' | 'break' | 'meteor', v = 1) { if (n === 'break') { this.smp('rock_break', v); this.smp('rage_boom', v * .6, undefined, 1.1); } else { this.smp(n, v); if (n === 'erupt') this.smp('rage_boom', v * .8, undefined, .7, .02); } }
   /** The ground shaking, 0 to 1. */
   quake(v: number) { if (this.ctx) this.level('quake', v); }
-  horn() { this.smp('horn', .8, undefined, 1, .02); }
-  hornAt(x: number, _y: number, z: number) { const d = Math.hypot(x - G.player.p.x, z - G.player.p.z); this.smp('horn', .98 / (1 + d * .12), undefined, 1, .12); }
+  horn() { if (this.pa) this.pa.horn(); else this.smp('horn', .8, undefined, 1, .02); }
+  hornAt(x: number, _y: number, z: number) { if (this.pa) { this.pa.hornAt(x, z); return; } const d = Math.hypot(x - G.player.p.x, z - G.player.p.z); this.smp('horn', .98 / (1 + d * .12), undefined, 1, .12); }
   /** A goose somewhere near. v: how loud, 0 to 1. */
   honkAt(v: number) { this.smp('roy_honk', v, undefined, 1, .1); }
   /** The rubber duck: two squeezed squeaks. */
@@ -93,12 +99,12 @@ export class Sound {
   private eng?: { s: AudioBufferSourceNode; f: BiquadFilterNode; g: GainNode }; private engT = 0; private engBuf?: AudioBuffer;
   /** The car the player drives: rpm from the gearbox (engine.ts), load 0 (coasting) to 1 (flat out), loud 1 for a normal car. Fades out when the calls stop. */
   engine(rpm: number, load: number, loud = 1) {
-    const c = this.ctx; if (!c || c.state !== 'running') return; this.engT = c.currentTime;
+    const c = this.ctx; if (!c || c.state !== 'running') return; this.engT = c.currentTime; if (this.pa) loud *= this.pa.engine(rpm, load);
     if (!this.eng) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.engBuf ??= renderEngineLoop(c); s.loop = true; f.type = 'lowpass'; f.Q.value = 1.2; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.bus.sfx); s.start(); this.eng = { s, f, g }; }
     const t = c.currentTime, r = rpm / 6000; this.eng.s.playbackRate.setTargetAtTime(Math.max(.15, rpm / BASE_RPM), t, .04); this.eng.f.frequency.setTargetAtTime(500 + load * 2600 + r * 2200, t, .06); this.eng.g.gain.setTargetAtTime(loud * (.22 + load * .3 + r * .25), t, .06);
   }
   /** Tires sliding, 0 to 1. */
-  skid(v: number) { if (this.ctx) this.level('skid', v, 0, .05); }
+  skid(v: number) { if (this.ctx) this.level('skid', v, v && this.pa ? this.pa.skid() : 0, .05); }
   play(i: number) { this.track = (i + TRACKS.length) % TRACKS.length; this.playing = true; G.s.howl = { track: this.track, on: true }; }
   stop() { this.playing = false; G.s.howl.on = false; }
   private titleOn = false;
@@ -176,8 +182,9 @@ export class Sound {
   }
   menu() { if (this.ctx?.state === 'running') this.seq(); }
   update(dt: number) {
-    const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
+    const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = this.pa ? 0 : G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
     if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.eng && t - this.engT > .15) { const e = this.eng; e.g.gain.setTargetAtTime(0, t, .15); e.s.stop(t + 1); this.eng = undefined; } if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
+    if (this.pa) { this.pa.update(dt); if (this.mg >= 0) this.el?.pause(); else this.seq(); return; }
     this.level('rain', k.cur.rain * .8); const hush = 1 - .55 * Math.max(k.cur.snow, U.uSnow.value) /* snow swallows sound */; this.level('wind', .25 + k.cur.cloud * .3); this.level('crowd', Math.min(.8, n * .05)); const ave = Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330; this.level('city', (ave ? .75 : .22) * hush); this.level('birds', k.night > .5 || k.cur.rain > .4 || k.cur.snow > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 && hush === 1 ? .4 : 0);
     this.level('fountain', REGION.uw ? Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6 : 0 /* Drumheller Fountain is on the campus */); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
     this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
