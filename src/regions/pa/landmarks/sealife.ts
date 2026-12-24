@@ -5,14 +5,14 @@ import type * as THREE from 'three';
 import type { V3 } from '../../../world/geo';
 import type { Terrain } from '../../../world/types';
 import { mat, Q, Site, type P2, type Side } from './build';
-import { LOTS } from './lots';
+import { LOTS, SHELLS, WAYS } from './lots';
 import { shipyard, village } from './murals';
 
 const RIDGE = 2.8, TOP = 5.1, PITCH = .2502, TEAL = '#24494d', TEAL2 = '#2f5c5e', WHITE = '#dcdedd', RED = '#7a2f24', EDGE = '#b9b9b5', GLASS = '#1c2427';
 /** Height of the roof over the paving. */
 export const roofAt = (z: number) => TOP - PITCH * Math.abs(z - RIDGE);
 /** The corners of the walls, clockwise as seen from outside from left to right: the beach end with its doors in the middle, the plaza side, the pier end, the back. */
-export const CORNERS: P2[] = [[-20.9, -3.65], [-14.3, 3.15], [-11.1, 3.15], [-4.85, 9.3], [23.75, 9.3], [16.9, 2.6], [13.75, 2.6], [7.3, -3.65]];
+export const CORNERS: P2[] = SHELLS.sealife;
 /** The recess with the front doors, along x, and how deep it is. */
 export const ENTRY = { x0: 6.4, x1: 11.6, deep: 1.1 };
 
@@ -32,7 +32,7 @@ export function sealife(T: { at(x: number, z: number): number }) {
   const yt = roofAt(z) - .14; f.cut([[x0, foot], [E.x0, foot], [E.x0, 2.72], [E.x1, 2.72], [E.x1, foot], [x1, foot], [x1, yt], [x0, yt]], -.2, .2, TEAL, box, hs.map(([a, b]) => rect(a, b, .62, 2.6)));
   const glaze = (S0: Side, a: number, b: number, y0: number, y1: number, v: number, n = 2) => { const m = (a + b) / 2, w = b - a, bar = (u: number, y: number, ww: number, h: number, d = .09) => S0.p(u, y, v + .04, ww, h, d, WHITE, 0, { g: .5 }); S0.p(m, (y0 + y1) / 2, v, w, y1 - y0, .02, GLASS, 0, { g: .07, m: .1, e: 3 }); for (const e of [-1, 1]) { bar(m + e * (w / 2 - .05), (y0 + y1) / 2, .1, y1 - y0); bar(m, e > 0 ? y1 - .05 : y0 + .05, w, .1); } bar(m, y0 + .58, w, .07); for (let i = 1; i < n; i++) bar(a + w * i / n, y0 + .3, .06, .6); if (w > 1.9) bar(m, (y0 + y1) / 2 + .3, .07, y1 - y0 - .6); };
   hs.forEach(([a, b]) => glaze(f, a, b, .62, 2.6, -.12)); for (const [a, b] of [[x0, E.x0], [E.x1, x1]]) { const c = s.W((a + b) / 2, foot, z - .1); s.col.box(c[0], c[1], c[2], b - a, yt - foot, .22, s.lot.dx, s.lot.dz); f.p((a + b) / 2, .3, .02, b - a, .5, .05, '#1c3a3e'); }
-  { const r = s.side(0, z - E.deep, 0), m = (E.x0 + E.x1) / 2; r.cut(rect(E.x0, E.x1, foot, 3.2), -.1, .1, TEAL, box); for (const e of [-1, 1]) { s.side(e < 0 ? E.x0 : E.x1, z - E.deep / 2, -e * Q).p(0, 1, 0, E.deep, 3.6, .06, TEAL); f.p(m + e * 2.6, 1.35, -.02, .3, 2.75, .3, RED, 0, { g: .6 }); s.hit(m + e * 2.6, 0, z - .02, .3, 2.7, .3); glaze(r, m + (e < 0 ? -2.45 : 1.1), m + (e < 0 ? -1.1 : 2.45), .5, 2.4, .03); } doors(r, m, false); const c = s.W(m, foot, z - E.deep - .1); s.col.box(c[0], c[1], c[2], E.x1 - E.x0, 4, .2, s.lot.dx, s.lot.dz); s.st(m, 2.7, z - E.deep / 2, E.x1 - E.x0, .06, E.deep, '#9aa09e'); s.st(m, -.4, z - E.deep / 2, E.x1 - E.x0, .42, E.deep + .2, '#a7a59f', .95); }
+  { const r = s.side(0, z - E.deep, 0), m = (E.x0 + E.x1) / 2; const O = WAYS.sealife; r.cut(rect(E.x0, E.x1, foot, 3.2), -.1, .1, TEAL, box, [rect(m - O.half, m + O.half, 0, O.top)]); for (const e of [-1, 1]) r.p(m + e * (O.half - .02), O.top / 2, .04, .08, O.top, .1, WHITE); r.p(m, O.top + .04, .04, 2 * O.half + .1, .09, .1, WHITE); for (const e of [-1, 1]) { s.side(e < 0 ? E.x0 : E.x1, z - E.deep / 2, -e * Q).p(0, 1, 0, E.deep, 3.6, .06, TEAL); f.p(m + e * 2.6, 1.35, -.02, .3, 2.75, .3, RED, 0, { g: .6 }); s.hit(m + e * 2.6, 0, z - .02, .3, 2.7, .3); glaze(r, m + (e < 0 ? -2.45 : 1.1), m + (e < 0 ? -1.1 : 2.45), .5, 2.4, .03); } const part = (a: number, b: number, y: number) => { const c = s.W((a + b) / 2, y, z - E.deep - .1); s.col.box(c[0], c[1], c[2], b - a, 4 + foot - y, .2, s.lot.dx, s.lot.dz); }; part(E.x0, m - O.half, foot); part(m + O.half, E.x1, foot); part(m - O.half, m + O.half, O.top); s.st(m, 2.7, z - E.deep / 2, E.x1 - E.x0, .06, E.deep, '#9aa09e'); s.st(m, -.4, z - E.deep / 2, E.x1 - E.x0, .42, E.deep + .2, '#a7a59f', .95); }
   f.p((x0 + x1) / 2, 2.98, .03, x1 - x0, .2, .1, RED); s.pic((E.x0 + E.x1) / 2, 2.98, z + .1, 0, 5.2, .5, 1200, (c, w, h) => { c.fillStyle = TEAL; c.fillRect(0, 0, w, h); c.fillStyle = '#d9b25a'; c.font = `700 ${h * .62}px Georgia, "Times New Roman", serif`; c.letterSpacing = `${h * .06}px`; c.fillText('MARINE LIFE CENTER', w / 2, h * .54, w * .94); }, .15);
   // ---- the pier end and the back, plain, with a few high windows and service doors
   for (const u of [-Ln / 4, Ln / 4]) glaze(n0, u - 1.1, u + 1.1, 1.1, 2.5, .01); glaze(n1, -1.4, 1.4, 1.1, 2.5, .01); for (const u of [-9, -3, 3, 9]) glaze(k0, u * Lk / 28 - .8, u * Lk / 28 + .8, 1.5, 2.6, .01); for (const u of [-6.2, 6.4]) { k0.p(u, 1.05, .02, 1, 2.1, .05, '#8e9896'); k0.p(u + .36, 1, .06, .05, .12, .05, '#3a3d3e'); }
