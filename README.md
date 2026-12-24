@@ -2,21 +2,23 @@
 
 <img src="docs/images/pa/hero.webp" alt="Downtown Port Angeles from above the waterfront, with streets climbing toward the green Olympic Mountains" width="100%">
 
-# PA-Vacation
+<picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-on-dark.svg"><img src="brand/logo-on-light.svg" alt="Strait Up: Port Angeles" width="420"></picture>
+
+# Strait Up: Port Angeles
 
 **Port Angeles, Washington, in your browser. Skate the waterfront, watch the buses roll in, drive up to Hurricane Ridge.**
 
 [![CI](https://github.com/Jwtc2000/PA-Vacation/actions/workflows/ci.yml/badge.svg)](https://github.com/Jwtc2000/PA-Vacation/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/code-MIT-4b2e83)](LICENSE)
-[![Node 22.9+](https://img.shields.io/badge/node-22.9%2B-4b2e83)](package.json)
-[![Based on UW Simulator](https://img.shields.io/badge/based%20on-UW%20Simulator-e8c547)](https://github.com/TheAgencyMGE/uw-simulator)
-[![Contributors wanted](https://img.shields.io/badge/contributors-wanted-e8c547)](#help-us-build-port-angeles)
+[![License: MIT](https://img.shields.io/badge/code-MIT-11596b)](LICENSE)
+[![Node 22.9+](https://img.shields.io/badge/node-22.9%2B-11596b)](package.json)
+[![Based on UW Simulator](https://img.shields.io/badge/based%20on-UW%20Simulator-ff8a66)](https://github.com/TheAgencyMGE/uw-simulator)
+[![Contributors wanted](https://img.shields.io/badge/contributors-wanted-ff8a66)](#help-us-build-port-angeles)
 
 [**Quick start**](#quick-start) · [**Help us build it**](#help-us-build-port-angeles) · [**Roadmap**](#roadmap) · [**How it works**](#how-it-works) · [**Credits**](#credits)
 
 </div>
 
-> **This is not UW Simulator.** PA-Vacation is an unofficial, fan-made spin-off of [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator) by [Ryan Panda](https://github.com/TheAgencyMGE) and its contributors, who do not make, endorse or support it. Please don't send PA-Vacation bugs or questions to the original project.
+> **This is not UW Simulator.** Strait Up: Port Angeles is an unofficial, fan-made spin-off of [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator) by [Ryan Panda](https://github.com/TheAgencyMGE) and its contributors, who do not make, endorse or support it. Please don't send Strait Up bugs or questions to the original project.
 >
 > Like the original, it is a parody. It is not affiliated with, endorsed by or sponsored by the University of Washington, the City of Port Angeles or Clallam County.
 
@@ -24,7 +26,7 @@
 
 A walkable, multiplayer Port Angeles at real scale, built from open map data and lidar. The streets, hills, shoreline and building shapes come from the real town. There is nothing for players to install and no account to make.
 
-UW Simulator did this for the University of Washington campus. PA-Vacation keeps that game as its backbone and takes it on holiday to the Olympic Peninsula, starting with Port Angeles and growing into Clallam County.
+UW Simulator did this for the University of Washington campus. Strait Up keeps that game as its backbone and takes it on holiday to the Olympic Peninsula, starting with Port Angeles and growing into Clallam County.
 
 <table>
 <tr>
@@ -47,8 +49,12 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 
 - **Explore the town.** Downtown, the waterfront, Ediz Hook, the neighborhoods above the bluff: about 7 by 5 km and more than 11,000 buildings.
 - **Drive to Hurricane Ridge.** Roughly 30 km of mountain road, with no loading screen. Watch for deer.
-- **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. You can't ride them yet.
+- **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. Get on where one is waiting, find a seat, and get off at any stop. In a hurry, nap to a later one.
 - **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. You can't board or steer anything yet.
+- **Walk the beach.** Driftwood piles up on Hollywood Beach and along Ediz Hook, and the gulls on it lift off when you get close.
+- **Look for orcas.** A family of five patrols the strait side of Ediz Hook, and a pair comes into the harbor now and then. Watch for their breath over the water.
+- **Meet the harbor seals.** They sleep on the docks at City Pier and Boat Haven and on the tip of Ediz Hook. Walk up and they slip into the water, then watch you from there.
+- **Fill your Field Guide.** Walk eight real trails, from the Waterfront Trail to Hurricane Hill, photograph animals and views, look into tide pools that change with every tide, and learn seven orcas by name. It is an app on your phone.
 - **Mind the log trucks.** They share the main roads with a lot of pickups, and there is a log ship loading at the port.
 - **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too. When it snows there, it snows here, and on Christmas Day it always does.
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
@@ -64,7 +70,7 @@ UW Simulator did this for the University of Washington campus. PA-Vacation keeps
 </tr>
 </table>
 
-Port Angeles has 20 postcards to find, five odd jobs and three street races, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
+Port Angeles has 20 postcards to find, five odd jobs, three street races and a first mission, all listed on your phone. The original campus is still included, with its own jobs, races, football and missions. Port Angeles has no missions yet, which is [where you come in](#help-us-build-port-angeles).
 
 ## Quick start
 
@@ -78,7 +84,7 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=pa` you get the UW campus.
+Open **http://localhost:3000/?region=pa** for Port Angeles. Open it in a second tab to see two players. Without `?region=` you start in Edmonds and take the ferry there; `?region=uw` opens the UW campus.
 
 **First minute:** `WASD` walks, the mouse looks, `E` interacts, `F` gets you a skateboard, `↑` opens your phone, `N` opens the map. An Xbox controller works too (USB or Bluetooth), and phones and tablets get on-screen controls. All the buttons are in the [guidebook](docs/GUIDEBOOK.md#controls).
 
@@ -119,9 +125,8 @@ npm run dev
 ### Where help is needed most
 
 - **Downtown landmarks.** Most buildings have the right footprint and height but a generic front.
-- **Things to do.** Port Angeles has a few jobs and races, and needs more of them, and missions of its own.
+- **Things to do.** Port Angeles has a few jobs and races and one mission, and needs more of them all.
 - **Hurricane Ridge.** Guardrails, road signs, real tunnels and something to find at the top.
-- **Buses you can ride.** They keep to the timetable but don't take passengers yet.
 - **Streets.** Traffic lights and more footpaths and sidewalks.
 - **School campuses.** Dry Creek Elementary is still outside the map.
 
@@ -133,19 +138,20 @@ npm run dev
 
 Three rules matter most: real streets but **parody business names** and no real logos, only **material you have the right to share**, and **nothing gets sent to the original project** from here without asking first. Everyone is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-Some links in the guides and issue forms still lead to the original project. For PA-Vacation, use [this repository's issues](https://github.com/Jwtc2000/PA-Vacation/issues). If you find a security problem, open an issue that says only that you found one, without details, and we will arrange a private way to talk.
+Some links in the guides and issue forms still lead to the original project. For Strait Up, use [this repository's issues](https://github.com/Jwtc2000/PA-Vacation/issues). If you find a security problem, open an issue that says only that you found one, without details, and we will arrange a private way to talk.
 
 ## Roadmap
 
 - [x] Port Angeles map: terrain, streets and buildings, out to Ediz Hook
 - [x] Real time, daylight and weather
-- [x] Bus routes and timetables
+- [x] Bus routes and timetables, and riding them
 - [x] Drive to Hurricane Ridge
 - [x] Peninsula College and the town's school campuses
 - [x] Online play in Port Angeles
 - [ ] Downtown landmarks
 - [x] First jobs, races and places to visit in Port Angeles
-- [ ] Missions for Port Angeles
+- [x] A first mission, The Golden Crab Pot
+- [ ] More missions for Port Angeles
 - [ ] The trip there: start at the Edmonds ferry terminal, board the ferry, step off the bus in Port Angeles
 - [ ] More of Clallam County
 
@@ -165,16 +171,16 @@ The rest is documented by the original project and still applies: [Guidebook](do
 
 ## Staying in sync with UW Simulator
 
-PA-Vacation is a fork, not a rewrite. It regularly pulls in updates from [TheAgencyMGE/uw-simulator](https://github.com/TheAgencyMGE/uw-simulator) so that it gets the original game's new features and fixes. Port Angeles content is kept separate from the original game's files where possible, so those updates merge cleanly.
+Strait Up is a fork, not a rewrite. It regularly pulls in updates from [TheAgencyMGE/uw-simulator](https://github.com/TheAgencyMGE/uw-simulator) so that it gets the original game's new features and fixes. Port Angeles content is kept separate from the original game's files where possible, so those updates merge cleanly.
 
-If something PA-Vacation adds turns out to be useful to the original game, it may be offered back to UW Simulator through that project's own [contributing process](CONTRIBUTING.md). Nothing is sent there before then: see [CONTRIBUTING-PA.md](CONTRIBUTING-PA.md) for the rules this project works by.
+If something Strait Up adds turns out to be useful to the original game, it may be offered back to UW Simulator through that project's own [contributing process](CONTRIBUTING.md). Nothing is sent there before then: see [CONTRIBUTING-PA.md](CONTRIBUTING-PA.md) for the rules this project works by.
 
 ## Credits
 
-**PA-Vacation would not exist without [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator).** The game engine, multiplayer server, campus, characters, jobs, missions and map pipeline all come from that project.
+**Strait Up would not exist without [UW Simulator](https://github.com/TheAgencyMGE/uw-simulator).** The game engine, multiplayer server, campus, characters, jobs, missions and map pipeline all come from that project.
 
 - UW Simulator was made by [Ryan Panda](https://github.com/TheAgencyMGE) with help from [Arya Gummadi](https://github.com/bulkypanda), [m00grin](https://github.com/m00grin) and [other contributors](https://github.com/TheAgencyMGE/uw-simulator/graphs/contributors).
-- PA-Vacation is maintained by [Jwtc2000](https://github.com/Jwtc2000).
+- Strait Up is maintained by [Jwtc2000](https://github.com/Jwtc2000).
 - Models, sounds, textures and map data belong to their authors and keep their own licenses. They are listed in [NOTICE.md](NOTICE.md) and on the Credits page in the game.
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, ODbL. Seattle buildings and terrain come from City of Seattle open data and USGS lidar. Port Angeles terrain and roofs come from the USGS 2017 Olympic Peninsula lidar and 1 m DEM (public domain), bus routes from Clallam Transit System's public GTFS feed, and live weather from the National Weather Service and [Open-Meteo](https://open-meteo.com/) (CC BY 4.0). All are listed in [NOTICE.md](NOTICE.md). Port Angeles street widths, sidewalks, street lights, utility poles and some building outlines come from the City of Port Angeles's public map server.
 
@@ -182,4 +188,4 @@ If something PA-Vacation adds turns out to be useful to the original game, it ma
 
 The code is [MIT](LICENSE), the same as UW Simulator, and keeps the original copyright notice. Third-party material keeps its own license, as listed in [NOTICE.md](NOTICE.md).
 
-The UW Simulator name and logo belong to the original project, which asks changed versions to use a name of their own; that's why this one is called PA-Vacation. Upstream's secret car model is all rights reserved by its author and is not included here; this fork's `public/assets/models/x/uwfm.glb` is a repainted coupe by Comrade1280 (CC BY 4.0), as explained in [NOTICE.md](NOTICE.md).
+The UW Simulator name and logo belong to the original project, which asks changed versions to use a name of their own; that's why this one is called Strait Up: Port Angeles, with a logo and look of its own ([docs/pa/IDENTITY.md](docs/pa/IDENTITY.md)). The repository keeps its first name, PA-Vacation. Upstream's secret car model is all rights reserved by its author and is not included here; this fork's `public/assets/models/x/uwfm.glb` is a repainted coupe by Comrade1280 (CC BY 4.0), as explained in [NOTICE.md](NOTICE.md).

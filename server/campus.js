@@ -12,6 +12,7 @@ import { Pals } from './pals.js';
 import { Missions } from './mission.js';
 import { Referee } from './move.js';
 import { ground } from './ground.js';
+import { Voice } from './voice.js';
 
 const id = n => crypto.randomBytes(n).toString('base64url');
 export class Member {
@@ -22,7 +23,7 @@ export class Member {
 
 export class Campus {
   /** mode is 'hang' for the open campus or 'royale' for UW Royale matches. region is the map it plays (server/regions.js). */
-  constructor(io, code, cfg, open, mode = 'hang', region = 'uw') { this.region = region; this.io = io; this.code = code; this.cfg = cfg; this.open = open; this.mode = mode; this.cap = mode === 'royale' ? cfg.royaleCap : cfg.hardCap; this.members = new Map(); this.emptyAt = Date.now(); this.race = new Race(); this.pizza = new Pizza(); this.barber = new Barbers(); this.foot = new Football(); this.kit = new Kitchens(); this.duels = new Duels(this); this.pals = new Pals(crypto.randomInt(2 ** 31), Date.now()); this.mis = new Missions(); this.roy = mode === 'royale' ? new Royale({ min: cfg.royaleMin, lobbyMs: cfg.royaleLobbyMs }) : null; }
+  constructor(io, code, cfg, open, mode = 'hang', region = 'uw') { this.region = region; this.io = io; this.code = code; this.cfg = cfg; this.open = open; this.mode = mode; this.cap = mode === 'royale' ? cfg.royaleCap : cfg.hardCap; this.members = new Map(); this.emptyAt = Date.now(); this.race = new Race(); this.pizza = new Pizza(); this.barber = new Barbers(); this.foot = new Football(); this.kit = new Kitchens(); this.duels = new Duels(this); this.voice = new Voice(this.members, cfg); this.pals = new Pals(crypto.randomInt(2 ** 31), Date.now()); this.mis = new Missions(); this.roy = mode === 'royale' ? new Royale({ min: cfg.royaleMin, lobbyMs: cfg.royaleLobbyMs }) : null; }
   sendRace() { this.io.to(this.code).emit('race', this.race.take()); }
   sendPizza() { this.emit('pizza', this.pizza.take()); }
   sendBarber() { this.emit('barber', this.barber.take()); }
@@ -43,16 +44,18 @@ export class Campus {
   emit(ev, data, but) { const r = but ? but.to(this.code) : this.io.to(this.code); r.emit(ev, data); }
   add(socket, name, look) {
     const used = new Set([...this.members.values()].map(m => m.slot)); let slot = 0; while (used.has(slot)) slot++;
-    const taken = new Set([...this.members.values()].map(m => m.name)); let n = name; for (let i = 2; taken.has(n); i++) n = `${name.slice(0, 13)} ${i}`;
-    const m = new Member(slot, null, n, look, this.region); this.members.set(m.pid, m); this.seat(m, socket); return m;
+    const m = new Member(slot, null, this.uniqueName(name), look, this.region); this.members.set(m.pid, m); this.seat(m, socket); return m;
   }
+  /** A name no one else on the campus is already using, so a returning player cannot take someone else's. self is left out of the check. */
+  uniqueName(name, self) { const taken = new Set([...this.members.values()].filter(m => m !== self).map(m => m.name)); let n = name; for (let i = 2; taken.has(n); i++) n = `${name.slice(0, 13)} ${i}`; return n; }
   /** Connects a socket to a member, new or returning. */
   seat(m, socket) { const old = m.socket; if (old && old !== socket) { old.data.member = old.data.campus = null; old.leave(this.code); old.emit('bye', { why: 'elsewhere' }); old.disconnect(true); } m.socket = socket; m.uid = socket.data.uid ?? null; m.leftAt = 0; m.activeAt = Date.now(); socket.data.member = m; socket.data.campus = this; socket.join(this.code); this.emit('in', m.info(), socket); }
   /** The line dropped. The seat stays theirs for a while. */
-  drop(m) { if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); m.socket = null; m.state = null; m.leftAt = Date.now(); this.emit('off', { pid: m.pid }); }
-  remove(m) { if (!this.members.delete(m.pid)) return; if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); if (this.race.leave(m.pid)) this.sendRace(); if (this.pizza.quit(m.pid)) this.sendPizza(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (m.socket) { m.socket.data.member = m.socket.data.campus = null; m.socket.leave(this.code); m.socket = null; } this.emit('out', { pid: m.pid }); if (!this.size) this.emptyAt = Date.now(); }
+  drop(m) { this.voice.off(m.pid); if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); m.socket = null; m.state = null; m.leftAt = Date.now(); this.emit('off', { pid: m.pid }); }
+  remove(m) { if (!this.members.delete(m.pid)) return; this.voice.forget(m.pid); if (this.foot.quit(m.pid)) this.sendFoot(); if (this.kit.leave(m.pid)) this.sendKit(); if (this.mis.drop(m.pid, Date.now())) this.sendMis(); this.duels.leave(m.pid); if (this.pals.drop(m.pid, Date.now())) this.sendPals(); if (this.race.leave(m.pid)) this.sendRace(); if (this.pizza.quit(m.pid)) this.sendPizza(); if (this.barber.leave(m.pid, Date.now())) this.sendBarber(); if (m.socket) { m.socket.data.member = m.socket.data.campus = null; m.socket.leave(this.code); m.socket = null; } this.emit('out', { pid: m.pid }); if (!this.size) this.emptyAt = Date.now(); }
   /** Sends everyone the latest positions of those who moved, as one packet: time, then slot and state for each. */
   tick(now) {
+    this.voice.tick(now);
     // the race is judged from the positions players report; only the course's own kind of vehicle counts (byte 16: 2 is a scooter, 8 a car)
     if (this.roy && this.roy.tick(now, [...this.members.keys()])) this.sendRoy();
     if (this.mis.tick(now)) this.sendMis(); if (this.pizza.tick(now)) this.sendPizza(); if (this.barber.tick(now)) this.sendBarber(); if (this.kit.tick(now)) this.sendKit();

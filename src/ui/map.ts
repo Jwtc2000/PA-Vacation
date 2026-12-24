@@ -10,6 +10,7 @@ import { townMarks } from '../regions/pa/town';
 
 import type { UI } from './ui';
 import { btn, h, miles } from './dom';
+import { tinted } from '../pa/tint';
 
 const pic = (n: string) => { const i = new Image(); i.src = REGION.data + n; return i; }, PX = .8;
 let asked = false, img!: HTMLImageElement, city!: HTMLImageElement, land!: { i: HTMLImageElement; s: number }[];
@@ -26,7 +27,7 @@ const NAMED = ['The Quad', 'Red Square', 'Drumheller Fountain', 'Rainier Vista',
 const arrow = (g: CanvasRenderingContext2D) => { g.fillStyle = '#fff'; g.strokeStyle = '#1b1133'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -16); g.lineTo(11, 12); g.lineTo(0, 6); g.lineTo(-11, 12); g.closePath(); g.stroke(); g.fill(); };
 
 export function minimap(c: HTMLCanvasElement) {
-  const g = c.getContext('2d')!, W = c.width, H = c.height, P = G.player.p, cy = G.player.cy, sp = G.veh.cur ? Math.abs(G.veh.cur.speed) : 0, k = 1.9 - Math.min(.9, sp * .05); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2b1d4d'; g.fillRect(0, 0, W, H); g.translate(W / 2, H * .58); g.rotate(cy); // camera forward up
+  const g = tinted(c.getContext('2d')!), W = c.width, H = c.height, P = G.player.p, cy = G.player.cy, sp = G.veh.cur ? Math.abs(G.veh.cur.speed) : 0, k = 1.9 - Math.min(.9, sp * .05); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#2b1d4d'; g.fillRect(0, 0, W, H); g.translate(W / 2, H * .58); g.rotate(cy); // camera forward up
   sheets(g, x => (x - P.x) * k, z => (z - P.z) * k, k);
   if (G.race.s.phase !== 'idle' || G.trials.run) { const C = G.trials.run?.c.c ?? G.race.c; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#e8c547'; g.beginPath(); C.pts.forEach(([x, z], i) => i ? g.lineTo((x - P.x) * k, (z - P.z) * k) : g.moveTo((x - P.x) * k, (z - P.z) * k)); if (C.loop) g.closePath(); g.stroke(); }
   const r = G.game.route; if (r) { g.lineJoin = 'round'; for (const [w, o] of [[11, '#1b1133'], [6, '#e8c547']] as const) { g.lineWidth = w; g.strokeStyle = o; g.beginPath(); for (const [x, z] of r.p) g.lineTo((x - P.x) * k, (z - P.z) * k); g.stroke(); } }
@@ -38,7 +39,7 @@ export function minimap(c: HTMLCanvasElement) {
 export function openMap(ui: UI, pick?: Pick) {
   loadMap(); let sel: Pt | null = null, sure = false, live = 0; const el = ui.modal('map', () => { removeEventListener('resize', draw); clearInterval(live); pick?.ok(sure ? sel : null); }); el.className = 'map';
   const c = h('canvas'), sd = h('div', 'mside'), q = h('input', 'fld'), res = h('div', 'res'), inf = h('small'), fly = btn('', () => { sure = true; ui.close(); }), x = btn(pick ? 'Never mind' : 'Close map', () => ui.close(), 'btn alt'), tp = pick ? null : teleportButton(ui); q.placeholder = 'Find a building'; q.ariaLabel = q.placeholder; fly.style.display = 'none'; sd.append(h('h2', '', pick?.title ?? 'Map'), q, inf, res, fly, ...tp ? [tp.el] : [], x); el.append(c, sd, h('div', 'credit', REGION.uw ? 'Map data © OpenStreetMap contributors (ODbL), City of Seattle, USGS' : 'Map data © OpenStreetMap contributors (ODbL), USGS'));
-  const m = G.world.meta, s = G.s, g = c.getContext('2d')!, reg = G.world.reg.filter(r => r.named && inside(r.x, r.z, ZONE) > -10).sort((a, b) => b.area - a.area), least = () => Math.min((innerWidth - 340) / (BOX[2] - BOX[0]), innerHeight / (BOX[3] - BOX[1])) * .94; let cx = G.player.p.x, cz = G.player.p.z, k = 1.1;
+  const m = G.world.meta, s = G.s, g = tinted(c.getContext('2d')!), reg = G.world.reg.filter(r => r.named && inside(r.x, r.z, ZONE) > -10).sort((a, b) => b.area - a.area), least = () => Math.min((innerWidth - 340) / (BOX[2] - BOX[0]), innerHeight / (BOX[3] - BOX[1])) * .94; let cx = G.player.p.x, cz = G.player.p.z, k = 1.1;
   const keep = () => { const r = 170 / k; cx = clamp(cx, BOX[0] - r, BOX[2]); cz = clamp(cz, BOX[1], BOX[3]);  };
   const draw = () => {
     if (c.width !== innerWidth || c.height !== innerHeight) { c.width = innerWidth; c.height = innerHeight; } const W = c.width, H = c.height; keep(); const X = (x: number) => W / 2 + (x - cx) * k, Z = (z: number) => H / 2 + (z - cz) * k; g.fillStyle = '#2b1d4d'; g.fillRect(0, 0, W, H); sheets(g, X, Z, k);

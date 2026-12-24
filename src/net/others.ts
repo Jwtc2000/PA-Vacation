@@ -60,7 +60,7 @@ export class Other {
     if ((s.mode === 'sit') !== this.sitting) { this.sitting = !this.sitting; if (this.sitting) G.crowd.vacate(s.x, s.z); } this.wheels(ride ? s.mode + (s.mode === 'scooter' && (this.info.look.wear ?? 0) & WEAR.paint ? '!' : '') : s.mode === 'car' ? `car:${WIRE[s.car ?? 0] ?? 'hatch'}:${s.paint ?? 0}` : ''); if (this.veh) this.veh.g.visible = this.seen;
     // in a car only the car shows, at the shared position
     if (s.mode === 'transit' && s.car === 255) { const w = G.pizza.seat(this.info.pid); R.visible = this.seen; if (w) { R.position.copy(w.p); this.x = w.p.x; this.y = w.p.y; this.z = w.p.z; } else R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play('Idle_Loop', .2); p.update(dt); p.stands(false); return; }
-    if (s.mode === 'transit') { R.visible = this.seen; const w = G.transit.remote(s.car ?? 0, s.x, s.y, s.z, s.yaw, now / 1000); R.position.copy(w.p); R.rotation.set(0, w.yaw, 0); p.play(s.paint !== undefined && s.paint < 255 ? 'Sitting_Idle_Loop' : 'Idle_Loop', .2); p.update(dt); return; }
+    if (s.mode === 'transit') { R.visible = this.seen; const w = G.transit.remote(s.car ?? 0, s.x, s.y, s.z, s.yaw, now / 1000, s); R.position.copy(w.p); R.rotation.set(0, w.yaw, 0); p.play(s.paint !== undefined && s.paint < 255 ? 'Sitting_Idle_Loop' : 'Idle_Loop', .2); p.update(dt); return; }
     if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); sitOn(p, this.veh.g, seat, G.t, this.sp, WIRE[s.car ?? 0] === SECRET); p.update(dt); } return; }
     if (this.puppet.has(now - DELAY, s.body)) { if (!this.puppet.on) this.unpose(); this.puppet.show(p, now - DELAY); p.stands(false); this.hold = 0; return; } this.puppet.stop();
     this.hold += dt; if (!this.seen) return; const slow = this.dist > 60 ? 3 : this.dist > 20 && !ride && s.mode !== 'fly' && !s.wall && !s.flip ? 2 : 1; if (++this.tick % slow) { if (!ride && s.mode !== 'fly') { R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); } return; } const step = Math.min(.2, this.hold); this.hold = 0;
@@ -98,7 +98,7 @@ export class Others {
   clear() { for (const o of this.map.values()) o.free(); this.map.clear(); }
   feed(pid: string, s: State) { this.map.get(pid)?.feed(s); }
   bubble(pid: string, t: string) { this.map.get(pid)?.bubble(t); }
-  mute(pid: string) { if (!this.muted.delete(pid)) this.muted.add(pid); }
+  mute(pid: string) { if (!this.muted.delete(pid)) this.muted.add(pid); G.voice.tell(); }
   /** Hides someone altogether, or shows them again. Blocking (src/social/friends.ts) and the server decide who. */
   hide(pid: string, on: boolean) { if (this.blocked.has(pid) === on) return; if (on) this.blocked.add(pid); else this.blocked.delete(pid); G.voice?.gone(pid); this.sync(); }
   /** True when no other player is sitting there. */

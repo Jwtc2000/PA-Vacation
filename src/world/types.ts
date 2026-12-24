@@ -1,14 +1,15 @@
+import type { Shop } from '../pa/brands';
 import { STYLES } from './spec';
 import type { Patch, PatchInfo } from '../regions/pa/ridge';
 
 export interface WorldMeta { /** Sharp ground along a road out of the map (Port Angeles: Hurricane Ridge). */ ridge?: PatchInfo; origin: [number, number]; x0: number; z0: number; w: number; h: number; cell: number; hmin: number; hs: number; lake: number; chunk: number; chunks: [number, number][]; play: number[]; /** Coarser ground of the city around the campus. */ outer: Grid; campus: number[][]; places: { n: string; x: number; z: number }[] }
 export type Roof = { t: 'g'; r: number[][] } | { t: 'f'; u: { p: number[]; h?: number[][]; y0: number; y1: number }[] } | { t: 'k'; b: [number, number, number[], number[][], [number[], number[][]][]][]; f: [number, number[], number[][]][] };
 export interface BData { i: number; p: number[]; h?: number[][]; g: number; gm: number; e: number; tp: number; r: Roof; s: string; c: string; rc: string; f: number; en?: [number, number, number, number, number][]; /** A canopy with fuel pumps under it. */ fu?: number; bg?: number; uw?: number; n?: string; /** Where people can pass underneath: o = open areas, n = storeys clear, p = outline split at the openings, hi = outline edges with no wall at the ground, w = walls along the passage [ax, az, bx, bz, nx, nz]. */ ov?: { n: number; o: { p: number[]; h?: number[][] }[]; p: number[]; hi: number[]; w: number[][] } }
-export interface RData { k: string; c: string; w: number; p: number[]; x?: number; o?: number; la?: number; sv?: string; /** Worn concrete roadway. */ m?: number; /** Metres of each side that are a parking lane. */ pk?: number }
-export interface AData { k: string; p: number[]; h?: number[][]; sp?: string; fr?: number[] }
+export interface RData { k: string; c: string; w: number; p: number[]; x?: number; o?: number; la?: number; sv?: string; /** Worn concrete roadway. */ m?: number; /** Metres of each side that are a parking lane. */ pk?: number; /** A mountain road: painted edge lines and no kerbs. */ mt?: 1; /** Under a tunnel's roof. */ tn?: 1 }
+export interface AData { k: string; p: number[]; /** A driveway (tools/pa/make_drives.py). */ dw?: number; h?: number[][]; sp?: string; fr?: number[] }
 export type Prop = [string, number, number, number, string?];
 export interface ChunkData { b?: BData[]; r?: RData[]; a?: AData[]; t?: number[]; p?: Prop[]; v?: /** x, z, heading, and 1 where the car stands in a painted stall. */ [number, number, number, number?][]; w?: { k: string; h: number; p: number[] }[]; /** Rows of painted parking stalls: middle of the first stall, heading of a car in it, how many, side by side to its left. */ l?: [number, number, number, number][]; s?: { p: number[]; w: number }[]; d?: { p: number[]; w: number; c: string; k: string }[] }
-export interface Poi { n: string; k: string; b: number; x: number; z: number; nx: number; nz: number; uw: number }
+export interface Poi { n: string; k: string; b: number; x: number; z: number; nx: number; nz: number; uw: number; /** PA-Vacation: a branded shop's sign (src/pa/brands.ts). */ look?: Shop }
 export interface RegEntry { i: number; name: string; named: boolean; ref?: string; aliases: string[]; x: number; z: number; area: number; height: number; floors: number; kind?: string; use?: string; built?: string; entrances: { x: number; z: number; main: number; source: string }[] }
 
 export interface Grid { x0: number; z0: number; w: number; h: number; cell: number; hmin: number; hs: number }
@@ -36,6 +37,8 @@ export class Terrain {
     const o = m.outer, q = Math.min(x - o.x0, o.x0 + o.w * o.cell - x, z - o.z0, o.z0 + o.h * o.cell - z); if (q <= 0) return this.wild(x, z);
     let y = this.p?.at(x, z) ?? this.grid(o, this.o, x, z); if (e > 2) { const k = (e - 2) / 16; y = y * (1 - k) + this.grid(m, this.d, x, z) * k; } if (q < 260) { const k = q / 260; y = y * k + this.wild(x, z) * (1 - k); } return y;
   }
+  /** The 8 m ground alone, as it was before a road was cut through it. */
+  coarse(x: number, z: number) { return this.grid(this.m.outer, this.o, x, z); }
   /** Survey points are far apart out here, so slopes get small bumps between them. Flat land and water stay as measured. */
   private wild(x: number, z: number) { const y = this.far.at(x, z); if (y < 60) return y; const s = Math.min(1, (y - 60) / 500); return y + s * (Math.sin(x * .021 + Math.sin(z * .017) * 2.1) * Math.sin(z * .024 + Math.sin(x * .013) * 1.7) * 3.4 + Math.sin(x * .083 + z * .031) * Math.sin(z * .071 - x * .027) * .9); }
   private grid(g: Grid, d: Uint16Array, x: number, z: number): number {

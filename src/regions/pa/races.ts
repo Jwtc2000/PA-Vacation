@@ -96,10 +96,8 @@ class Races implements Thing {
   private drive(b: Bot, R: Run, mine: number, left: number, t: number, dt: number) {
     const w = R.c.w, gap = R.s - b.s, want = left > 0 ? 0 : b.done ? Math.max(0, (w.L + 26 - b.s) * .7) : R.c.v[clamp(Math.floor(b.s / STEP), 0, R.c.v.length - 1)] * b.r.k * (1 + clamp(gap / 400, -.14, .1)); b.v = left > 0 ? 0 : lerp(b.v, want, damp(3, dt)); b.s += b.v * dt;
     if (!b.done && b.s >= w.L) { b.done = t; G.ui.toast(b.r.win, 'note', b.r.n); } if (gap > 4 && gap < 12 && b.said < t && t > 8) { b.said = t + 60; G.ui.toast(b.r.pass, 'note', b.r.n); }
-    if (Math.abs(gap) < 9 && Math.abs(mine - b.side) < 2.6) b.side += (mine > 0 ? -1 : 1) * 3 * dt; const ahead = 6 + b.v * .8, clear = (side: number) => { const [x, z] = off(w, b.s, side), [u, v] = off(w, b.s + ahead, side), l = Math.hypot(u - x, v - z) || 1, y = G.world.T.at(x, z) + 1, q = G.phys.castRay(new G.R.Ray({ x, y, z }, { x: (u - x) / l, y: (G.world.T.at(u, v) + 1 - y) / l, z: (v - z) / l }), l, true, undefined, grp(CG.CHAR, CG.CAR)); return q ? q.timeOfImpact : l; };
-    if (Math.abs(gap) < 200) { const mid = clear(b.side); if (mid < ahead - 1) b.side += (clear(b.side - 3.2) > clear(b.side + 3.2) ? -1 : 1) * 5 * dt; } // a stopped bus or car: around it on the clearer side
-    b.side = clamp(b.side, -4, 4);
-    const yaw = w.dir(b.s), [x, z] = off(w, b.s, b.side), T = G.world.T, y = T.at(x, z), f = [Math.sin(yaw), Math.cos(yaw)]; b.g.position.set(x, y, z); b.g.rotation.set(-Math.atan2(T.at(x + f[0] * 1.6, z + f[1] * 1.6) - T.at(x - f[0] * 1.6, z - f[1] * 1.6), 3.2), yaw, 0, 'YXZ'); b.roll += b.v * dt * 3; const a = (b.g.children[0] as THREE.InstancedMesh).geometry.attributes.aRoll as THREE.InstancedBufferAttribute | undefined; if (a) { a.array[0] = b.roll % (Math.PI * 10); a.needsUpdate = true; }
+    if (Math.abs(gap) < 9 && Math.abs(mine - b.side) < 2.6) b.side += (mine > 0 ? -1 : 1) * 3 * dt; if (Math.abs(gap) < 200) dodge(w, b, dt);
+    b.side = clamp(b.side, -4, 4); stand(w, b, dt);
   }
   private pop(t: string) { const e = this.big!; e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
   private finish(t: number) {
@@ -114,7 +112,20 @@ class Races implements Thing {
 }
 export const races = new Races();
 /** A spot to the right (or left, below zero) of the middle of the road; past the finish it runs straight on. */
-function off(w: Way, s: number, side: number): P2 { const [x, z] = w.at(s), a = w.dir(s), on = Math.max(0, s - w.L); return [x - Math.cos(a) * side + Math.sin(a) * on, z + Math.sin(a) * side + Math.cos(a) * on]; }
+export function off(w: Way, s: number, side: number): P2 { const [x, z] = w.at(s), a = w.dir(s), on = Math.max(0, s - w.L); return [x - Math.cos(a) * side + Math.sin(a) * on, z + Math.sin(a) * side + Math.cos(a) * on]; }
+
+/** Something driving along a way: metres along, speed, metres to the right of the middle, its model and how far its wheels have turned. */
+export interface Driver { g: THREE.Group; s: number; v: number; side: number; roll: number }
+/** Around a stopped bus or car on the clearer side. */
+export function dodge(w: Way, b: Driver, dt: number) {
+  const ahead = 6 + b.v * .8, clear = (side: number) => { const [x, z] = off(w, b.s, side), [u, v] = off(w, b.s + ahead, side), l = Math.hypot(u - x, v - z) || 1, y = G.world.T.at(x, z) + 1, q = G.phys.castRay(new G.R.Ray({ x, y, z }, { x: (u - x) / l, y: (G.world.T.at(u, v) + 1 - y) / l, z: (v - z) / l }), l, true, undefined, grp(CG.CHAR, CG.CAR)); return q ? q.timeOfImpact : l; };
+  if (clear(b.side) < ahead - 1) b.side += (clear(b.side - 3.2) > clear(b.side + 3.2) ? -1 : 1) * 5 * dt;
+}
+/** Puts its model on the road there, and turns the wheels. */
+export function stand(w: Way, b: Driver, dt: number) {
+  const yaw = w.dir(b.s), [x, z] = off(w, b.s, b.side), T = G.world.T, f = [Math.sin(yaw), Math.cos(yaw)]; b.g.position.set(x, T.at(x, z), z); b.g.rotation.set(-Math.atan2(T.at(x + f[0] * 1.6, z + f[1] * 1.6) - T.at(x - f[0] * 1.6, z - f[1] * 1.6), 3.2), yaw, 0, 'YXZ'); b.roll += b.v * dt * 3;
+  const a = (b.g.children[0] as THREE.InstancedMesh | undefined)?.geometry?.attributes.aRoll as THREE.InstancedBufferAttribute | undefined; if (a) { a.array[0] = b.roll % (Math.PI * 10); a.needsUpdate = true; }
+}
 
 /** Two timber posts and a banner across the road. */
 function arch(w: Way, s: number, t: string, c: string) {

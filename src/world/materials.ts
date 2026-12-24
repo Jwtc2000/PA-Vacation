@@ -1,11 +1,15 @@
 /** Ground and architecture materials. One uber-shader each keeps the whole city at about two draw calls per chunk. */
+import type { Shop } from '../pa/brands';
+import { paintSign } from '../pa/signs';
 import { RINGS, SEA } from '../regions/pa/sea';
 import { PHOTO_GRADE } from '../regions/pa/surfaces';
 import { REGION } from '../core/region';
 import * as THREE from 'three';
 import { G } from '../core/ctx';
+import { MEADOW } from '../regions/pa/meadow';
 import { LAYERS, STYLES, SID } from './spec';
 import { ground, texName } from '../regions/pa/surfaces';
+import { HOUSE_WALL, HOUSE_WINDOW } from '../regions/pa/houses';
 import { FAR_SNOW, GROUND_SNOW, ROOF_SNOW } from '../regions/pa/snow';
 
 /** Shared uniforms. */
@@ -35,10 +39,14 @@ async function arr(names: readonly string[], sz: number, suffix: string, srgb: b
   return { t, avg };
 }
 
+/** Port Angeles, open country close by. The aerial photograph shows forest from above, blue and dark, and that is no colour for the ground between the trees: near the camera the
+ *  shady parts turn into needles and moss, and low land into the same grass the town has, so no line shows where the town map ends. The high meadows have their own grade (src/regions/pa/meadow.ts).
+ *  The soil's pattern repeats every 3 m, which from afar was a grid of ribs across the slopes, so it fades out with distance. */
+const WILD = `{float dg=dryGrass(ph,vWP.y),fd=distance(vWP,cameraPosition);ph=meadow(ph,vWP);snow*=1.-dg;n.xy*=1.-.5*dg;dt=mix(dt,1.,max(dg*.9,smoothstep(15.,60.,fd)));ph*=mix(1.,.7+.36*vn(vWP.xz*2.3)+.24*vn(vWP.zx*.47),dg*(1.-smoothstep(30.,110.,fd)));float nr=1.-smoothstep(150.,400.,distance(vWP,cameraPosition)),sh=smoothstep(-.012,.012,ph.b-ph.r+.012),lw=1.-smoothstep(160.,420.,vWP.y),l=dot(c,vec3(.3,.5,.2));vec3 fl=mix(vec3(.052,.056,.026),vec3(.088,.066,.040),smoothstep(.35,.75,mac))*clamp(l/.11,.6,1.6);ph=mix(ph,mix(fl,c*(.8+.35*mac),max(lw,.25)),nr*max(sh,lw));dt=mix(dt,1.,nr*max(sh,lw));}`;
 /** Tints of the ground layers on the campus. Another region can bring its own (src/regions/pa/surfaces.ts). */
 const TINT = ground({ asphalt: 'vec3(.62)', concrete: 'vec3(1.5,1.5,1.52)', soil: 'vec3(.62,.5,.4)', gravel: 'vec3(.95)', turf: 'vec3(.5,1.05,.5)', grass: 'mix(vec3(.42,.60,.23),vec3(.70,.74,.33),mac*.9)', court: 'vec3(.10,.065,.2)', after: '' });
 const NOISE = /* glsl */`
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h21(vec2 p){p=mod(p,289.);/* far from the middle of the map these products outgrow a float, and every row came out the same: streaks */p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}`;
 
@@ -47,7 +55,7 @@ export class Materials {
   private g!: { d: THREE.DataArrayTexture; n: THREE.DataArrayTexture }; private blank!: THREE.DataTexture;
   signs!: THREE.CanvasTexture; signCols = 10; signRows = 59;
 
-  async load(aniso: number, signText: { n: string; f: number }[]) {
+  async load(aniso: number, signText: { n: string; f: number; look?: Shop }[]) {
     const [gd, gn, wd, wn] = await Promise.all([arr(GROUND, 1024, '', true, aniso), arr(GROUND, 512, '_n', false, 4), arr(LAYERS, 512, '', true, aniso), arr(LAYERS, 256, '_n', false, 4)]);
     this.g = { d: gd.t, n: gn.t }; this.blank = new THREE.DataTexture(new Uint8Array([0, 255, 0, 0]), 1, 1); this.blank.needsUpdate = true;
     this.makeSigns(signText);
@@ -58,11 +66,11 @@ export class Materials {
     };
     this.arch = this.mkArch(uni);
   }
-  private makeSigns(txt: { n: string; f: number }[]) {
+  private makeSigns(txt: { n: string; f: number; look?: Shop }[]) {
     if (txt.length > this.signCols * this.signRows) console.warn('More signs than the sheet holds', txt.length);
     const c = document.createElement('canvas'); c.width = c.height = 4096; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 4096, 4096); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const cw = 4096 / this.signCols, ch = 4096 / this.signRows, F = ['900 42px "Arial Black",Impact', 'italic 700 46px Georgia', '700 44px "Trebuchet MS"', '600 44px "Segoe UI"', '700 42px "Courier New"', '800 46px Verdana'];
-    txt.forEach(({ n: t, f }, i) => { let h = 0; for (const q of t) h = (h * 31 + q.charCodeAt(0)) >>> 0; x.font = F[f >= 0 ? f : h % F.length]; const s = Math.min(1, (cw - 30) / x.measureText(t).width); x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); x.scale(s, Math.min(1, s * 1.25)); x.fillText(f >= 0 || h % 3 ? t : t.toUpperCase(), 0, 3, (cw - 30) / s); x.restore(); });
+    txt.forEach(({ n: t, f, look }, i) => { if (look) { x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); paintSign(x, look, cw, ch); x.restore(); return; } let h = 0; for (const q of t) h = (h * 31 + q.charCodeAt(0)) >>> 0; x.font = F[f >= 0 ? f : h % F.length]; const s = Math.min(1, (cw - 30) / x.measureText(t).width); x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); x.scale(s, Math.min(1, s * 1.25)); x.fillText(f >= 0 || h % 3 ? t : t.toUpperCase(), 0, 3, (cw - 30) / s); x.restore(); });
     this.signs = new THREE.CanvasTexture(c); this.signs.format = THREE.RedFormat; this.signs.anisotropy = 8; this.signs.onUpdate = () => { c.width = c.height = 1; };
   }
 
@@ -97,14 +105,15 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
  bool glass=false;float ao=1.;
  if(sid<${SID.length}){
   vec4 a=uS1[sid],b=uS2[sid];float st=uS3[sid].y,L=vA.x,fh=vA.y,nb=(L<a.y+.9||a.x>20.)?0.:max(1.,floor(L/a.x+.5));float fi=floor(vU.y/fh);
-  vec3 trim=pow(uTrim[sid],vec3(1.));
+  vec3 trim=pow(uTrim[sid],vec3(1.)),frame=uFrame[sid];
   if(vU.y<0.||(b.w>.5&&vU.y<.5)){base=mix(base,trim,.75)*.8;lay=3;}
   if(nb>0.&&vU.y>0.&&fi<vF.x){
    float bw=L/nb,bi=floor(vU.x/bw),w=a.y,sill=a.z,h=min(a.w,fh-a.z-.35);w=min(w,bw-.3);if(a.x<2.)h=fh-.4;
-   if(st>.5&&st<1.5&&fi<.5){w=bw-.55;sill=.5;h=fh-1.5;b.x=2.;b.y=1.;b.z=.12;}
+   if(st>.5&&st<1.5&&fi<.5){w=bw-.55;sill=.5;h=fh-1.5;b.x=2.;b.y=1.;b.z=.12;}${HOUSE_WINDOW}
    vec2 p=vec2((fract(vU.x/bw)-.5)*bw,vU.y-fi*fh);bool oak=sid==${SID.indexOf('oak')},slat=sid==${SID.indexOf('slats')};if((oak||slat)&&bw>2.8)p.x+=(mod(fi,2.)-.5)*.8;float px=max(fwidth(vU.x),fwidth(vU.y));
    float d=wsdf(p,w*.5,sill,sill+h,b.w),aa=max(px,.004);float inw=1.-smoothstep(-aa,aa*.2,d);float farK=smoothstep(.25,.9,px/w);
    if(sid==${SID.indexOf('patch')}&&inw<.5){float hc=h21(vec2(floor(vU.x/bw*3.),fi+vA.w*53.));base=mix(base*(.9+.2*fract(hc*7.)),trim*(.75+.5*fract(hc*11.)),step(.55,hc));}
+   ${HOUSE_WALL}
    if(oak&&inw<.5){ // brick panels: a joint at every floor, an open mortar strip beside each window
     float jn=1.-smoothstep(.03,.03+aa,abs(p.y-.06)),sp=(1.-smoothstep(.15,.15+aa,abs(p.x-w*.5-.24)))*step(sill,p.y)*step(p.y,sill+h+.5);base*=1.-.55*max(jn,sp*.55);base*=.9+.2*h21(vec2(bi,fi*7.));}
    if(slat&&inw<.5){ // cedar slats with black perforated panels over the windows; dark brick at the ground
@@ -124,7 +133,7 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
      vec2 m=vec2((q.x/w+.5)*b.x,(q.y-sill)/h*b.y);vec2 e=abs(fract(m+.5)-.5)*vec2(w/b.x,h/b.y);float fr=min(min(e.x,e.y),-dq);float th=.035;float fm=(1.-smoothstep(th,th+aa,fr))*(1.-farK);
      float lit=step(1.-mix(.04,.5,uNight),h21(vec2(id*13.,vA.w*7.)));float blind=step(.62,h21(vec2(id,8.)))*step(sill+h*(1.-h21(vec2(id,5.))*.8),q.y);
      vec3 r=room(q,vt,bw,fh,id*97.);vec3 tone=mix(vec3(1.,.76,.46),vec3(.86,.93,1.),step(.6,h21(vec2(vA.w,id))));r=mix(r,vec3(.62,.6,.55)*(.8+.2*step(.5,fract(q.y*14.))),blind);
-     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),uFrame[sid],fm);wr=mix(.07,.6,fm);glass=fm<.5;}
+     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),frame,fm);wr=mix(.07,.6,fm);glass=fm<.5;}
     base=mix(base,wc,inw);gEmis+=we*inw;gRough=mix(gRough,wr,inw);texAmt*=1.-inw;bump*=1.-inw;
    }else{ao*=mix(1.,.82+.18*smoothstep(0.,.35,d),b.z*2.);}
   }
@@ -158,7 +167,7 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;uniform sampler2D t1,t2,t3;uniform sampler2DArray uG,uGN;uniform float uSz,uWet,uTime,uNight;varying vec2 vL;varying vec3 vWP;varying vec3 vWN;float gRough;vec3 gN,gEm;
 ${NOISE}
-${PHOTO}${FAR_SNOW}${near && REGION.realSea ? RINGS + 'uniform vec3 seaX;uniform float seaT;' : ''}
+${PHOTO}${MEADOW}${FAR_SNOW}${near && REGION.realSea ? RINGS + 'uniform vec3 seaX;uniform float seaT;' : ''}
 vec4 gx,gy;
 void lay(float w,float l,float sc,vec3 tint,float rg,inout vec3 c,inout vec3 n,inout float r){if(w<.004)return;vec2 u=vWP.xz/sc;c+=w*textureGrad(uG,vec3(u,l),gx.xy/sc,gy.xy/sc).rgb*tint;${near ? 'vec3 q=textureGrad(uGN,vec3(u,l),gx.xy/sc,gy.xy/sc).xyz;n.xy+=w*(q.xy*2.-1.);r+=w*rg;' : 'r+=w*rg;'}}`)
         .replace('#include <map_fragment>', `{
@@ -171,7 +180,7 @@ void lay(float w,float l,float sc,vec3 tint,float rg,inout vec3 c,inout vec3 n,i
  ${TINT.after}float crack=smoothstep(.02,.0,abs(vn(vWP.xz*.6+mac*3.)-.5))*a.r;c*=1.-.07*crack;
  ${near ? `float jx=min(abs(fract(vWP.x/1.5)-.5),abs(fract(vWP.z/1.5)-.5));` : ''}
  float wear=.55+.45*smoothstep(.2,.6,vn(vWP.xz*2.7));float px=length(fwidth(vWP.xz)),dc=(1.-p.g)*.6,hw=max(fwidth(dc)*.5,.008),pd=abs(dc-.19),yl=p.g<.05?0.:mix(clamp((min(pd+hw,.05)-max(pd-hw,-.05))/(2.*hw),0.,1.),p.g*.3,smoothstep(.2,.45,hw)),wl=mix(smoothstep(.3,.62,p.r),p.r,smoothstep(.1,.4,px));if(yl>.01){vec2 o=vec2(.0018,0.);float m=min(min(textureGrad(t3,uv+o.xy,dFdx(uv),dFdy(uv)).g,textureGrad(t3,uv-o.xy,dFdx(uv),dFdy(uv)).g),min(textureGrad(t3,uv+o.yx,dFdx(uv),dFdy(uv)).g,textureGrad(t3,uv-o.yx,dFdx(uv),dFdy(uv)).g));yl*=smoothstep(.02,.1,m);}/* square ends where the line was cut */c=mix(c,vec3(.78,.78,.75),wl*wear*.9);c=mix(c,vec3(.8,.55,.08),yl*wear*.92);c=mix(c,${TINT.court}*(.8+.4*mic),p.b*.85);
- ${wild ? 'vec3 ph=photo(vWP.xz);float dt=dot(c,vec3(.3,.5,.2))/.11,snow=smoothstep(.30,.52,dot(ph,vec3(.333)))*smoothstep(900.,1500.,vWP.y),pv=clamp((a.r+a.g+max(wl,yl))/sum,0.,1.);c=mix(mix(ph*clamp(dt,.55,1.7),ph*(.94+.12*mic),snow),c,pv);r=mix(r,.7,snow*(1.-pv));' : 'float pk=smoothstep(150.,620.,distance(vWP,cameraPosition));if(pk>.004)c=mix(c,photo(vWP.xz),pk);'}
+ ${wild ? 'vec3 ph=photo(vWP.xz);float dt=dot(c,vec3(.3,.5,.2))/.11,snow=smoothstep(.30,.52,dot(ph,vec3(.333)))*smoothstep(900.,1500.,vWP.y),pv=clamp((a.r+a.g' + (REGION.uw ? '' : '+b.g') + '+max(wl,yl))/sum,0.,1.);' + (REGION.uw ? '' : WILD) + 'c=mix(mix(ph*clamp(dt,.55,1.7),ph*(.94+.12*mic),snow),c,pv);r=mix(r,.7,snow*(1.-pv));' : 'float pk=smoothstep(150.,620.,distance(vWP,cameraPosition));if(pk>.004)c=mix(c,photo(vWP.xz),pk);'}
  float ao=b.b;c*=mix(.5,1.,ao);float pud=uWet*smoothstep(.52,.68,fbm(vWP.xz*.28))*(a.r+a.g*.6+a.b*.7);c*=1.-.42*uWet*(a.r+a.g+a.b+.3*g);r=mix(mix(r,r*.55,uWet*(a.r+a.g+a.b)),.05,pud);${GROUND_SNOW}
  n.xy*=1.-pud;${near && REGION.realSea ? 'if(pud*seaX.y>.01)n.xy+=rings(vWP.xz,seaT)*.8*pud*seaX.y*(1.-smoothstep(10.,40.,distance(vWP,cameraPosition)));' : ''}n=normalize(n);vec3 N=normalize(vWN);gN=normalize(vec3(1.,0.,0.)*n.x-vec3(0.,0.,1.)*n.y+N*n.z);gRough=r;diffuseColor.rgb=c;gEm=c*vec3(1.,.74,.45)*p.a*p.a*uNight*2.6;}`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);');

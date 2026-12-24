@@ -16,6 +16,7 @@ export const JOBS: Job[] = [
   { id: 'ride', k: 'ride', sizes: [1609, 2414, 3219], t: n => `Ride ${mi(n)} on a board, scooter or bike`, part: short },
   { id: 'drive', k: 'drive', sizes: [3219, 4828, 6437], t: n => `Drive ${mi(n)}`, part: short },
   { id: 'photo', k: 'photo', sizes: [2, 3, 4], t: n => `Take ${n} photos in different spots`, part: n => String(Math.floor(n)) },
+  { id: 'wild', k: 'wild', sizes: [2, 3, 4], t: n => `Log ${n} things in the Field Guide`, part: n => String(Math.floor(n)) },
 ];
 /** What a day is worth. */
 export const EACH = { cash: 40, xp: 30 }, STAMPS = 7, CARD = 500;

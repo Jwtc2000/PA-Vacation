@@ -20,7 +20,7 @@ import { friends } from '../social/friends';
 import { token } from '../account/account';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
-interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; ice: RTCIceServer[]; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
+interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null }
 type No = { ok: false; err: string; pos?: number };
 export interface Row { code: string; n: number; max: number }
 export interface Want { code?: string; make?: 'open' | 'private'; mode?: 'royale' }
@@ -30,7 +30,7 @@ const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One
 export const why = (e: string) => WHY[e] ?? WHY.server;
 
 export class Net {
-  sock?: Socket; /** Seated on a shared campus. */ on = false; /** Seated, but the line is down. */ lost = false; pid = ''; code = ''; open = true; max = 24; name = ''; ping = 0; voice = false; ice: RTCIceServer[] = []; members = new Map<string, Info>(); /** The barbershop chairs, as last heard. */ barber: Chair[] = []; /** 'royale' on a UW Royale campus. */ mode: 'hang' | 'royale' = 'hang'; /** The UW Royale match there, as last heard. */ roy: RoyaleState | null = null; /** Place in line, 0 when not waiting. */ queue = 0; giveUp = () => { };
+  sock?: Socket; /** Seated on a shared campus. */ on = false; /** Seated, but the line is down. */ lost = false; pid = ''; code = ''; open = true; max = 24; name = ''; ping = 0; /** This server has voice chat. */ voice = false; members = new Map<string, Info>(); /** The barbershop chairs, as last heard. */ barber: Chair[] = []; /** 'royale' on a UW Royale campus. */ mode: 'hang' | 'royale' = 'hang'; /** The UW Royale match there, as last heard. */ roy: RoyaleState | null = null; /** Place in line, 0 when not waiting. */ queue = 0; giveUp = () => { };
   /** Bob and Husk as last heard, for when they load after the seat was taken. */ pals: PalState | null = null; /** Side missions as last heard, for the same reason. */ mis: MissionState | null = null;
   /** Races, pizza runs, the football match and the kitchens as last heard. The seat is taken while the game is still loading, so whatever arrives before those exist is kept here and handed over by caughtUp(). */ private held: { race?: RaceState; runs?: Run[]; foot?: FootState | null; kits?: KitchenRow[] } = {};
   private skew = 0; private skewSet = false; private every = 1 / 12; private sendT = 0; private pingT = 0; private still = 0; private last = ''; private poseT = 0; private token = ''; private waiting?: (s: Seat) => void; private onQueue?: (pos: number) => void;
@@ -39,7 +39,7 @@ export class Net {
   /** A link such as /ABCD, or ?join=ABCD, asks for a certain campus. */
   static invite() { const m = location.pathname.match(/\/([A-Za-z]{6}|[A-Za-z]{4})$/) ?? location.search.match(/[?&]join=([A-Za-z]{6}|[A-Za-z]{4})\b/); return m ? m[1].toUpperCase() : ''; }
   /** Outside the campus the link keeps the map, so a friend lands on the same one. */
-  link() { return `${HOST || location.origin}/${this.code}${REGION.id === 'uw' ? '' : `?region=${REGION.id}`}`; }
+  link() { return `${HOST || location.origin}/${this.code}?region=${REGION.id}`; }
   private dial(): Promise<boolean> {
     if (this.sock?.connected) return Promise.resolve(true); if (!this.sock) { this.sock = io(HOST || undefined, { transports: ['websocket', 'polling'], reconnectionDelay: 600, reconnectionDelayMax: 4000, timeout: 8000, auth: ok => void token().then(t => ok(t ? { token: t } : {})) }); this.wire(this.sock); } else this.sock.connect();
     const s = this.sock; return new Promise(ok => { let n = 0; const end = (r: boolean) => { s.off('connect', yes); s.off('connect_error', no); clearTimeout(t); if (!r && !this.on) s.disconnect(); ok(r); }, yes = () => end(true), no = () => { if (++n > 1) end(false); }, t = setTimeout(() => end(false), 9000); s.on('connect', yes); s.on('connect_error', no); });
@@ -64,8 +64,8 @@ export class Net {
   private saved(w: Want) { if (w.make) return undefined; try { const s = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as { t: string; c: string } | null; return s && (!w.code || w.code === s.c) ? s.t : undefined; } catch { return undefined; } }
   private forget() { this.token = ''; try { sessionStorage.removeItem(KEY); } catch { /* storage blocked */ } }
   private seat(s: Seat) {
-    const moved = this.code !== s.code || this.pid !== s.pid; if (moved) { G.others?.clear(); G.voice?.reset(); } Object.assign(this, { on: true, lost: false, pid: s.pid, code: s.code, open: s.open, max: s.max, name: s.name, voice: !!s.voice, ice: s.voice ? s.ice : [], token: s.token, every: 1 / s.tick, last: '' }); this.sync(s.now, 0); try { sessionStorage.setItem(KEY, JSON.stringify({ t: s.token, c: s.code })); } catch { /* storage blocked: a reload gets a new seat */ }
-    this.members = new Map(s.members.map(m => [m.pid, m])); G.others?.sync(); this.snap(s.snap); this.held = { race: s.race, runs: s.pizza, foot: s.foot, kits: s.kits }; this.caughtUp(); this.barber = s.barber ?? []; G.barber?.sync({ ch: this.barber }); this.pals = s.pals ?? null; G.pals?.sync(this.pals); this.mis = s.mis ?? null; G.mission?.sync(this.mis); this.mode = s.mode ?? 'hang'; this.roy = s.roy ?? null; if (G.royale) { if (this.mode === 'royale' && !G.royale.on && G.playing) G.royale.begin('online'); else G.royale.sync(this.roy); } G.ui?.netChanged(); if (G.playing) G.game.weather(); friends.seated();
+    const moved = this.code !== s.code || this.pid !== s.pid; if (moved) { G.others?.clear(); G.voice?.reset(); } Object.assign(this, { on: true, lost: false, pid: s.pid, code: s.code, open: s.open, max: s.max, name: s.name, voice: !!s.voice, token: s.token, every: 1 / s.tick, last: '' }); this.sync(s.now, 0); try { sessionStorage.setItem(KEY, JSON.stringify({ t: s.token, c: s.code })); } catch { /* storage blocked: a reload gets a new seat */ }
+    this.members = new Map(s.members.map(m => [m.pid, m])); G.others?.sync(); G.voice?.tell(); this.snap(s.snap); this.held = { race: s.race, runs: s.pizza, foot: s.foot, kits: s.kits }; this.caughtUp(); this.barber = s.barber ?? []; G.barber?.sync({ ch: this.barber }); this.pals = s.pals ?? null; G.pals?.sync(this.pals); this.mis = s.mis ?? null; G.mission?.sync(this.mis); this.mode = s.mode ?? 'hang'; this.roy = s.roy ?? null; if (G.royale) { if (this.mode === 'royale' && !G.royale.on && G.playing) G.royale.begin('online'); else G.royale.sync(this.roy); } G.ui?.netChanged(); if (G.playing) G.game.weather(); friends.seated();
   }
   /** Gives the game the state it may have missed while loading. */
   caughtUp() { const h = this.held; if (!this.on) return; if (h.race) G.race?.sync(h.race); G.pizza?.sync({ runs: h.runs ?? [] }); G.foot?.sync({ g: h.foot ?? null }); G.kitchen?.reset(h.kits ?? []); }
@@ -86,7 +86,7 @@ export class Net {
     s.on('chat', (d: { pid: string; t: string }) => { const m = this.members.get(d.pid); if (!m || G.others?.blocked.has(d.pid)) return; G.ui?.say(m, d.t); G.others?.bubble(d.pid, d.t); });
     s.on('social', (d: Parameters<typeof friends.recv>[0]) => friends.recv(d)); s.on('toss', (d: TossMsg) => G.carry?.recv(d)); s.on('foot', (d: FootMsg) => { this.held.foot = d.g; G.foot?.sync(d); }); s.on('fs', (d: ArrayBuffer) => G.foot?.snap(d)); s.on('kit', (d: KitchenView) => G.kitchen?.sync(d)); s.on('kits', (d: KitchenRow[]) => { this.held.kits = d; if (G.kitchen) G.kitchen.rows = d; }); s.on('kitp', (d: { p: string; m: number[] }) => G.kitchen?.moved(d)); s.on('barber', (d: BarberMsg) => { this.barber = d.ch; G.barber?.sync(d); }); s.on('snip', (d: { i: number; d: ArrayBuffer }) => G.barber?.snips(d)); s.on('pizza', (d: PizzaMsg) => { this.held.runs = d.runs; G.pizza?.sync(d); }); s.on('race', (d: RaceState) => { this.held.race = d; G.race?.sync(d); }); s.on('pals', (d: PalState) => { this.pals = d; G.pals?.sync(d); }); s.on('mis', (d: MissionState) => { this.mis = d; G.mission?.sync(d); }); s.on('misb', (d: { from: string; b: [number, number, number] | null }) => G.mission?.beamOf(d.from, d.b)); s.on('palp', (d: number[]) => G.pals?.recv(d)); s.on('pala', (d: { from: string; a: string }) => G.pals?.acted(d.a, d.from)); s.on('duel', (d: { op: string; id: string }) => G.duel?.recv(d));
     s.on('roy', (d: RoyaleState) => { this.roy = d; G.royale?.sync(d); }); s.on('sab', (d: { from: string; k: Sab; to: string | null; x: number; z: number }) => G.royale?.onSab(d));
-    s.on('pz', (d: { from: string; b: ArrayBuffer }) => G.others?.map.get(d.from)?.puppet.feed(d.b)); s.on('s', (b: ArrayBuffer) => this.snap(b)); s.on('rtc', (d: { from: string; d: Record<string, unknown> }) => void G.voice?.signal(d.from, d.d)); s.on('vr', (d: { from: string; b: ArrayBuffer }) => G.voice?.relay(d.from, d.b));
+    s.on('pz', (d: { from: string; b: ArrayBuffer }) => G.others?.map.get(d.from)?.puppet.feed(d.b)); s.on('s', (b: ArrayBuffer) => this.snap(b)); s.on('vn', (d: { can: string[] }) => G.voice?.near(d.can)); s.on('vc', (b: ArrayBuffer) => G.voice?.recv(b));
   }
   private snap(b: ArrayBuffer) {
     if (!this.on || !b || !G.others) return; const v = new DataView(b), t = v.getFloat64(0, true), by = new Map([...this.members.values()].map(m => [m.slot, m.pid]));
@@ -99,6 +99,8 @@ export class Net {
   /** Bob and Husk: take them along, let them go, or ask for something small. */
   async mission(d: MissionOp): Promise<boolean> { const r = await this.ask<{ ok: boolean }>('mis', d); return !!r.ok; }
   async pal(d: Record<string, unknown>): Promise<boolean> { const r = await this.ask<{ ok: boolean }>('pal', d); return !!r.ok; }
+  /** Turns voice on or off at the server. Null when that worked, otherwise why not. */
+  async speak(d: { on: boolean; mute: string[] }): Promise<string | null> { const r = await this.ask<{ ok: true }>('voice', d); return r.ok ? null : r.err; }
   chat(t: string) { t = t.trim(); if (t && this.on) this.sock?.emit('chat', { t }); }
   look(l: Look) { if (this.on) this.sock?.emit('look', { look: l }); }
   /** Tells the server about a teleport before it happens, so the jump is not taken for cheating. */
