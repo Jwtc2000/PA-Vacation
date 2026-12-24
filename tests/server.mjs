@@ -127,7 +127,9 @@ await test('a UW Royale match keeps its own campus and only opens the vault for 
   assert.equal(a.r.mode, 'royale'); assert.equal(a.r.code, b.r.code); assert.notEqual(a.r.code, h.r.code); assert.notEqual((await join()).r.code, a.r.code, 'plain play stays out of the match');
   await wait(900); assert.equal(seen.at(-1).phase, 'run'); const R = S.lobby.all.get(a.r.code).roy, v = R.plan.vault, code = R.plan.code, claim = () => ask(a.s, 'roy', { op: 'claim', code }), at = async (x, z) => { a.s.emit('m', state(x, 40, z)); await wait(120); };
   await at(v.x, v.z); assert.equal((await claim()).ok, false, 'no stones yet');
-  for (const n of [1, 2, 3]) await ask(a.s, 'roy', { op: 'step', n });
+  const mine = () => seen.at(-1).players.find(p => p.id === a.r.pid);
+  for (const n of [1, 2, 3]) await ask(a.s, 'roy', { op: 'step', n }); assert.equal(mine().step, 0, 'stones cannot be ticked off from the vault, away from the stone');
+  for (const n of [1, 2, 3]) { const st = R.plan.stones[n - 1]; await at(st.x, st.z); await ask(a.s, 'roy', { op: 'step', n }); } assert.equal(mine().step, 3, 'each stone counts once the player is standing on it');
   await at(v.x + 60, v.z); assert.equal((await claim()).ok, false, 'too far'); await at(v.x + 1, v.z); assert.equal((await ask(a.s, 'roy', { op: 'claim', code: code.map(n => n % 9 + 1) })).ok, false, 'wrong numbers');
   assert.equal((await claim()).ok, true); await wait(80); assert.equal(seen.at(-1).phase, 'over'); assert.equal(seen.at(-1).winner.id, a.r.pid);
   assert.notEqual((await join({ mode: 'royale' })).r.code, a.r.code, 'a finished match takes nobody new');
@@ -186,6 +188,11 @@ await test('flying is refused outside flying modes', {}, async ({ join, S }) => 
     const hover = stand(10, 0); hover.writeFloatLE(floor(10, 0) + 20, 4); hover[17] = 0; const T = Date.now(); let fixed = false; a.s.on('fix', () => { fixed = true; }); a.s.emit('tp', { x: 10, y: 0, z: 0 });
     while (Date.now() - T < 1200 && !fixed) { a.s.emit('m', hover); await wait(90); } assert.ok(fixed, 'hovering without coming down');
   } finally { RULES.hoverMs = keep; }
+});
+await test('a player cannot stand underground', {}, async ({ join, S }) => {
+  const a = await join(); a.s.emit('m', stand(0, 0)); await wait(120); assert.ok(Math.abs(seat(S, a.r).state.readFloatLE(4) - (floor(0, 0) + 1)) < .5, 'on the ground to start');
+  const under = stand(0, 0); under.writeFloatLE(floor(0, 0) - 19, 4); const fix = next(a.s, 'fix'); a.s.emit('m', under); await fix;
+  assert.ok(seat(S, a.r).state.readFloatLE(4) > floor(0, 0) - 1, 'the underground position was refused and the player stayed on the surface');
 });
 await test('a player who keeps cheating is removed', {}, async ({ join }) => { const a = await join(); a.s.emit('m', stand(0, 0)); await wait(80); const bye = next(a.s, 'bye'); for (let i = 0; i < RULES.strikes + 2; i++) a.s.emit('m', stand(i % 2 ? 900 : -900, 0)); assert.equal((await bye).why, 'cheat'); });
 await test('private codes are six letters, wrong guesses are slowed, but a correct code still works', {}, async ({ join, dial }) => {

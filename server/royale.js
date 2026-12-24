@@ -40,6 +40,8 @@ export const BOXES = 26, BOX_MS = 50000;
 export const LOBBY_MS = 20000, MAX_MS = 15 * 60000, SHOW_MS = 18000, BUS_SPEED = 30, BUS_Y = 235, BUS_HALF = 560, MOST = 31;
 /** Meters from the vault that still count when opening it. */
 export const VAULT_REACH = 9;
+/** Meters from a rune stone that still count when solving it, so a stone is only marked done on the spot. */
+export const STONE_REACH = 12;
 
 /** Same numbers for the same seed everywhere. */
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -98,8 +100,8 @@ export class Royale {
     return ch || was !== this.phase;
   }
   fresh(id, inIt) { return { id, in: inIt, step: 0, inv: [] }; }
-  /** A solved stone. Only the next one counts. */
-  step(id, n) { const p = this.players.get(id); if (this.phase !== 'run' || !p?.in || n !== p.step + 1 || n > 3) return false; p.step = n; return true; }
+  /** A solved stone, counted only when the player is standing at it, so stones cannot be ticked off from across the map. x, z are the player's server-tracked spot; they are left out in solo practice, where there is nobody to cheat. Only the next stone counts. */
+  step(id, n, x, z) { const p = this.players.get(id); if (this.phase !== 'run' || !p?.in || n !== p.step + 1 || n > 3) return false; const s = this.plan.stones[n - 1]; if (Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x - s.x, z - s.z) > STONE_REACH) return false; p.step = n; return true; }
   /** Opening the vault: the right numbers, standing next to it, with all three stones solved. */
   claim(id, code, x, z, now) {
     const p = this.players.get(id), v = this.plan.vault; if (this.phase !== 'run' || !p?.in || p.step < 3 || !Array.isArray(code) || code.join() !== this.plan.code.join() || !(Math.hypot(x - v.x, z - v.z) <= VAULT_REACH)) return false;
