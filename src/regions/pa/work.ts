@@ -1,6 +1,7 @@
 /** Odd jobs in Port Angeles: pizza and flower deliveries, a boat parts run out Ediz Hook, a ride for someone off the ferry, and picking up litter on Hollywood Beach.
  *  A board on the sidewalk marks each. Start it there with the use key, on foot or from the driver's seat, or find it in the Gigs app; then stop in each lit ring in turn. Being late or bumping your
  *  passenger only costs the tip, so a job can't be lost. Local to each player. The streets and public places are real; the businesses have made-up names (CONTRIBUTING-PA.md rule 14). */
+import { shopName } from '../../pa/brands';
 import * as THREE from 'three';
 import { G } from '../../core/ctx';
 import { usd } from '../../game/econ';
@@ -33,8 +34,8 @@ const SPOT: Record<string, Stop> = {
   college: { x: 1291.4, z: 1956.2, n: 'Peninsula College', who: [1292.4, 1958.8] }, park: { x: -3321.7, z: 407, n: 'Lincoln Park', who: [-3321, 404.4] },
 };
 export const GIGS: Gig[] = [
-  { id: 'pizza', n: 'Pizza delivery', place: 'Geoduck Pizza', t: 'Three houses, three hot pizzas. Hot ones tip better.', big: 'DRIVERS WANTED', at: [-28.6, -75], board: [-30.6, -76.2, 1.04], each: 12, km: 14, hand: 'Pizza delivered', stops: () => houses(3, [-28.6, -75], 250, 900) },
-  { id: 'flowers', n: 'Flower delivery', place: 'Puffin Flowers', t: 'Three bouquets up Lincoln Street and around the corner. Short enough to walk.', big: 'FLOWERS TO GO', at: [-98.6, 41.5], board: [-100.6, 40.3, 1.02], each: 12, km: 14, hand: 'Flowers delivered', stops: () => [SPOT.veterans, SPOT.court, SPOT.salmon] },
+  { id: 'pizza', n: 'Pizza delivery', place: shopName('Geoduck Pizza'), t: 'Three houses, three hot pizzas. Hot ones tip better.', big: 'DRIVERS WANTED', at: [-28.6, -75], board: [-30.6, -76.2, 1.04], each: 12, km: 14, hand: 'Pizza delivered', stops: () => houses(3, [-28.6, -75], 250, 900) },
+  { id: 'flowers', n: 'Flower delivery', place: shopName('Puffin Flowers'), t: 'Three bouquets up Lincoln Street and around the corner. Short enough to walk.', big: 'FLOWERS TO GO', at: [-98.6, 41.5], board: [-100.6, 40.3, 1.02], each: 12, km: 14, hand: 'Flowers delivered', stops: () => [SPOT.veterans, SPOT.court, SPOT.salmon] },
   { id: 'parts', n: 'Boat parts run', place: 'Cormorant Marine & RV', t: 'Two stranded boats out on Ediz Hook. It is a long way around the harbor, so bring wheels.', big: 'PARTS RUNNER WANTED', at: [-1360, -681.9], board: [-1362, -683, 1.09], need: 'wheels', each: 20, km: 14, hand: 'Parts handed over', stops: () => [SPOT.sail, SPOT.hook] },
   { id: 'ride', n: 'Ride from the ferry', place: 'Ferry Landing', t: 'Someone off the boat needs a lift. Needs a car, and every bump comes out of the tip.', big: 'RIDES WANTED', at: [-98.2, -243.7], board: [-96.2, -242.5, -2.12], need: 'car', each: 25, km: 16, hand: 'Dropped off', stops: () => [pick([SPOT.court, SPOT.college, SPOT.park, SPOT.salmon])] },
   { id: 'beach', n: 'Beach cleanup', place: 'Hollywood Beach', t: 'Ten bits of litter on the sand. Walk over each to bag it.', big: 'BEACH CLEANUP', at: [119, -147], board: [119, -147, .6], need: 'foot', each: 2, km: 0, hand: 'Bagged', stops: () => litter(10) },

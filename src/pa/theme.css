@@ -1,0 +1,23 @@
+/* The look of Strait Up: Port Angeles. The colours are those of palette.ts; docs/pa/IDENTITY.md says what each is for. The campus keeps the look in src/ui/style.css. */
+:root.pav{--ink:#0b2530;--ink2:#143a48;--purple:#11596b;--lav:#a9d3d6;--gold:#ff8a66;--paper:#eef3ef;--paper2:#dbe5e0;--rule:#b3c4be;--brick:#a63a22;--ok:#2c6a4c;--disp:'National Park Variable','Trebuchet MS',sans-serif}
+.pav #ui h1,.pav #ui h2,.pav #ui h3{font-weight:700;letter-spacing:-.005em}
+
+/* The name: mark, two words, and the place under them on a line of its own. */
+.load h1,.title h1{font-family:'National Park Variable','Trebuchet MS',sans-serif!important;letter-spacing:-.01em;display:grid;grid-template-columns:auto 1fr;column-gap:.17em;align-items:center;width:max-content;max-width:100%}
+.load h1 .mark,.title h1 .mark{grid-row:1/3;height:1.42em;width:1.42em;border-radius:.31em;box-shadow:0 .02em .16em #0003}
+.load h1 b,.title h1 b{font-weight:800;line-height:.86;align-self:end;white-space:nowrap;word-spacing:-.14em}
+.load h1 i,.title h1 i{font-style:normal;display:inline-block;transform:translateY(-.1em);color:#ff8a66}
+#ui .load h1 span,#ui .title h1 span{display:block;margin:0;align-self:start;color:#fff;font-size:.36em;font-weight:600;letter-spacing:.075em;line-height:1.25;padding:.1em 0 0 .12em;white-space:nowrap}
+
+/* Loading: the water rises to the ridge as the town arrives. */
+.pav .load{background:linear-gradient(180deg,var(--ink) 0,#0f3341 60%,var(--purple) 140%)}
+.pav .load .bar{height:8px}
+
+/* Pages are snow, and the rule under a page's name is the ridge line instead of a ruled one. */
+.pav .paper{border-radius:10px}
+.pav .paper>header{border-bottom:0;padding-bottom:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='14' viewBox='0 0 600 14'%3E%3Cpath d='M0 12H38L52 6l9 4 13-8 15 9 8-3 11 4h66l12-4 9 3 14-7 18 8h47l15-9 11 6 7-3 12 6h74l10-4 12-7 14 10 8-2 9 3h64l14-6 8 3 11-6 13 9h63' fill='none' stroke='%230b2530' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") left bottom/600px 14px repeat-x}
+
+/* The phone's first page: evening over the ridge, seen from the water. */
+.pav .home{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 260' preserveAspectRatio='none'%3E%3Cpath d='M0 120 40 84l22 16 38-52 34 40 20-14 44 34 30-24 72 44v132H0z' fill='%23205a68'/%3E%3Cpath d='M0 158l50-26 46 20 52-30 60 34 38-16 54 24v96H0z' fill='%23164a57'/%3E%3Cpath d='M0 190q37-12 75 0t75 0 75 0 75 0v70H0z' fill='%23103c4a'/%3E%3Cpath d='M0 222q37-10 75 0t75 0 75 0 75 0v38H0z' fill='%230b2530'/%3E%3C/svg%3E") 0 100%/100% 46% no-repeat,linear-gradient(180deg,#0f4354 0,#226c79 36%,#8a6463 56%,#c4664e 74%)}
+.pav #ui .home .ic button{text-shadow:0 1px 2px #0b2530b3}
+.pav .wid{background:#0b2530b3}.pav .fcs .av{border-color:#2f8f97}

@@ -1,7 +1,7 @@
 """Makes businesses look like what they are: fuel stations get their canopy, pumps and price sign, repair shops and fire stations their roll-up
 doors, parking lots the city has drawn their tarmac, and every lot painted stalls with the cars standing in them. Signs name the right trade
 (trades.py). Run from the region's raw folder after refine_buildings.py; safe to repeat.   REGION=pa python ../../tools/place_business.py"""
-import collections, glob, json, math, multiprocessing as mp, time
+import collections, glob, json, math, multiprocessing as mp, os, time
 import numpy as np, cv2
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import polygonize, unary_union
@@ -100,7 +100,7 @@ def stalls(A, aisles, no):
 
 def main():
     t0 = time.time()
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + '/c/*.json'))}; D = json.load(open('city.json', encoding='utf8')); V = json.load(open('overture.json', encoding='utf8')); pois = json.load(open(OUT + '/pois.json', encoding='utf8'))
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + '/c/*.json'))}; D = json.load(open('city.json', encoding='utf8')) if os.path.exists('city.json') else dict(lot=[], edge=[], walkarea=[]); V = json.load(open('overture.json', encoding='utf8')); pois = json.load(open(OUT + '/pois.json', encoding='utf8'))
     for c in C.values():
         c.pop('l', None)
         if 'a' in c: c['a'] = [a for a in c['a'] if 'cb' not in a]

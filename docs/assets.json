@@ -1178,6 +1178,39 @@
   "changes": "converted to an 88 kbps MP3"
  },
  {
+  "id": "Cattails",
+  "use": "sound music",
+  "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100743",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kevin MacLeod (incompetech.com)"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Clear Air",
+  "use": "sound music",
+  "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100626",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kevin MacLeod (incompetech.com)"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Surf Shimmy",
+  "use": "sound music",
+  "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700018",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kevin MacLeod (incompetech.com)"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
   "id": "Chess Pieces Move (Far)",
   "use": "sound chess_place, chess_setup",
   "source": "https://freesound.org/people/JJTaynos/sounds/733932/",
@@ -1369,6 +1402,16 @@
   "changes": "lidar read from NOAA Digital Coast's COPC copy on AWS; resampled to 1 m rasters"
  },
  {
+  "id": "2016 USGS Lidar: Western Washington (QL1), USGS 1 m DEM WA_Western_North_2016 and USGS National Map imagery",
+  "use": "Edmonds heights, terrain, roofs, trees, ground colours",
+  "source": "https://www.usgs.gov/3d-elevation-program",
+  "license": "Public domain",
+  "authors": [
+   "U.S. Geological Survey"
+  ],
+  "changes": "lidar read from NOAA Digital Coast's COPC copy on AWS; resampled to 1 m rasters"
+ },
+ {
   "id": "Copernicus Sentinel-2 level 2A true colour, summers 2024 and 2025",
   "use": "Port Angeles: Vancouver Island and other far land that USGS imagery leaves blank",
   "source": "https://registry.opendata.aws/sentinel-2-l2a-cogs/",
@@ -1539,6 +1582,17 @@
   "license": "CC0 1.0",
   "authors": [
    "ambientCG"
+  ]
+ },
+ {
+  "id": "cliff_side",
+  "use": "texture pa_rock",
+  "source": "https://polyhaven.com/a/cliff_side",
+  "license": "CC0 1.0",
+  "authors": [
+   "James Ray Cock",
+   "Jenelle van Heerden",
+   "Dario Barresi"
   ]
  },
  {

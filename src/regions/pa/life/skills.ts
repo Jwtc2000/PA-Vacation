@@ -12,6 +12,7 @@ export const SKILLS: Skill[] = [
   { id: 'ride', n: 'Small wheels', how: 'Ride boards, scooters and bikes', by: { ride: 1 / 16 } },
   { id: 'drive', n: 'Driving', how: 'Drive anything with an engine', by: { drive: 1 / 32 } },
   { id: 'photo', n: 'Photography', how: 'Take photos in different spots', by: { photo: 25 } },
+  { id: 'wild', n: 'Naturalist', how: 'Fill the Field Guide', by: { wild: 25 } },
   { id: 'pals', n: 'Good company', how: 'Spend time near other players', by: { pals: 1 / 2 } },
 ];
 export const TOP = 50;
