@@ -29,6 +29,8 @@ const LINKS: Float[] = [
   // City Pier's visitor floats
   { a: [189.4, -283.2], b: [244.9, -296.7], w: 2.4 }, { a: [195.7, -284.7], b: [198.4, -273.4], w: 1.6 }, { a: [205.7, -287.1], b: [208.6, -275.3], w: 1.6 }, { a: [215.1, -289.4], b: [221.3, -264.3], w: 1.6 }, { a: [224.9, -291.8], b: [231.2, -266.3], w: 1.6 }, { a: [235.2, -294.3], b: [241.5, -268.5], w: 1.6 },
 ];
+/** The piles that hold the main floats in place, along their left edge. */
+export const piles = (floats: Float[]): XZ[] => floats.filter(f => f.w > 1.5).flatMap(f => { const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1], l = Math.hypot(dx, dz), n = Math.floor(l / 18), s = f.w / 2 + .2; return Array.from({ length: n + 1 }, (_, i): XZ => { const u = n ? i / n : .5; return [f.a[0] + dx * u + dz / l * s, f.a[1] + dz * u - dx / l * s]; }); });
 export interface Slip { kind: Kind; x: number; z: number; yaw: number; tint: number }
 
 const SMALL: Kind[] = ['sailWhite', 'sailBlue', 'sailGreen', 'cruiser', 'cruiser', 'dayboat', 'dayboat', 'flybridge', 'skiff', 'skiff', 'troller', 'trollerGreen'], WORK: Kind[] = ['troller', 'trollerGreen', 'trollerRed', 'trollerRed', 'seiner', 'cruiser', 'flybridge', 'sailBlue', 'troller', 'skiff'];
