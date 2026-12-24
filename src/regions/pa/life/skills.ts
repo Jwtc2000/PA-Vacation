@@ -13,8 +13,9 @@ export const SKILLS: Skill[] = [
   { id: 'drive', n: 'Driving', how: 'Drive anything with an engine', by: { drive: 1 / 32 } },
   { id: 'photo', n: 'Photography', how: 'Take photos in different spots', by: { photo: 25 } },
   { id: 'wild', n: 'Naturalist', how: 'Fill the Field Guide', by: { wild: 25 } },
-  { id: 'pals', n: 'Good company', how: 'Spend time near other players', by: { pals: 1 / 2 } },
+  { id: 'pals', n: 'Good company', how: 'Spend time near other players or at get-togethers', by: { pals: 1 / 2 } },
   { id: 'fish', n: 'Fishing', how: 'Catch fish and crab', by: { fish: 12 } },
+  { id: 'beach', n: 'Beachcombing', how: 'Pick things up on the beaches. Better finds as you learn', by: { find: 30 } },
 ];
 export const TOP = 50;
 /** Points needed to reach each level: STEPS[0] is level 1. Early levels take minutes, the last ones weeks. */

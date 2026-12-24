@@ -60,10 +60,11 @@ The original's campus is not in this game. `src/pa/recolor.ts` turns the colours
 
 - **Title:** Chill Wave stays, wide and unhurried, to go with the slow glide over the harbour.
 - **In town:** porch and pier music. Acoustic guitar, banjo, accordion, upright bass, brushed drums; reverb guitar for driving. 70 to 110 beats a minute, or up to 170 for surf.
+- **On the phone:** the rest of what people here play. Classic punk and hardcore next to 2000s pop-punk, post-hardcore and emo, then smaller sections of rock and hip-hop. Each kind has its own button. Garage recordings and small bands fit better than polished ones. No slurs.
 - **Up the ridge:** less and less. Single guitar or piano notes, then wind.
 - **At sea:** a low foghorn and a bell buoy before any melody.
-- **Not here:** trailer drums, loud synths, sea shanties played straight, or flute-and-drum "nature" music that borrows from Native music.
-- Songs are listed in `src/pa/music.ts`. Only CC0 or CC BY, with the author in the credits.
+- **Not in the town itself:** trailer drums, loud synths, sea shanties played straight, or flute-and-drum "nature" music that borrows from Native music.
+- Songs are listed in `src/pa/music.ts`. Only CC0 or CC BY, with the author in the credits. `tools/pa/make_music.py` and `tools/pa/make_band_music.py` make the files.
 
 ## Voice
 

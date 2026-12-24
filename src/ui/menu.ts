@@ -15,6 +15,7 @@ import { REGION } from '../core/region';
 import { moreActions } from '../controls/more';
 import { alone } from '../creative/alone';
 import { creativeMenu } from '../creative/menu';
+import { wardrobe } from '../pa/wardrobe';
 import { accountButton, openAccount } from '../account/panel';
 
 /** A turntable view of a character, drawn with its own small renderer. */
@@ -44,6 +45,7 @@ export async function title(ui: UI): Promise<void> {
 }
 /** The character editor. Changes apply when the player presses the button, to the player and for everyone else. */
 export function character(ui: UI, done?: () => void) {
+  if (!REGION.uw) { wardrobe(ui, done); return; }
   const s = G.s, L: Look = { ...s.look }; let name = s.name; const pv = preview(() => L), { b } = ui.paper('wardrobe', 'Character', false, () => pv.stop()), w = h('div', 'mk'), l = h('div'); w.append(l, pv.el); b.append(w); const nm = h('input', 'fld'); nm.maxLength = 16; nm.placeholder = 'Your name'; nm.ariaLabel = 'Your name, shown to other players'; nm.value = name; nm.oninput = () => name = nm.value; nm.autocomplete = 'off'; nm.disabled = G.playing && G.net.on;
   const row = (t: string, ...e: HTMLElement[]) => { const r = h('div', 'row'); r.append(h('b', '', t), ...e); l.append(r); }, step = (n: string, lab: string, f: (d: number) => void) => { const q = h('div', 'stp'), a = btn('‹', () => { f(-1); draw(n + '-'); }, 'btn alt'), c = btn('›', () => { f(1); draw(n + '+'); }, 'btn alt'); a.ariaLabel = `Previous ${n}`; c.ariaLabel = `Next ${n}`; a.dataset.k = n + '-'; c.dataset.k = n + '+'; q.append(a, h('span', '', lab), c); return q; }, wrap = (v: number, n: number) => (v + n) % n, err = h('p', 'err');
   const draw = (keep = '') => {
@@ -67,7 +69,7 @@ export function settings(ui: UI, first = 'Graphics') {
 }
 export function credits(ui: UI) {
   const { b, p } = ui.paper('settings', 'Credits'); p.classList.add('tall', 'wide'); const box = h('div', 'pbox'), rows: HTMLElement[] = [], sec = (t: string, ...q: string[]) => { const d = h('div', 'cr'); d.append(h('h3', '', t), ...q.map(x => h('p', '', x))); rows.push(d); }; b.append(box);
-  sec('Maps and measurements', 'Map data © OpenStreetMap contributors, available under the Open Database License (openstreetmap.org/copyright).', REGION.uw ? 'Building heights and terrain: City of Seattle open data and U.S. Geological Survey lidar (3DEP).' : PA_TERRAIN); sec('Characters', 'Bodies, clothes and hair made with MakeHuman assets (CC0). Siddarth is an original character made for this game. Animations from the Quaternius Universal Animation Library (CC0), with gestures made for this game.'); sec('Space', 'Earth, cloud, planet and star textures by Solar System Scope (solarsystemscope.com/textures), CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized and recolored.'); sec('Type', TYPE); sec('Software', 'three.js, Rapier, Socket.IO, Express, obscenity, Vite and TypeScript.'); sec('Contributors', MADE); sec('Small print', SMALL_PRINT); paged(box, rows, 0, undefined, 'crs');
+  sec('Maps and measurements', 'Map data © OpenStreetMap contributors, available under the Open Database License (openstreetmap.org/copyright).', REGION.uw ? 'Building heights and terrain: City of Seattle open data and U.S. Geological Survey lidar (3DEP).' : PA_TERRAIN); sec('Characters', 'Bodies, clothes and hair made with MakeHuman assets (CC0' + (REGION.uw ? '' : ', and CC BY where listed below') + '). Siddarth is an original character made for this game. Animations from the Quaternius Universal Animation Library (CC0), with gestures made for this game.'); sec('Space', 'Earth, cloud, planet and star textures by Solar System Scope (solarsystemscope.com/textures), CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized and recolored.'); sec('Type', TYPE); sec('Software', 'three.js, Rapier, Socket.IO, Express, obscenity, Vite and TypeScript.'); sec('Contributors', MADE); sec('Small print', SMALL_PRINT); paged(box, rows, 0, undefined, 'crs');
   type C = { id: string; title?: string; authors?: string[]; license: string; source: string }; void fetch('assets/credits.json').then(r => r.json()).then((c: Record<string, C[]>) => { for (const [k, t] of [['models', 'Model'], ['sounds', 'Sound'], ['art', 'Painting'], ['polyhaven', 'Poly Haven'], ['other', 'Data']]) for (const e of c[k] ?? []) { const d = h('div', 'cr'), a = h('a', '', e.title ?? e.id.replace(/_/g, ' ').replace(/\.\w{3,4}$/, '')); a.href = e.source; a.target = '_blank'; a.rel = 'noreferrer'; d.append(a, h('p', '', `${t}${e.authors?.length ? ' by ' + e.authors.join(', ') : ''}, ${e.license}. Adapted for the game.`)); rows.push(d); } if (box.isConnected) paged(box, rows, 0, undefined, 'crs'); }).catch(() => { });
 }
 export function pauseMenu(ui: UI) {
