@@ -4,6 +4,8 @@ import { pack, unpack, type State } from '../src/net/proto';
 import { ahead, aisle, busNumber, SIGN } from '../src/regions/pa/rider';
 import { busesAt, LANE, pointAt, rightOf, type TransitData } from '../src/regions/pa/transit';
 import { DOORS, SEATS } from '../src/vehicles/busmodel';
+import { REACH } from '../src/regions/pa/reach';
+import { inside } from '../src/world/bounds';
 import { ground, LAKE, wall } from './pa_ground';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const D: TransitData = JSON.parse(fs.readFileSync('public/data-pa/transit.json', 'utf8'));
@@ -33,4 +35,9 @@ export function busNumbersFitAByte() {
 export function riderSurvivesThePacket() {
   const s = { t: 1000, x: 10, y: 20, z: 30, yaw: 1, clip: 'Idle_Loop', rate: 1, mode: 'transit', ground: true, talk: false, busy: false, away: false, drift: false, flip: 0, push: 0, trick: 0, wall: 0, wn: 0, wd: 0, body: false, car: 250, paint: 255, lean: -1.02 / 2, pitch: 4.95 / 4 } as State;
   const o = unpack(new DataView(pack(s)), 0, 1000); ok(o.mode === 'transit' && o.car === 250 && o.paint === 255 && Math.abs(o.lean * 2 + 1.02) < .02 && Math.abs(o.pitch * 4 - 4.95) < .04, JSON.stringify(o)); ok(SEATS.length < 255, 'too many seats');
+}
+/** Nearly every stop is inside where players may walk; buses pass the others by for riders, and every route but the two that go straight out of town (Bainbridge and Hurricane Ridge) has two or more to ride between. */
+export function ridersStayOnTheMap() {
+  const open = (i: number) => i >= 0 && inside(D.stops[i][2], D.stops[i][3], REACH.pa) > 5, shut = D.stops.filter((_, i) => !open(i)).map(s => s[1]); ok(shut.length < D.stops.length / 6, `${shut.length} stops past the edge: ${shut.join(', ')}`);
+  const ride = D.routes.filter(r => r.pats.some(p => p.stops.filter(([i]) => open(i)).length > 1)).length; ok(ride >= D.routes.length - 2, `${D.routes.filter(r => !r.pats.some(p => p.stops.filter(([i]) => open(i)).length > 1)).map(r => r.n + ": " + r.pats.map(p => p.stops.filter(([i]) => i >= 0).map(([i]) => D.stops[i][1] + (open(i) ? "" : "*")).join("+")).join(" / "))}`); return `${shut.length} past the edge: ${shut.join(', ')}`;
 }

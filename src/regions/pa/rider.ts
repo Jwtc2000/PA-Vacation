@@ -6,6 +6,7 @@ import { G, clamp } from '../../core/ctx';
 import type { Prompt } from '../../game/game';
 import type { State } from '../../net/proto';
 import { manifest, Person, type Look } from '../../npc/chars';
+import { inside, ZONE } from '../../world/bounds';
 import { DOORS, FLOOR, LAP, SEATS, type BusView } from '../../vehicles/busmodel';
 import { stopName, type Bus, type Pattern, type TransitData } from './transit';
 import { work } from './work';
@@ -37,7 +38,11 @@ export class Riding {
 
   private name(i: number) { return stopName(this.d.stops[i]?.[1] ?? '').replace(/^Port Angeles /, ''); }
   /** Stops still to come, from where the timetable has the bus: it can be drawn a little behind that. */
-  private to(b: Bus) { return ahead(b.pat, b.raw ?? b.s); }
+  private to(b: Bus, s = b.raw ?? b.s) { return ahead(b.pat, s).filter(i => this.open(i)); }
+  /** Some stops lie past the edge of where players may walk: buses call there, but nobody gets on or off. */
+  private open(i: number) { const q = this.d.stops[i]; return !!q && inside(q[2], q[3], ZONE) > 5; }
+  /** Standing at a stop where people get on and off, not still rolling up to it. */
+  private stopped(b: Bus) { return b.at >= 0 && Math.abs((b.raw ?? b.s) - b.s) < 1.5 && this.open(b.at); }
   private mine() { return this.on ? this.drawn().find(q => q.key === this.on!.key) : undefined; }
   private world(q: Drawn, x: number, y: number, z: number) { q.v.g.updateMatrix(); return new V3(x, y, z).applyMatrix4(q.v.g.matrix); /* right even before the bus is next drawn */ }
 
@@ -48,8 +53,8 @@ export class Riding {
     if (P.mode !== 'busy') { this.on = null; P.want = this.want; return; } // something else took hold of the player
     if (!q?.bus) { this.off('This bus has finished its run.'); return; }
     const b = q.bus, last = !this.to(b).length;
-    if (b.at !== this.at) { this.at = b.at; if (b.at >= 0) G.ui.toast(last ? `${this.name(b.at)}. Last stop on this map.` : this.name(b.at), 'note', 'Clam Transit'); }
-    if (last && !ahead(b.pat, b.s + 2).length /* drawn there as well */ && (b.at < 0 || b.leaves < 3) && !this.napping) { this.off(); return; }
+    if (b.at !== this.at) { this.at = b.at; if (b.at >= 0 && this.open(b.at)) G.ui.toast(last ? `${this.name(b.at)}. Last stop on this map.` : this.name(b.at), 'note', 'Clam Transit'); }
+    if (last && !this.to(b, b.s + 2).length /* drawn there as well */ && (b.at < 0 || b.leaves < 3) && !this.napping) { this.off(); return; }
     if (o.seat < 0) {
       const a = G.input.axis(), sn = Math.sin(P.cy), cs = Math.cos(P.cy), wx = -sn * a.y + cs * a.x, wz = -cs * a.y - sn * a.x, y = q.v.g.rotation.y, cb = Math.cos(y), sb = Math.sin(y), mx = wx * cb - wz * sb, mz = wx * sb + wz * cb, m = Math.hypot(mx, mz);
       if (m > .1) { const v = 1.6 * Math.min(1, m); [o.x, o.z] = aisle(o.x + mx / m * v * dt, o.z + mz / m * v * dt); o.yaw = Math.atan2(mx, mz); }
@@ -71,13 +76,13 @@ export class Riding {
     const P = G.player, o = this.on;
     if (!o) {
       if (P.mode !== 'foot' || G.veh.cur) return false;
-      for (const q of this.drawn()) { const b = q.bus; if (!q.key || !b || b.at < 0 || b.leaves < 2) continue; const d = this.world(q, -1.6, 0, 4.7), [, , x, z] = this.d.stops[b.at], g = q.v.g.position; if (Math.hypot(d.x - P.p.x, d.z - P.p.z) > 3 && (Math.hypot(x - P.p.x, z - P.p.z) > 3.5 || Math.hypot(x - g.x, z - g.z) > SIGN)) continue; /* by the door, or at the stop's sign */ const to = this.to(b); if (to.length) L.push({ label: `Board the ${b.sign}`, go: () => this.board(q), d: .2 }); }
+      for (const q of this.drawn()) { const b = q.bus; if (!q.key || !b || !this.stopped(b) || b.leaves < 2) continue; const d = this.world(q, -1.6, 0, 4.7), [, , x, z] = this.d.stops[b.at], g = q.v.g.position; if (Math.hypot(d.x - P.p.x, d.z - P.p.z) > 3 && (Math.hypot(x - P.p.x, z - P.p.z) > 3.5 || Math.hypot(x - g.x, z - g.z) > SIGN)) continue; /* by the door, or at the stop's sign */ const to = this.to(b); L.push(to.length ? { label: `Board the ${b.sign}`, go: () => this.board(q), d: .2 } : { label: `${b.sign}: leaves the map`, go: () => G.ui.toast('This one goes straight out of town, off the map. Try another bus.', 'note', 'Clam Transit'), d: .25 }); }
       return false;
     }
     const q = this.mine(), b = q?.bus; if (!q || !b || this.napping) return true;
     if (o.seat >= 0) { L.push(this.canNap() ? { label: 'Stand up, or nap to a stop', go: () => void this.nap(q), d: .1 } : { label: 'Stand up', go: () => this.stand(), d: .1 }); return true; }
     let bi = -1, bd = .75; for (const [i, s] of SEATS.entries()) { if (this.taken(q, i)) continue; const d = Math.hypot(o.x - s[0] * .45, o.z - s[1] - .25); if (d < bd) { bd = d; bi = i; } } if (bi >= 0) L.push({ label: 'Sit down', go: () => { o.seat = bi; }, d: .3 });
-    if (b.at >= 0 && b.leaves > 1 && DOORS.some(([x, z]) => Math.hypot(o.x - x * .9, o.z - z) < 1.2)) L.push({ label: `Get off at ${this.name(b.at)}`, go: () => this.off(), d: .2 });
+    if (this.stopped(b) && b.leaves > 1 && DOORS.some(([x, z]) => Math.hypot(o.x - x * .9, o.z - z) < 1.2)) L.push({ label: `Get off at ${this.name(b.at)}`, go: () => this.off(), d: .2 });
     return true;
   }
   private board(q: Drawn) {
@@ -89,7 +94,7 @@ export class Riding {
    *  just short of its stop (they can run a little behind) lets people off at the stop. */
   private off(say = '') {
     const o = this.on!, P = G.player, q = this.drawn().find(e => e.key === o.key && e.bus), z = Math.abs(o.z - DOORS[0][1]) < Math.abs(o.z - DOORS[1][1]) ? DOORS[0][1] : DOORS[1][1], w = q ? this.world(q, -2.4, 0, z) : P.p.clone(), gap = ([, , x, z0]: TransitData['stops'][0]) => Math.hypot(w.x - x, w.z - z0);
-    const s = q?.bus && q.bus.at >= 0 ? this.d.stops[q.bus.at] : this.d.stops.reduce((a, b) => gap(b) < gap(a) ? b : a), l = gap(s); if (l > 1.5 && l < (q ? SIGN : 80)) w.set(s[2] + (w.x - s[2]) / l * .8, G.world.T.at(s[2], s[3]), s[3] + (w.z - s[3]) / l * .8);
+    const s = q?.bus && q.bus.at >= 0 && this.open(q.bus.at) ? this.d.stops[q.bus.at] : this.d.stops.filter((_, i) => this.open(i)).reduce((a, b) => gap(b) < gap(a) ? b : a), l = gap(s); if (l > 1.5 && l < (q ? SIGN : 80)) w.set(s[2] + (w.x - s[2]) / l * .8, G.world.T.at(s[2], s[3]), s[3] + (w.z - s[3]) / l * .8);
     this.land(w.x, w.y, w.z, (q?.v.g.rotation.y ?? P.yaw) - Math.PI / 2); if (say) G.ui.toast(say, 'note');
   }
   private land(x: number, y: number, z: number, yaw: number) { const P = G.player; this.on = null; this.at = -2; P.mode = 'foot'; P.col.setEnabled(true); P.want = this.want; P.teleport(x, P.floor(x, y + 2, z, 6), z, yaw); P.person.play('Idle_Loop', .2); }
