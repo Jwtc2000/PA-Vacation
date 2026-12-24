@@ -5,6 +5,7 @@ from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, polygonize
 from shapely import affinity
 from pyproj import Transformer
+from stalls import domang
 from region import OX, OY, R as REGION
 
 CH = 128
@@ -101,15 +102,6 @@ def num(s, d=None):
     m = re.findall(r'[\d.]+', s or '')
     try: return float(m[0])
     except Exception: return d
-
-
-def domang(P):
-    """Dominant wall direction in radians, folded to 90 degrees."""
-    c = np.array(P.exterior.coords); d = np.diff(c, axis=0); l = np.hypot(*d.T); a = np.degrees(np.arctan2(d[:, 1], d[:, 0]))
-    off = lambda q: ((a - q + 45) % 90) - 45
-    best = max(np.arange(0, 90, 1.), key=lambda q: np.sum(l * (np.abs(off(q)) < 2.5)))
-    m = np.abs(off(best)) < 2.5
-    return math.radians(best + np.average(off(best)[m], weights=l[m])) if m.any() else 0.
 
 
 def rects(P, ang, mx=7):
