@@ -39,6 +39,7 @@ import { setup } from './pa/life/life';
 import { skills, skillsPage } from './pa/life/skills';
 import { daily, todayPage } from './pa/life/today';
 import { eventsPage } from './pa/events';
+import { findsPage } from './pa/life/finds';
 
 /** Makes these methods do nothing for every object of the class: set-up resolves at once, map marks are an empty list, anything else returns nothing. */
 function off<T extends object>(c: { prototype: T }, ...names: (keyof T & string)[]) { for (const n of names) Object.defineProperty(c.prototype, n, { value: n === 'init' ? async () => undefined : /marks/i.test(n) ? () => [] : () => undefined, writable: true, configurable: true }); }
@@ -68,7 +69,7 @@ export function offCampus() {
   // the campus bell rings on the hour near the bell tower (Game.hourly); no other region has one
   const ui = Sound.prototype.ui; Sound.prototype.ui = function (this: Sound, n: string) { if (n !== 'bell') ui.call(this, n); };
   // Port Angeles's skills and its three things a day
-  if (REGION.id === 'pa') setup([skills, daily], [todayPage, skillsPage, eventsPage]);
+  if (REGION.id === 'pa') setup([skills, daily], [todayPage, skillsPage, eventsPage, findsPage]);
 }
 /* Left on outside the campus:
  * - The player's own pet (Pets.init, Pets.out): a crow or corgi bought in the shop app still follows them. Only its stall is gone.
