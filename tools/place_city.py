@@ -24,6 +24,11 @@ line = lambda p: LineString(list(zip(p[::2], p[1::2]))); flat = lambda c: [round
 at = lambda x, z: '%s/c/%d_%d.json' % (OUT, math.floor(x / CH), math.floor(z / CH)); n = collections.Counter()
 
 
+def ringed(R):
+    """A paved area with its holes: six blocks have a sidewalk all the way round, and are not paved inside."""
+    g = sorted((Polygon(r).buffer(0) for r in R), key=lambda g: -g.area); return g[0].difference(unary_union(g[1:])).buffer(0)
+
+
 def along(l, s):
     a, b, p = l.interpolate(max(s - .5, 0)), l.interpolate(min(s + .5, l.length)), l.interpolate(s); m = math.hypot(b.x - a.x, b.y - a.y) or 1
     return p.x, p.y, (b.x - a.x) / m, (b.y - a.y) / m
@@ -148,7 +153,7 @@ def main():
         if len(k) * 5 != len(t): n['trees inside a building, taken out'] += len(t) // 5 - len(k); c['t'] = [v for q in k for v in q]
 
     # ---- sidewalks: the paved areas the city drew, and lines of the measured width where it only walked them
-    pave = [Polygon(max(q['r'], key=len)).buffer(0) for q in D['walkarea'] if live(q)]; pave = [g for g in pave if not g.is_empty]
+    pave = [ringed(q['r']) for q in D['walkarea'] if live(q)]; pave = [g for g in pave if not g.is_empty]
     tar = unary_union([RL[j].buffer(half(j) - .1, cap_style='flat') for j in range(len(RL)) if KL[j][0] != 'ser']); PT = prep(tar)
     def put(g, k, o):
         x0, z0, x1, z1 = g.bounds
