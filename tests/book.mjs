@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'; import crypto from 'node:crypto'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
+import { PAPERS } from './papers.mjs';
 import { dayOf, EARN, moved, OURS, NOTES } from '../server/book.js';
 import { FileBooks } from '../server/bookstore.js';
 import { STANDS, TABLES } from '../server/market.js';
@@ -12,7 +13,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'book-'));
 async function test(name, over, fn) {
   let S; const open = [], start = async () => { S = createServer({ softCap: 12, hardCap: 12, maxServers: 4, maxPerIp: 20, ...over }); await new Promise(r => S.server.listen(0, '127.0.0.1', r)); }, stop = async () => { open.splice(0).forEach(s => s.disconnect()); await S.books.flush().catch(() => { }); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); };
-  const join = async (n, d = {}, first) => { const s = io(`http://127.0.0.1:${S.server.address().port}`, { transports: ['websocket'], reconnection: false, forceNew: true }), book = {}, got = { away: null, all: 0 }; open.push(s); s.on('book', q => { Object.assign(book, q.p); if (q.all) got.all++; if (q.away) got.away = q.away; if (q.off) got.off = true; }); await new Promise((ok, no) => { s.on('connect', ok); s.on('connect_error', no); }); first?.(s); const r = await ask(s, 'join', { adult: true, name: n, look, bid: n.repeat(32).slice(0, 32), region: 'pa', ...d }); assert.ok(r.ok, r.err); await wait(40);
+  const join = async (n, d = {}, first) => { const s = io(`http://127.0.0.1:${S.server.address().port}`, { transports: ['websocket'], reconnection: false, forceNew: true }), book = {}, got = { away: null, all: 0 }; open.push(s); s.on('book', q => { Object.assign(book, q.p); if (q.all) got.all++; if (q.away) got.away = q.away; if (q.off) got.off = true; }); await new Promise((ok, no) => { s.on('connect', ok); s.on('connect_error', no); }); first?.(s); const r = await ask(s, 'join', { ...PAPERS, name: n, look, bid: n.repeat(32).slice(0, 32), region: 'pa', ...d }); assert.ok(r.ok, r.err); await wait(40);
     const m = [...S.lobby.all.values()].flatMap(c => [...c.members.values()]).find(q => q.pid === r.pid); return { s, r, m, book, got, pid: r.pid, act: async (t, d) => { m.socket.data.b?.refill?.(); return ask(s, 'book', { t, ...d }); } }; };
   await start(); try { await fn({ get S() { return S; }, join, again: async () => { await stop(); await start(); } }); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } finally { await stop(); }
 }
