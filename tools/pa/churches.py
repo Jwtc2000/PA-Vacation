@@ -49,6 +49,7 @@ def parts(C):
             if i == 1257:       # the school beside it keeps its outline, without the church
                 x = Polygon(list(zip(b['p'][::2], b['p'][1::2]))).buffer(0).difference(Polygon([world(i, *t) for t in ((15, -11.5), (15, 30), (60, 30), (60, -11.5))])); x = max(getattr(x, 'geoms', [x]), key=lambda g: g.area); p = list(x.exterior.coords)[:-1]
                 if sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(p, p[1:] + p[:1])) > 0: p = p[::-1]
+                k = p.index(min(p)); p = p[k:] + p[:k]      # always from the same corner, so that a second run changes nothing
                 b.update(p=[round(v, 2) for t in p for v in t], e=3.8, tp=3.8, r={'t': 'f', 'u': []}, c=OLDRED, rc='#6c6b68', mt='brick', tr='#6e3a30', s='brickmod')
                 for k in ('bk', 'en', 'h'): b.pop(k, None)
                 c['b'] += new
@@ -214,7 +215,7 @@ def walls(Wall):
     w = W(90113, 'E'); w.panel(0, 12.7, 0, 7, GREY).door(1.6, 2.6, .1, 2.3, '#4d6a80'); plain(90113, 'W', GREY, 'stucco')
     w = W(91113, 'S'); w.panel(0, 4.4, 0, 7, GREY).win(1.6, 2.8, 1.5, 2.7, 1, 1, '#c9ccc6', '#b7b296').sign(.2, 1.5, 1.75, 2.15, .08); plain(91113, 'WN', GREY, 'stucco')
     w = W(92113, 'S'); w.panel(0, 10, 0, 7, GREY).win(6.9, 7.7, 1.2, 2.4, 1, 2, FR).win(8, 8.8, 1.2, 2.4, 1, 2, FR); t = up(92113, 'S', 5.5); w.box(0, 10, t - .3, t + .1, '#3d4347', -.3, .5); w = W(92113, 'W'); w.panel(0, 5.4, 0, 7, GREY); w = W(92113, 'E'); w.panel(0, 5.4, 0, 7, GREY).door(1.5, 2.5, .1, 2.3, '#d8dad8')
-    halls.walls(W, long, up, plain, slab, dot)
+    halls.walls(Wall, W, long, up, plain, slab, dot)
 
 
 # where the made-up names hang: building, wall. The place is the wall's sign piece.
@@ -229,5 +230,5 @@ SHRUBS = {(117, 0): [(x, 1.3, h, .85) for x, h in ((-.3, 1.9), (1, 1.1), (2.4, 1
 def signs(pois, at):
     for s in pois:
         if s['n'] not in SIGNS or s['b'] not in OWN: continue
-        q, side = SIGNS[s['n']]; e = SIDE[side]; p = at[q]['p']; A, D = p[e * 2:e * 2 + 2], (p + p)[e * 2 + 2:e * 2 + 4]; L = math.dist(A, D); u = [(D[k] - A[k]) / L for k in (0, 1)]; m = next(sum(v[1:3]) / 2 for v in at[q]['fa'][e] if v[0] == 'S')
+        q, side, *k = SIGNS[s['n']]; e = SIDE[side]; p = at[q]['p']; A, D = p[e * 2:e * 2 + 2], (p + p)[e * 2 + 2:e * 2 + 4]; L = math.dist(A, D); u = [(D[k] - A[k]) / L for k in (0, 1)]; m = [sum(v[1:3]) / 2 for v in at[q]['fa'][e] if v[0] == 'S'][k[0] if k else 0]
         s.update(b=q, x=round(A[0] + u[0] * m, 3), z=round(A[1] + u[1] * m, 3), nx=round(-u[1], 3), nz=round(u[0], 3))
