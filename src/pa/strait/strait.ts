@@ -25,7 +25,7 @@ const Base = Mog as unknown as new () => Parts, C = ringAt({ x: -287, z: 238 }),
 class StraitFace extends Base {
   override hour = 20.35; private stand?: THREE.Group;
   override async battle(r: Rival, n: object) {
-    this.st ??= new ChartStage(); try { return await super.battle(r, n); } finally { if (this.stand) { dropRing(this.stand); this.stand = undefined; } }
+    this.hour = dusk(G.world.sky.sol); this.st ??= new ChartStage(); try { return await super.battle(r, n); } finally { if (this.stand) { dropRing(this.stand); this.stand = undefined; } }
   }
   /** No black and white here, and less tunnel at the edges. */
   override update(dt: number) { this.want.mono = 0; this.want.punch = Math.min(this.want.punch, .22); super.update(dt); }
@@ -37,7 +37,7 @@ class StraitFace extends Base {
   protected async intro() {
     const S = this.st!, { me, it, r } = this, gy = G.world.T.at(C.x, C.z); this.stand ??= makeRing(C.x, C.z); G.scene.add(this.stand); this.skippable = true; S.skippable(true); for (const s of [me, it]) { s.p.play('Idle_Loop', 0); s.gap = 4.3; s.f.want = face({ hunt: .2 }); }
     // along the ground from outside, past a lantern, to the painted compass
-    this.shot((t, c) => { const k = ease(Math.min(1, t / 4.4)), a = 2.05 - k * .5, d = lerp(6.4, 3.9, k); c.p.set(C.x + Math.sin(a) * d, gy + lerp(.5, 1.75, k), C.z + Math.cos(a) * d); c.l.set(C.x, gy + lerp(1.0, .9, k), C.z); c.fov = 46; c.dof = .5; c.focus = d; });
+    this.shot((t, c) => { const k = ease(Math.min(1, t / 4.4)), a = 2.05 - k * .5, d = lerp(5.1, 3.7, k); c.p.set(C.x + Math.sin(a) * d, gy + lerp(.5, 1.75, k), C.z + Math.cos(a) * d); c.l.set(C.x, gy + lerp(1.0, .9, k), C.z); c.fov = 46; c.dof = .5; c.focus = d; });
     void G.ui.fade(false); await this.run(.9); S.title('Strait Face', 'Two people. Three rounds. Whoever laughs first loses.'); G.snd.mogFx('slam'); await this.run(3.1); S.title('');
     // straight down on the compass while they walk in, one from each end
     for (const s of [me, it]) s.p.play('Walk_Formal_Loop', 0, 1.05); this.cut(.05); this.shot((t, c) => { const a = .5 + t * .16; c.p.set(C.x + Math.sin(a) * .5, gy + 8.2 - t * .35, C.z + Math.cos(a) * .5); c.l.set(C.x, gy, C.z); c.fov = 52; c.dof = 0; }); await this.run(2.6, k => { me.gap = it.gap = lerp(4.2, .95, k); }); for (const s of [me, it]) s.p.play('Idle_Loop', .3); G.crowd.cheer(.35); await this.run(.35);
@@ -73,5 +73,7 @@ class StraitFace extends Base {
     await this.crack(me, it, 'You cracked', `${r.n} did not`, 'lose'); S.aura(0); S.caption(r.win, this.first); this.cut(.05); this.shot((t, c) => { const a = -.55 + t * .05; c.p.set(C.x + Math.sin(a) * 3.4, gy + 2.1 + t * .12, C.z + Math.cos(a) * 3.4); c.l.set(C.x, gy + 1.15, C.z); c.fov = 40; c.dof = .3; c.focus = 3; }); await this.run(2.6); S.caption('');
   }
 }
+/** Fifty minutes before today's sunset, whatever the time of year. s: the sun's sums for today (World.sky.sol). */
+export const dusk = (s: { lat: number; decl: number; noon: number }) => s.noon + Math.acos(Math.max(-1, Math.min(1, -Math.tan(s.lat) * Math.tan(s.decl)))) * 12 / Math.PI - .84;
 /** Ours, as the rest of the game knows it. */
 export const strait = () => new StraitFace() as unknown as Mog;

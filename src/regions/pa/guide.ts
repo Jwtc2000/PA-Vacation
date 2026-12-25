@@ -76,7 +76,7 @@ class Guide implements Thing {
   }
   private tip(t: string) { G.ui.toast(t, 'note', 'How to'); }
   /** Another job, race or chase has the player busy, so this waits. */
-  private busy() { return !!races.run || !!G.trials.run || !!work.run && work.run.g.id !== 'first'; }
+  private busy() { return !!G.mog?.on || !!G.chess?.on || !!races.run || !!G.trials.run || !!work.run && work.run.g.id !== 'first'; }
 
   prompts(L: Prompt[]) {
     if (this.talking) return; const p = G.player.p, at = this.at; if (at === At.Job && !work.run && gap(p, this.way.spot(this.way.L)) < 5) { L.push({ label: `Start your first delivery · ${shopName('Geoduck Pizza')}`, go: () => void this.talk(() => this.job()), d: -6 }); return; }
