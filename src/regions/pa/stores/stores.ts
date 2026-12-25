@@ -14,7 +14,8 @@ import { alive, type Alive } from './alive';
 import { build, GAP, type Built } from './build';
 import { SHOPPERS, STAFF, VISITORS, WARES } from './goods';
 import type { Layout, Spot } from './layout';
-import { KIOSK, STORE_NAMES } from './names';
+import { Tipsy } from './drinks';
+import { COUNTERS, STORE_NAMES } from './names';
 import { strips, toLocal, toWorld, within, yawOf, type Frame } from './plans';
 import { OPEN } from './ready';
 
@@ -25,6 +26,8 @@ interface Store { L: Layout; f: Frame; y: number; ceil: number; made?: Built; al
 const list = (): Store[] => OPEN as Store[]; let here: Store | undefined;
 /** Where the player stood before sitting down, to stand there again: seats have tables and other seats right in front of them. */
 let stood: { x: number; y: number; z: number; sx: number; sz: number } | undefined;
+
+const tipsy = new Tipsy();
 
 /** Every store's door on the map. */
 export const storeMarks = (): [number, number, string][] => list().map(s => [s.f.x, s.f.z, s.L.name]);
@@ -55,6 +58,8 @@ function pace(s: Store) { for (const q of s.L.people) if (q.to) { const a = G.cr
 
 /** Every frame, after the sky has set the light. */
 export function updateStores() {
+  // a few drinks make the view lean, unless moving pictures are turned down in the settings
+  if ((G.player.mode === 'foot' || G.player.mode === 'sit') && G.set.shake && !G.set.calm) { const [a, b] = tipsy.lean(G.t); if (a || b) { G.cam.rotateZ(a); G.cam.rotateX(b); } }
   const P = G.player.p; here = undefined; if (stood && G.player.mode !== 'sit') { if (G.player.mode === 'foot' && Math.hypot(P.x - stood.sx, P.z - stood.sz) < 1.5) G.player.teleport(stood.x, stood.y, stood.z); stood = undefined; }
   for (const s of list()) {
     const d = Math.max(0, -room(s, P.x, P.z)); if (d > FAR) { if (s.made) unmake(s); if (s.staffed) staff(s, false); continue; }
@@ -67,17 +72,17 @@ export function updateStores() {
   }
   // the camera can trail a step outside behind someone who has just walked in: it then looks past the closed doors, not through them
   if (here?.made) { const [, v] = toLocal(here.f, G.cam.position.x, G.cam.position.z); for (const o of here.made.doors) o.visible = v > .3; }
-  const C = G.cam.position, dry = list().some(s => s.made && C.y < s.y + s.ceil + .3 && C.y > s.y - 1 && room(s, C.x, C.z) > -.1); if (dry) { const dark = here?.L.dark !== undefined && toLocal(here.f, P.x, P.z)[1] > here.L.dark; G.world.sky.shelter(); if (dark) { G.scene.environmentIntensity = .45; return; } G.scene.environmentIntensity = Math.max(1.6, G.scene.environmentIntensity) + G.world.sky.night * 1.6; }
+  const C = G.cam.position, dry = list().some(s => s.made && C.y < s.y + s.ceil + .3 && C.y > s.y - 1 && room(s, C.x, C.z) > -.1); if (dry) { const dark = here?.L.dark !== undefined && toLocal(here.f, P.x, P.z)[1] > here.L.dark; G.world.sky.shelter(); if (dark) { G.scene.environmentIntensity = .45; return; } if (here?.L.mood) { G.scene.environmentIntensity = here.L.mood.env * (1 + G.world.sky.night); return; } G.scene.environmentIntensity = Math.max(1.6, G.scene.environmentIntensity) + G.world.sky.night * 1.6; }
 }
 /** At a till, a counter, a seat, or something worth a look. */
 export function storePrompts(L: Prompt[]) {
   const s = here; if (!s || G.player.mode !== 'foot') return; const P = G.player.p, [u, v] = toLocal(s.f, P.x, P.z);
-  for (const q of s.L.spots) { const d = Math.hypot(q.u - u, q.v - v); if (d < (q.does === 'sit' ? 1.15 : 1.5)) L.push({ label: q.label, d: d + (q.does === 'sit' ? .4 : 0), go: () => use(s, q) }); }
+  for (const q of s.L.spots) { const d = Math.hypot(q.u - u, q.v - v); if (d < (q.does === 'sit' ? 1.15 : 1.5)) L.push({ label: q.price ? `${q.label} (${usd(q.price)})` : q.label, d: d + (q.does === 'sit' ? .4 : 0), go: () => use(s, q) }); }
 }
 function use(s: Store, q: Spot) {
-  if (q.does === 'look') { const t = q.say![(Math.random() * q.say!.length) | 0]; G.ui.toast(t, 'note'); return; }
+  if (q.does === 'look') { if (q.price && !G.econ.spend(q.price, `${s.L.name}: ${q.label.toLowerCase()}`)) return; const t = q.say![(Math.random() * q.say!.length) | 0]; G.ui.toast(t, 'note'); return; }
   if (q.does === 'sit') { const d = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const)[q.r ?? 0], [x, z] = toWorld(s.f, q.u, q.v); if ([...G.others.map.values()].some(o => o.s && Math.hypot(o.x - x, o.z - z) < .5)) { G.ui.toast('Somebody is sitting there.', 'warn'); return; } stood = { x: G.player.p.x, y: s.y + .05, z: G.player.p.z, sx: x, sz: z }; const yaw = yawOf(s.f, d[0], d[1]); G.player.sit(x, s.y, z, yaw); G.player.cy = yaw + Math.PI; return; }
-  void buy(q.id === 'kiosk' ? 'kiosk' : s.L.plan.id, q.id === 'kiosk' ? KIOSK : s.L.name);
+  void buy(q.menu ?? s.L.plan.id, q.menu ? COUNTERS[q.menu] : s.L.name);
 }
 /** The till: pick something, pay, and hear about it. */
 async function buy(k: keyof typeof WARES, name: string) {
@@ -85,5 +90,6 @@ async function buy(k: keyof typeof WARES, name: string) {
   const c = L[await G.ui.choose(k === 'library' ? 'Borrow a book. Bring it back someday.' : `${name} · you have ${usd(M.money)}`, [...L.map(({ i, w, n, price }) => `${n}${w.how === 'read' ? '' : ` · ${usd(price)}`}${i && M.owned.includes(i.id) ? ' · yours' : i && G.econ.level < i.lvl ? ` · level ${i.lvl}` : ''}`), 'Just looking'])]; if (!c) return;
   if (c.i && M.owned.includes(c.i.id)) { G.ui.toast('You already have that one.', 'note'); return; } if (c.i && G.econ.level < c.i.lvl) { G.ui.toast(`That one needs level ${c.i.lvl}.`, 'warn'); return; }
   if (c.w.how === 'read') { G.ui.toast(c.w.say!, 'note', c.n); return; }
-  if (!G.econ.spend(c.price, `${name}: ${c.n}`, c.i && { t: 'buy', id: c.i.id, w: `${name}: ${c.n}` })) return; if (c.i) { M.owned.push(c.i.id); G.gear.bought(c.i.id); G.ui.toast(`Bought: ${c.n}. ${c.i.note ?? ''}`); } else { G.ui.toast(c.w.say ?? 'Thank you, come again.', 'note', c.n); if (c.w.how === 'eat') setTimeout(() => G.snd.ui('eat'), 350); else if (c.w.how === 'drink') setTimeout(() => G.snd.water('gulp'), 350); } void G.game.save();
+  if (c.w.proof && !tipsy.served(G.t)) { tipsy.help(G.t); G.snd.water('gulp'); G.ui.toast('That is plenty for now. Here is a big glass of water, on the house. The bus stops nearby.', 'note', name); return; }
+  if (!G.econ.spend(c.price, `${name}: ${c.n}`, c.i && { t: 'buy', id: c.i.id, w: `${name}: ${c.n}` })) return; if (c.i) { M.owned.push(c.i.id); G.gear.bought(c.i.id); G.ui.toast(`Bought: ${c.n}. ${c.i.note ?? ''}`); } else { G.ui.toast(c.w.say ?? 'Thank you, come again.', 'note', c.n); if (c.w.proof) tipsy.drink(G.t, c.w.proof); else if (c.w.how) tipsy.help(G.t); if (c.w.how === 'eat') setTimeout(() => G.snd.ui('eat'), 350); else if (c.w.how === 'drink') setTimeout(() => G.snd.water('gulp'), 350); } void G.game.save();
 }
