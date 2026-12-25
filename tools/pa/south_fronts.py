@@ -294,7 +294,7 @@ def banks(Wall):
     for a in range(9): w.bar(27.6 + a * .88, 27.65 + a * .88, 1.78, 3.9, WHITE, .06, 1.7)
     w.box(18.2, 27.4, 0, 2.7, '#2f4a40', 1.5, 1.56, 'siding').box(27.2, 29, 0, 2.7, '#2f4a40', 1.5, 1.56, 'siding'); Wall(101258, 5).win(.4, 5.4, .9, 2.4, 4, 1, WHITE, GLAZE)
     # ---- 1333: a fuel station's shop: cream painted block over a grey-blue base, a brown brick base to the street
-    CREAM, BASE = '#c6beb2', '#8f9aa0'; LOOK[1333] = dict(c=CREAM, mt='concrete', tr='#b5aea3', rc='#a09f9b', e=4.05, tp=4.05, flat=1); SIGNS[1333, 7] = ['Shevron']
+    CREAM, BASE = '#c6beb2', '#8f9aa0'; LOOK[1333] = dict(c=CREAM, mt='concrete', tr='#b5aea3', rc='#a09f9b', e=4.05, tp=4.05, flat=1); SIGNS[1333, 7] = ['Two Stripes Gas']
     for e, L in ((0, 9), (1, 3.7), (2, 6.3), (3, 13.9), (4, 12.4), (5, 4.2), (6, 9)): Wall(1333, e).panel(0, L, 0, 1.65, BASE, 'concrete')
     w = Wall(1333, 0); w.panel(0, 9, 0, 1.6, BASE, 'concrete')
     for x in (6.9, 7.15, 7.4, 7.65): w.box(x, x + .06, .5, 6.4, '#c9c6bd', .1, .16)
@@ -303,7 +303,7 @@ def banks(Wall):
     Wall(1333, 5).panel(0, 4.2, 0, 1.9, BASE, 'concrete').door(2.55, 3.4, .9, 2.9, '#8b9aa3'); Wall(1333, 6).panel(0, 9, 0, 1.6, BASE, 'concrete').box(5.15, 6.4, .6, 2.55, '#35588a', 0, .7).panel(6.6, 8.2, .6, 2.6, '#4a5358', o=.05).win(6.7, 8.1, .9, 2.8, 2, 1, FRAME, '#59645f').box(3.55, 3.65, .6, 3.9, '#a9a59b', 0, .1)
     w = Wall(1333, 7).panel(0, 18, 0, 1.25, '#6f4a42', 'brick').door(7.3, 8.1, .35, 2.15, FRAME, 1).door(8.15, 8.95, .35, 2.15, FRAME, 1).win(9.05, 9.65, 1.35, 2.2, 1, 1, FRAME).win(10.9, 13.3, 1.4, 2.25, 2, 1, FRAME).win(3, 4.3, 1.4, 2.4, 1, 1, FRAME).win(.6, 2.2, 1.4, 2.4, 1, 1, FRAME).sign(8.6, 11.4, 3.05, 3.7, .1).box(10.1, 10.4, 1.7, 1.95, '#b03a34', 0, .05)
     # ---- 19: a corner shop in warm tan boards with a deep blue band round its flat roof
-    TAN, NAVY, SKY = '#c4b189', '#2f466f', '#45a9cc'; LOOK[19] = dict(c=TAN, mt='stucco', tr='#bfae8a', rc='#c5c4bf', e=3.95, tp=3.95, flat=1); SIGNS[19, 0] = ["Sou'wester Mini Mart"]; SIGNS[19, 3] = ['Arko-ish']; SIGNS[19, 4] = ['Sea Otter Chicken']
+    TAN, NAVY, SKY = '#c4b189', '#2f466f', '#45a9cc'; LOOK[19] = dict(c=TAN, mt='stucco', tr='#bfae8a', rc='#c5c4bf', e=3.95, tp=3.95, flat=1); SIGNS[19, 0] = ["Sou'wester Mini Mart"]; SIGNS[19, 3] = ['Almost Empty Gas']; SIGNS[19, 4] = ['Sea Otter Chicken']
     w = Wall(19, 0).box(-.4, 13.3, 3.38, 4.4, NAVY, 0, 1.1).box(-.4, 13.3, 3.2, 3.38, SKY, 0, 1.12).box(-.4, 13.3, 4.4, 4.62, '#d6cbb0', 0, 1.1).win(3.1, 4.95, .3, 3.15, 2, 1, BLACK, '#30383b').door(4, 4.85, .35, 2.4, BLACK, 1).panel(8.7, 9.25, 1.75, 2.4, '#c2564a', o=.05).panel(11.2, 12.8, 1, 2.4, '#2f5560', o=.05).box(11.7, 12, 1.3, 2.1, '#5aa04a', .05, .07).box(12.2, 12.5, 1.2, 1.8, '#3f7fb5', .05, .07).sign(5.4, 8.6, 3.55, 4.25, 1.13)
     for x in range(6, 14, 2): w.box(x, x + .05, .1, 3.2, '#ab9973', 0, .05)
     w = Wall(19, 1, 3.2, 0, 1.6).box(4.3, 5.1, 1.2, 4.7, '#b7ab90', 0, .1).box(7.1, 8.1, .9, 2.6, '#cdbf9c', 0, .5).box(3.2, 14.2, 2.85, 2.95, '#cdbf9c', 0, .06)

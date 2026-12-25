@@ -8,14 +8,14 @@ import { CG, grp } from '../world/world';
 import { Person } from '../npc/chars';
 import { Crouch, DIP, SPEED } from './crouch';
 import { fly } from '../creative/fly';
-import { WORDS } from '../regions/words';
+import { WORDS } from '../regions/words'; import { REGION } from '../core/region'; import { Stride } from '../pa/stride';
 import { Flip, endPose, tuck, wallPose } from '../vehicles/ride';
 
 const H = .56, R = .28, FOOT = H + R; // capsule half height, radius, centre-to-foot
 export type Mode = 'foot' | 'vehicle' | 'sit' | 'busy';
 export class Player {
   p = new THREE.Vector3(); v = new THREE.Vector3(); yaw = 0; mode: Mode = 'foot'; person!: Person; ground = true; speed = 0; cy = 0; cp = .18; dist = 4.2; want = 4.2; first = false; private body!: RAPIER.RigidBody; col!: RAPIER.Collider; private cc!: RAPIER.KinematicCharacterController; private cd = 4; private head = new THREE.Vector3(); private coyote = 0; private buf = 0; fall = 0; private step = 0; shake = 0; sitAt?: THREE.Vector3; private bob = 0; vis = new THREE.Vector3(); frozen = false; light?: THREE.SpotLight; noclip = false; private fov = 62;
-  flip = new Flip(); crouch = new Crouch(); private jumped = false;
+  flip = new Flip(); crouch = new Crouch(); private stride = REGION.uw ? undefined : new Stride(); private jumped = false;
   /** Wallrun: n points out of the wall, side is 1 when the wall is on the left, k eases the pose in and out, spent remembers walls already used since touching the ground. */
   wr = { on: false, t: 0, side: 1, k: 0, n: new THREE.Vector3(), d: 9, spent: [] as THREE.Vector3[], ph: 0, again: 0, /** Time left in which the steering stays with a wall kick, and in which a kick still counts after the wall has ended. */ lock: 0, grace: 0 };
   async init() {
@@ -103,7 +103,7 @@ export class Player {
       if (free && !this.noclip) unstick(dt);
     } else if (this.mode === 'sit') { const s = this.sitAt!; this.p.copy(s); this.vis.copy(s); pr.root.position.copy(s); pr.root.rotation.set(0, this.yaw, 0); this.speed = 0; const a = I.axis(); if (!this.frozen && (Math.hypot(a.x, a.y) > .5 || I.consume('jump'))) this.stand(); }
     else if (this.mode === 'busy') { this.vis.copy(this.p); pr.root.position.copy(this.p); pr.root.rotation.set(0, this.yaw, 0); }
-    pr.update(dt); { const F = this.flip, was = F.on; if (this.mode !== 'foot') { if (was && this.mode !== 'vehicle') endPose(pr); F.reset(); } else if (was) { F.step(dt, this.ground); if (F.on) { F.apply(pr.root, 1); tuck(pr, F.a); } else endPose(pr); } const w = this.wr, k0 = w.k; if (this.mode !== 'foot' || F.on) { if (k0 && !F.on && this.mode !== 'vehicle') endPose(pr); w.k = 0; if (this.mode !== 'foot') w.on = false; } else { w.k = w.on ? Math.min(1, k0 + dt * 8) : Math.max(0, k0 - dt * 7); if (w.k > 0) wallPose(pr, w.side, w.k, w.n, w.on ? w.d : undefined); else if (k0) endPose(pr); } } pr.root.visible = !(this.first && this.cd < .7) && !(this.mode === 'vehicle' && this.hideBody);
+    pr.update(dt); { const F = this.flip, was = F.on; if (this.mode !== 'foot') { if (was && this.mode !== 'vehicle') endPose(pr); F.reset(); } else if (was) { F.step(dt, this.ground); if (F.on) { F.apply(pr.root, 1); tuck(pr, F.a); } else endPose(pr); } const w = this.wr, k0 = w.k; if (this.mode !== 'foot' || F.on) { if (k0 && !F.on && this.mode !== 'vehicle') endPose(pr); w.k = 0; if (this.mode !== 'foot') w.on = false; } else { w.k = w.on ? Math.min(1, k0 + dt * 8) : Math.max(0, k0 - dt * 7); if (w.k > 0) wallPose(pr, w.side, w.k, w.n, w.on ? w.d : undefined); else if (k0) endPose(pr); } } if (this.mode === 'foot') this.stride?.step(pr, dt, this.yaw, this.speed, this.ground && !this.flip.on && !this.wr.k && !this.rag && !this.emo && !this.frozen && !fly.on); pr.root.visible = !(this.first && this.cd < .7) && !(this.mode === 'vehicle' && this.hideBody);
     if (!G.chess?.on && I.consume('light') && this.mode !== 'vehicle') { this.light!.visible = !this.light!.visible; G.snd.ui('click'); } if (this.light!.visible) { const y = this.p.y + 1.45 - DIP * duck.k; this.light!.intensity = 26; this.light!.position.set(this.p.x + Math.sin(this.yaw) * .3, y, this.p.z + Math.cos(this.yaw) * .3); this.light!.target.position.set(this.p.x - Math.sin(this.cy) * 8, y - Math.tan(this.cp) * 6, this.p.z - Math.cos(this.cy) * 8); }
   }
   hideBody = false; /** Speed scale on foot: a goose on your heels makes it less than 1. */ pace = 1;

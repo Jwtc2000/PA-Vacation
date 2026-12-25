@@ -65,7 +65,7 @@ export function offCampus() {
   // the flying hero of the campus's missions, who was downloaded by everybody (2 MB) and never came
   off(SS, 'init');
   // out of the list of controls, though still there for upstream's help texts to look up: the keys for the campus's races and missions and for calling Husk and Bob; R only named Royale's Husky Sense, and is also a trick on the skateboard
-  for (const a of ['race', 'mission', 'pals'] as const) Object.defineProperty(ACTIONS, a, { enumerable: false }); (ACTIONS as Record<string, string>).sense = 'Board trick';
+  for (const a of ['race', 'mission', 'pals'] as const) Object.defineProperty(ACTIONS, a, { enumerable: false }); (ACTIONS as Record<string, string>).sense = 'Grind (skateboard)';
   // challenges between players: the chess tables come off the Quad (the mog ring moves in games.ts)
   moveTables();
   // cars are sold at Jerimiah's lot, once his errand is done (off above); Port Angeles has its own car lot on East First Street in their place
