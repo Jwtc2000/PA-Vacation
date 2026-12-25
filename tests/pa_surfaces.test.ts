@@ -8,7 +8,7 @@ const NAMES = ['asphalt', 'g_concrete', 'redsq', 'soil', 'grass', 'gravel', 'bri
 export function surfaceTexturesExistAndAreCredited() {
   const docs: { use: string; license: string; source: string }[] = JSON.parse(fs.readFileSync('docs/assets.json', 'utf8')), shown = fs.readFileSync('public/assets/credits.json', 'utf8'); let own = 0;
   for (const uw of [true, false]) for (const n of uw ? NAMES : [...NAMES, 'rock']) { const t = texName(n, uw); for (const s of ['', '_n']) ok(fs.existsSync(`public/assets/tex/${t}${s}.webp`), `${t}${s}.webp is missing`); if (!t.startsWith('pa_')) continue; own++; const r = docs.find(d => d.use === 'texture ' + t); ok(!!r && r.license === 'CC0 1.0', `${t} has no CC0 record`); ok(shown.includes(r!.source), `${t} is not on the Credits page`); }
-  ok(own === 8, `${own} Port Angeles textures`); return `${own} textures`;
+  ok(own === 20, `${own} Port Angeles textures`); return `${own} textures`;
 }
 /** The campus keeps its own textures and tints. */
 export function campusSurfacesAreUntouched() {

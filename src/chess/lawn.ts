@@ -7,6 +7,9 @@ import { KM, Kit } from '../world/kit';
 import { CG, grp } from '../world/world';
 import { Chess, from, kind, to } from './rules';
 import { SPOTS } from './cast';
+import { REGION } from '../core/region';
+import { tint } from '../pa/tint';
+import { chessman } from '../pa/chessmen';
 
 export const TOP = .78, SQ = .057888, SEAT = .395, BT = TOP + .0174; const NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 /** Height at which fingers hold each piece, and its full height. */
@@ -23,8 +26,8 @@ export class Lawn {
   async init() {
     G.scene.add(this.group); this.group.visible = false; for (const s of SPOTS) { const t: Table = { ...s, y: G.world.T.at(s.x, s.z), men: [], near: true, gone: [0, 0] }; this.tables.push(t); this.setup(t, true); }
     this.furniture(); for (const t of this.tables) for (const [z, hx, hy, hz] of [[0, .43, .4, .39], [-.76, .24, .62, .24], [.76, .22, .42, .22]]) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw); G.phys.createCollider(G.R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(t.x + s * z, t.y + hy, t.z + c * z).setRotation({ x: 0, y: Math.sin(t.yaw / 2), z: 0, w: Math.cos(t.yaw / 2) }).setCollisionGroups(grp(CG.PROP, 0xffff))); }
-    const q = await gltf.loadAsync('assets/models/chess_pieces.glb'); q.scene.updateMatrixWorld(true);
-    const get = (n: string) => { let m!: THREE.Mesh; q.scene.getObjectByName(n)!.traverse(o => { if ((o as THREE.Mesh).isMesh) m ??= o as THREE.Mesh; }); const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const a = m.geometry.attributes[k], f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j); g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } g.setIndex(m.geometry.index); g.applyMatrix4(m.matrixWorld); g.computeBoundingSphere(); const mt = m.material as THREE.MeshStandardMaterial; if (mt.map) mt.map.anisotropy = 8; return { g, mt }; };
+    const q = REGION.uw ? await gltf.loadAsync('assets/models/chess_pieces.glb') : null; q?.scene.updateMatrixWorld(true);
+    const get = (n: string) => { if (!q) return chessman(n); let m!: THREE.Mesh; q.scene.getObjectByName(n)!.traverse(o => { if ((o as THREE.Mesh).isMesh) m ??= o as THREE.Mesh; }); const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const a = m.geometry.attributes[k], f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j); g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } g.setIndex(m.geometry.index); g.applyMatrix4(m.matrixWorld); g.computeBoundingSphere(); const mt = m.material as THREE.MeshStandardMaterial; if (mt.map) mt.map.anisotropy = 8; return { g, mt }; };
     const add = (g: THREE.BufferGeometry, m: THREE.Material, n: number) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.receiveShadow = true; this.group.add(i); return i; };
     const b = get('board'); b.mt.roughness = 1.8; /* low sun turned the dark squares white */ const bi = this.boards = add(b.g, b.mt, this.tables.length); this.tables.forEach((t, i) => bi.setMatrixAt(i, this.at(t, 0, TOP, 0, 0))); for (const c of ['white', 'black']) for (let k = 1; k < 7; k++) { const p = get(NAMES[k] + '_' + c); const far = cluster(p.g, .0085); far.computeBoundingSphere(); this.lod.push([p.g, far]); this.inst.push(add(p.g, p.mt, 48)); }
     // a soft dark spot under each piece, since the sun's shadow map is far too coarse for them
@@ -36,7 +39,7 @@ export class Lawn {
   world(t: Table, x: number, y: number, z: number, o = new THREE.Vector3()) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw); return o.set(t.x + x * c + z * s, t.y + y, t.z - x * s + z * c); }
   local(t: Table, w: THREE.Vector3, o = new THREE.Vector3()) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw), x = w.x - t.x, z = w.z - t.z; return o.set(x * c - z * s, w.y - t.y, x * s + z * c); }
   private furniture() {
-    const all: THREE.BufferGeometry[] = [], wood = ['#8a5a34', '#7d5230', '#916338', '#85582f'], cloth = ['#4b2e83', '#2f5d50', '#a0522d', '#33506e'], dk = '#5b3a22', IR = { c: '#3a3a3c', m: .6, g: .45 };
+    const all: THREE.BufferGeometry[] = [], wood = ['#8a5a34', '#7d5230', '#916338', '#85582f'], cloth = [tint('#4b2e83'), '#2f5d50', '#a0522d', '#33506e'], dk = '#5b3a22', IR = { c: '#3a3a3c', m: .6, g: .45 };
     this.tables.forEach((t, n) => {
       const k = new Kit(), W = { c: wood[n], g: .62 }; for (let i = 0; i < 6; i++) k.rbox(.135, .026, .76, .006, { p: [-.35 + i * .14, TOP - .013, 0], c: wood[(n + i * 3) % 4], g: .6 }); for (const z of [-.3, .3]) k.box(.78, .045, .03, { p: [0, TOP - .05, z], ...W });
       for (const x of [-.39, .39]) { k.box(.025, .045, .63, { p: [x, TOP - .05, 0], ...W }); for (const s of [-1, 1]) k.box(.03, .86, .045, { p: [x + s * .016, TOP / 2 - .04, 0], r: [s * .62, 0, 0], c: dk, g: .65 }); } k.cyl(.012, .012, .78, { p: [0, TOP / 2 - .04, 0], r: [0, 0, Math.PI / 2], c: '#9a9a9a', m: .8, g: .4 }, 8);

@@ -7,7 +7,7 @@ import type { BData } from '../../world/types';
 /** One piece: its kind, from where to where along the edge (metres from its start), from which to which height above the ground there, its colour, and what its kind needs.
  *  P a panel: material, how far out. W a window: panes across, panes up, glass colour, how far out. D a door: 1 for a glass one. B a box: material, from how far out, to how far out.
  *  R a railing: how far out. L a bar from (a, lo) to (b, hi): thickness, how far out. M a sloped skirt of roof, lo to hi: how far out below, start and end of its top.
- *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below; windows and boxes after it stand on it until the next F or -.
+ *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below, material; windows and boxes after it stand on it until the next F or -.
  *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones.
  *  O open parking under the storeys above: how deep it goes in. The wall and what stops people are left out there (`openBays`).
  *  A an arched opening: what fills it, how high its arch is, 1 for a pointed one, how far out.
@@ -23,16 +23,25 @@ export function around(b: BData, i: number, L: number, low: number, hi: number, 
 }
 type Mat = Parameters<typeof layer>[0];
 const P = (l: string) => PLAIN + layer(l as Mat), UV: [number, number, number, number, number, number, number, number] = [0, 0, 1, 0, 1, 1, 0, 1];
-/** The wall from (ax, az) to (bx, bz), outward (nx, nz); low: foot of the building.  */
-export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boolean, ax: number, az: number, bx: number, bz: number, nx: number, nz: number, low: number, ground: (x: number, z: number) => number) {
+/** The pieces without what would stand in a doorway you can walk through (a store's, stores/plans.ts), each as from, to and up to which height. Doors, arches and lettering there are left out; the rest is cut round the opening. */
+export function clearOf(P: Piece[], holes: [number, number, number][]): Piece[] {
+  for (const [s, e, h] of holes) P = P.flatMap((p): Piece[] => {
+    const [k, a, c, lo, hi, tone, ...m] = p; if (k === '-' || k === 'E' || k === 'M' || k === 'G' || a >= e || c <= s || Math.min(lo, hi) >= h) return [p]; if (!'PWBTRH'.includes(k)) return []; const least = k === 'W' ? .5 : .05, out: Piece[] = [];
+    const part = (a1: number, c1: number, lo1: number) => { if (c1 - a1 < least || hi - lo1 < least) return; const n = [...m]; if (k === 'W') { n[0] = Math.max(1, Math.round((m[0] as number) * (c1 - a1) / (c - a))); if (lo1 > lo) n[1] = 1; } out.push([k, a1, c1, lo1, hi, tone, ...n]); };
+    part(a, Math.min(c, s), lo); part(Math.max(a, e), c, lo); if (k !== 'R' && k !== 'H') part(Math.max(a, s), Math.min(c, e), Math.max(lo, h)); return out;
+  }); return P;
+}
+/** The wall from (ax, az) to (bx, bz), outward (nx, nz); low: foot of the building; ways: the doorways to walk through, from, to and top. */
+export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boolean, ax: number, az: number, bx: number, bz: number, nx: number, nz: number, low: number, ground: (x: number, z: number) => number, ways: { s: number; e: number; hi: number }[] = []) {
   const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, base = baseOf(ax, az, bx, bz, nx, nz, ground), top = b.g + b.e - base, any = (k: number) => { const s = Math.sin(k * 127.1 + b.i * 3.7 + i) * 43758.5453; return s - Math.floor(s); };
   let f: [number, number, number, number] | null = null; const lean = (a: number) => f ? f[1] + (a - f[0]) * (f[3] - f[1]) / (f[2] - f[0]) : 0;
   const at = (a: number, h: number, o: number): V3 => { const q = o + lean(a); return [ax + ux * a + nx * q, h <= -9 ? low : base + h, az + uz * a + nz * q]; };
   /** Outward of a face that goes w along the wall and d away from it. */
   const normal = (w: number, d: number): V3 => { const l = Math.hypot(w, d); return [(nx * w - ux * d) / l, 0, (nz * w - uz * d) / l]; };
-  for (const [k, a, c, lo, hi, tone, ...m] of b.fa![i]) {
+  for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(b.fa![i], ways.map(q => [q.s - .1, q.e + .1, q.hi - base + .1])) : b.fa![i]) {
     if (k === '-') { f = null; continue; }
-    if (k === 'F') { f = null; const [o0, o1, cap] = m as [number, number, string], w = c - a; f = [a, o0, c, o1]; const n = normal(w, o1 - o0); g.set(P('stucco'), rgb(tone)); const [p, q, r, s] = [at(a, lo, 0), at(c, lo, 0), at(c, hi, 0), at(a, hi, 0)]; g.quad(p, q, r, s, n, [0, 0, w, 0, w, hi - lo, 0, hi - lo]); col?.quad(p, q, r, s); f = null; const wl = (h: number) => [at(a, h, 0), at(c, h, 0)]; g.set(P('plaster'), rgb(cap)); { const [x, y] = wl(lo); g.quad(p, q, y, x, [0, -1, 0], UV); } { const [x, y] = wl(hi); g.quad(s, r, y, x, [0, 1, 0], UV); } f = [a, o0, c, o1]; continue; }
+    if (!near && (k === 'L' || k === 'B' && Math.min(c - a, hi - lo) < .12)) continue; // ribs, bars and thin edges are not seen from afar
+    if (k === 'F') { f = null; const [o0, o1, cap, mat = 'stucco'] = m as [number, number, string, string?], w = c - a; f = [a, o0, c, o1]; const n = normal(w, o1 - o0); g.set(P(mat), rgb(tone)); const [p, q, r, s] = [at(a, lo, 0), at(c, lo, 0), at(c, hi, 0), at(a, hi, 0)]; g.quad(p, q, r, s, n, [0, 0, w, 0, w, hi - lo, 0, hi - lo]); col?.quad(p, q, r, s); f = null; const wl = (h: number) => [at(a, h, 0), at(c, h, 0)]; g.set(P('plaster'), rgb(cap)); { const [x, y] = wl(lo); g.quad(p, q, y, x, [0, -1, 0], UV); } { const [x, y] = wl(hi); g.quad(s, r, y, x, [0, 1, 0], UV); } f = [a, o0, c, o1]; continue; }
     const n = f ? normal(f[2] - f[0], f[3] - f[1]) : [nx, 0, nz] as V3, fc = rgb(tone);
     const pane = (a: number, c: number, lo: number, hi: number, o: number) => g.quad(at(a, lo, o), at(c, lo, o), at(c, hi, o), at(a, hi, o), n, [0, lo < 0 ? 0 : lo, c - a, lo < 0 ? 0 : lo, c - a, hi, 0, hi]);
     const box = (a: number, c: number, lo: number, hi: number, o0: number, o1: number, hard = false) => { const w = Math.hypot(c - a, lean(c) - lean(a)), [x, y, z] = at((a + c) / 2, lo, (o0 + o1) / 2), dx = (at(c, 0, 0)[0] - at(a, 0, 0)[0]) / w, dz = (at(c, 0, 0)[2] - at(a, 0, 0)[2]) / w; g.box(x, y, z, w, base + hi - y, o1 - o0, dx, dz, lo > .5); if (hard) col?.box(x, y, z, w, base + hi - y, o1 - o0, dx, dz); };

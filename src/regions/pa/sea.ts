@@ -100,6 +100,21 @@ vec3 seaAt(vec3 w,vec3 V,float d,vec2 sh,out float a){
  f=max(f,smoothstep(1.8,2.6,A.z+B.z*.45+(am-1.)*3.)*smoothstep(.35,.65,nz)*open*.8*(1.-lost));
  f*=mix(.3,1.,exp(-L.z*L.z*2.2));a=1.-(1.-F)*T*(1.-f);c=c*F+b*(1.-F)*(1.-T);c=mix(c/max(a,.02),up*.62+seaC*max(seaL.y,0.)*.10,clamp(f/max(a,.02),0.,1.)*.9);return c;}`;
 
+/** Still water inland (still.ts), seen along V from d away. kind: 0 a pond, dark and a little green, 1 a swimming pool, 2 a fountain's basin. lane: metres along and across the pool; way.z: 1 with lanes painted on the floor. */
+export const STILL = SKYLIGHT + /* glsl */`
+uniform sampler2D seaW;uniform vec3 seaL,seaC;uniform float seaT;
+${RINGS}
+vec3 wv(vec2 p){return (texture2D(seaW,p).xyz-.5)*4.;}
+vec3 stillAt(vec3 w,vec3 V,float d,float kind,vec3 way,vec2 lane){
+ float t=seaT,am=(kind>.5?.5:.7)*seaX.x*(1.-smoothstep(40.,220.,d)*.7);vec2 p=w.xz;vec2 s=(wv(p/7.+t*vec2(.02,.011)).xy*.022+wv(p.yx/2.3+t*vec2(-.03,.024)).yx*.016)*am;if(seaX.y>.02&&d<45.)s+=rings(p,t)*.22*seaX.y*(1.-smoothstep(12.,45.,d));
+ vec3 n=normalize(vec3(-s.x,1.,-s.y));float F=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 R=reflect(-V,n);R.y=abs(R.y)+.02;R=normalize(R);vec3 up=skyAt(vec3(0.,1.,0.),1.),c=skyAt(R,.06),L=up+seaC*max(seaL.y,0.)*.32;
+ vec3 h=normalize(V+seaL);float g=max(dot(n,h),0.);c+=min(seaC*pow(g,900.)*30.*step(0.,seaL.y),vec3(6.));vec3 b;
+ if(kind<.5){float k=.5+.5*wv(p/61.).z*.5;b=mix(vec3(.016,.024,.013),vec3(.030,.038,.017),clamp(k,0.,1.))*L;}
+ else{vec3 r=refract(-V,n,.75);float D=kind>1.5?.35:1.4;vec2 o=r.xz/max(-r.y,.3)*D,q=lane+vec2(o.x*way.x+o.y*way.y,o.y*way.x-o.x*way.y),e=abs(fract(q/.6)-.5);float px=smoothstep(12.,3.,d);
+  vec3 f=kind>1.5?vec3(.13,.14,.10):vec3(.50,.70,.74);f*=1.-.10*px*step(.47,max(e.x,e.y));if(way.z>.5){float l=abs(fract(q.y/2.1)-.5)*2.1;f=mix(f,vec3(.05,.12,.24),1.-smoothstep(.11,.15,l));}
+  float u=wv(p/3.1+t*.03).z+wv(p.yx/2.3-t*.026).z,k=pow(max(0.,1.-abs(u)*.55),5.);f*=1.+.55*k*clamp(dot(seaC,vec3(.3)),0.,1.)*(1.-smoothstep(15.,60.,d));b=f*L*exp(-D*1.6*vec3(.42,.075,.045))*.62;}
+ return c*F+b*(1.-F);}`;
+
 /** For src/world/far.ts: haze takes the colour of the sky behind it, as light scattered into the view does. */
 export const FAR_HAZE = `uniform vec3 haze,sunC,ambC,sun;uniform float hz,night,wet;${SKYLIGHT}
 vec3 hazed(vec3 c,float d,float y){float k=1.-exp(-d*hz*exp(-max(y,0.)*.00028));vec3 v=w-cameraPosition;return mix(c,mix(haze*.8,skyAt(normalize(vec3(v.x,length(v.xz)*.05,v.z)),.2),.8),clamp(k,0.,.985));}`;

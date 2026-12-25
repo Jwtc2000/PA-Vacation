@@ -35,6 +35,16 @@ The menu is the logo at full size. Its line is the real climb by road from City 
 - It opens with the name and "Click to start" ("Tap" on a touch screen, "Press A" with a controller). Browsers keep a page silent until the player presses something, so that press is what starts the music.
 - To add a choice, add one `bt(...)` line in `src/pa/title.ts`; the stops space themselves. `src/pa/titleCam.ts` has the views.
 
+## Screens in play
+
+`src/pa/screens.css` restyles the windows, the on-screen display and dialogue; the markup stays the original's. `src/pa/chart.ts` draws the maps' pins, compass and scale.
+
+- Things that report (clock, money, prompts, the current task) are dark glass. The line in the corner card is the climb, filled as far as the player is to the next level.
+- Place names and announcements are painted wooden signs, like a trailhead's. Messages are slips of paper.
+- Windows open with an evening sky over the ridge. The pause menu is the climb again, stood up at the side with the town in view.
+- The maps are sailing charts: buff land, pale sea, a compass for the small map's rim. `src/pa/chartpic.ts` recolors the map pictures in the build and the dev server. The pictures in `public/` keep the original's colors, which several map tools look for.
+- A new kind of place gets its pin in `BY` in `chart.ts`.
+
 ## Colours
 
 In `src/pa/palette.ts`, and as variables in `src/pa/theme.css`.
@@ -78,9 +88,31 @@ The original's campus is not in this game. `src/pa/recolor.ts` turns the colours
 - **Lines rise.** Ridge lines and water lines are the only ornament. They are under the name of every page and on the phone's first page. No badges, seals, anchors in circles or city, park, tribal or school marks. Coast Salish designs belong to the people who make them, so they are never imitated.
 - **Signs are flat:** one colour, one small white picture, one line of lettering.
 
+## Vehicles
+
+The cars, pickups, vans, trucks and buses on the streets are our own (`src/pa/models.ts` lists them). They are drawn in code, so there is nothing to download and nobody else's design or badge on them.
+
+- `tools/pa/cars/kit.py` is the drawing kit. A car is two rounded shells, and glass, lamps, door gaps and lettering are drawn on a side, front, rear or top view and cut out of the shells' skin.
+- `tools/pa/cars/fleet.py` has one short function for each vehicle. `modern(...)` makes most cars from measurements.
+- To draw or change one: `pip install bpy pillow fonttools brotli`, `python tools/pa/cars/fleet.py <cache> pickup`, then `BAKE=tools/pa/cars/bake.json node tools/bake_models.mjs <cache> public/assets/models/x/ours pickup`.
+- A new one goes into `bake.json` and the list in `src/pa/models.ts`. Keep the ids: online play counts on them.
+- Do not copy a real make's face. A round-eyed off-roader with an upright slotted grille, for one, belongs to somebody.
+
+The bicycle, the skateboard and the kick scooter come from `tools/pa/cars/rides.py`, the same way. A rider's hands and feet find the bars, pedals and deck by the shape, so try a changed one with somebody on it.
+
+Clam Transit's bus (`src/regions/pa/fleet/clambus.ts`) is white over navy, and the light blue line along its side is the climb from City Pier to Hurricane Ridge, front bumper to back. The Olympics are on its tail, scallop shells on its seats.
+
+## Street furniture
+
+Lamps, benches, shelters, bins, signals and the rest are in `src/pa/props.ts`: cedar, black iron, galvanised steel and the sea green, as on the waterfront. Other code lights the lamps and sits people down on the benches, so keep the measures named at the top of that file.
+
+Trees, hedges and garden shrubs are what grows here: bigleaf maple, red alder, cherry, Douglas fir, western red cedar, salal, Oregon grape, snowberry, red-flowering currant and sword fern. They are painted and built when the game starts (`src/regions/pa/plants/`), and show flowers and berries in their months. In the chess set (`src/pa/chessmen.ts`) the rooks are lighthouses, the knights orcas, and the king wears a mariner's star.
+
 ## Sound
 
 - **Title:** a ship's horn, then Chill Wave, wide and unhurried, to go with the slow glide over the water.
+- **Menus, phone and rewards:** things you could pick up on the beach. A tap on driftwood for a click, cedar bars for good news, a drop of water for something found, a brass buoy bell for a message. All in the title music's scale; forward rises, back falls, and "no" is a knock without a note. A finished mission climbs five notes, one for each line of the logo. `tools/pa/make_ui_sounds.py` makes them.
+- **The world:** real things, recorded, and nothing cartoonish. Rain that fell in Seattle's Discovery Park, an American crow, a real dog. What only moves air or knocks wood (wind, booms, chess pieces, wheels) is modelled. `tools/pa/make_world_sounds.py` makes what `make_sounds.py` does not cover. The original's recordings stay in the source and out of the build, but for a morning's birds and two drum loops; a new sound has to go in one of our lists.
 - **In town:** porch and pier music. Acoustic guitar, banjo, accordion, upright bass, brushed drums; reverb guitar for driving. 70 to 110 beats a minute, or up to 170 for surf.
 - **On the phone:** the rest of what people here play. Classic punk and hardcore next to 2000s pop-punk, post-hardcore and emo, then smaller sections of rock and hip-hop. Each kind has its own button. Garage recordings and small bands fit better than polished ones. No slurs.
 - **Up the ridge:** less and less. Single guitar or piano notes, then wind.
