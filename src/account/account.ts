@@ -2,10 +2,11 @@
  *  The sign-in library loads only for someone who is signed in or presses a sign-in button. */
 import type { AuthClient } from '@supabase/auth-js';
 import { REGION } from '../core/region';
+import type { SIGN_IN } from '../../server/rules.js';
 import { migrate, readSave, writeSave, type SaveState } from '../core/state';
 
 interface Open { on: boolean; required: boolean; url: string; key: string; providers: Provider[] }
-export type Provider = 'google' | 'discord';
+export type Provider = keyof typeof SIGN_IN;
 const API = `${(import.meta.env.VITE_SERVER_URL as string | undefined) ?? ''}/api/account`, KEY = 'pa.account', MARK = 'pa.account.saved', EVERY = 3 * 60000;
 const OFF: Open = { on: false, required: false, url: '', key: '', providers: [] };
 type Auth = InstanceType<typeof AuthClient>;
@@ -19,7 +20,7 @@ async function client() {
   auth = new AuthClient({ url: `${open.url}/auth/v1`, headers: { apikey: open.key }, storageKey: KEY, flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true });
   auth.onAuthStateChange((_e, s) => { uid = s?.user.id ?? ''; }); return auth;
 }
-/** Asks the server whether accounts are on, and finishes a sign-in that just came back from Google or Discord. Returns what went wrong, if anything. */
+/** Asks the server whether accounts are on, and finishes a sign-in that just came back from Google, Discord or another. Returns what went wrong, if anything. */
 export async function begin(): Promise<string> {
   open = await wait(fetch(API).then(async r => r.ok && /json/.test(r.headers.get('content-type') ?? '') ? { ...OFF, ...await r.json() as Partial<Open> } : OFF).catch(() => OFF), 4000, OFF); if (!open.on) return '';
   const q = new URLSearchParams(location.search), back = q.has('code') || q.has('error_description'); if (!back && !stored(KEY)) return '';
@@ -30,7 +31,7 @@ export async function begin(): Promise<string> {
 /** The sign-in token for the game server, fresh, or nothing for a guest. */
 export async function token(): Promise<string> { if (!uid || !auth) return ''; return wait(auth.getSession().then(r => r.data.session?.access_token ?? '').catch(() => ''), 5000, ''); }
 /** Leaves for the sign-in page and comes back to this same address, so an invite link still works. */
-export async function signIn(provider: Provider) { const { error } = await (await client()).signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname + location.search } }); if (error) throw error; }
+export async function signIn(provider: Provider) { const { error } = await (await client()).signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname + location.search, /* Microsoft leaves the email address out unless asked, and Supabase needs one */ ...provider === 'azure' ? { scopes: 'email' } : {} } }); if (error) throw error; }
 /** The save on this computer stays. */
 export async function signOut() { await auth?.signOut({ scope: 'local' }); uid = ''; mark(null); }
 const call = async (path = '', o: RequestInit = {}) => fetch(API + path, { ...o, headers: { Authorization: `Bearer ${await token()}`, ...o.body ? { 'Content-Type': 'application/json' } : {} } });
