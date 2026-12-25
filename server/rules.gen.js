@@ -3636,8 +3636,9 @@ const RODS = [
 		hold: .66
 	}
 ];
+const STRAY = .08;
 function chances(w, t, rod = 0) {
-	const L = FISH.filter((f) => f.at[w] && (!f.in || f.in.includes(t.month)) && (!f.night || t.night)).map((f) => [f, f.at[w] * (f.pull > .45 && f.usd ? RODS[rod].luck : 1) * RUNS.reduce((a, r) => a * r(f.id), 1)]), s = L.reduce((a, q) => a + q[1], 0);
+	const L = FISH.filter((f) => f.at[w]).map((f) => [f, f.at[w] * (f.in && !f.in.includes(t.month) ? STRAY : 1) * (f.night && !t.night ? STRAY : 1) * (f.pull > .45 && f.usd ? RODS[rod].luck : 1) * RUNS.reduce((a, r) => a * r(f.id), 1)]), s = L.reduce((a, q) => a + q[1], 0);
 	return L.map(([f, k]) => [f, k / s]);
 }
 function bite(w, t, rod = 0, r = Math.random()) {

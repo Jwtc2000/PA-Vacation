@@ -24,7 +24,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** Months in words: runs of them, also over New Year. */
 export function spell(L?: number[]) { if (!L || L.length > 11) return 'all year'; const has = (m: number) => L.includes((m + 11) % 12 + 1), out: string[] = []; for (let m = 1; m < 13; m++) if (has(m) && !has(m - 1)) { let e = m; while (has(e + 1)) e++; out.push(e === m ? MONTHS[m - 1] : `${MONTHS[m - 1]} to ${MONTHS[(e - 1) % 12]}`); } return out.join(' and '); }
 /** Where and when a kind bites. */
-export function hint(f: Fish) { if (CRABS.includes(f)) return 'In a crab pot, from a dock or a boat'; const top = Object.entries(f.at).sort((a, b) => b[1] - a[1]).slice(0, 2).map(e => ({ pier: 'City Pier', beach: 'the beaches', hook: 'the Spit', creek: 'the estuary' })[e[0]]); return `Best at ${top.join(' and ')}, ${spell(f.in)}${f.night ? ', after dark' : ''}`; }
+export function hint(f: Fish) { if (CRABS.includes(f)) return 'In a crab pot, from a dock or a boat'; const top = Object.entries(f.at).sort((a, b) => b[1] - a[1]).slice(0, 2).map(e => ({ pier: 'City Pier', beach: 'the beaches', hook: 'the Spit', creek: 'the estuary' })[e[0]]); return `Best at ${top.join(' and ')}, ${spell(f.in)}${f.night ? ', after dark' : ''}${f.in || f.night ? '. A stray any time' : ''}`; }
 
 export interface Shelf { id: string; n: string; have: () => number; of: number; /** Which part of which app shows it. */ to: [string, string] }
 const KEEP = Object.keys(PIECES).filter(k => PIECES[k].earn), n = <T>(L: readonly T[], f: (q: T) => unknown) => () => L.reduce((a, q) => a + (f(q) ? 1 : 0), 0);

@@ -68,7 +68,7 @@ export function birdsHaveSomewhereToBe() {
     ok(allowed(s[0], s[1]) || s[2], `${b.n} at ${s[0].toFixed()}, ${s[1].toFixed()} is off the map`); const L = spots(b, s, at, LAKE); ok(L.length >= b.many, `${b.n} at ${s[0].toFixed()}, ${s[1].toFixed()}: ${L.length} spots for ${b.many}`);
     if (b.on === 'land' && mapped(s[0], s[1])) for (const [x, z] of L.slice(0, b.many)) ok(street(x, z) > 1 && wall(x, z) > .6, `${b.n} at ${x.toFixed()}, ${z.toFixed()}: street ${street(x, z).toFixed(1)}, wall ${wall(x, z).toFixed(1)}`); out.push(`${b.id} ${L.length}`);
   }
-  for (let m = 1; m < 13; m++) ok(WILD.filter(b => here(b, m, true)).length >= 10, `month ${m}`); ok(!here(WILD.find(b => b.id === 'owl')!, 6, false), 'an owl by day'); ok(new Set(BIRDS.map(b => b.id)).size === BIRDS.length && BIRDS.length === WILD.length + 3, 'two of one kind'); return out.join(', ');
+  for (let m = 1; m < 13; m++) ok(WILD.filter(b => here(b, m, true) === b.many).length >= 10, `month ${m}`); ok(WILD.every(b => [1, 6, 9].every(m => here(b, m, false) >= 1)), 'a bird that has to be waited for'); ok(new Set(BIRDS.map(b => b.id)).size === BIRDS.length && BIRDS.length === WILD.length + 3, 'two of one kind'); return out.join(', ');
 }
 /** Each is one solid little model of a sensible size, sitting and flying. */
 export function birdsAreBuilt() { for (const b of WILD) for (const p of ['sit', 'fly'] as const) { const g = shape(b, p); g.computeBoundingBox(); const s = g.boundingBox!, z = Math.hypot(s.max.z - s.min.z, p === 'sit' ? s.max.y : 0); ok(g.attributes.position.count < 4000 && z > b.L && z < b.L * 2.6 && Number.isFinite(s.max.y) && (p === 'fly' || b.on === 'post' || s.min.y > -b.L * .2), `${b.n} ${p}: ${z.toFixed(2)} long, feet ${s.min.y.toFixed(3)}`); } }
