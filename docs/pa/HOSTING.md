@@ -106,6 +106,7 @@ bash hosting/restore.sh pa-backup-key.txt ~/pa-backups/DATE-game.sql.gz.age
   docker compose exec game node server/moderate.js close ID harassment   # closes it for good and puts them out at once
   docker compose exec game node server/moderate.js dismiss ID            # nothing wrong
   docker compose exec game node server/moderate.js hold ID 365           # keeps a report past its 90 days; release ID ends that
+  docker compose exec game node server/moderate.js counts                # how many new players got how far
   docker compose exec game node server/moderate.js log                   # what you decided, and the keys to undo it with reopen
   ```
 

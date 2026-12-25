@@ -1,4 +1,5 @@
 /** Every setting: its page, its heading, its words and what it changes. window.ts draws them; a new setting is one entry here. */
+import { counting, declined, setCounting } from '../net/counts';
 import { G } from '../core/ctx';
 import { ACTIONS, type Action, type Mode } from '../core/input';
 import { REGION } from '../core/region';
@@ -129,6 +130,7 @@ const online = (): Group[] => [
     say('Your age and state', open() === 'yes' ? 'You answered the questions about your age and your state. Online play and voice chat are open to you.' : open() === 'no' ? 'Online play is not open on this device. Playing alone is.' : 'Before you play online you are asked for your date of birth and your state, and to agree to the player rules. The state is asked again every three months.', { w: 'age birthday 18 adult state place' }),
     leaf('Player rules and terms', 'terms.html', 'rules terms conduct ban mute appeal'),
     say('Your voice', 'Goes through the game server and is not recorded there. Other players never see your internet address. Voice chat is under Audio.', { w: 'voice privacy ip microphone' }),
+    { t: 'Count my first steps', d: declined() ? 'Off, because your browser asks sites not to track.' : 'Tells our server, once and without anything about you, that a new player got this far, so that we see where people get stuck.', w: 'analytics statistics tracking telemetry privacy', el: tick(counting, setCounting) },
     leaf('Privacy notice', 'privacy.html', 'privacy policy data') ] },
 ];
 const acct = (): Group[] => [

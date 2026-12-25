@@ -36,6 +36,8 @@ export const config = {
   socialFile: process.env.SOCIAL_FILE || '',
   /** Money, belongings and progress of players online, one file each, in this folder (server/book.js). With accounts on they are in the database instead. Empty: only until the server stops. */
   bookDir: process.env.BOOK_DIR || '',
+  /** How many new players got how far, one number a day for each step (server/counts.js). Empty: nothing is counted. */
+  countsFile: process.env.COUNTS_FILE || '',
   /** Opens the owner's tools (server/moderate.js) to whoever has this. At least 24 characters. Empty: closed. */
   ownerToken: process.env.OWNER_TOKEN || '',
   /** A web address told of new reports, such as a Discord channel's webhook: how many and what for, nothing about anybody. Empty: nobody is told. */

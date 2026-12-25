@@ -28,3 +28,5 @@
 .tedit{background:var(--ink)}
 #ui:has(.sset) .tturn{display:none}#ui .tedit .tb{cursor:grab;touch-action:none;opacity:1}#ui .tedit .tb:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tebar{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:94vw;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;background:var(--paper);color:var(--ink);border-radius:10px;padding:10px 14px;pointer-events:auto}.tebar p{flex-basis:100%;margin:0;text-align:center;font-weight:650}
+/* the details in "Report a problem" (src/ui/problem.ts) */
+#ui .probd{white-space:pre-wrap;overflow-wrap:anywhere;font:500 calc(13px*var(--k))/1.45 ui-monospace,monospace;background:var(--paper2);color:var(--ink);border-radius:8px;padding:10px 12px;margin:10px 0 14px;user-select:text;max-height:34vh;overflow:auto}#ui .probr>.btn{text-decoration:none;text-align:center;pointer-events:auto}
