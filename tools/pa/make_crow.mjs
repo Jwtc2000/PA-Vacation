@@ -1,0 +1,50 @@
+/** Trims "Crow" by Alexei Ostapenko (CC BY 4.0, https://sketchfab.com/3d-models/d5a9b0df4da3493688b63ce42c8a83e2) for the game: its one long clip is cut into standing, flapping and gliding,
+ * the bones get short names, and the feathers get the blue sheen crows have. src/regions/pa/nature/wings.ts flies it.
+ * The same bird, repainted and with a shorter tail and longer wings, is the glaucous-winged gull of the waterfront, in two still poses that src/regions/pa/shore/gulls.ts bends.
+ * usage: node tools/pa/make_crow.mjs <crow.glb>   Output: public/assets/models/pa/{crow,gull}.glb */
+import { Document, NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'; import { prune, dedup, resample, meshopt } from '@gltf-transform/functions'; import { MeshoptEncoder } from 'meshoptimizer'; import sharp from 'sharp'; import fs from 'fs';
+await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder }), d = await io.read(process.argv[2]), R = d.getRoot();
+for (const n of R.listNodes()) n.setName(n.getName().replace(/^CROW__01$/, 'Whole').replace(/^CROW_ ?/, '').replace(/_\d+$/, '').replace('Queue de cheval 1', 'Bill').replace(/ /g, ''));
+/** Seconds of the clip that each of ours keeps. */
+const CUT = { stand: [0, 6.5], flap: [7.7, 8.6], glide: [9.2, 9.6] }, a = R.listAnimations()[0], buf = R.listBuffers()[0], FPS = 24;
+const at = (I, O, w, t) => { let i = 0; while (i < I.length - 2 && I[i + 1] < t) i++; const k = I.length < 2 ? 0 : Math.min(1, Math.max(0, (t - I[i]) / (I[i + 1] - I[i]))), A = O.slice(i * w, i * w + w), B = I.length < 2 ? A : O.slice(i * w + w, i * w + 2 * w), s = w === 4 && A.reduce((q, v, j) => q + v * B[j], 0) < 0 ? -1 : 1, r = Array.from(A, (v, j) => v + (B[j] * s - v) * k), l = w === 4 ? Math.hypot(...r) : 1; return r.map(v => v / l); };
+/** Where the eye is on the picture of the feathers. */
+const EYE = [.838, .392];
+/** Every corner of the bird at a moment of the clip, in the file's own units, with the part of the body it belongs to. */
+function posed(t) {
+  for (const c of a.listChannels()) { const p = c.getTargetPath(), w = p === 'rotation' ? 4 : 3, v = at(c.getSampler().getInput().getArray(), c.getSampler().getOutput().getArray(), w, t); if (p === 'rotation') c.getTargetNode().setRotation(v); else if (p === 'translation') c.getTargetNode().setTranslation(v); }
+  const node = R.listNodes().find(n => n.getMesh() && n.getSkin()), sk = node.getSkin(), J = sk.listJoints(), ib = sk.getInverseBindMatrices(), p = node.getMesh().listPrimitives()[0], G = k => p.getAttribute(k), W = J.map(j => j.getWorldMatrix()), M = J.map((_, i) => { const b = ib.getElement(i, []), w = W[i], o = []; for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o.push(w[r] * b[c * 4] + w[4 + r] * b[c * 4 + 1] + w[8 + r] * b[c * 4 + 2] + w[12 + r] * b[c * 4 + 3]); return o; }), N = G('POSITION').getCount(), pos = [], nor = [], uv = [], part = [];
+  for (let i = 0; i < N; i++) { const v = G('POSITION').getElement(i, []), n = G('NORMAL').getElement(i, []), j = G('JOINTS_0').getElement(i, []), w = G('WEIGHTS_0').getElement(i, []), P = [0, 0, 0], Q = [0, 0, 0]; let top = 0; for (let k = 0; k < 4; k++) { if (w[k] > w[top]) top = k; const m = M[j[k]]; for (let r = 0; r < 3; r++) { P[r] += w[k] * (m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r]); Q[r] += w[k] * (m[r] * n[0] + m[4 + r] * n[1] + m[8 + r] * n[2]); } } const l = Math.hypot(...Q) || 1; pos.push(P); nor.push(...Q.map(q => q / l)); uv.push(...G('TEXCOORD_0').getElement(i, [])); part.push(J[j[top]].getName()); }
+  return { pos, nor, uv, part, ix: p.getIndices().getArray().slice() };
+}
+for (const [name, [t0, t1]] of Object.entries(CUT)) {
+  const b = d.createAnimation(name), N = Math.round((t1 - t0) * FPS), T = d.createAccessor().setType('SCALAR').setArray(Float32Array.from({ length: N + 1 }, (_, i) => i / N * (t1 - t0))).setBuffer(buf);
+  for (const c of a.listChannels()) {
+    const I = c.getSampler().getInput().getArray(), O = c.getSampler().getOutput().getArray(), w = c.getTargetPath() === 'rotation' ? 4 : 3, o = []; if (c.getTargetPath() === 'scale') continue; for (let i = 0; i <= N; i++) o.push(...at(I, O, w, t0 + i / N * (t1 - t0)));
+    /* the end runs into the start again */ for (let i = 0; i <= N; i++) { const k = Math.max(0, i / N - .8) / .2; if (k) for (let j = 0; j < w; j++) o[i * w + j] += (o[j] - o[i * w + j]) * k * k; if (w === 4) { const l = Math.hypot(...o.slice(i * 4, i * 4 + 4)); for (let j = 0; j < 4; j++) o[i * 4 + j] /= l; } }
+    const s = d.createAnimationSampler().setInput(T).setOutput(d.createAccessor().setType(w === 4 ? 'VEC4' : 'VEC3').setArray(new Float32Array(o)).setBuffer(buf)).setInterpolation('LINEAR'); b.addSampler(s).addChannel(d.createAnimationChannel().setTargetNode(c.getTargetNode()).setTargetPath(c.getTargetPath()).setSampler(s));
+  }
+}
+const still = { stand: posed(.05), fly: posed(9.3) }; a.dispose();
+const m = R.listMaterials()[0], web = (x, q) => x.webp({ quality: q, alphaQuality: 90 }).toBuffer(), base = Buffer.from(m.getBaseColorTexture().getImage()), norm = Buffer.from(m.getNormalTexture().getImage()); d.createExtension(EXTTextureWebP).setRequired(true);
+const { data, info } = await sharp(base).ensureAlpha().raw().toBuffer({ resolveWithObject: true }); for (let i = 0; i < data.length; i += 4) { const l = (data[i] * .3 + data[i + 1] * .59 + data[i + 2] * .11) / 255, sat = Math.max(data[i], data[i + 1], data[i + 2]) - Math.min(data[i], data[i + 1], data[i + 2]); if (sat > 60) { for (let k = 0; k < 3; k++) data[i + k] *= .3; continue; } const k = l ** 1.25 * 255; data[i] = k * .82; data[i + 1] = k * .9; data[i + 2] = Math.min(255, k * 1.12 + 3); }
+const T = (n, b) => d.createTexture(n).setImage(b).setMimeType('image/webp'); m.setBaseColorTexture(T('feathers', await web(sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }), 86))).setNormalTexture(T('relief', await web(sharp(norm).removeAlpha().resize(512, 512), 84))).setMetallicRoughnessTexture(null).setMetallicFactor(0).setRoughnessFactor(.55).setAlphaMode('MASK').setAlphaCutoff(.4).setDoubleSided(true);
+for (const p of R.listMeshes().flatMap(q => q.listPrimitives())) { p.setAttribute('TEXCOORD_1', null); p.setAttribute('TANGENT', null); } for (const n of R.listNodes()) if (/^(Light|Lamp|Camera)/.test(n.getName())) n.dispose();
+await d.transform(dedup(), resample({ tolerance: 2e-4 }), prune({ keepLeaves: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })); fs.writeFileSync('public/assets/models/pa/crow.glb', await io.writeBinary(d)); console.log(fs.statSync('public/assets/models/pa/crow.glb').size >> 10, 'KB', R.listAnimations().map(x => x.getName()).join(), R.listNodes().map(n => n.getName()).filter(n => !/end|Wing|Tail|Toe/.test(n)).join());
+
+// ---------- the gull ----------
+{
+  const g = new Document(), b = g.createBuffer(), lin = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }), S = .0122, scene = g.createScene(); g.createExtension(EXTTextureWebP).setRequired(true);
+  /* the feathers' light and shade, without the crow's colour */ const w = info.width, src = await sharp(base).ensureAlpha().raw().toBuffer(), flat = await sharp(base).removeAlpha().blur(26).raw().toBuffer(), out = Buffer.alloc(w * info.height * 4); for (let i = 0; i < w * info.height; i++) { const L = (q, n) => q[i * n] * .3 + q[i * n + 1] * .59 + q[i * n + 2] * .11, k = Math.min(255, Math.max(60, 226 + (L(src, 4) / Math.max(12, L(flat, 3)) - 1) * 95)); out[i * 4] = out[i * 4 + 1] = out[i * 4 + 2] = k; out[i * 4 + 3] = src[i * 4 + 3]; }
+  /* a dark eye */ for (let y = -14; y <= 14; y++) for (let x = -14; x <= 14; x++) { const r = Math.hypot(x, y), o = (Math.round(EYE[1] * info.height) + y) * w * 4 + (Math.round(EYE[0] * w) + x) * 4; if (r < 13) for (let k = 0; k < 3; k++) out[o + k] = r < 9 ? 22 : 120; }
+  const m = g.createMaterial('gull').setBaseColorTexture(g.createTexture('down').setImage(await sharp(out, { raw: { width: w, height: info.height, channels: 4 } }).resize(512, 512).webp({ quality: 84, alphaQuality: 90 }).toBuffer()).setMimeType('image/webp')).setMetallicFactor(0).setRoughnessFactor(.85).setAlphaMode('MASK').setAlphaCutoff(.4).setDoubleSided(true);
+  for (const [name, q] of Object.entries(still)) {
+    const low = Math.min(...still.stand.pos.map(v => v[1])), tail = Math.max(...q.pos.filter((_, i) => /^CrowTail/.test(q.part[i])).map(v => v[2])), P = [], C = [], tip = Math.max(...q.pos.map(v => Math.abs(v[0]))), beak = Math.max(...q.pos.filter((_, i) => q.part[i] === 'Head').map(v => v[2]));
+    q.pos.forEach((v, i) => {
+      const n = q.part[i], wing = /Wing|Arm|Hand/.test(n), leg = /Toe|Foot|HorseLink/.test(n); let [x, y, z] = v; if (/^CrowTail/.test(n)) z = tail + (z - tail) * .62; if (name === 'fly' && Math.abs(x) > 8) x = Math.sign(x) * (8 + (Math.abs(x) - 8) * 1.12); if (!wing && !leg && !/Tail/.test(n)) x *= 1.12;
+      P.push(x * S, name === 'stand' ? (y - low) * S : (y + 53) * S, (z - 20.9) * S); const far = Math.abs(v[0]) / tip; C.push(...lin(n === 'Bill' || n === 'Head' && v[2] > beak - 4.6 ? '#e0ac35' : leg ? '#d9959a' : wing ? name === 'fly' && far > .82 ? '#7d868c' : '#aab3ba' : '#f4f4f0'));
+    });
+    const A = (t, a) => g.createAccessor().setType(t).setArray(a).setBuffer(b), p = g.createPrimitive().setMaterial(m).setIndices(A('SCALAR', new Uint16Array(q.ix))).setAttribute('POSITION', A('VEC3', new Float32Array(P))).setAttribute('NORMAL', A('VEC3', new Float32Array(q.nor))).setAttribute('TEXCOORD_0', A('VEC2', new Float32Array(q.uv))).setAttribute('COLOR_0', A('VEC3', new Float32Array(C))); scene.addChild(g.createNode(name).setMesh(g.createMesh(name).addPrimitive(p)));
+  }
+  await g.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' })); fs.writeFileSync("public/assets/models/pa/gull.glb", await io.writeBinary(g)); console.log(fs.statSync('public/assets/models/pa/gull.glb').size >> 10, 'KB');
+}

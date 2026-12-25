@@ -44,7 +44,7 @@ export class Social {
   /** Passes on a line of chat: to nobody who is apart from its sender, and without swearing to those who asked for that. */
   chat(c, m, t) {
     const now = Date.now(), said = m.said ??= []; if (again(said, t, now)) return; said.push({ t, at: now }); if (said.length > LINES) said.shift();
-    if (this.cfg.ageGate !== false && young(t) && now - (m.flagged ?? -Infinity) > 24 * HOUR && !this.sent.has(`game>${Social.key(m)}`)) { m.flagged = now; this.sent.set(`game>${Social.key(m)}`, now); void this.file(c, m, null, 'underage', 'They said so in chat.').catch(e => console.error('report', e)); }
+    if (this.cfg.ageGate !== false && young(t) && now - (m.flagged ?? -Infinity) > 24 * HOUR && !this.sent.has(`game>${Social.key(m)}`) && this.mayFile(`game ${m.from}`, 10)) { m.flagged = now; this.sent.set(`game>${Social.key(m)}`, now); void this.file(c, m, null, 'underage', 'They said so in chat.').catch(e => console.error('report', e)); }
     const open = contacts(t); let soft = null; for (const o of c.members.values()) if (o.socket && (o === m || !this.apart(m, o))) o.socket.emit('chat', { pid: m.pid, t: o.strict ? soft ??= mild(open) : open });
   }
 
@@ -83,7 +83,7 @@ export class Social {
   }
 
   // ---------------- for the owner
-  /** Each player can send n reports in a row, then n an hour: a flood of made-up ones would push the real ones out of the owner's list. */
+  /** Each player can send n reports in a row, then n an hour: a flood of made-up ones would push the real ones out of the owner's list. What the game files by itself counts for the address, since a guest can come back as somebody new. */
   mayFile(k, n) { let b = this.left.get(k); if (!b) this.left.set(k, b = new Bucket(n / 3600, n)); return b.take(); }
   /** Files a report: who, why, and their last lines of chat. by is null when the game noticed by itself. */
   async file(c, o, by, why, note) {
@@ -92,8 +92,9 @@ export class Social {
   }
   /** Closes an account, or a browser that has none, and puts whoever is using it out now. A browser can forget its secret, so for those the address stays shut for a while too. */
   async close(key, why) {
-    await this.store.close(key, why); if (why === 'underage') await this.books?.forget(key); for (const q of [...this.lobby.queue]) if (Social.of(q.socket) === key) { q.socket.emit('bye', { why: 'closed' }); q.socket.disconnect(true); }
-    for (const [m, c] of [...this.seated()]) if (Social.key(m) === key) { const s = m.socket; if (key.startsWith('b:') && s?.data.ip && this.cfg.shutMs) this.shut.set(s.data.ip, { till: Date.now() + this.cfg.shutMs, key }); c.remove(m); s?.emit('bye', { why: 'closed' }); s?.disconnect(true); }
+    /* 'age' has the browser remember an answer of under 18, as if it had given one at the age question */ const bye = { why: why === 'underage' ? 'age' : 'closed' };
+    await this.store.close(key, why); if (why === 'underage') await this.books?.forget(key); for (const q of [...this.lobby.queue]) if (Social.of(q.socket) === key) { q.socket.emit('bye', bye); q.socket.disconnect(true); }
+    for (const [m, c] of [...this.seated()]) if (Social.key(m) === key) { const s = m.socket; if (key.startsWith('b:') && s?.data.ip && this.cfg.shutMs) this.shut.set(s.data.ip, { till: Date.now() + this.cfg.shutMs, key }); c.remove(m); s?.emit('bye', bye); s?.disconnect(true); }
   }
   /** Lets an account back in, and the address it was put out from. */
   async reopen(key) { await this.store.reopen(key); for (const [ip, q] of this.shut) if (q.key === key) this.shut.delete(ip); }

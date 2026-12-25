@@ -1,7 +1,7 @@
 /** Builds what lies and lives on the Port Angeles shore from downloaded models (see NOTICE.md): driftwood logs and armour rocks from Poly Haven (CC0),
- * an orca, a gull and a seal from Sketchfab (CC BY 4.0, read from the Objaverse mirror, which needs no account).
- * usage: node tools/pa/make_shore.mjs <folder to keep downloads in>   Output: public/assets/models/pa/{shore,orca,gull,seal}.glb
- * Everything ends up in metres, facing +z, with a plain mesh and no skeleton: src/regions/pa/shore.ts, orcas.ts and gulls.ts draw them in numbers and
+ * an orca and a seal from Sketchfab (CC BY 4.0, read from the Objaverse mirror, which needs no account).
+ * usage: node tools/pa/make_shore.mjs <folder to keep downloads in>   Output: public/assets/models/pa/{shore,orca,seal}.glb
+ * Everything ends up in metres, facing +z, with a plain mesh and no skeleton: src/regions/pa/shore.ts and orcas.ts draw them in numbers and
  * bend them on the graphics card. Logs lie along z. Each log and rock comes twice, the second time ("_far") in a few triangles for a distance. */
 import { Document, NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { weldPrimitive, simplifyPrimitive, prune, dedup, meshopt, unpartition } from '@gltf-transform/functions';
@@ -57,24 +57,6 @@ async function save(d, f, said) { await d.transform(prune(), dedup(), unpartitio
 }
 { // the orca: 7 m from nose to flukes, its nose towards +z, the origin in the middle of its back half so that it arches about its fin
   const q = meshes(await mirror('whale', '000-056/63b680d7e58f463a9868ed7bf163094a.glb'))[0], b = box(q.pos), d = doc(), m = await skin(d, 'orca', await sharp(Buffer.from(q.m.getBaseColorTexture().getImage())).removeAlpha().resize(1024, 1024).webp({ quality: 86 }).toBuffer(), null, 0, .28); place(q, [b.mid[0], 0, b.mid[2]], AS_IS, 7 / b.size[2]); await save(d, 'orca', [add(d, 'orca', q, m, 2600, .01)]);
-}
-{ // the gull: 1.36 m between wing tips, coloured as a glaucous-winged gull, once flying and once standing with its wings shut
-  const L = meshes(await mirror('gull', '000-091/bff3cd3d48e249e8b5afa7416c6c39f8.glb')), all = box(L.flatMap(q => Array.from(q.pos))), s = 1.36 / all.size[2], hex = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
-  const body = L.find(q => q.m.getName() === 'lambert2'), bb = box(body.pos), mid = [bb.mid[0], bb.mid[1], all.mid[2]]; const T = { fly: { pos: [], nor: [], col: [] }, stand: { pos: [], nor: [], col: [] } }, W = .11 /* half the body's width: beyond it is wing */;
-  for (const q of L) { place(q, mid, X_TO_Z, s); q.kind = { lambert5: 'beak', lambert4: 'leg', lambert2: 'body', lambert3: 'wing', lambert6: 'eye' }[q.m.getName()]; }
-  const put = (o, v, c) => { const [a, b, d] = v, n = [(b[1] - a[1]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[1] - a[1]), (b[2] - a[2]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[2] - a[2]), (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])], l = Math.hypot(...n) || 1; for (const p of v) { o.pos.push(...p); o.nor.push(...n.map(k => k / l)); o.col.push(...hex(c)); } };
-  const tip = Math.max(...L.filter(q => q.kind === 'wing').flatMap(q => Array.from(q.pos).filter((_, i) => i % 3 === 0).map(Math.abs))), front = Math.max(...L.filter(q => q.kind === 'wing').flatMap(q => Array.from(q.pos).filter((_, i) => i % 3 === 2 && Math.abs(q.pos[i - 2]) > W)));
-  /* a shut wing lies back along the flank: the way along the wing becomes the way to the tail, and its width stands up against the body */
-  const shut = ([x, y, z]) => { const u = Math.abs(x); if (u < W * .8) return [x, y, z]; const k = (u - W * .8) / (tip - W * .8); return [Math.sign(x) * (W * (1.02 - .75 * k * k)), .035 + (z - front) * .28 * (1 - k * .6) + .03 + k * .045, front - .03 - k * .44 + (z - front) * .12]; };
-  for (const q of L) for (let i = 0; i < q.ix.length; i += 3) {
-    const v = [0, 1, 2].map(k => Array.from(q.pos.slice(q.ix[i + k] * 3, q.ix[i + k] * 3 + 3))), x = v.reduce((a, p) => a + Math.abs(p[0]), 0) / 3, c = q.kind === 'wing' ? x < W * .9 && v.every(p => p[2] < -.12) ? '#dcdfde' : x > tip * .82 ? '#6f787e' : '#a0abb3' : { beak: '#e2b13c', leg: '#d99a9a', body: '#dfe1df', eye: '#1c1a18' }[q.kind];
-    put(T.fly, v, c); if (q.kind !== 'leg') put(T.stand, v.map(p => q.kind === 'wing' ? shut(p) : p), c);
-  }
-  const low = Math.min(...Array.from(body.pos).filter((_, i) => i % 3 === 1)), leg = (x, a, b, w) => { const [p, r] = [[x, ...a], [x, ...b]], n = [[-w, 0, -w], [w, 0, -w], [0, 0, w]]; for (let k = 0; k < 3; k++) { const e = n[k], f = n[(k + 1) % 3], P = (o, g) => o.map((t, j) => t + g[j]); put(T.stand, [P(p, e), P(p, f), P(r, f)], '#d99a9a'); put(T.stand, [P(p, e), P(r, f), P(r, e)], '#d99a9a'); } }, foot = low - .085;
-  for (const g of [1, -1]) { const x = g * .035; leg(x, [low + .03, -.02], [foot, 0], .006); put(T.stand, [[x, foot + .004, -.01], [x - .028, foot + .003, .05], [x + .028, foot + .003, .05]], '#d99a9a'); }
-  { const p = T.stand.pos; const c = Math.cos(.2), s = Math.sin(.2); for (const a of [p, T.stand.nor]) for (let i = 0; i < a.length; i += 3) { const at = a === p; if (at && a[i + 1] < low + .02) { a[i + 1] -= foot; continue; } const y = a[i + 1], z = a[i + 2]; a[i + 1] = y * c + z * s - (at ? foot : 0); a[i + 2] = z * c - y * s; } } /* feet on the ground, chest up */
-  /* the model is long in the body for its wings: 0.7 m from beak to tail, and the wings keep their span */ for (const [n, o] of Object.entries(T)) for (let i = 0; i < o.pos.length; i++) { const v = o.pos[i] * .74; o.pos[i] = n === 'fly' && i % 3 === 0 && Math.abs(v) > W * .74 ? Math.sign(v) * (W * .74 + (Math.abs(v) - W * .74) * 1.42) : v; }
-  const d = doc(), m = (await skin(d, 'gull', null, null, 0, .8)).setDoubleSided(true), said = Object.entries(T).map(([n, o]) => add(d, n, { pos: new Float32Array(o.pos), nor: new Float32Array(o.nor), col: new Float32Array(o.col), ix: Uint32Array.from({ length: o.pos.length / 3 }, (_, i) => i) }, m)); await save(d, 'gull', said);
 }
 { // the seal: 1.6 m long and as stout as a harbor seal, its belly on the ground, its nose towards +z. Only the shape is used: its coat is painted by src/regions/pa/shore/seals.ts, and the colours here say where the nose and eyes are
   const L = meshes(await mirror('seal', '000-088/fb79ae1e6021481f819f34ebc2dcaecd.glb')), n = L.reduce((a, q) => a + q.pos.length, 0), pos = new Float32Array(n), nor = new Float32Array(n), ix = []; let o = 0; for (const q of L) { pos.set(q.pos, o); nor.set(q.nor, o); for (const i of q.ix) ix.push(i + o / 3); o += q.pos.length; }
