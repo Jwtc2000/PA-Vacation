@@ -25,7 +25,7 @@ class Wall:
     def hedge(s, a, b, lo, hi, c, o0, o1): return s.put('H', a, b, lo, hi, c, o0, o1)
     def ledge(s, a, b, lo, hi, c): return s.put('T', a, b, lo, hi, c)
     def parking(s, a, b, hi, deep, c): return s.put('O', a, b, s.t[1], hi, c, deep)
-    def bar(s, a, b, lo, hi, c, t=.1, o=.06): return s.put('L', a, b, lo, hi, c, t, o)
+    def bar(s, a, b, lo, hi, c, t=.1, o=.06, *m): return s.put('L', a, b, lo, hi, c, t, o, *m)
     def rail(s, a, b, lo, hi, c, o): return s.put('R', a, b, lo, hi, c, o)
     def skirt(s, a, b, lo, hi, c, o, p, q): return s.put('M', a, b, lo, hi, c, o, s.x(p), s.x(q))
     def gable(s, a, b, lo, hi, c, ridge, depth, roof, edge=WHITE): return s.put('G', a, b, lo, hi, c, s.x(ridge), depth, roof, edge)
@@ -999,6 +999,15 @@ def shops():
     for a, b in ((1.3, 3.5), (5.2, 7.3), (22.8, 24.8), (27.3, 28.7)): w.win(a, b, 2.35, 3.3, 2 if b - a > 1.8 else 1, frame='#6e6253', glass='#4a5560', o=.06)
     w.door(25.6, 26.5, 0, 2.05, '#4f6f62')
     PAINT[1052] = TANB
+    # ---- 78: the cream laundry on Lincoln Street: a taller middle with a gable and a dark louvre, shop windows either side between end piers with dark slots; drawn a little lower than the photo, to the outline's height
+    CREAM78, SLOT = '#d6cfbd', '#3d3b39'
+    w = Wall(78, 1, 2.4, 0, 1.297, 1.16); w.panel(2.4, 18.9, 0, 4.4, CREAM78).box(2.4, 3.4, 0, 4.4, CREAM78, 0, .15, 'stucco').box(17.9, 18.9, 0, 4.4, CREAM78, 0, .15, 'stucco').box(7.1, 14.1, 0, 5.6, CREAM78, 0, .25, 'stucco').gable(7.1, 14.1, 5.6, 6.6, CREAM78, 10.6, 1, '#3a3a3c', SLOT)
+    w.box(2.75, 2.92, 1.6, 3.9, SLOT, .15, .18).box(18.38, 18.55, 1.6, 3.9, SLOT, .15, .18).box(3.7, 6.7, 3.2, 3.35, SLOT, .03, .06).box(14.5, 17.5, 3.2, 3.35, SLOT, .03, .06).box(9.8, 11.8, 3.3, 3.45, SLOT, .25, .28).box(8.8, 12.4, 5.2, 5.5, SLOT, .25, .28).box(9.4, 11.8, 5.5, 5.85, SLOT, .25, .28)
+    w.win(3.5, 7, 1.4, 2.9, 4, frame='#4a4a48', glass='#3f4a50', o=.06).win(14.2, 17.8, 1.4, 2.9, 4, frame='#4a4a48', glass='#3f4a50', o=.06).win(7.9, 8.8, 1.4, 2.9, frame='#4a4a48', glass='#3f4a50', o=.3).win(12.5, 13.4, 1.4, 2.9, frame='#4a4a48', glass='#3f4a50', o=.3).win(9.5, 10.1, 1.4, 2.9, frame='#e6e2d8', glass='#3f4a50', o=.3).win(11.1, 11.7, 1.4, 2.9, frame='#e6e2d8', glass='#3f4a50', o=.3)
+    w.win(7.9, 8.7, 3.85, 4.7, frame='#e6e2d8', glass='#9aa4a6', o=.3).win(9.9, 11.7, 3.85, 4.7, 2, frame='#e6e2d8', glass='#9aa4a6', o=.3).win(12.5, 13.3, 3.85, 4.7, frame='#e6e2d8', glass='#9aa4a6', o=.3).box(10.1, 11.05, 0, .9, '#8f8b82', .25, .9, 'concrete').panel(10.15, 11, .9, 2.9, '#a9a79f', 'panel', .3)
+    PAINT[78] = CREAM78
+    # ---- 1272: the thrift store's long white side wall with a blue stripe, a dark top edge and the shingle roof of its front corner
+    w = Wall(1272, 7, 4, 0, 1.28, 1.13); w.panel(4, 36.5, 0, 5.7, '#dcdcda').box(4, 32, 4, 4.25, '#2f5f9e', .03, .06).box(4, 32, 5.5, 5.7, '#3d4f66', 0, .12).box(31.8, 36.5, 4.2, 5.7, '#3a3d42', 0, .5, 'shingle')
 
 
 def split(C):
@@ -1362,7 +1371,7 @@ def seaside():
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); seaside(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); south.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); seaside(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             west_walls.fix(b); b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
@@ -1406,7 +1415,7 @@ def main():
             if len(on) != len(S): print(f'{i} wall {e}: {len(S)} signs in the photo, {len(on)} shops:', *(s['n'] for s in on))
     for f, c in C.items():
         if any(b['i'] in moved for b in c.get('b', [])): open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
-    churches.signs(pois, at); south.signs(pois, at)
+    churches.signs(pois, at); south.signs(pois, at); south.carts(C, at); south.trees(C)
     for (i, e), L in {**SHRUBS, **churches.SHRUBS, **south.SHRUBS}.items():
         p = at[i]['p']; n0 = len(p) // 2; A, D = p[e * 2:e * 2 + 2], p[(e + 1) % n0 * 2:(e + 1) % n0 * 2 + 2]; d = math.dist(A, D); u = [(D[k] - A[k]) / d for k in (0, 1)]
         for a, o, h, r in L:
@@ -1435,6 +1444,8 @@ def main():
             if a in v: v += [i for i in new if i not in v]
         for a, q in churches.PARTS.items():
             if a in v: v += [p[0] for p in q if p[0] not in v]
+        for a, (_, _, q) in south.PARTS.items():
+            if a in v: v += [p[0] for p in q if p[0] and p[0] not in v]
     json.dump(U, open(Q, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
     json.dump(pois, open(P, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False); print(len(W), 'buildings,', sum(map(len, W.values())), 'walls,', n, 'pieces')
 

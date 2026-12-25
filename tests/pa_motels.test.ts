@@ -38,9 +38,9 @@ export async function peopleCanWalkUp() {
     } finally { W.free(); } }
   return `${n} stairs`;
 }
-/** A lot is not a building: none has another whole building inside it. */
+/** A lot is not a building: none has another whole building inside it, except its own upper part (100000 and up: tools/pa/photo_walls.py). */
 export function noBuildingHoldsAnother() {
-  const big = all.filter(b => Math.abs(areaOf(b.p)) > 400); for (const o of all) { const q = pts(o.p), x = q.reduce((a, p) => a + p[0], 0) / q.length, z = q.reduce((a, p) => a + p[1], 0) / q.length; for (const b of big) if (b !== o && Math.abs(areaOf(b.p)) > Math.abs(areaOf(o.p)) && inPoly(x, z, b.p) && !b.h?.some(h => inPoly(x, z, h))) ok(!q.every(p => inPoly(p[0], p[1], b.p)), `${b.i} holds ${o.i}`); }
+  const big = all.filter(b => Math.abs(areaOf(b.p)) > 400); for (const o of all) { const q = pts(o.p), x = q.reduce((a, p) => a + p[0], 0) / q.length, z = q.reduce((a, p) => a + p[1], 0) / q.length; for (const b of big) if (b !== o && o.i % 100000 !== b.i && Math.abs(areaOf(b.p)) > Math.abs(areaOf(o.p)) && inPoly(x, z, b.p) && !b.h?.some(h => inPoly(x, z, h))) ok(!q.every(p => inPoly(p[0], p[1], b.p)), `${b.i} holds ${o.i}`); }
 }
 /** The roof over the way in is high enough for what drives or walks under it, and its posts stand clear of the streets. */
 export function entranceRoofsAreClear() {
