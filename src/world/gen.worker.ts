@@ -269,7 +269,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   const both = (k: string, f: (c: Ctx) => void) => { a.fillStyle = a.strokeStyle = K1[k] ?? '#000'; b.fillStyle = b.strokeStyle = (!R.uw && PA_K2[k]) || (K2[k] ?? '#000'); f(a); f(b); };
   if (!R.uw) for (const r of d.r ?? []) if (!r.sv && r.k === 'A' && !['ser', 'foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) { both('D', c => { c.lineWidth = r.w + .3; c.lineCap = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); }); } // PA-Vacation: grass grows up to the curb, as street photos show, and none shows through the joint
   for (const r of d.r ?? []) if (r.tn) both('D', c => { c.lineWidth = 11.6; c.lineCap = 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); }); // bare ground in a tunnel
-  for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
+  for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && !q.gr && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
   for (const q of d.b ?? []) { const ov = q.ov ?? recess(q); if (ov) both('C', c => { for (const o of ov.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } }); }
   for (const q of d.a ?? []) {
     both(q.k, c => { c.beginPath(); path(c, q.p, true); q.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); });
