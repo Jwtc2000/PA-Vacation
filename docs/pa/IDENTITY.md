@@ -35,6 +35,16 @@ The menu is the logo at full size. Its line is the real climb by road from City 
 - It opens with the name and "Click to start" ("Tap" on a touch screen, "Press A" with a controller). Browsers keep a page silent until the player presses something, so that press is what starts the music.
 - To add a choice, add one `bt(...)` line in `src/pa/title.ts`; the stops space themselves. `src/pa/titleCam.ts` has the views.
 
+## Screens in play
+
+`src/pa/screens.css` restyles the windows, the on-screen display and dialogue; the markup stays the original's. `src/pa/chart.ts` draws the maps' pins, compass and scale.
+
+- Things that report (clock, money, prompts, the current task) are dark glass. The line in the corner card is the climb, filled as far as the player is to the next level.
+- Place names and announcements are painted wooden signs, like a trailhead's. Messages are slips of paper.
+- Windows open with an evening sky over the ridge. The pause menu is the climb again, stood up at the side with the town in view.
+- The maps are sailing charts: buff land, pale sea, a compass for the small map's rim. `src/pa/chartpic.ts` recolors the map pictures in the build and the dev server. The pictures in `public/` keep the original's colors, which several map tools look for.
+- A new kind of place gets its pin in `BY` in `chart.ts`.
+
 ## Colours
 
 In `src/pa/palette.ts`, and as variables in `src/pa/theme.css`.
@@ -97,6 +107,8 @@ Lamps, benches, shelters, bins, signals and the rest are in `src/pa/props.ts`: c
 ## Sound
 
 - **Title:** a ship's horn, then Chill Wave, wide and unhurried, to go with the slow glide over the water.
+- **Menus, phone and rewards:** things you could pick up on the beach. A tap on driftwood for a click, cedar bars for good news, a drop of water for something found, a brass buoy bell for a message. All in the title music's scale; forward rises, back falls, and "no" is a knock without a note. A finished mission climbs five notes, one for each line of the logo. `tools/pa/make_ui_sounds.py` makes them.
+- **The world:** real things, recorded, and nothing cartoonish. Rain that fell in Seattle's Discovery Park, an American crow, a real dog. What only moves air or knocks wood (wind, booms, chess pieces, wheels) is modelled. `tools/pa/make_world_sounds.py` makes what `make_sounds.py` does not cover. The original's recordings stay in the source and out of the build, but for a morning's birds and two drum loops; a new sound has to go in one of our lists.
 - **In town:** porch and pier music. Acoustic guitar, banjo, accordion, upright bass, brushed drums; reverb guitar for driving. 70 to 110 beats a minute, or up to 170 for surf.
 - **On the phone:** the rest of what people here play. Classic punk and hardcore next to 2000s pop-punk, post-hardcore and emo, then smaller sections of rock and hip-hop. Each kind has its own button. Garage recordings and small bands fit better than polished ones. No slurs.
 - **Up the ridge:** less and less. Single guitar or piano notes, then wind.

@@ -40,6 +40,7 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
   const normal = (w: number, d: number): V3 => { const l = Math.hypot(w, d); return [(nx * w - ux * d) / l, 0, (nz * w - uz * d) / l]; };
   for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(b.fa![i], ways.map(q => [q.s - .1, q.e + .1, q.hi - base + .1])) : b.fa![i]) {
     if (k === '-') { f = null; continue; }
+    if (!near && (k === 'L' || k === 'B' && Math.min(c - a, hi - lo) < .12)) continue; // ribs, bars and thin edges are not seen from afar
     if (k === 'F') { f = null; const [o0, o1, cap] = m as [number, number, string], w = c - a; f = [a, o0, c, o1]; const n = normal(w, o1 - o0); g.set(P('stucco'), rgb(tone)); const [p, q, r, s] = [at(a, lo, 0), at(c, lo, 0), at(c, hi, 0), at(a, hi, 0)]; g.quad(p, q, r, s, n, [0, 0, w, 0, w, hi - lo, 0, hi - lo]); col?.quad(p, q, r, s); f = null; const wl = (h: number) => [at(a, h, 0), at(c, h, 0)]; g.set(P('plaster'), rgb(cap)); { const [x, y] = wl(lo); g.quad(p, q, y, x, [0, -1, 0], UV); } { const [x, y] = wl(hi); g.quad(s, r, y, x, [0, 1, 0], UV); } f = [a, o0, c, o1]; continue; }
     const n = f ? normal(f[2] - f[0], f[3] - f[1]) : [nx, 0, nz] as V3, fc = rgb(tone);
     const pane = (a: number, c: number, lo: number, hi: number, o: number) => g.quad(at(a, lo, o), at(c, lo, o), at(c, hi, o), at(a, hi, o), n, [0, lo < 0 ? 0 : lo, c - a, lo < 0 ? 0 : lo, c - a, hi, 0, hi]);

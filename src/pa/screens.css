@@ -1,0 +1,83 @@
+/* The screens of Strait Up over the original's bones: what is always on view, talking, and every window. The boxes and their classes come from src/ui/; where they sit and what they look like is ours.
+   Three things repeat: glass the colour of deep water, routed wooden signs for names of places and big news, and the ridge as the edge between two things. docs/pa/IDENTITY.md. */
+:root.pav{--glass:#0b2530d9;--edge:#a9d3d633;--board:#234f3d;
+  --peaks:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V31L70 25l40 5 74-18 34 9 38-15 46 19 28-6 52 13 90-7 44-14 30 8 52-19 40 22 26-7 58 14 96-6 48-13 28 9 60-20 38 17 34-5 50 12 90-8 76 9V40Z'/%3E%3C/svg%3E");
+  --climbline:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 26'%3E%3Cpath d='M2 23H30l10-3 12 1 12-6 12 2 14-7 10 2 14-6 12 1 14-4 12-1 14 1' fill='none' stroke='%23000' stroke-width='4' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E")}
+
+/* top right: time, money, and the climb to the next level */
+.pav .stat{isolation:isolate;right:20px;top:18px;width:200px;padding:10px 16px 34px;border-radius:16px 16px 16px 4px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge);display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 10px;text-align:left;text-shadow:none}
+.pav .stat .clk{font-size:calc(22px*var(--k));white-space:nowrap}.pav .stat .cash{grid-area:1/2;margin:0;font-size:calc(19px*var(--k));text-align:right}.pav .stat .day{font-size:calc(13px*var(--k));color:var(--lav);opacity:1}
+.pav .stat .lvl{grid-area:2/2;position:static;margin:0;color:var(--lav);align-items:flex-end}.pav .stat .stars{grid-area:3/1/4/3;color:var(--gold)}
+.pav .lvl::after,.pav .lvl i{position:absolute;left:16px;right:auto;bottom:6px;height:26px;border-radius:0;box-shadow:none;-webkit-mask:var(--climbline) 0 100%/168px 26px no-repeat;mask:var(--climbline) 0 100%/168px 26px no-repeat}
+.pav .lvl::after{width:168px;background:#a9d3d64d;z-index:0}.pav .lvl i{max-width:none;min-width:5px;background:var(--gold);z-index:1}
+.pav .stat .pop{top:14px;right:100%;margin-right:10px;padding:3px 10px;border-radius:99px;background:var(--glass)}.pav .stat .lvl .pop{top:44px}
+.pav .feed{top:128px;right:20px}.pav .hud:has(.stars:not(:empty)) .feed{top:160px}
+
+/* bottom left: a round chart with a compass for a rim, and where you are on a sign over it */
+.pav .mini{left:20px;bottom:20px;width:184px}.pav .mini canvas{width:184px;height:184px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1px var(--edge),0 6px 20px #0006}
+.pav .place{width:max-content;max-width:300px;margin:0 0 9px;padding:5px 12px 4px;border-radius:7px;background:var(--board);box-shadow:inset 0 0 0 2px var(--board),inset 0 0 0 3px #eef3ef73,0 2px 6px #0005;font:700 calc(14px*var(--k))/1.25 var(--disp);letter-spacing:.015em;text-shadow:0 -1px 0 #0b253099;overflow:hidden;text-overflow:ellipsis}.pav .place:empty{display:none}
+.pav .log{bottom:262px;left:20px}.pav #ui .micb{left:220px;bottom:22px;background:var(--glass)}.pav .cid{left:20px;top:18px}.pav .cid b{font-size:calc(22px*var(--k));letter-spacing:.01em}
+
+/* the task in hand */
+.pav .race{left:20px;top:64px;padding:9px 16px 10px 18px!important;border-radius:4px 16px 16px 16px!important;background:var(--glass)!important;box-shadow:inset 0 0 0 1px var(--edge),inset 4px 0 0 var(--gold);text-shadow:none}
+.pav #ui:has(>.veil:not(.clear),>.map,>.title) .race{visibility:hidden}
+
+/* what you can do here: a key cap, then the words */
+.pav #ui .prm{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:8px}.pav #ui .prm div{padding:0 18px 0 0;gap:12px;border-radius:99px;background:var(--glass);box-shadow:inset 0 0 0 1px var(--edge);min-height:40px;overflow:hidden}
+.pav .prm kbd{align-self:stretch;display:grid;place-items:center;min-width:42px;padding:0 10px 0 13px;border-radius:0;background:var(--paper);color:var(--ink);font-size:calc(16px*var(--k))}
+.pav kbd{background:var(--paper);box-shadow:inset 0 -2px 0 var(--rule)}.pav .prm kbd{box-shadow:none}
+.pav .spd{right:26px;bottom:22px;font-weight:650;color:var(--lav)}.pav .spd b{display:block;color:#fff;font-size:calc(60px*var(--k));line-height:.86;letter-spacing:-.02em}
+.pav .way:before{width:14px;height:14px;border-radius:50%;transform:none;box-shadow:0 0 0 3px var(--ink),0 0 0 5px var(--gold)}.pav .way{padding-top:2px}
+
+/* messages: a slip of paper, torn off the pad */
+.pav .toast{position:relative;background:var(--paper);color:var(--ink);border-radius:4px;padding:10px 16px 10px 20px;box-shadow:0 4px 14px #0005;font-weight:600}
+.pav .toast:before{content:'';position:absolute;left:0;top:0;bottom:0;width:7px;background:radial-gradient(circle at 0 5px,transparent 3.200px,var(--purple) 3.600px) 0 0/7px 10px}
+.pav .toast.warn{background:var(--paper)}.pav .toast.warn:before{background:radial-gradient(circle at 0 5px,transparent 3.200px,var(--brick) 3.600px) 0 0/7px 10px}.pav .toast.note{border-left:0}.pav .toast.note:before{background:radial-gradient(circle at 0 5px,transparent 3.200px,var(--gold) 3.600px) 0 0/7px 10px}.pav .toast b,.pav .toast.note b{display:block;color:var(--purple);font:750 calc(14px*var(--k))/1.2 var(--disp)}
+/* big news: a park sign */
+.pav .ban{text-shadow:none}.pav #ui .ban{width:max-content;max-width:min(720px,88vw);padding:16px 34px 17px;border-radius:14px;background:repeating-linear-gradient(178deg,#0000 0 9px,#0b253014 9px 10px,#0000 10px 23px,#eef3ef0a 23px 24px),var(--board);box-shadow:inset 0 0 0 5px var(--board),inset 0 0 0 7px #eef3efcc,0 10px 30px #0007}
+.pav #ui .ban h2{font-size:calc(38px*var(--k));font-weight:800;letter-spacing:.005em;color:var(--paper);text-shadow:0 -1px 0 #0b2530b3}.pav #ui .ban p{font-size:calc(17px*var(--k));color:#dcebdf}
+.pav .sayBox,.pav .tag .say{background:var(--paper);border-radius:14px 14px 14px 3px;box-shadow:0 2px 8px #0004}.pav .log p{border-radius:4px 12px 12px 12px}
+
+/* talking: the shore along the bottom of the screen, the words on it, and the answers beside them */
+.pav #ui .dlg{left:0;right:0;bottom:0;width:auto;transform:none;border-radius:0;padding:20px max(28px,calc(50vw - 540px)) max(26px,env(safe-area-inset-bottom));background:var(--ink);display:grid;gap:0 44px;min-height:168px;align-content:start}
+.pav .dlg:before,.pav .dlg:after{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:34px;background:var(--ink);-webkit-mask:var(--peaks) 50% 100%/100% 100%;mask:var(--peaks) 50% 100%/100% 100%;pointer-events:none}.pav .dlg:after{z-index:-1;height:62px;background:var(--purple);opacity:.75;transform:scaleX(-1)}
+.pav #ui .dlg h3{width:max-content;max-width:100%;font-size:calc(24px*var(--k));font-weight:800;color:var(--paper)}.pav #ui .dlg h3.me{color:var(--lav)}.pav #ui .dlg h3 small{color:var(--lav)}.pav .dlg .ln{max-width:62ch}
+.pav #ui .dlg:has(.ln~div>.opt){grid-template-columns:1.25fr 1fr}.pav #ui .dlg:has(.ln~div>.opt)>:is(h3,.ln){grid-column:1}.pav #ui .dlg .ln~div:has(>.opt){grid-area:1/2/3}.pav .dlg .opt{margin-top:0}.pav .dlg>h3+.opt,.pav .dlg .asks{margin-top:14px}
+.pav #ui .opt button{border-radius:99px;padding:10px 20px 10px 16px;background:#a9d3d61f!important;align-items:baseline;transition:background .12s,padding .12s}.pav #ui .opt button:is(:hover,:focus){background:var(--paper)!important;color:var(--ink);padding-left:24px;outline:none}.pav #ui .opt button:is(:hover,:focus) em{color:var(--brick)}
+.pav #ui:has(>.veil .dlg) :is(.mini,.micb,.bstack){visibility:hidden}
+@media(max-width:820px){.pav #ui .dlg:has(.ln~div>.opt){grid-template-columns:1fr}.pav #ui .dlg .ln~div:has(>.opt){grid-area:auto;margin-top:8px}}
+@media(max-height:480px){.pav #ui .dlg{padding-top:8px;padding-bottom:12px;min-height:0}.pav #ui .dlg .ln{font-size:16px;min-height:0}.pav #ui .opt button{padding-block:8px}.pav .dlg:after{height:40px}.pav .dlg:before{height:22px}}
+
+/* windows: the name in the evening sky, and the page is the snow under it */
+.pav .veil:not(.clear){background:linear-gradient(180deg,#0b2530a6,#0b2530cc)}
+.pav #ui .paper{border-radius:18px}.pav .paper>header{position:relative;align-items:center;padding:18px 28px 36px;border-bottom:0;color:var(--paper);background:linear-gradient(180deg,var(--ink) 0,var(--purple) 130%)}
+.pav .paper>header:before,.pav .paper>header:after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:22px;background:var(--paper);-webkit-mask:var(--peaks) 50% 100%/100% 100%;mask:var(--peaks) 50% 100%/100% 100%}.pav .paper>header:before{height:36px;background:#2f8f97;opacity:.7;transform:scaleX(-1)}
+.pav #ui .paper>header h2{font-weight:800}.pav #ui .paper>header .x{padding:7px 16px;border-radius:99px;box-shadow:inset 0 0 0 1.500px #eef3ef80}.pav #ui .paper>header .x:hover{background:var(--paper);color:var(--ink)}.pav .paper>header .sub{color:var(--lav)}
+.pav #ui:has(>.veil:not(.clear)) .prm{visibility:hidden}
+.pav #ui .btn{border-radius:99px;white-space:nowrap;padding-inline:20px!important}.pav #ui .btn.alt:not(:hover){background:none!important;box-shadow:inset 0 0 0 1.500px var(--rule)}.pav #ui .stp .btn{padding-inline:14px!important}
+.pav .seg{border-radius:99px}.pav #ui .seg button{border-radius:99px}.pav #ui .tabs button{border-radius:99px}.pav #ui .tabs button.on{background:var(--purple)}.pav #ui .fld{border-radius:12px;border-width:1.500px}
+@media(max-height:480px){.pav #ui .paper>header{padding-bottom:22px!important}.pav .paper>header:after{height:14px}.pav .paper>header:before{height:22px}}
+
+/* the pause menu: the climb from the title screen, stood up along the side, and the town still in view beside it */
+.pav #ui .veil[data-kind=pause]{background:linear-gradient(90deg,#0b2530b3 0,#0b253033 60%)}
+.pav #ui .veil[data-kind=pause] .paper{position:absolute;left:0;top:0;bottom:0;width:min(400px,90vw);max-height:none!important;border-radius:0;background:linear-gradient(180deg,#0b2530f2,#0f3f4df2 78%,#11596bf2);color:var(--paper);box-shadow:8px 0 40px #0006;padding-left:env(safe-area-inset-left)}
+.pav #ui .veil[data-kind=pause] header{background:none;padding:34px 30px 14px}.pav .veil[data-kind=pause] header:is(:before,:after),.pav .veil[data-kind=pause] header:before,.pav .veil[data-kind=pause] header:after{display:none}.pav #ui .veil[data-kind=pause] header h2{font-size:calc(40px*var(--k))}
+.pav .veil[data-kind=pause] .bd{padding:6px 30px 30px}.pav .veil[data-kind=pause] .pm{position:relative;gap:0;padding-left:30px}.pav .veil[data-kind=pause] .pm:before{content:'';position:absolute;left:7px;top:26px;bottom:26px;width:3px;border-radius:2px;background:#eef3ef99}
+.pav #ui .veil[data-kind=pause] .pm .btn{position:relative;padding:11px 8px!important;border-radius:8px;background:none!important;box-shadow:none;color:var(--paper)!important;font:700 calc(21px*var(--k))/1.2 var(--disp)!important}.pav #ui .veil[data-kind=pause] .pm .btn:focus{outline:none}.pav #ui .veil[data-kind=pause] .pm:not(:has(:hover)) .btn:focus,.pav #ui .veil[data-kind=pause] .pm .btn:hover{color:var(--gold)!important}
+.pav #ui .veil[data-kind=pause] .pm .btn:before{content:'';position:absolute;left:-28px;top:50%;width:9px;height:9px;margin-top:-6.500px;border-radius:50%;background:var(--ink);border:2.500px solid var(--paper);transition:transform .15s}.pav #ui .veil[data-kind=pause] .pm:not(:has(:hover)) .btn:focus:before,.pav #ui .veil[data-kind=pause] .pm .btn:hover:before{background:var(--gold);border-color:var(--gold);transform:scale(1.55);box-shadow:0 0 14px var(--gold)}
+@media(forced-colors:active){.pav #ui :is(.pm .btn,.opt button):focus{outline:3px solid!important}}
+
+/* a low screen: a tighter header, and two rows of stops side by side, so every choice is in reach without scrolling */
+@media(max-height:480px){.pav #ui .veil[data-kind=pause] .paper{width:min(520px,80vw)}.pav #ui .veil[data-kind=pause] header{padding:14px 24px 4px}.pav #ui .veil[data-kind=pause] header h2{font-size:calc(28px*var(--k))}.pav .veil[data-kind=pause] .bd{padding:2px 20px 14px}
+.pav .veil[data-kind=pause] .pm{isolation:isolate;display:block;column-count:2;column-gap:40px}.pav #ui .veil[data-kind=pause] .pm .btn{width:100%;break-inside:avoid;padding:10px 6px!important;font-size:calc(18px*var(--k))!important}
+.pav .veil[data-kind=pause] .pm:before{display:none}.pav #ui .veil[data-kind=pause] .pm .btn:after{content:'';position:absolute;z-index:-1;left:-21.500px;top:0;bottom:0;width:3px;background:#eef3ef99}}
+
+/* the full map */
+.pav .map{background:#a8d1d4}.pav #ui .mside{border-radius:18px;padding:20px 20px 18px;box-shadow:0 10px 34px #0b253059}.pav #ui .mside h2{font-size:calc(28px*var(--k));font-weight:800}.pav .credit{background:#f6f2e3d9;color:var(--ink)}
+
+/* the touch layout keeps its own places (src/controls/controls.css) */
+.pav #ui[data-input=touch] .stat{width:200px;transform:scale(.86);transform-origin:100% 0}.pav #ui[data-input=touch] .place{display:none}.pav #ui[data-input=touch] .race{top:158px}.pav #ui[data-input=touch] .feed{top:112px}
+/* the phone lies over the middle of a small screen */
+.pav #ui[data-input=touch]:has(.ph) :is(.race,.prm){visibility:hidden}
+/* solid backgrounds, from the settings: glass becomes paint */
+.pav:has(#ui.solid){--glass:#0b2530}.pav #ui.solid .place{background:var(--board)}.pav #ui.solid .stat{padding:10px 16px 34px}
