@@ -92,11 +92,17 @@ function shelf(b, d) {
 }
 /** Rearranges a home. Every piece has to come from the room as it was, the storage or the back room. */
 function home(b, v) {
-  const t = b.trade, h = t.home, w = cleanHome(v); if (!h || !w || w.unit !== h.unit || w.wall > 7 || w.floor > 5) return false; const u = R.HOMES[h.unit], had = {}, want = {}; for (const q of h.items) give(had, q.k, 1); for (const q of w.items) give(want, q.k, 1);
+  const t = b.trade, h = t.home, w = cleanHome(v); if (!h || !w || w.unit !== h.unit || w.wall >= R.WALLS.length || w.floor >= R.FLOORS.length || w.items.some(q => q.c >= R.DYES.length)) return false; const u = R.HOMES[h.unit], had = {}, want = {}; for (const q of h.items) give(had, q.k, 1); for (const q of w.items) give(want, q.k, 1);
   for (const k in want) if (!Object.hasOwn(R.PIECES, k) || want[k] > (had[k] ?? 0) + (t.have[k] ?? 0) + (t.store[k] ?? 0)) return false;
   if (w.items.some((q, i) => Math.abs(q.x) > u.w / 2 || Math.abs(q.z) > u.d / 2 || !R.fits(u, q, w.items.filter((_, j) => j !== i)))) return false;
   for (const k of new Set([...Object.keys(had), ...Object.keys(want)])) { let n = (want[k] ?? 0) - (had[k] ?? 0); if (n > 0) { const a = Math.min(n, t.have[k] ?? 0); give(t.have, k, -a); give(t.store, k, a - n); } else if (n < 0) give(t.have, k, -n); }
   Object.assign(h, { wall: w.wall, floor: w.floor, open: w.open, items: w.items }); return true;
+}
+
+/** Moves into a home, for a week or for good. What stood in the old one goes into storage. */
+function move(b, m, d, now, buy) {
+  const t = b.trade, u = R.HOMES[d.i], old = t.home; if (!u || old?.unit === d.i && old.until > now) return no('no'); if (!near(m, u.door[0], u.door[1], 12)) return no('far'); if (!pay(b, buy ? u.usd : u.rent, buy ? `Bought ${u.n}` : `A week at ${u.n}`, now)) return no('poor'); if (R.owns(old)) cash(b, Math.round(R.HOMES[old.unit].usd * R.BACK), `Sold ${R.HOMES[old.unit].n}`, now); if (old) for (const q of old.items) give(t.have, q.k, 1);
+  t.home = { unit: d.i, until: buy ? R.FOREVER : now + R.WEEK, wall: 0, floor: 0, open: false, items: [] }; if (!b.stats.homes) { xp(b, 80); give(t.have, 'bed', 1); give(t.have, 'chair', 1); } b.stats.homes = (b.stats.homes ?? 0) + 1;
 }
 
 // ---------------- what may be asked. b: the record. m: the member. d: the request. Each returns an answer, or nothing for a plain yes.
@@ -140,12 +146,13 @@ const PA = {
   close(b) { b.trade.shop.open = 0; },
   tick() { /* the sales are worked out before every act */ },
   // home
-  rent(b, m, d, now) {
-    const t = b.trade, u = R.HOMES[d.i], old = t.home; if (!u || old?.unit === d.i && old.until > now) return no('no'); if (!near(m, u.door[0], u.door[1], 12)) return no('far'); if (!pay(b, u.rent, `A week at ${u.n}`, now)) return no('poor'); if (old) for (const q of old.items) give(t.have, q.k, 1);
-    t.home = { unit: d.i, until: now + R.WEEK, wall: 0, floor: 0, open: false, items: [] }; if (!b.stats.homes) { xp(b, 80); give(t.have, 'bed', 1); give(t.have, 'chair', 1); } b.stats.homes = (b.stats.homes ?? 0) + 1;
-  },
-  week(b, m, d, now) { const h = b.trade.home; if (!h) return no('no'); const from = Math.max(now, h.until), u = R.HOMES[h.unit]; if (from + R.WEEK > now + 4 * R.WEEK + 6e4) return no('no'); if (!pay(b, u.rent, `Rent, ${u.n}`, now)) return no('poor'); h.until = from + R.WEEK; },
-  piece(b, m, d, now) { const p = typeof d.k === 'string' && Object.hasOwn(R.PIECES, d.k) && R.PIECES[d.k]; if (!p || p.shop) return no('no'); if (!pay(b, p.usd, p.n, now)) return no('poor'); give(b.trade.have, d.k, 1); },
+  rent(b, m, d, now) { return move(b, m, d, now, false); },
+  /** To have for good: a new home, or the one the player rents now, from anywhere. */
+  own(b, m, d, now) { const h = b.trade.home, u = R.HOMES[d.i]; if (!u || h?.unit !== d.i) return move(b, m, d, now, true); if (R.owns(h)) return no('no'); if (!pay(b, u.usd, `Bought ${u.n}`, now)) return no('poor'); h.until = R.FOREVER; },
+  week(b, m, d, now) { const h = b.trade.home; if (!h || R.owns(h)) return no('no'); const from = Math.max(now, h.until), u = R.HOMES[h.unit]; if (from + R.WEEK > now + 4 * R.WEEK + 6e4) return no('no'); if (!pay(b, u.rent, `Rent, ${u.n}`, now)) return no('poor'); h.until = from + R.WEEK; },
+  piece(b, m, d, now) { const p = typeof d.k === 'string' && Object.hasOwn(R.PIECES, d.k) && R.PIECES[d.k]; if (!p || p.shop || p.earn) return no('no'); if (!pay(b, p.usd, p.n, now)) return no('poor'); give(b.trade.have, d.k, 1); },
+  /** A keepsake, once the counts say it is earned. It cannot be sold, so having it by a trick gains nothing. */
+  keep(b, m, d) { const t = b.trade, k = d.k; if (typeof k !== 'string' || !Object.hasOwn(R.PIECES, k) || !R.earned(b.stats, k) || t.have[k] || t.home?.items.some(q => q.k === k)) return no('no'); give(t.have, k, 1); },
   home(b, m, d) { if (!home(b, d.home)) return no('bad'); },
 };
 const ANY = {

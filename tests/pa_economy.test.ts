@@ -3,7 +3,7 @@ import fs from 'fs';
 import { ground, LAKE, street, wall, within } from './pa_ground';
 import { cleanHome, FACE, GOODS, KINDS, MOST, TABLES } from '../server/market.js';
 import { ALL, bite, chances, CRABS, FISH, haul, hooked, kind, lbs, makes, POT, price, reel, RODS, RUNS, SPOTS, wanted, weigh, type Fight } from '../src/regions/pa/trade/sea';
-import { fits, fixed, frame, hits, HOMES, into, out, PIECES, settle, TURN } from '../src/regions/pa/trade/rooms';
+import { count, DYE_N, DYES, earned, fits, fixed, FLOOR_N, FLOORS, foot, frame, hits, HOMES, into, out, PIECES, settle, TURN, under, WALL_N, WALLS } from '../src/regions/pa/trade/rooms';
 import { IDS, over, rate, sell, shelve, STAY } from '../src/regions/pa/trade/shop';
 import { mend } from '../src/regions/pa/trade/save';
 import { BUYER } from '../src/regions/pa/trade/pier';
@@ -78,6 +78,15 @@ export function furnitureFits() {
   const u = HOMES[1], t = settle(u, 'table', 0, 1, 0); ok(fits(u, t, []) && !fits(u, t, [t]) && fits(u, t, [settle(u, 'rug', 0, 1, 0)]) && !fits(u, { k: 'nothing', x: 0, z: 0, r: 0 }, []), 'what may overlap');
   ok(cleanHome({ unit: 1, wall: 2, floor: 3, open: true, items: [t, settle(u, 'print', 4, 0, 0)] }), 'the server refuses a home the game makes');
 }
+/** Small things stand on tables, shelves and the floor, only with their whole foot, and one may be on a shelf above another. */
+export function smallThingsStandOnOthers() {
+  const u = HOMES[2], t = settle(u, 'table', 0, 1, TURN * 2), v = settle(u, 'vase', 0, 1.3, 0), far = settle(u, 'vase', 2.5, 1, 0); ok(foot(v, [t]) === .76 && under(v, [t]) === t && fits(u, v, [t]) && fits(u, t, [v]), 'a vase does not stand on a table'); ok(foot(far, [t]) === 0 && fits(u, far, [t]), 'a vase does not stand on the floor');
+  const edge = settle(u, 'vase', .42, 1, 0); ok(!under(edge, [t]) && !fits(u, edge, [t]) && !fits(u, t, [edge]), 'a vase hangs over the edge'); ok(!fits(u, settle(u, 'bowl', 0, 1.32, 0), [t, v]) && fits(u, settle(u, 'bowl', 0, .8, 0), [t, v]), 'two things in one place'); ok(!fits(u, settle(u, 'vase', 0, 1, 0), [settle(u, 'sofa', 0, 1, 0)]), 'a vase on a sofa');
+  const l = settle(u, 'ledge', 6, 1, 0), d = settle(u, 'dresser', 6, 1, TURN * 2), a = settle(u, 'gull', l.x, 1, TURN * 2); ok(l.r !== 0 && foot(a, [l, d]) === 1.42, `a gull at ${foot(a, [l, d])}`); ok(cleanHome({ unit: 2, wall: WALLS.length - 1, floor: FLOORS.length - 1, open: false, items: [t, { ...v, c: DYES.length - 1 }] })?.items[1].c === DYES.length - 1, 'the server loses the color'); ok(!cleanHome({ unit: 2, wall: 0, floor: 0, open: false, items: [{ ...v, c: 'red' }] }), 'a color that is none');
+  ok(WALLS.length === WALL_N.length && FLOORS.length === FLOOR_N.length && DYES.length === DYE_N.length, 'names'); for (const [k, p] of Object.entries(PIECES)) { ok(!p.small || p.w < .4 && p.d < .4 && !p.wall && !p.top, k); ok(!p.earn || !p.usd && !p.shop, `${k} is earned and sold`); }
+}
+/** Keepsakes count what the save has counted. */
+export function keepsakesAreEarned() { ok(!earned({}, 'jar') && !earned({ 'bf:n:agate': 5, 'bf:n:float': 6 }, 'jar') && earned({ 'bf:n:agate': 5, 'bf:n:float': 7 }, 'jar'), 'the jar'); ok(count({ 'gig:mail': 2, 'gig:air:mail': 2, 'gig:air:drop': 1 }, 'prop') === 3 && !earned({ light: 8 }, 'beacon') && earned({ light: 9 }, 'beacon') && !earned({ sofa: 99 }, 'sofa'), 'the others'); }
 /** Whatever a save holds comes out whole: nothing at all, junk, or numbers no one could have. */
 export function anySaveIsMended() {
   const e = mend(undefined); ok(!e.home && !e.pots && !e.shop.open && !Object.keys(e.fish).length, 'an empty one is not empty'); const j = mend({ fish: { coho: { n: 2, lb: 'x' }, a: null }, rod: 99, pots: -4, out: [{ at: 3 }, { at: 'pier', t: 5 }], store: { coffee: 2.7, gold: 99 }, shop: { name: [99], items: [{ k: 'coffee', n: 1e9, p: -3 }, { k: 'coffee' }, { k: 'zzz' }, null] }, home: { unit: 7 }, have: { bed: 1, x: -1 } });

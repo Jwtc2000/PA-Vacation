@@ -9,7 +9,7 @@ import { when } from './fishing';
 import { homes, paid } from './homes';
 import { online } from './online';
 import { atPier, BUYER, nameOf, page, pier, worth } from './pier';
-import { FLOOR_N, FLOORS, HOMES, PIECES, WALL_N, WALLS } from './rooms';
+import { count, DYE_N, DYES, earned, FLOOR_N, FLOORS, HOMES, owns, PIECES, WALL_N, WALLS } from './rooms';
 import { T } from './save';
 import { FEE, IDS, mood, rate, shelve, STAY } from './shop';
 import { ALL, chances, kind, lbs, POT, price, RODS, SPOTS, wanted, potPlace } from './sea';
@@ -47,15 +47,29 @@ function shopTab(t: Tools, b: HTMLElement) {
   for (const q of online.on ? pier.tables().filter(q => q.pid !== G.net.pid) : []) R.push(wrap(t.li(null, nameOf(q.name), `${G.net.members.get(q.pid)?.name ?? 'A player'} sells ${q.items.filter(e => e.n).map(e => `${GOODS[e.k].n.toLowerCase()} ${usd(e.p)}`).join(', ') || 'nothing more today'}`, map(t, TABLES[q.slot][0], TABLES[q.slot][1], nameOf(q.name))))); t.list(b, R);
 }
 
+/** Patterns as they show on a swatch. */
+const PAPERS = ['repeating-linear-gradient(#a8794f 0 6px,#7f5a38 6px 7px)', 'repeating-linear-gradient(90deg,#e9d9c4 0 5px,#7fa3ad 5px 10px)', 'linear-gradient(#a9bfca 55%,#f3efe6 55%)', 'radial-gradient(circle at 50% 60%,#476e55 35%,#c9d6c6 38%)'], TILES = ['repeating-conic-gradient(#2c3033 0 25%,#e8e4da 0 50%) 0 0/14px 14px', 'repeating-conic-gradient(#5f93a5 0 25%,#dfe6e4 0 50%) 0 0/14px 14px'];
+const SWATCH = (all: string[], last: string[]) => [...all.slice(0, all.length - last.length), ...last];
 function homeTab(t: Tools, b: HTMLElement) {
   const s = T(), H = s.home, now = nowMs(), R: HTMLElement[] = []; if (!H) {
-    b.append(h('p', 'dt', 'Three places to rent downtown, by the week.')); t.list(b, HOMES.map(u => wrap(t.li(null, `${u.n} · ${usd(u.rent)} a week`, `${u.t} ${far(u.door[0], u.door[1])} away.`, map(t, u.door[0], u.door[1], u.n))))); return;
+    b.append(h('p', 'dt', 'Three places downtown, to rent by the week or to buy.')); t.list(b, HOMES.map(u => wrap(t.li(null, `${u.n} · ${usd(u.rent)} a week`, `${u.t} ${usd(u.usd)} to buy. ${far(u.door[0], u.door[1])} away.`, map(t, u.door[0], u.door[1], u.n))))); return;
   }
-  const u = HOMES[H.unit], ok = paid(), days = Math.ceil((H.until - now) / 864e5), inside = !!homes.in?.own; b.append(h('p', 'dt', ok ? `${u.n}. Paid for ${days} more ${days > 1 ? 'days' : 'day'}.` : 'The rent has run out. Your things are safe inside.'));
-  if (inside && homes.hold) R.push(wrap(t.li(null, `In your hands: ${PIECES[homes.hold.k].n.toLowerCase()}`, 'Walk it into place, or store it for later', ['Store', () => { homes.store(); t.refresh(); }])));
-  const have = new Set([...Object.keys(s.have), ...Object.keys(s.store).filter(k => GOODS[k as GoodId]?.home)].filter(k => PIECES[k])); for (const k of have) { const n = (s.have[k] ?? 0) + ((s.store as Record<string, number>)[k] ?? 0); R.push(wrap(t.li(null, `${PIECES[k].n}${n > 1 ? ` × ${n}` : ''}`, inside ? 'In storage' : 'In storage. Go home to place it', inside && !homes.hold ? ['Place', () => { homes.carry(k); t.ui.close(); }] : undefined))); }
-  R.push(wrap(t.li(null, ok ? 'Rent' : 'Rent is due', `${usd(u.rent)} a week, up to four weeks ahead`, ['Pay', () => { homes.pay(); }])), wrap(t.li(null, 'Front door', `${far(u.door[0], u.door[1])} away. Look around the other two at their doors`, map(t, u.door[0], u.door[1], u.n))));
-  R.push(wrap(t.li(null, H.open ? 'Open house' : 'Door locked', H.open ? 'Players online can come in and look around' : 'Only you can come in', [H.open ? 'Lock' : 'Open up', () => { homes.style({ open: !H.open }); t.refresh(); }])));
-  const paint = (n: string, L: string[], N: string[], at: number, f: (i: number) => void) => { const r = t.li(null, n, N[at] ?? ''), g = h('div'); g.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:62%'; L.forEach((c, i) => { const k = btn('', () => { G.snd.ui('click'); f(i); t.refresh(); }, ''); k.ariaLabel = k.title = `${n}: ${N[i]}`; k.setAttribute('aria-pressed', String(i === at)); k.style.cssText = `width:30px;height:30px;border-radius:50%;cursor:pointer;background:${c};border:${i === at ? '3px solid var(--ac)' : '2px solid rgba(0,0,0,.25)'}`; g.append(k); }); r.append(g); return r; }; R.push(paint('Walls', WALLS, WALL_N, H.wall, i => homes.style({ wall: i })), paint('Floor', FLOORS, FLOOR_N, H.floor, i => homes.style({ floor: i })));
-  for (const [k, p] of Object.entries(PIECES)) if (!p.shop) R.push(wrap(t.li(null, p.n, `${usd(p.usd)}${H.items.filter(q => q.k === k).length ? ' · you have one out' : ''}`, ['Buy', () => { homes.buy(k); t.refresh(); }]))); t.list(b, R);
+  const u = HOMES[H.unit], ok = paid(), days = Math.ceil((H.until - now) / 864e5), inside = !!homes.in?.own; b.append(h('p', 'dt', owns(H) ? `${u.n}. Yours for good.` : ok ? `${u.n}. Paid for ${days} more ${days > 1 ? 'days' : 'day'}.` : 'The rent has run out. Your things are safe inside.'));
+  // the home itself, or one sort of thing to add
+  const SORTS: [string, (p: typeof PIECES[string]) => boolean][] = [['My home', () => false], ['Furniture', p => !p.small && !p.wall && !p.earn], ['Walls', p => !!p.wall && !p.earn], ['Small', p => !!p.small && !p.earn], ['Keepsakes', p => !!p.earn]], sort = SORTS[page.sort] ? page.sort : 0, is = SORTS[sort][1], bar = h('div', 'two'); bar.style.cssText = 'flex-wrap:wrap;gap:6px;margin-top:6px'; SORTS.forEach(([n], i) => { const e = btn(n, () => { G.snd.ui('click'); page.sort = i; t.refresh(); }, 'pb' + (i === sort ? '' : ' l')); e.style.cssText = 'padding:0 6px;flex:1 1 29%;min-height:34px'; e.setAttribute('aria-pressed', String(i === sort)); bar.append(e); }); b.append(bar);
+  // a row of round swatches
+  const paint = (n: string, sub: string, L: string[], N: string[], at: number, f: (i: number) => void) => { const r = t.li(null, n, sub), g = h('div'); g.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:62%'; L.forEach((c, i) => { const k = btn('', () => { G.snd.ui('click'); f(i); t.refresh(); }, ''); k.ariaLabel = k.title = `${n}: ${N[i]}`; k.setAttribute('aria-pressed', String(i === at)); k.style.cssText = `width:30px;height:30px;border-radius:50%;cursor:pointer;background:${c};border:${i === at ? '3px solid var(--ac)' : '2px solid rgba(0,0,0,.25)'}`; g.append(k); }); r.append(g); return r; };
+  if (!sort) {
+    if (inside && homes.hold) R.push(wrap(t.li(null, `In your hands: ${PIECES[homes.hold.k].n.toLowerCase()}`, 'Walk it into place, or store it for later', ['Store', () => { homes.store(); t.refresh(); }])));
+    if (inside && homes.hold && PIECES[homes.hold.k].dye) { const q = homes.hold, own = PIECES[q.k].dye!; R.push(paint('Color', DYE_N[q.c], DYES.map((c, i) => i ? c : own[own.length - 1]), DYE_N, q.c, i => homes.dye(i))); }
+    const have = new Set([...Object.keys(s.have), ...Object.keys(s.store).filter(k => GOODS[k as GoodId]?.home)].filter(k => PIECES[k])); for (const k of have) { const n = (s.have[k] ?? 0) + ((s.store as Record<string, number>)[k] ?? 0); R.push(wrap(t.li(null, `${PIECES[k].n}${n > 1 ? ` × ${n}` : ''}`, inside ? 'In storage' : 'In storage. Go home to place it', inside && !homes.hold ? ['Place', () => { homes.carry(k); t.ui.close(); }] : undefined))); }
+    if (!owns(H)) R.push(wrap(t.li(null, 'Buy it', `${usd(u.usd)}, and no more rent`, ['Buy', () => { homes.own(); t.refresh(); }])));
+    if (!owns(H)) R.push(wrap(t.li(null, ok ? 'Rent' : 'Rent is due', `${usd(u.rent)} a week, up to four weeks ahead`, ['Pay', () => { homes.pay(); }])));
+    R.push(wrap(t.li(null, 'Front door', `${far(u.door[0], u.door[1])} away. Look around the other two at their doors`, map(t, u.door[0], u.door[1], u.n))));
+    R.push(wrap(t.li(null, H.open ? 'Open house' : 'Door locked', H.open ? 'Players online can come in and look around' : 'Only you can come in', [H.open ? 'Lock' : 'Open up', () => { homes.style({ open: !H.open }); t.refresh(); }])));
+    R.push(paint('Walls', WALL_N[H.wall] ?? '', SWATCH(WALLS, PAPERS), WALL_N, H.wall, i => homes.style({ wall: i })), paint('Floor', FLOOR_N[H.floor] ?? '', SWATCH(FLOORS, TILES), FLOOR_N, H.floor, i => homes.style({ floor: i })));
+  }
+  for (const [k, p] of Object.entries(PIECES)) { if (p.shop || !is(p)) continue; const out = H.items.filter(q => q.k === k).length;
+    if (!p.earn) { R.push(wrap(t.li(null, p.n, `${usd(p.usd)}${out ? ' · you have one out' : ''}${p.small ? ' · stands on tables and shelves' : ''}`, ['Buy', () => { homes.buy(k); t.refresh(); }]))); continue; }
+    const have = homes.has(k), done = earned(G.s.stats, k); R.push(wrap(t.li(null, p.n, have ? 'Yours' : done ? 'Earned. Take it home' : `${p.earn[2]}${p.earn[1] > 1 && k !== 'beacon' ? ` (${Math.min(count(G.s.stats, k), p.earn[1])} so far)` : ''}`, !have && done ? ['Take', () => { homes.claim(k); t.refresh(); }] : undefined))); } t.list(b, R);
 }

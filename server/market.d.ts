@@ -2,7 +2,8 @@ export interface Good { n: string; w: number; f: number; home?: boolean }
 export type GoodId = 'smoked' | 'cakes' | 'chowder' | 'coffee' | 'soap' | 'taffy' | 'beanie' | 'candle' | 'quilt' | 'drift' | 'print';
 export interface Item { k: GoodId; n: number; p: number }
 export interface Table { pid: string; slot: number; name: [number, number]; items: Item[] }
-export interface Placed { k: string; x: number; z: number; r: number }
+/** c: its color, a number in DYES (src/regions/pa/trade/rooms.ts); left out for the one it is sold in. */
+export interface Placed { k: string; x: number; z: number; r: number; c?: number }
 export interface HomeView { unit: number; wall: number; floor: number; open: boolean; items: Placed[] }
 export interface MarketState { tables: Table[]; homes: { pid: string; unit: number }[]; in: [string, string][] }
 export const GOODS: Record<GoodId, Good>; export const FACE: number; export const TABLES: [number, number][]; export const KINDS: number; export const MOST: number; export const REACH: number; export const THINGS: number; export const UNITS: number; export const FIRST: string[]; export const LAST: string[];

@@ -2438,6 +2438,7 @@ const HOMES = [
 		n: "The Crow’s Nest studio",
 		t: "One small room over First Street. Everything is within reach, because it has to be.",
 		rent: 180,
+		usd: 3600,
 		b: 357,
 		door: [
 			-161.6,
@@ -2462,6 +2463,7 @@ const HOMES = [
 		n: "Laurel Street flat",
 		t: "Room for a table and friends, with three windows over the street.",
 		rent: 320,
+		usd: 6400,
 		b: 322,
 		door: [
 			-190.15,
@@ -2486,6 +2488,7 @@ const HOMES = [
 		n: "Harbor loft",
 		t: "The top floor. The whole harbor out of the window, and a long way to carry a sofa.",
 		rent: 650,
+		usd: 13e3,
 		b: 302,
 		door: [
 			-63.3,
@@ -2519,6 +2522,44 @@ function frame(u) {
 }
 const doorX = (u) => u.w / 2 - .95;
 const kitchen = (u) => [Math.min(3.4, u.w - 3.2), .68];
+const WALLS = [
+	"#e9e3d6",
+	"#cfd9d2",
+	"#b9cbd6",
+	"#d9b9a0",
+	"#8fa58c",
+	"#5f7f8f",
+	"#c9a24a",
+	"#7a4a4a",
+	"#a8794f",
+	"#e9d9c4",
+	"#a9bfca",
+	"#c9d6c6"
+];
+const FLOORS = [
+	"#a9774a",
+	"#7a4f2e",
+	"#cbb08a",
+	"#4b3a30",
+	"#8d8d8a",
+	"#6c7f86",
+	"#e8e4da",
+	"#dfe6e4"
+];
+const DYES = [
+	"",
+	"#8a3b2e",
+	"#2f5a6a",
+	"#c9a24a",
+	"#4d6b3c",
+	"#5a3f6a",
+	"#e9e3d6",
+	"#33383b",
+	"#c9765a"
+];
+const FOREVER = 9e14;
+const BACK = .75;
+const owns = (h) => !!h && h.until >= 9e14;
 const PIECES = {
 	bed: {
 		n: "Bed",
@@ -2526,7 +2567,8 @@ const PIECES = {
 		w: 1.5,
 		d: 2.05,
 		h: .55,
-		sit: [.5, .75]
+		sit: [.5, .75],
+		dye: ["#3f6a7a"]
 	},
 	sofa: {
 		n: "Sofa",
@@ -2534,7 +2576,8 @@ const PIECES = {
 		w: 2,
 		d: .9,
 		h: .8,
-		sit: [.44, .12]
+		sit: [.44, .12],
+		dye: ["#6b7f6a", "#7b9079"]
 	},
 	armchair: {
 		n: "Armchair",
@@ -2542,14 +2585,17 @@ const PIECES = {
 		w: .9,
 		d: .9,
 		h: .9,
-		sit: [.44, .1]
+		sit: [.44, .1],
+		dye: ["#a5532f", "#b8653f"]
 	},
 	table: {
 		n: "Dining table",
 		usd: 160,
 		w: 1.5,
 		d: .85,
-		h: .76
+		h: .76,
+		top: .76,
+		dye: ["#8f6239", "#a9774a"]
 	},
 	chair: {
 		n: "Kitchen chair",
@@ -2557,14 +2603,17 @@ const PIECES = {
 		w: .46,
 		d: .48,
 		h: .9,
-		sit: [.46, .04]
+		sit: [.46, .04],
+		dye: ["#8f6239", "#b98a58"]
 	},
 	coffee: {
 		n: "Coffee table",
 		usd: 90,
 		w: 1.1,
 		d: .55,
-		h: .42
+		h: .42,
+		top: .425,
+		dye: ["#5a3a22", "#7a4f2e"]
 	},
 	desk: {
 		n: "Desk",
@@ -2585,21 +2634,25 @@ const PIECES = {
 		usd: 150,
 		w: 1.1,
 		d: .5,
-		h: .85
+		h: .87,
+		top: .87,
+		dye: ["#cfc6b4", "#dfd7c6"]
 	},
 	nightstand: {
 		n: "Nightstand",
 		usd: 55,
 		w: .45,
 		d: .42,
-		h: .55
+		h: .55,
+		dye: ["#8f6239", "#a57848"]
 	},
 	lamp: {
 		n: "Floor lamp",
 		usd: 65,
 		w: .36,
 		d: .36,
-		h: 1.65
+		h: 1.65,
+		dye: ["#3a3f42"]
 	},
 	plant: {
 		n: "Big fern",
@@ -2614,7 +2667,8 @@ const PIECES = {
 		w: 2.2,
 		d: 2.2,
 		h: .02,
-		flat: true
+		flat: true,
+		dye: ["#2f5a6a"]
 	},
 	tv: {
 		n: "Television",
@@ -2657,7 +2711,8 @@ const PIECES = {
 		w: 2.9,
 		d: .34,
 		h: .5,
-		wall: true
+		wall: true,
+		dye: ["#d8552a"]
 	},
 	trophy: {
 		n: "Mounted salmon",
@@ -2681,6 +2736,277 @@ const PIECES = {
 		w: .6,
 		d: .6,
 		h: .75
+	},
+	rocker: {
+		n: "Rocking chair",
+		usd: 130,
+		w: .66,
+		d: .9,
+		h: 1.1,
+		sit: [.45, .06],
+		dye: ["#7a4f2e", "#8f6239"]
+	},
+	bench: {
+		n: "Window bench",
+		usd: 110,
+		w: 1.3,
+		d: .42,
+		h: .47,
+		sit: [.47, .02],
+		dye: ["#4f7a86"]
+	},
+	wardrobe: {
+		n: "Wardrobe",
+		usd: 260,
+		w: 1.1,
+		d: .56,
+		h: 1.95,
+		dye: ["#6d4a2f", "#835a3a"]
+	},
+	console: {
+		n: "Long side table",
+		usd: 120,
+		w: 1.4,
+		d: .36,
+		h: .8,
+		top: .8,
+		dye: ["#8a6642", "#a07a4f"]
+	},
+	scope: {
+		n: "Telescope",
+		usd: 290,
+		w: .75,
+		d: .75,
+		h: 1.5
+	},
+	easel: {
+		n: "Easel and a half-done painting",
+		usd: 95,
+		w: .7,
+		d: .6,
+		h: 1.6
+	},
+	tree: {
+		n: "Little fir with lights",
+		usd: 75,
+		w: .9,
+		d: .9,
+		h: 1.7
+	},
+	ledge: {
+		n: "Wall shelf",
+		usd: 45,
+		w: 1,
+		d: .24,
+		h: .04,
+		wall: true,
+		top: 1.42,
+		dye: ["#8a6642"]
+	},
+	mirror: {
+		n: "Porthole mirror",
+		usd: 85,
+		w: .62,
+		d: .08,
+		h: .62,
+		wall: true
+	},
+	neon: {
+		n: "Neon wave",
+		usd: 150,
+		w: .95,
+		d: .06,
+		h: .5,
+		wall: true,
+		dye: ["#58c8e8"]
+	},
+	oars: {
+		n: "Crossed oars",
+		usd: 70,
+		w: 1.3,
+		d: .1,
+		h: 1,
+		wall: true,
+		dye: ["#b5452c"]
+	},
+	chart: {
+		n: "Chart of the Strait",
+		usd: 55,
+		w: 1.1,
+		d: .05,
+		h: .75,
+		wall: true
+	},
+	bowl: {
+		n: "Bowl of apples",
+		usd: 18,
+		w: .3,
+		d: .3,
+		h: .12,
+		small: true,
+		dye: ["#2f6f8a"]
+	},
+	vase: {
+		n: "Lavender in a vase",
+		usd: 22,
+		w: .2,
+		d: .2,
+		h: .32,
+		small: true,
+		dye: ["#3f7a8a"]
+	},
+	books: {
+		n: "Stack of books",
+		usd: 15,
+		w: .28,
+		d: .22,
+		h: .14,
+		small: true
+	},
+	candles: {
+		n: "Three candles",
+		usd: 16,
+		w: .28,
+		d: .16,
+		h: .2,
+		small: true
+	},
+	radio: {
+		n: "Kitchen radio",
+		usd: 60,
+		w: .32,
+		d: .16,
+		h: .22,
+		small: true,
+		dye: ["#b5452c"]
+	},
+	globe: {
+		n: "Globe",
+		usd: 48,
+		w: .28,
+		d: .28,
+		h: .4,
+		small: true
+	},
+	gull: {
+		n: "Carved gull",
+		usd: 35,
+		w: .34,
+		d: .16,
+		h: .28,
+		small: true
+	},
+	tower: {
+		n: "Little lighthouse",
+		usd: 40,
+		w: .2,
+		d: .2,
+		h: .42,
+		small: true,
+		dye: ["#b5452c"]
+	},
+	ship: {
+		n: "Ship in a bottle",
+		usd: 65,
+		w: .36,
+		d: .16,
+		h: .18,
+		small: true
+	},
+	cactus: {
+		n: "Cactus",
+		usd: 12,
+		w: .16,
+		d: .16,
+		h: .26,
+		small: true
+	},
+	desklamp: {
+		n: "Shell lamp",
+		usd: 44,
+		w: .24,
+		d: .24,
+		h: .38,
+		small: true,
+		dye: ["#d9a08a"]
+	},
+	jar: {
+		n: "Jar of beach glass",
+		usd: 0,
+		w: .2,
+		d: .2,
+		h: .28,
+		small: true,
+		earn: [
+			"bf:n:",
+			12,
+			"Pick up 12 beach finds"
+		]
+	},
+	float: {
+		n: "Glass fishing float",
+		usd: 0,
+		w: .26,
+		d: .26,
+		h: .26,
+		small: true,
+		earn: [
+			"fished",
+			25,
+			"Land 25 fish"
+		]
+	},
+	boots: {
+		n: "Working boots",
+		usd: 0,
+		w: .34,
+		d: .34,
+		h: .3,
+		small: true,
+		earn: [
+			"gig:",
+			20,
+			"Finish 20 odd jobs"
+		]
+	},
+	beacon: {
+		n: "Brass ship lamp",
+		usd: 0,
+		w: .24,
+		d: .24,
+		h: .42,
+		small: true,
+		earn: [
+			"light",
+			9,
+			"See The Homecoming Light to its end"
+		]
+	},
+	prop: {
+		n: "Old propeller",
+		usd: 0,
+		w: 1.7,
+		d: .16,
+		h: .3,
+		wall: true,
+		earn: [
+			"gig:air:",
+			3,
+			"Finish 3 flying jobs"
+		]
+	},
+	chute: {
+		n: "Retired parachute",
+		usd: 0,
+		w: 2.2,
+		d: .16,
+		h: 1.1,
+		wall: true,
+		earn: [
+			"jump:n",
+			5,
+			"Jump with a parachute 5 times"
+		]
 	},
 	quilt: {
 		n: "Patchwork quilt rug",
@@ -2752,18 +3078,63 @@ function fits(u, q, others) {
 		p.d,
 		q.r
 	], F = fixed(u);
-	if (hits(b, F[1]) || !p.flat && hits(b, F[0])) return false;
+	if (hits(b, F[1]) || !p.flat && hits(b, F[0]) && !(p.small && under(q, others))) return false;
+	const on = p.small ? under(q, others) : void 0;
 	return !others.some((o) => {
 		const e = PIECES[o.k];
-		return e && !!e.flat === !!p.flat && !!e.wall === !!p.wall && hits(b, [
+		if (!e) return false;
+		const B = [
 			o.x,
 			o.z,
 			e.w,
 			e.d,
 			o.r
-		]);
+		];
+		if (!hits(b, B)) return false;
+		if (p.small && e.small) return on === under(o, others);
+		if (p.small || e.small) {
+			const [s, t, T, S] = p.small ? [
+				q,
+				o,
+				e,
+				p
+			] : [
+				o,
+				q,
+				p,
+				e
+			];
+			if (T.flat) return false;
+			if (T.top && holds$1(s, S, t, T)) return false;
+			return !T.wall && (p.small ? on === void 0 || on === o : under(s, others) === void 0);
+		}
+		return !!e.flat === !!p.flat && !!e.wall === !!p.wall;
 	});
 }
+const holds$1 = (s, S, t, T) => corners([
+	s.x,
+	s.z,
+	S.w,
+	S.d,
+	s.r
+]).every(([x, z]) => {
+	const dx = x - t.x, dz = z - t.z, c = Math.cos(t.r), k = Math.sin(t.r);
+	return Math.abs(dx * c - dz * k) < T.w / 2 + .02 && Math.abs(dx * k + dz * c) < T.d / 2 + .02;
+});
+function under(q, items) {
+	const p = PIECES[q.k];
+	let best;
+	if (p?.small) for (const o of items) {
+		const e = PIECES[o.k];
+		if (o !== q && e?.top && holds$1(q, p, o, e) && e.top > (best ? PIECES[best.k].top : 0)) best = o;
+	}
+	return best;
+}
+const count = (stats, k) => {
+	const e = PIECES[k]?.earn;
+	return !e ? 0 : e[0].endsWith(":") ? Object.keys(stats).reduce((a, n) => n.startsWith(e[0]) ? a + (+stats[n] || 0) : a, 0) : +stats[e[0]] || 0;
+};
+const earned = (stats, k) => !!PIECES[k]?.earn && count(stats, k) >= PIECES[k].earn[1];
 // src/regions/pa/trade/save.ts
 const num = (v, or = 0, lo = 0, hi = 1e15) => typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or;
 const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -4462,4 +4833,4 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };
+export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BACK, BUYER, CARD, DYES, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, FLOORS, FOREVER, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WALLS, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, earned, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, owns, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };
