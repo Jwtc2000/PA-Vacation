@@ -1,6 +1,8 @@
 /** Things a scooter leaves in the air: sparks off the back wheel, and a rainbow ribbon. One buffer for all sparks, one ribbon per rider. */
 import * as THREE from 'three';
 import { G } from '../core/ctx';
+import { REGION } from '../core/region';
+import { wake } from '../pa/trail';
 
 const MOST = 600, SEG = 44, STRIPES = ['#ff4b4b', '#ff9f2e', '#ffe04a', '#4fd86a', '#45a8ff', '#a66bff'], RW = .34;
 interface Ribbon { mesh: THREE.Mesh; pts: { x: number; y: number; z: number; sx: number; sz: number; t: number }[]; live: boolean }
@@ -25,4 +27,4 @@ class Trails {
     for (const [k, r] of this.ribs) { while (r.pts.length && G.t - r.pts.at(-1)!.t > 1.1) r.pts.pop(); if (r.pts.length < 2) { r.mesh.visible = false; if (!r.live) { r.mesh.removeFromParent(); r.mesh.geometry.dispose(); this.ribs.delete(k); } continue; } r.mesh.visible = true; const a = r.mesh.geometry.attributes.position as THREE.BufferAttribute, n = STRIPES.length; let o = 0; for (let i = 0; i < SEG; i++) { const q = r.pts[Math.min(i, r.pts.length - 1)], up = .06 + Math.sin(G.t * 9 - i * .5) * .03 * Math.min(1, i / 6) + i * .004; for (let j = 0; j < n; j++) for (const e of [0, 1]) { const w = ((j + e) / n - .5) * RW; a.setXYZ(o++, q.x + q.sx * w, q.y + up, q.z + q.sz * w); } } a.needsUpdate = true; }
   }
 }
-export const trails = new Trails();
+export const trails = REGION.uw ? new Trails() : wake; // PA-Vacation: spray and northern lights

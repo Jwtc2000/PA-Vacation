@@ -1,0 +1,30 @@
+/** Street furniture of the waterfront that stands in many places, drawn with the other props of the streets (src/world/props.ts). Modelled from street photos. Metres, base at 0, front toward +z. */
+import type { Kit } from '../../../world/kit';
+
+type P3 = [number, number, number];
+const POST = { c: '#6f6a61', g: .9 }, BELL = { c: '#33695c', m: .25, g: .5 }, DARK = { c: '#2c3b38', m: .4, g: .5 }, WHITE = { c: '#c9c6bc', g: .95 }, SLAT = { c: '#2b2f2d', g: .75 }, LEG = { c: '#4d524f', g: .85 };
+const bar = (k: Kit, a: P3, b: P3, r: number, o: object, n = 8) => { const l = Math.hypot(b[1] - a[1], b[2] - a[2]); k.cyl(r, r, l, { p: [a[0], (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], r: [Math.atan2(b[2] - a[2], b[1] - a[1]), 0, 0], ...o }, n); };
+/** A hooked arm out over the path with a bell-shaped lamp hanging from it. */
+const bell = (k: Kit, y: number) => {
+  const A: P3[] = [[0, y - .1, 0], [0, y + .14, .1], [0, y + .24, .3], [0, y + .2, .52], [0, y + .06, .62]]; for (let i = 1; i < 5; i++) bar(k, A[i - 1], A[i], .032, BELL, 8);
+  k.lathe([[.045, .12], [.06, .06], [.09, .02], [.12, -.08], [.2, -.2], [.27, -.28], [.27, -.31], [.21, -.29]], { p: [0, y, .62], ...BELL }, 16); k.sph(.13, { p: [0, y - .29, .62], s: [1, .75, 1], c: '#ffe4bd', g: .3, e: 6 }, 10);
+};
+export const STREET: Record<string, [number, number, (k: Kit) => void]> = {
+  /** The lamp of the waterfront trail: a grey post behind two whitewashed concrete blocks set end to end, a red reflector on the end of one. */
+  traillamp: [420, 60, k => {
+    k.cyl(.075, .13, 5.4, { p: [0, 2.7, 0], ...POST }, 8); bell(k, 5.3);
+    for (const x of [1.12, -.16]) { k.box(1.2, .56, .56, { p: [x, .22, .5], ...WHITE }); k.box(1.02, .1, .38, { p: [x, .54, .5], ...WHITE }); for (const e of [-1, 1]) k.box(1.02, .012, .14, { p: [x, .545, .5 + e * .23], r: [e * .62, 0, 0], ...WHITE }); }
+    k.cyl(.055, .055, .012, { p: [1.726, .4, .5], r: [0, 0, Math.PI / 2], c: '#a3121c', g: .3 }, 14); k.box(.12, .2, .02, { p: [0, 1.1, .12], c: '#8d9294', m: .6, g: .5 });
+  }],
+  /** The same lamp on a plain steel post, by the hotel and downtown. */
+  hooklamp: [420, 60, k => { k.cyl(.055, .075, 5.4, { p: [0, 2.7, 0], ...DARK }, 12); k.cyl(.12, .14, .5, { p: [0, .25, 0], ...DARK }, 12); bell(k, 5.3); }],
+  /** The two blocks where the lamp is gone. */
+  trailblocks: [160, 40, k => { for (const x of [.64, -.64]) { k.box(1.2, .56, .56, { p: [x, .22, 0], ...WHITE }); k.box(1.02, .1, .38, { p: [x, .54, 0], ...WHITE }); } }],
+  /** The trail's bench: dark boards on two grey legs that curve up behind the back. */
+  trailbench: [180, 60, k => {
+    for (const x of [-.72, .72]) { k.box(.09, .08, .56, { p: [x, .04, 0], ...LEG }); bar(k, [x, .06, -.2], [x, .42, .06], .045, LEG); bar(k, [x, .06, .2], [x, .4, .12], .045, LEG); k.box(.08, .07, .46, { p: [x, .41, .02], ...LEG }); bar(k, [x, .4, -.18], [x, .9, -.33], .04, LEG); }
+    for (let i = 0; i < 4; i++) k.rbox(1.85, .045, .1, .01, { p: [0, .465, -.14 + i * .115], ...SLAT }); for (let i = 0; i < 3; i++) k.rbox(1.85, .13, .045, .01, { p: [0, .6 + i * .15, -.225 - i * .045], r: [-.29, 0, 0], ...SLAT }); k.box(.16, .06, .01, { p: [0, .77, -.24], r: [-.29, 0, 0], c: '#8a7440', m: .7, g: .4 });
+  }],
+  /** A picnic table of dark recycled boards on one leg at each end. */
+  trailtable: [180, 30, k => { for (let i = 0; i < 5; i++) k.rbox(2.1, .05, .145, .01, { p: [0, .76, (i - 2) * .155], ...SLAT }); for (const z of [-.72, .72]) for (const e of [-1, 1]) k.rbox(2.1, .05, .14, .01, { p: [0, .45, z + e * .075], ...SLAT }); for (const x of [-.7, .7]) { k.box(.12, .74, .3, { p: [x, .37, 0], ...LEG }); k.box(.1, .08, 1.5, { p: [x, .39, 0], ...LEG }); k.box(.12, .06, .9, { p: [x, .03, 0], ...LEG }); } }],
+};
