@@ -20,7 +20,6 @@ export const REWORDS: Record<string, [string, string][]> = {
   ],
   // what townspeople say they are "in"
   'src/npc/crowd.ts': [["'Informatics', 'Biology', 'Oceanography', 'Business', 'Mechanical Engineering', 'Drama', 'Psychology', 'Computer Science', 'Linguistics', 'Nursing', 'Urban Design', 'History', 'Undeclared', 'Forestry', 'Physics'", "'Boat repair', 'Fish biology', 'Trail work', 'Small business', 'Truck driving', 'Community theater', 'Real estate', 'Computer repair', 'Coffee', 'Nursing', 'Carpentry', 'Local history', 'Between jobs', 'Forestry', 'Commercial fishing'"]],
-  'src/mog/mog.ts': [['Red Square. Golden hour. One face leaves.', 'Golden hour. One face leaves.'], ['Nobody left in Red Square to mog', 'Nobody left here to mog']],
   'src/chess/chess.ts': [['Chess on the Quad', 'Chess outdoors']],
   // the shared scooters are the Puddle company's here: blue-green, not yellow. The cars in the shop app and at the lot are our own models, so they have names of our own
   'src/game/econ.data.ts': [['Lemon', 'Puddle'], ['Spark trail', 'Spray trail'], ['Sparks off the back wheel', 'Salt spray off the back wheel'], ['Rainbow trail', 'Northern lights trail'], ['Six stripes behind your scooter', 'An aurora that follows your scooter'], ['Rubber duck horn', 'Squeaky toy horn'], ['scooter quacks', 'scooter squeaks'], ['Hondo Civet hatchback (used)', 'Drizzle hatchback (used)'], ['Subaroo Outbeck', 'Spit Runner wagon'], ['Teslo Modal 3', 'Fuca Grande land yacht']],
@@ -29,7 +28,7 @@ export const REWORDS: Record<string, [string, string][]> = {
   'src/vehicles/vehicles.ts': [["LEMON = new THREE.Color('#f5d90a')", "LEMON = new THREE.Color('#1fa3ad')"], ['Ride the Lemon scooter', 'Ride the Puddle scooter']],
   'src/ui/phone.ts': [["n: 'Lemon', i: I('#f2d31b', '<ellipse cx=\"29\" cy=\"29\" rx=\"17\" ry=\"12\" transform=\"rotate(-28 29 29)\" fill=\"#fff59a\" stroke=\"#1b1133\" stroke-width=\"3.5\"/>'), bg: '#fffde9', fg: '#26220a', ac: '#6b5d00'",
     "n: 'Puddle', i: I('#1fa3ad', '<path d=\"M29 10c5 7 7 10 7 13.500a7 7 0 0 1-14 0C22 20 24 17 29 10z\" fill=\"#fff\"/><ellipse cx=\"29\" cy=\"40\" rx=\"18\" ry=\"6.500\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><ellipse cx=\"29\" cy=\"40\" rx=\"9\" ry=\"3\" fill=\"#fff\"/>'), bg: '#eaf6f6', fg: '#0b2530', ac: '#0f6a72'"], ["'Lemon scooter'", "'Puddle scooter'"],
-    ['No payments yet. Side missions, races, chess, mog battles and new places all pay.', 'No payments yet. Winning at chess or a mog battle and finding new places all pay.']],
+    ['No payments yet. Side missions, races, chess, mog battles and new places all pay.', 'No payments yet. Winning at chess and finding new places both pay.']],
   'src/game/pets.ts': [['husky puppy', 'trail dog'], ['orange cat', 'tabby cat'], ["what: 'corgi'", "what: 'beagle'"], ['Mostly loaf. Some dog.', 'Mostly nose. Some dog.']],
   'src/ui/menu.ts': [[' Siddarth is an original character made for this game.', '']],
   'src/ui/social.ts': [['Looking for campuses…', 'Looking for servers…']],

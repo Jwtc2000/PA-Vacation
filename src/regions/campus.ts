@@ -86,7 +86,7 @@ export function offCampus() {
 }
 /* Left on outside the campus:
  * - The player's own pet (Pets.init, Pets.out): a crow or corgi bought in the shop app still follows them. Only its stall is gone.
- * - Chess and mog battles between two players, at places of our own (games.ts). Nobody sits at the tables unless invited.
+ * - Chess between two players, at places of our own (games.ts). Nobody sits at the tables unless invited.
  * - UW Royale: nothing to switch off here. Its only way in, the title button, is left off the title screen (src/pa/brand.ts HIDE_UW), and the server has no room for it.
  * - Races, football, kitchens, pizza runs, haircuts and missions started by other players: the server does not run them on our maps (server/regions.js offMap).
  * The campus itself cannot be opened: src/core/region.ts sends its address to Edmonds, and the build leaves its map out (vite.config.ts). */
