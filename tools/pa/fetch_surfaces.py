@@ -12,7 +12,7 @@ T = dict(asphalt=('ph', 'asphalt_04'), g_concrete=('ph', 'concrete_floor_worn_02
          # what walls, roofs, awnings, brick paving and tree trunks are made of
          brick=('ph', 'brick_wall_09'), brickold=('ph', 'brick_wall_02'), stone=('ph', 'old_sandstone_02'), concrete=('ph', 'concrete_wall_008'), stucco=('ph', 'white_stucco'), metal=('ph', 'corrugated_iron_02'),
          panel=('ph', 'concrete_wall_004'), gravelroof=('ph', 'tarred_gravel'), carpet=('ph', 'rough_linen'), plaster=('ph', 'plastered_wall'), planks=('ph', 'weathered_planks'),
-         redsq=('ph', 'herringbone_pavement'), bark=('ph', 'bark_brown_02'), bark2=('ph', 'japanese_cedar_bark'), dirt=('ph', 'brown_mud_03'))
+         redsq=('ph', 'herringbone_pavement'), bark=('ph', 'bark_brown_02'), bark2=('ph', 'japanese_cedar_bark'), dirt=('ph', 'brown_mud'))
 if len(sys.argv) > 1: T = {k: v for k, v in T.items() if k in sys.argv[1:]}  # only the named ones
 def polyhaven(i):
     f = get('https://api.polyhaven.com/files/' + i).json(); g = lambda k: im(get(f[k]['1k']['jpg']['url']).content)
@@ -20,7 +20,7 @@ def polyhaven(i):
 def ambientcg(i):
     z = zipfile.ZipFile(io.BytesIO(get(f'https://ambientcg.com/get?file={i}_1K-JPG.zip').content)); g = lambda k: im(z.read(next(n for n in z.namelist() if n.endswith(f'_{k}.jpg'))))
     return g('Color'), g('NormalGL'), g('Roughness'), 'https://ambientcg.com/a/' + i, ['ambientCG']
-SOFT = dict(g_concrete=.35)  # share of the relief kept: the scan is a pitted old floor, a sidewalk is smoother
+SOFT = dict(g_concrete=.35, dirt=.35)  # share of the relief kept: one scan is a pitted old floor, and a sidewalk is smoother; mud under a low sun would be all black holes
 EVEN = {'shingle'}  # the scan has a pale band at its top edge, which would stripe every roof
 SIZE = dict(bark=512, bark2=512)
 LIKE = {'redsq', 'dirt', 'bark', 'bark2'}  # the game does not divide these by their average, so they are made as bright as the ones they stand in for

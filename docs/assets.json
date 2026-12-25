@@ -3043,9 +3043,9 @@
   ]
  },
  {
-  "id": "brown_mud_03",
+  "id": "brown_mud",
   "use": "texture pa_dirt",
-  "source": "https://polyhaven.com/a/brown_mud_03",
+  "source": "https://polyhaven.com/a/brown_mud",
   "license": "CC0 1.0",
   "authors": [
    "Rob Tuytel"
