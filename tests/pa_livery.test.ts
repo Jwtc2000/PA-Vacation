@@ -1,3 +1,5 @@
+import * as BUS from '../src/vehicles/busmodel';
+import * as CLAM from '../src/regions/pa/fleet/clambus';
 import { busTextOf, clamPixel } from '../src/regions/pa/livery';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const px = (c: string) => clamPixel(parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)).map(Math.round);
@@ -12,3 +14,5 @@ export function busWordsByRegion() {
   const c = busTextOf(true), p = busTextOf(false); ok(c.name === 'Dawg Metro' && c.rear === 'How is my barking?' && c.paw && !c.paint && !c.cards, JSON.stringify(c));
   ok(p.name === 'Clam Transit' && !p.paw && !!p.paint && !/dawg|dog|leash|ave\b|husk|geese/i.test([p.left, p.right, p.rear, ...p.ad, ...(p.cards ?? []).map(q => q[2])].join(' ')), JSON.stringify(p));
 }
+/** Riders, drivers and stops use the measures of the original bus: ours has the same. */
+export function ourBusFitsItsRiders() { ok(BUS.LEN === CLAM.LEN && BUS.WID === CLAM.WID && BUS.FLOOR === CLAM.FLOOR, 'sizes differ'); BUS.DOORS.forEach(([, z], i) => ok(CLAM.DOORWAYS[i][0] < z - .4 && CLAM.DOORWAYS[i][1] > z + .4, `door ${i}`)); }
