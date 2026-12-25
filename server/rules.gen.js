@@ -2383,6 +2383,23 @@ function along$1(p, s) {
 		uz: 1
 	};
 }
+const beside = (id, k, off) => {
+	const h = HIKES.find((q) => q.id === id), q = along$1(h.p, h.len * k);
+	return [q.x - q.uz * off, q.z + q.ux * off];
+};
+const GLADES = {
+	jay: beside("living", .45, 7),
+	thrush: beside("creek", .5, 6),
+	deep: beside("forest", .35, 7),
+	owl: beside("creek", .75, 6),
+	camp: beside("high", .3, 4),
+	rim: beside("cirque", .5, 5),
+	hill: beside("hill", .35, 6),
+	high: beside("high", .7, 7),
+	raven: beside("cirque", .2, 9),
+	top: beside("hill", .8, 9)
+};
+Object.values(GLADES);
 // src/game/pets.ts
 const price$1 = (id) => SHOP.find((i) => i.id === id).price;
 const PETS = [
