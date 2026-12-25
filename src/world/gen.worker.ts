@@ -75,7 +75,7 @@ function canopy(b: BData, g: Geo, col: Col | null, top: number, near: boolean) {
   });
   g.set(P('plaster'), [226, 226, 222]); g.flat(b.p, b.h, under, -1); col?.flat(b.p, b.h, under);
   let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [x, z] of q) { const u = x * ux + z * uz, v = -x * uz + z * ux; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
-  const at = (u: number, v: number): [number, number] => [u * ux - v * uz, u * uz + v * ux], post = (u: number, v: number, w: number) => { const [x, z] = at(u, v); if (!inPoly(x, z, b.p)) return false; const y = T.at(x, z) - .3; g.set(P('plaster'), [214, 214, 210]); g.box(x, y, z, w, under - y, w, ux, uz); col?.box(x, y, z, w, under - y, w, ux, uz); return true; };
+  const at = (u: number, v: number): [number, number] => [u * ux - v * uz, u * uz + v * ux], post = (u: number, v: number, w: number) => { const [x, z] = at(u, v); if (!inPoly(x, z, b.p)) return false; const y = T.at(x, z) - .3; g.set(P('plaster'), b.tr ? rgb(b.tr) : [214, 214, 210]); g.box(x, y, z, w, under - y, w, ux, uz); col?.box(x, y, z, w, under - y, w, ux, uz); return true; };
   const L = u1 - u0, D = v1 - v0;
   if (!b.fu) { const n = Math.max(1, Math.round((L - .6) / 5)), m = Math.max(1, Math.round((D - .6) / 6)); for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) if (!i || i === n || !j || j === m) post(u0 + .3 + (L - .6) * i / n, v0 + .3 + (D - .6) * j / m, .18); return; }
   const n = Math.max(1, Math.round(L / 8)), long = Math.max(2.2, Math.min(D - 2.4, 9)), k = long > 5 ? 2 : 1;
@@ -110,7 +110,7 @@ function rollups(b: BData, g: Geo, y0: number, wall: ReturnType<typeof roomy>) {
 const pier = (x: number, z: number, nx: number, nz: number, foot: number) => R.uw ? foot : pierFoot(SIGNS, x, z, nx, nz, foot, (a, c) => T.at(a, c));
 function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   if (b.gh) return greenhouse(b, g, col, T, near); // PA-Vacation
-  const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b) + shut(b), c = rgb(b.c), trim = rgb(st.trim), rc = rgb(b.rc);
+  const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b) + shut(b), c = rgb(b.c), trim = rgb(b.tr ?? st.trim), rc = rgb(b.rc);
   const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : b.mo ? .12 : .75) : 0, foot = b.g - 1.6;
   const steps = !R.uw && b.r.t === 'g' ? rises(b) : null, wallTop = top + parapet, own: number[] = [], ov = b.bg ? undefined : b.ov ?? recess(b, own), gapsAt = openings(b);
   // underside of the storeys that bridge a passage: high enough to walk below wherever the ground rises
@@ -137,7 +137,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       }
       if (near && !hole && p === b.p && dressed(b, i) && !drawn(b, i)) dressBack(b, i, g, ax, az, bx, bz, nx, nz, hi, (x, z) => T.at(x, z));
       if (FASCIA[b.i] && !hole && p === b.p) { g.set(P('plaster'), rgb(FASCIA[b.i])); g.box((ax + bx) / 2 + nx * .08, hi - .65, (az + bz) / 2 + nz * .08, L + .16, 1.45, .16, ux, uz, true); }
-      if (!hole && p === b.p && drawn(b, i)) { facade(b, i, g, col, near, ax, az, bx, bz, nx, nz, lo, (x, z) => T.at(x, z)); if (b.mo?.gate?.e !== i) continue; }
+      if (!hole && p === b.p && drawn(b, i)) { facade(b, i, g, col, near, ax, az, bx, bz, nx, nz, lo, (x, z) => T.at(x, z), gaps(W, b, ax, az, bx, bz)); if (b.mo?.gate?.e !== i) continue; }
       if (b.mo && !hole && p === b.p) motelWall(b, i, g, col, near, ax, az, bx, bz, nx, nz, lo, y, hi, (x, z) => T.at(x, z), SIGNS);
       if (!det || L < 1.2) continue;
       // at an inner corner a column as wide as 2w would reach into the building, so it stands clear of the corner
@@ -161,7 +161,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       else if (bs === 'oak') line(roofY + parapet - .2, .2, .06, [62, 54, 50]);
       else if (bs === 'slats') { line(roofY + parapet - .25, .25, .1, [40, 39, 38]); line(y + fh - .3, .42, .12, [44, 43, 42]); }
       else if (bs === 'pier') line(roofY + parapet - .5, .5, .12, trim);
-      else if (bs === 'brick' || bs === 'brickmod' || bs === 'store') { line(roofY + parapet - .34, .34, .14, trim); if (nf > 1) line(y + fh - .18, .2, .07, trim); if (bs === 'store' && !hole && L > 5 && !(p === b.p && isBack(b, i)) /* PA-Vacation: a plain wall on a street has no awnings */ && onStreet(mx + nx * 9, mz + nz * 9) && !(R.uw && hasFront(b.i, nx, nz))) canopies(b, g, col, ax, az, ux, uz, nx, nz, L, p === b.p ? muralSpan(b, i, L) : undefined); if (!R.uw && !hole && onStreet(mx + nx * 9, mz + nz * 9)) cornice(b, g, ax, az, ux, uz, nx, nz, L, roofY + parapet); }
+      else if (bs === 'brick' || bs === 'brickmod' || bs === 'store') { const own = !hole && p === b.p && b.r.t === 'g' && drawn(b, i); /* a wall drawn from a photo has its own edges */ if (!own) line(roofY + parapet - .34, .34, .14, trim); if (nf > 1 && !own) line(y + fh - .18, .2, .07, trim); if (bs === 'store' && !hole && L > 5 && !(p === b.p && isBack(b, i)) /* PA-Vacation: a plain wall on a street has no awnings */ && onStreet(mx + nx * 9, mz + nz * 9) && !(R.uw && hasFront(b.i, nx, nz))) canopies(b, g, col, ax, az, ux, uz, nx, nz, L, p === b.p ? muralSpan(b, i, L) : undefined); if (!R.uw && !hole && onStreet(mx + nx * 9, mz + nz * 9)) cornice(b, g, ax, az, ux, uz, nx, nz, L, roofY + parapet); }
       else if (bs === 'concrete') { line(roofY - .2, parapet + .2, .24, shade(c, 1.04)); const n = bays(sw, L); if (n > 1 && L > 9) for (let k = 0; k <= n; k += 2) { g.set(P('concrete'), shade(c, .97)); const t = at(k / n, .24), X = ax + (bx - ax) * t, Z = az + (bz - az) * t, lo = pier(X, Z, nx, nz, foot); if (lo < roofY) g.box(X + nx * .22, lo, Z + nz * .22, .42, roofY - lo, .44, ux, uz); } }
       else if (bs === 'blank') { // plain brick with a bay of tall concrete fins, as on Meany Hall
         line(roofY - .2, .3, .12, trim); if (L > 22) for (let k = 0; k < 7; k++) { const t = .5 + (k - 3) * 2.6 / L; g.set(P('concrete'), shade(trim, 1.1)); g.box(ax + (bx - ax) * t + nx * .55, foot, az + (bz - az) * t + nz * .55, .3, roofY - foot - 1.2, 1.1, ux, uz); }
@@ -194,9 +194,9 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) {
       const p = (d: number, h: number): V3 => [w.ax + ux * (s - s0 + d), h, w.az + uz * (s - s0 + d)], [ax, , az] = p(0, 0), [bx, , bz] = p(t - s, 0), lo = open ? under : low;
       for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && drawn(b, w.edge) ? BARE : w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
-    } if (w.edge >= 0 && drawn(b, w.edge) && !own.includes(w.edge)) { own.push(w.edge); const q = pts(b.p), [ax, az] = q[w.edge], [bx, bz] = q[(w.edge + 1) % q.length]; facade(b, w.edge, g, col, near, ax, az, bx, bz, w.nx, w.nz, foot, (x, z) => T.at(x, z)); }
+    } if (w.edge >= 0 && drawn(b, w.edge) && !own.includes(w.edge)) { own.push(w.edge); const q = pts(b.p), [ax, az] = q[w.edge], [bx, bz] = q[(w.edge + 1) % q.length]; facade(b, w.edge, g, col, near, ax, az, bx, bz, w.nx, w.nz, foot, (x, z) => T.at(x, z), gaps(W, b, ax, az, bx, bz)); }
     if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
-    if (near && b.s === 'store' && w.edge >= 0 && L > 5 && !isBack(b, w.edge) && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L, muralSpan(b, w.edge, L));
+    if (near && b.s === 'store' && w.edge >= 0 && L > 5 && !isBack(b, w.edge) && !drawn(b, w.edge) && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L, muralSpan(b, w.edge, L));
     if (near && w.edge >= 0 && dressed(b, w.edge) && !drawn(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
   }
   if (b.s !== 'canopy') b.h?.forEach(h => ring(h, foot, wallTop, y0, true, top, nf, near));
@@ -225,7 +225,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     // a ceiling over the whole footprint: the pitched pieces are rectangles and never cover every corner of it
     g.set(P('gravelroof'), shade(rc, .9)); g.flat(b.p, b.h, top - .02);
     const clad = () => { const k = b.mt ? 0 : siding(b); g.set(P(k === SMOOTH ? 'stucco' : 'siding'), b.mt ? [206, 202, 192] : c, 1, 3, seed, 1, mt && !b.mt ? mt : 0); };
-    const roofed = () => g.set(P('shingle'), shade(roofing(rc), b.s === 'gothic' ? .8 : .95), 1, 3, moss(b));
+    const roofed = () => g.set(P(b.sm ? 'stucco' : 'shingle'), shade(roofing(rc), b.s === 'gothic' ? .8 : .95), 1, 3, moss(b));
     for (const [at, wing] of b.r.r.entries()) {
     const [cx, cz, w, l, a, rh, hip] = wing, ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, top = b.g + eaveOf(b, wing);
     if (hip === 2 && b.s !== 'house') { // a flat part of a shop, behind a low parapet
@@ -240,6 +240,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     for (const s of [1, -1]) {
       col?.quad(p(-hw - e, s * hl, ey), p(hw + e, s * hl, ey), p(rw, 0, ry), p(-rw, 0, ry)); if (hip) col?.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry));
       g.quad(p(-hw - e, s * hl, ey), p(hw + e, s * hl, ey), p(rw, 0, ry), p(-rw, 0, ry), [vx * s * nh, ny, vz * s * nh], [-hw - e, 0, hw + e, 0, rw, slen, -rw, slen]);
+      if (b.sm && near && !hip) { g.set(P('stucco'), shade(roofing(rc), .78)); for (let u = -hw - e + .1, m = Math.round((2 * hw + 2 * e) / .48), k = 0; k <= m; k++) { const x = u + (2 * hw + 2 * e - .2) * k / m; g.beam(p(x, s * hl, ey + .02), p(x, 0, ry + .02), .045); } roofed(); }
       if (hip) { const run = hw + e - rw, sn = Math.hypot(run, ry - ey); g.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry), [ux * s * (ry - ey) / sn, run / sn, uz * s * (ry - ey) / sn], [-hl, 0, hl, 0, 0, sn]); }
       else {
         if (!R.uw && b.s === 'house') clad(); else g.set(mt ? PLAIN + mt / STEP - 1 : P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
@@ -252,7 +253,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     if (b.dm) dormers(b, at, g, col, near, clad, roofed);
     if (near && !R.uw && b.s === 'house') { attic(b, wing, g, seed); eaves(b, at, g, (x, z) => T.at(x, z)); }
     if (near) { // soffit and chimney
-      g.set(P('siding'), [214, 210, 200]); g.quad(p(-hw - e, hl, ey - .02), p(hw + e, hl, ey - .02), p(hw + e, -hl, ey - .02), p(-hw - e, -hl, ey - .02), [0, -1, 0], [0, 0, w, 0, w, l, 0, l]);
+      const sw = R.uw || hip ? hw + e : hw; g.set(P('siding'), [214, 210, 200]); g.quad(p(-sw, hl, ey - .02), p(sw, hl, ey - .02), p(sw, -hl, ey - .02), p(-sw, -hl, ey - .02), [0, -1, 0], [0, 0, w, 0, w, l, 0, l]);
       if (b.s === 'house' && w > 7 && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); { const lo = R.uw ? ry - 1.8 : Math.max(ry - 1.8, top); g.box(q[0], lo, q[2], .7, ry + .9 - lo, .55, ux, uz); } g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
     }
     }

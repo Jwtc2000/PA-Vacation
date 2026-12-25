@@ -5,9 +5,12 @@ import { WASH } from './shore/beach';
 import { lawn } from './seasons';
 import { WEAR } from './wear';
 
-/** Textures with a Port Angeles version (public/assets/tex/pa_*.webp): old grey street asphalt, poured concrete, asphalt-shingle-like roofs, lap siding, damp lawn, mossy forest floor and beach gravel. */
-const OWN = ['asphalt', 'g_concrete', 'shingle', 'siding', 'grass', 'soil', 'gravel', 'rock'];
+/** Textures with a Port Angeles version (public/assets/tex/pa_*.webp): old grey street asphalt, poured concrete, asphalt-shingle-like roofs, lap siding, damp lawn, mossy forest floor and beach gravel; the walls of brick, stone, concrete, stucco and sheet metal, tar and gravel roofs, canvas awnings, planks, brick paving, mud and bark. */
+const OWN = ['asphalt', 'g_concrete', 'shingle', 'siding', 'grass', 'soil', 'gravel', 'rock', 'brick', 'brickold', 'stone', 'concrete', 'stucco', 'metal', 'panel', 'gravelroof', 'carpet', 'plaster', 'planks', 'redsq', 'dirt', 'bark', 'bark2'];
 export const texName = (n: string, uw = REGION.uw) => !uw && OWN.includes(n) ? 'pa_' + n : n;
+
+/** How many metres one of them covers, where it is not what the original's covers. Rows of brick come out 7 to 8 cm high, as they are. */
+export const OWN_TILE = { brick: 1.85, brickold: 1.6, stone: 2.2, concrete: 2.7, stucco: 2, metal: 3.4, panel: 2.6, gravelroof: 2.6, carpet: .5, plaster: 2.2 };
 
 /** Most streets here run 32 degrees off the map's axes (half of all street length), so the pavement joints do too. */
 const GRID = 32 * Math.PI / 180, TURN = `mat2(${Math.cos(GRID).toFixed(4)},${(-Math.sin(GRID)).toFixed(4)},${Math.sin(GRID).toFixed(4)},${Math.cos(GRID).toFixed(4)})`;

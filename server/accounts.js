@@ -19,7 +19,7 @@ export function accountSettings(env = process.env) {
 
 export class Accounts {
   constructor(o) {
-    this.o = o ?? {}; this.on = !!(this.o.url && this.o.key && this.o.secret); this.keys = new Map(); this.keysAt = 0;
+    this.o = o ?? {}; this.on = !!(this.o.url && this.o.key && this.o.secret); this.keys = new Map(); this.keysAt = 0; /** Open connections of each account. */ this.lines = new Map();
     if (!this.on && (this.o.url || this.o.key || this.o.secret)) console.error('Accounts are off: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY are all needed');
     if (!this.on && this.o.required) console.error('ACCOUNTS_REQUIRED is on but accounts are not set up: nobody can play online');
   }
@@ -59,8 +59,10 @@ export class Accounts {
   }
   save(id, region) { return this.rpc('pa_save_get', { p_id: id, p_region: region }); }
   putSave(id, region, data, at) { return this.rpc('pa_save_put', { p_id: id, p_region: region, p_data: data, p_at: at }); }
-  /** Deletes the account and everything kept with it. */
-  async forget(id) { await this.kept?.forget('u:' + id); await this.rpc('pa_forget', { p_id: id }); await this.dropSignIn(id); }
+  /** Remembers a connection for as long as it is open. */
+  line(s) { const id = s.data.account.id; let L = this.lines.get(id); if (!L) this.lines.set(id, L = new Set()); L.add(s); s.on('disconnect', () => { L.delete(s); if (!L.size && this.lines.get(id) === L) this.lines.delete(id); }); }
+  /** Deletes the account and everything kept with it. Whoever is still playing on it is put out first, or what they did next (a friend, a block, a report) would be written down again under an account that is gone. */
+  async forget(id) { for (const s of [...this.lines.get(id) ?? []]) { if (s.data.member) s.data.campus.remove(s.data.member); s.emit('bye', { why: 'gone' }); s.disconnect(true); } await this.kept?.forget('u:' + id); await this.rpc('pa_forget', { p_id: id }); await this.dropSignIn(id); }
   /** Deletes the sign-in itself at Supabase: the email address, name and picture it holds. The account's row, saved games and record here go with it. */
   dropSignIn(id) { return this.ask('/auth/v1/admin/users/' + id, 'DELETE').catch(e => { if (e.status !== 404) throw e; }); }
 

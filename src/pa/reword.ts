@@ -23,6 +23,7 @@ export const REWORDS: Record<string, [string, string][]> = {
   'src/mog/mog.ts': [['Red Square. Golden hour. One face leaves.', 'Golden hour. One face leaves.'], ['Nobody left in Red Square to mog', 'Nobody left here to mog']],
   'src/chess/chess.ts': [['Chess on the Quad', 'Chess outdoors']],
   'src/ui/phone.ts': [['No payments yet. Side missions, races, chess, mog battles and new places all pay.', 'No payments yet. Winning at chess or a mog battle and finding new places all pay.']],
+  'src/game/pets.ts': [['husky puppy', 'trail dog']],
   'src/ui/social.ts': [['Looking for campuses…', 'Looking for servers…']],
 };
 /** The file with our words in it. */

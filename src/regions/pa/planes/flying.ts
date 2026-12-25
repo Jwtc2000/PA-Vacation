@@ -20,6 +20,8 @@ const V = THREE.Vector3, Q = new THREE.Quaternion(), E = new THREE.Euler();
 class Flying {
   list: Standing[] = []; private mine?: Standing; private f: Flight = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bank: 0, path: 0, v: 0, gas: 0, ground: true };
   private airT = 0; private soft = false; private softT = 0; private said = new Set<string>(); private down: { n?: string; sink: number } | null = null; private hint = 0; private bumpT = 0; private lookT = 0; private cp = 0; private wide = false;
+  /** The paid jobs (errands.ts): what they add to the prompts in a plane, and what they hear of its landings (m/s down) and crashes. */
+  job?: { prompts(L: Prompt[]): void; down(sink: number): void; crash(): void };
   private T = (x: number, z: number) => G.world.T.at(x, z);
   private at: Ground = (x, z) => { const y = this.T(x, z), sea = G.world.meta.lake; return y < sea - .05 ? { y: sea, wet: true } : { y, wet: false, soft: this.soft }; };
   /** The plane the player is in. */
@@ -57,7 +59,7 @@ class Flying {
     const n = Math.max(1, Math.ceil(dt / .017)), h = dt / n; let t: Touch = {};
     for (let i = 0; i < n; i++) { const o = { x: f.x, y: f.y, z: f.z }; t = fly(f, p, c, this.at, h); if (!t.crash && this.hits(p.half, p.L, r.type === 'lowwing')) { if (!f.ground || Math.abs(f.v) > 9) t.crash = 'ground'; else { Object.assign(f, o); this.bump(Math.abs(f.v)); f.v *= -.2; } } if (t.crash || t.down !== undefined) break; }
     r.pos.set(f.x, f.y, f.z); r.yaw = f.yaw; r.speed = f.v; P.yaw = f.yaw; P.speed = Math.abs(f.v); if (t.crash) { this.wreck(r, t.crash); return; }
-    if (t.down !== undefined) { P.shake = Math.max(P.shake, clamp(t.down / 8, .06, .5)); G.snd.skid(clamp(.3 + t.down / 8, 0, 1)); if (this.airT > 8) this.down = { n: field(f.x, f.z), sink: t.down }; } else G.snd.skid(0);
+    if (t.down !== undefined) { P.shake = Math.max(P.shake, clamp(t.down / 8, .06, .5)); G.snd.skid(clamp(.3 + t.down / 8, 0, 1)); if (this.airT > 8) this.down = { n: field(f.x, f.z), sink: t.down }; this.job?.down(t.down); } else G.snd.skid(0);
     if (!f.ground) { this.airT += dt; if (was) this.once('up', `You are flying. Ease off with ${I.mode === 'pad' ? 'the left trigger' : I.mode === 'touch' ? 'Brake' : I.label('back')} and come in low and slow to land: any runway will do, and so will a flat field.`); if (f.v < slowest(p, f.bank) * 1.04) { P.shake = Math.max(P.shake, .07); if (this.T(f.x, f.z) < f.y - 15) this.once('slow', 'Too slow to stay up. Add power.'); } }
     else { if (f.v < 12) { this.landed(); this.airT = 0; } if (f.v > 4) G.veh.scare(r); if (f.v > p.stall && !this.airT && (this.hint += dt) > .4) this.once('lift', I.mode === 'pad' ? 'Fast enough. Pull the stick back.' : I.mode === 'touch' ? 'Fast enough. Hold Up.' : `Fast enough. Hold ${I.label('jump')}.`); }
     G.snd.engine(1000 + f.gas * 1500 + f.v * 6, .12 + f.gas * .6, .8); this.look(r, dt); this.place(r, dt);
@@ -85,7 +87,7 @@ class Flying {
   /** The end of a flight that went wrong: nobody is hurt, and the plane is back at its field as good as new. */
   private wreck(r: Ride, how: 'water' | 'ground') {
     const m = this.mine; if (how === 'water') G.snd.shore('splash', 1); else G.snd.crash(1); this.down = null; if (m) m.at = { ...m.home }; this.f.ground = false; G.veh.leave(true); G.player.shake = .9;
-    G.ui.toast(how === 'water' ? `Planes do not float. Somebody towed you and this one back to ${m?.s.n ?? 'the field'}.` : `That was not a landing. You are fine, and so is the plane: both of you are back at ${m?.s.n ?? 'the field'}.`, 'warn'); void r;
+    G.ui.toast(how === 'water' ? `Planes do not float. Somebody towed you and this one back to ${m?.s.n ?? 'the field'}.` : `That was not a landing. You are fine, and so is the plane: both of you are back at ${m?.s.n ?? 'the field'}.`, 'warn'); this.job?.crash(); void r;
   }
 
   // ---------------- getting out
@@ -104,7 +106,7 @@ class Flying {
   free() { return !!this.cur; }
 
   // ---------------- every frame
-  aboard(L: Prompt[]) { if (this.f.ground && Math.abs(this.f.v) < 2) L.push({ label: 'Get out', go: () => G.veh.leave(), d: 9, key: 'ride' }); }
+  aboard(L: Prompt[]) { this.job?.prompts(L); if (this.f.ground && Math.abs(this.f.v) < 2) L.push({ label: 'Get out', go: () => G.veh.leave(), d: 9, key: 'ride' }); }
   /** Height and throttle, beside the speed. */
   dial(mph: boolean) { if (!this.cur) return ''; const f = this.f, h = f.y - G.world.meta.lake; return `${f.ground ? '' : ` · ${mph ? `${feet(h).toLocaleString('en-US')} ft` : `${Math.round(h / 5) * 5} m`}`} · power ${Math.round(f.gas * 20) * 5}%`; }
   private solid(m: Standing, on: boolean) {

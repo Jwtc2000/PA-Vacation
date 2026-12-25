@@ -2,19 +2,23 @@
 import fs from 'node:fs';
 import { ok, equal } from 'node:assert/strict';
 import { around, boardAt, drawn, facade, openBays } from '../src/regions/pa/facades';
+import { gaps } from '../src/regions/pa/stores/plans';
 import { doorOf } from '../src/regions/pa/porch';
+import { eaveOf } from '../src/regions/pa/wings';
 import { Col, Geo } from '../src/world/geo';
 import { LAYERS } from '../src/world/spec';
-import { areaOf, pts, type BData, type ChunkData } from '../src/world/types';
+import { areaOf, pts, type BData, type ChunkData, type WorldMeta } from '../src/world/types';
 
 const D = 'public/data-pa/c/', all = fs.readdirSync(D).flatMap(f => (JSON.parse(fs.readFileSync(D + f, 'utf8')) as ChunkData).b ?? []), F = all.filter(b => b.fa);
 const wallOf = (b: BData, e: number) => { const q = pts(b.p), [ax, az] = q[e], [bx, bz] = q[(e + 1) % q.length], L = Math.hypot(bx - ax, bz - az), s = areaOf(b.p) > 0 ? 1 : -1; return { ax, az, bx, bz, L, nx: (bz - az) / L * s, nz: -(bx - ax) / L * s }; };
 const each = (f: (b: BData, e: number, w: ReturnType<typeof wallOf>) => void) => { for (const b of F) for (const e of Object.keys(b.fa!)) f(b, +e, wallOf(b, +e)); };
 
+/** How high above b.g a wall goes up under the building's own gable, over the stretch from a to c. */
+const underGable = (b: BData, { ax, az, bx, bz, L }: { ax: number; az: number; bx: number; bz: number; L: number }, a: number, c: number) => b.r.t !== 'g' ? 0 : Math.max(0, ...b.r.r.filter(r => r[6] === 0 && Math.abs(Math.cos(r[4]) * (bx - ax) + Math.sin(r[4]) * (bz - az)) < .1 * L).map(r => { const e = eaveOf(b, r), m = ((r[0] - ax) * (bx - ax) + (r[1] - az) * (bz - az)) / L; return Math.min(...[a, c].map(t => r[5] - Math.abs(t - m) * (r[5] - e) / (r[3] / 2))); }));
 /** Every piece is on its wall, the right way up, of a material there is, and no window or door is above the roof. */
 export function piecesFitTheirWalls() {
   let n = 0; ok(F.length >= 13, `${F.length}`);
-  each((b, e, { L }) => { ok(e < b.p.length / 2, `${b.i}`); const top = Math.max(b.e, ...b.fa![e].filter(q => q[0] === 'G').map(q => q[4])) + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHOA'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WD'.includes(k)) ok(hi < top, `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
+  each((b, e, w) => { const L = w.L; ok(e < b.p.length / 2, `${b.i}`); const top = Math.max(b.e, ...b.fa![e].filter(q => q[0] === 'G').map(q => q[4])) + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHOA'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WD'.includes(k)) ok(hi < Math.max(top, underGable(b, w, a, c)), `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
   return `${n} pieces on ${F.length} buildings`;
 }
 /** They draw without a broken corner, near and far, and nothing reaches further out than a balcony or a skirt of roof. */
@@ -45,4 +49,10 @@ export function parkingUnderTheMotelIsOpen() {
 export function shopDoorsAreTheOnesInThePhoto() {
   let n = 0; each((b, e, { ax, az, bx, bz, L }) => { if (b.s !== 'store') return; const D = b.fa![e].filter(q => q[0] === 'D'), ux = (bx - ax) / L, uz = (bz - az) / L, o = doorOf(b); if (o) ok(Math.abs((o.x - ax) * uz - (o.z - az) * ux) > .3 || !D.length, `${b.i} wall ${e} has a made-up door`); if ([104, 105, 221, 310, 253, 262, 402, 245].includes(b.i)) for (const [x, z] of b.en ?? []) if (D.length && Math.abs((x - ax) * uz - (z - az) * ux) < .3) { n++; const t = (x - ax) * ux + (z - az) * uz; ok(D.some(q => t > q[1] && t < q[2]), `${b.i} wall ${e}`); } });
   ok(n >= 6, `${n}`); return `${n} doors`;
+}
+/** A store you can walk into keeps its doorway open in a front drawn from a photo: no panel, window or shelf of bricks across it. */
+export function storeDoorwaysStayOpen() {
+  let n = 0; each((b, e, { ax, az, bx, bz, L, nx, nz }) => { const W = { stores: Array(40).fill(b.g + .1) } as unknown as WorldMeta, G = gaps(W, b, ax, az, bx, bz); if (!G.length) return; const ux = (bx - ax) / L, uz = (bz - az) / L;
+    for (const near of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, near, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1, G); for (const q of G) { n++; for (const [pos, idx] of [[g.pos, g.idx], [col.v, col.i]]) for (let k = 0; k < idx.length; k += 3) { const T = [0, 1, 2].map(j => { const o = idx[k + j] * 3; return [(pos[o] - ax) * ux + (pos[o + 2] - az) * uz, pos[o + 1]]; }), [A, Y] = [0, 1].map(j => T.map(t => t[j])); ok(Math.max(...A) < q.s + .05 || Math.min(...A) > q.e - .05 || Math.min(...Y) > q.hi - .1, `${b.i} wall ${e}: something from ${Math.min(...A).toFixed(1)} to ${Math.max(...A).toFixed(1)} in the doorway ${q.s.toFixed(1)}-${q.e.toFixed(1)}`); } } } });
+  ok(n >= 4, `${n}`); return `${n / 2} doorways`;
 }

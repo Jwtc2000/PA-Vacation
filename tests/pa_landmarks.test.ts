@@ -10,6 +10,7 @@ import { carnegie, Y as CY } from '../src/regions/pa/landmarks/carnegie';
 import { firehouse, Y as HY } from '../src/regions/pa/landmarks/firehouse';
 import { library, Y as LY } from '../src/regions/pa/landmarks/library';
 import { roofAt, sealife } from '../src/regions/pa/landmarks/sealife';
+import { BRIDGE, transitcenter, Y as TY } from '../src/regions/pa/landmarks/transitcenter';
 import { LOTS, paving, place, type Lot } from '../src/regions/pa/landmarks/lots';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); }, D = 'public/data-pa/';
 const T = new Terrain(JSON.parse(fs.readFileSync(D + 'world.json', 'utf8')) as WorldMeta, readGrid(fs.readFileSync(D + 'terrain.bin')), new Uint16Array(), undefined as never);
@@ -25,6 +26,7 @@ const ALL: [string, Lot, () => Site, [number, number, number, number][], number]
   ['Public library', LOTS.library, () => library(T), [[-49, -31, -36, 7], [-34, -19, -12, 1], [-9, -18, 9, 19], [11, -21, 28, 20]], 40000],
   ['College students', LOTS.students, () => students(T), [[-10, -8, 9, 3], [-36, -8, -12, 2]], 40000],
   ['College hall', LOTS.hall, () => hall(T), [[-26, -28, -4, 3], [0, -16, 24, 15]], 40000],
+  ['Gateway Transit Center', LOTS.transit, () => transitcenter(T), [[-21, -10, -11, 11], [-11, -7.5, 13, 5]], 40000],
 ];
 /** Most of the model lies on the building it stands in for, and no other building, tree or street is in the way. */
 export function theirLotsAreClear() {
@@ -44,5 +46,14 @@ export function theirHeightsAreReal() {
   for (const x of [-3, 9, 21]) { const h = at(LOTS.sealife, x, 11); ok(Math.abs(h) < .2, `Marine Life Center: plaza at ${h}`); } ok(Math.abs(LOTS.sealife.y + roofAt(2.8) - 9.7) < .05 && Math.abs(LOTS.sealife.y + roofAt(9.85) - 7.95) < .05, 'Marine Life Center: roof');
   const w = at(LOTS.library, -5, -36); ok(Math.abs(w) < .3, `Public library: paving at ${w}`); ok(Math.abs(LOTS.library.y + LY.ridge - 80) < .1 && Math.abs(LOTS.library.y + LY.east - 78.7) < .1, 'Public library: roof');
   ok(Math.abs(LOTS.students.y + SY.two - 114.5) < .1 && Math.abs(LOTS.hall.y + SY.low - 111.25) < .1 && Math.abs(LOTS.hall.y + SY.glass - 113.7) < .1, 'College: roofs'); for (const x of [12, 39.8]) { const b = at(LOTS.students, x, 0) - .16; ok(Math.abs(b) < .35, `College: the ground at the end of the footbridge is off by ${b}`); } ok(at(LOTS.students, 26, 0) < -2.5, 'College: no room under the footbridge');
+  for (const [x, z] of [[0, 13], [18, 0], [-5, 15]]) { const h = at(LOTS.transit, x, z); ok(Math.abs(h) < .3, `Gateway Transit Center: plaza at ${h}`); } ok(Math.abs(LOTS.transit.y + TY.ridge - 15.9) < .1 && Math.abs(LOTS.transit.y + TY.wing - 10.85) < .05, 'Gateway Transit Center: roofs'); const e = at(LOTS.transit, -19.6, -20); ok(e > -1.4 && e < BRIDGE.y, `Gateway Transit Center: the platform at the end of the footbridge is at ${e}`);
 }
 export function noGrassThroughThePaving() { for (const [l, z] of [[LOTS.federal, 1.4], [LOTS.carnegie, 1.4], [LOTS.firehouse, 1.4], [LOTS.church, 28], [LOTS.sealife, 11], [LOTS.library, -36]] as const) { const [x, y] = place(l, 0, z), C = 128, p = paving(Math.floor(x / C) * C, Math.floor(y / C) * C, C); ok(p.some(q => inside(q.p, x, y)), `no paving at building ${l.id}`); } ok(!paving(5000, 5000, 128).length, 'paving everywhere'); }
+/** A person can walk from the street corner past the clock tower, under the pavilion, through the arcade and over the footbridge to the buses, without a high step or a wall in the way. */
+export function theTransitCenterIsOpen() {
+  const l = LOTS.transit, s = transitcenter(T), { v, i } = s.col as unknown as { v: number[]; i: number[] }, P = (k: number) => [v[i[k] * 3], v[i[k] * 3 + 1], v[i[k] * 3 + 2]], sub = (a: number[], b: number[]) => a.map((q, j) => q - b[j]), dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  /** How far along d a ray from o meets something solid. */
+  const ray = (o: number[], d: number[], most: number) => { let best = most; for (let k = 0; k < i.length; k += 3) { const a = P(k), e = sub(P(k + 1), a), f = sub(P(k + 2), a), p = cross(d, f), m = dot(e, p); if (Math.abs(m) < 1e-9) continue; const t = sub(o, a), u = dot(t, p) / m, q = cross(t, e), w = dot(d, q) / m, r = dot(f, q) / m; if (u >= 0 && w >= 0 && u + w <= 1 && r > 0 && r < best) best = r; } return best; };
+  const walk = (n: string, way: [number, number][]) => { let y = NaN, last: number[] | undefined; for (let j = 0; j + 1 < way.length; j++) { const [a, b] = [way[j], way[j + 1]], c = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .4); for (let q = 0; q <= c; q++) { const x = a[0] + (b[0] - a[0]) * q / c, z = a[1] + (b[1] - a[1]) * q / c, [X, Z] = place(l, x, z), g = T.at(X, Z), top = (Number.isNaN(y) ? g : y) + 1.2, h = Math.max(g, top - ray([X, top, Z], [0, -1, 0], 6)); if (last) { ok(Math.abs(h - y) < .4, `${n}: a step of ${(h - y).toFixed(2)} at ${x.toFixed(1)}, ${z.toFixed(1)}`); for (const up of [.6, 1.6]) { const o = [last[0], y + up, last[1]], d = [X - o[0], h - y, Z - o[2]], L = Math.hypot(...d); if (L > .01) ok(ray(o, d.map(e => e / L), L + .3) > L + .29, `${n}: something in the way at ${x.toFixed(1)}, ${z.toFixed(1)}`); } } y = h; last = [X, Z]; } } };
+  walk('corner to the buses', [[13, 14], [12.3, 9], [11.4, 4], [7, 1], [-5.8, -4], [-7, -9], [-13.4, -19.4], [-17, -20.3], [-21, -20.3]]); walk('arcade', [[-12.9, 14], [-12.9, 9], [-19.9, 8], [-24, 7.8]]); walk('portico', [[-5.6, 13], [-5.6, 5], [0, 1]]); walk('along Lincoln Street', [[18, 5], [11, 2], [-6, 0]]);
+}
