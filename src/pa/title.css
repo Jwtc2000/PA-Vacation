@@ -23,8 +23,13 @@
 #ui .paTitle footer a{color:inherit;text-decoration:underline;text-underline-offset:2px;pointer-events:auto}
 
 /* The opening: the name alone, and one thing to do. */
-#ui .paTitle .open{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 13vh!important;font:650 calc(20px*var(--k))/1.2 'Figtree Variable',system-ui,sans-serif;color:#fff;text-shadow:0 1px 10px rgba(var(--night),.9);outline:none!important;box-shadow:none!important;animation:tide 3.2s ease-in-out infinite}
-@keyframes tide{50%{opacity:.55}}
+#ui .paTitle .open{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 0 max(13vh,env(safe-area-inset-bottom))!important;color:#fff;outline:none!important;box-shadow:none!important;cursor:pointer}
+.paTitle .open span{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.paTitle .open b{position:relative;padding:.55em 1.5em .6em;border-radius:99px;background:var(--sun);color:#0b2530;font:750 calc(clamp(24px,2.3vw,36px)*var(--k))/1.1 'National Park Variable','Trebuchet MS',sans-serif;box-shadow:0 6px 30px rgba(var(--night),.45);transition:transform .15s}
+.paTitle .open b:after{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid var(--sun);animation:ask 2.4s ease-out infinite}
+#ui .paTitle .open:hover b{transform:scale(1.04)}#ui .paTitle .open:active b{transform:scale(.98)}
+#ui .paTitle .open small{margin:0;font:600 calc(17px*var(--k))/1.2 'Figtree Variable',system-ui,sans-serif;color:#fff;opacity:1;text-shadow:0 1px 8px rgba(var(--night),.95),0 0 2px rgba(var(--night),.9)}
+@keyframes ask{0%{transform:none;opacity:.9}70%,to{transform:scale(1.14,1.42);opacity:0}}
 .paTitle.still h1{transform:translate(calc(50vw - 64% - max(3.5vw,24px)),9vh) scale(1.28)}
 .paTitle.still .climb{transform:translateY(46%);opacity:0;visibility:hidden}.paTitle.still footer{opacity:0;visibility:hidden}
 /* Off we go: the shore sinks away and leaves the boat. */
@@ -39,4 +44,4 @@
 #ui .paTitle.up nav button{justify-content:center;gap:1px;padding:0!important}#ui .paTitle.up nav button b{font-size:calc(21px*var(--k))}#ui .paTitle.up nav button:first-child b{font-size:calc(clamp(36px,11vw,52px)*var(--k))}#ui .paTitle.up nav button small{font-size:calc(13px*var(--k))}#ui .paTitle.up nav button:not(.on):not(:first-child) small{display:none}
 .title.paTitle.up footer{left:max(3.5vw,24px);right:auto;max-width:92vw;text-align:left;font-size:11px}
 .paTitle.up.still h1{transform:translate(0,1.5vh) scale(1.12)}
-@media(prefers-reduced-motion:reduce){.climb .w,#ui .paTitle .open{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.climb .w,.paTitle .open b:after{animation:none!important}}
