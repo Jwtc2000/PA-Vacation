@@ -7,8 +7,8 @@ export const KERB: Record<'r' | 'y', [number, number, number]> = { r: [158, 46, 
 /** The game's curb can lie this far from the city's line, where a street is not quite as wide as the real one. */
 export const NEAR = 2.2;
 /** The paint on a piece of curb with its middle at x, z that runs along ux, uz. */
-export function painted(at: NonNullable<ChunkData['kp']>, x: number, z: number, ux: number, uz: number): 'r' | 'y' | 'n' | undefined {
-  let best = NEAR, c: 'r' | 'y' | 'n' | undefined; for (const [k, ax, az, bx, bz] of at) {
+export function painted(at: NonNullable<ChunkData['kp']>, x: number, z: number, ux: number, uz: number): 'r' | 'y' | 'n' | 'f' | undefined {
+  let best = NEAR, c: 'r' | 'y' | 'n' | 'f' | undefined; for (const [k, ax, az, bx, bz] of at) {
     if (k === 'c') continue;     const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / L; if (t < -.4 || t > L + .4 || Math.abs(dx * ux + dz * uz) / L < .8) continue;
     const o = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (o < best) { best = o; c = k; }
   } return c;
