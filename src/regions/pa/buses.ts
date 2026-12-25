@@ -21,7 +21,7 @@ export class RealBuses {
   private make = busMaker(); /** Where each bus was drawn last frame (queue() keeps buses that were held back behind the bus ahead). */ private last: Drawn = new Map(); private seats: Seat[] = []; private stops: Stop[] = []; private tick = 0;
   /** People on board, the player too. */ readonly riding: Riding;
   constructor(private d: TransitData) {
-    this.riding = new Riding(d, () => this.seats);
+    this.riding = new Riding(d, () => this.seats, i => this.stops[i].yaw);
     // each stop faces the street its buses take: the nearest point of any path through it
     this.stops = d.stops.map(([, , x, z], i) => { let yaw = 0, best = 1e9; for (const r of d.routes) for (const p of r.pats) for (const [k, s] of p.stops) if (k === i) for (const ds of [-8, 0, 8]) { const q = pointAt(p, s + ds); if (q) { const dd = Math.hypot(q.x - x, q.z - z); if (dd < best && dd > .5) { best = dd; yaw = Math.atan2(q.x - x, q.z - z); } } } return { end: !d.routes.some(r => r.pats.some(p => p.stops.some(([k], j) => k === i && j < p.stops.length - 1))), i, x, z, yaw, g: null, shown: '-' /* not drawn yet: an empty list draws too */ }; });
   }
