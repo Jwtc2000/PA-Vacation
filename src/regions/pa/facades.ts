@@ -8,6 +8,7 @@ import type { BData } from '../../world/types';
  *  P a panel: material, how far out. W a window: panes across, panes up, glass colour, how far out. D a door: 1 for a glass one. B a box: material, from how far out, to how far out.
  *  R a railing: how far out. L a bar from (a, lo) to (b, hi): thickness, how far out. M a sloped skirt of roof, lo to hi: how far out below, start and end of its top.
  *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below, material; windows and boxes after it stand on it until the next F or -.
+ *  V a slab with a sloping top, hi at its start and another height at its end, like half a gable or its parapet: material, from how far out, to how far out, height at the end.
  *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones.
  *  O open parking under the storeys above: how deep it goes in. The wall and what stops people are left out there (`openBays`).
  *  A an arched opening: what fills it, how high its arch is, 1 for a pointed one, how far out.
@@ -54,6 +55,12 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
       if (m[0]) { g.set(GLASS, [58, 64, 68], c - a - .24, hi - lo - .4, 1.7); g.quad(at(a + .12, lo + .26, .09), at(c - .12, lo + .26, .09), at(c - .12, hi - .14, .09), at(a + .12, hi - .14, .09), n, [0, 0, c - a - .24, 0, c - a - .24, hi - lo - .4, 0, hi - lo - .4]); }
       if (near) { g.set(P('metal'), [184, 182, 174]); box(c - .16, c - .1, lo + 1, lo + 1.12, .08, .13); }
     } else if (k === 'B') { const [mat = 'plaster', o0 = 0, o1 = .1] = m as [string, number, number]; g.set(P(mat), fc); box(a, c, lo <= 0 ? -9 : lo, hi, o0, o1, o1 > .3 && lo < 5); }
+    else if (k === 'V') { // a slab with a sloping top
+      const [mat, o0, o1, h2] = m as [string, number, number, number], y = lo <= 0 ? -9 : lo, w = c - a; g.set(P(mat), fc);
+      for (const [o, t] of [[o1, 1], [o0, -1]]) g.quad(at(a, y, o), at(c, y, o), at(c, h2, o), at(a, hi, o), [nx * t, 0, nz * t], [a, Math.max(lo, 0), c, Math.max(lo, 0), c, h2, a, hi]);
+      const l = Math.hypot(w, h2 - hi), r = (hi - h2) / l; g.quad(at(a, hi, o1), at(c, h2, o1), at(c, h2, o0), at(a, hi, o0), [ux * r, w / l, uz * r], UV);
+      for (const [e, h, t] of [[a, hi, -1], [c, h2, 1]]) if (h > lo + .02) g.quad(at(e, y, o0), at(e, y, o1), at(e, h, o1), at(e, h, o0), [ux * t, 0, uz * t], UV);
+    }
     else if (k === 'O') {
       const d = m[0] as number, q = (o: number, h: number, e: number): V3 => at(o, h, -e), G = (o: number, e: number): V3 => { const v = at(o, 0, -e); return [v[0], ground(v[0], v[2]) + .05, v[2]]; }, w = c - a, uv: typeof UV = [0, 0, w, 0, w, hi, 0, hi]; g.set(P('stucco'), fc); g.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d), [nx, 0, nz], uv);
       for (const [e, t] of [[a, 1], [c, -1]]) { g.quad(q(e, -9, 0), q(e, -9, d), q(e, hi, d), q(e, hi, 0), [ux * t, 0, uz * t], uv); col?.quad(q(e, -9, 0), q(e, -9, d), q(e, hi, d), q(e, hi, 0)); } col?.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d)); col?.quad(q(a, hi, 0), q(c, hi, 0), q(c, hi, d), q(a, hi, d));
