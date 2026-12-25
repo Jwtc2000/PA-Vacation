@@ -19,4 +19,4 @@ export const ENCORE = 4 * 60;
 export function showFor(ms: number, ran: number | null) { const t = showAt(ms); return t >= 0 || ran === null ? t : ran < ENCORE + 12 ? SHOW - ENCORE + ran : -1; }
 
 /** The hour of the day a treat is best seen at. Fireworks need the dark; creeks, slopes and marmots need daylight, which is only brought when it is dark. */
-export const bestHour = (t: Treat, dark: boolean): number | null => t === 'fourth' ? dark ? null : 22 : t === 'crab' ? null : dark ? 13 : null;
+export const bestHour = (t: Treat, dark: boolean): number | null => t === 'fourth' ? dark ? null : 22 : t === 'crab' || t === 'ice' ? null : t === 'dip' ? dark ? 10 : null : dark ? 13 : null;
