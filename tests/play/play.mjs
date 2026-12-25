@@ -90,7 +90,7 @@ const ABOARD = [[HALL.s1 + 3, 60], [HALL.s0 + 2, 60], ...WALK.slice(1, -1).rever
 async function crossing(it, choice, online) {
   const { page, step } = it;
   await step('open the game', 60, async () => { await page.goto(SITE); await page.locator('#ui button.open').waitFor(); });
-  await step(`press "${choice}"`, 30, async () => { await it.enter(choice); if (online) { await page.getByLabel('Month').selectOption('5'); await page.getByLabel('Day').fill('4'); await page.getByLabel('Year').fill('1990'); await page.getByRole('button', { name: 'Continue' }).click(); } });
+  await step(`press "${choice}"`, 30, async () => { await it.enter(choice); if (online) { await page.getByLabel('Month').selectOption('5'); await page.getByLabel('Day').fill('4'); await page.getByLabel('Year').fill('1990'); await page.getByLabel('State').selectOption('Washington'); await page.getByRole('button', { name: 'Continue' }).click(); await page.getByRole('button', { name: 'I agree' }).click(); } });
   await step('Edmonds loads', 90, () => it.playing('')); if (online !== await page.evaluate(() => G.net.on)) throw new Error(online ? 'not online' : 'online, though playing alone');
   await step('walk onto the ferry', 120, () => it.go(ABOARD, 1.2));
   await step('sail', 40, async () => { await it.offered('Sail to', 'e'); const x = await page.evaluate(() => G.player.p.x); await page.waitForFunction(x => G.player.p.x < x - 3, x, { timeout: 0 }); /* out to sea, standing still on the deck */ });

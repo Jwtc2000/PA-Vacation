@@ -24,7 +24,7 @@
 
 ## What is this?
 
-A walkable, multiplayer Port Angeles at real scale, built from open map data and lidar. The streets, hills, shoreline and building shapes come from the real town. There is nothing for players to install and no account to make.
+A walkable, multiplayer Port Angeles at real scale, built from open map data and lidar. The streets, hills, shoreline and building shapes come from the real town. There is nothing to install, and playing alone needs no account. Playing with other people is for adults 18 and older in most of the United States and needs an account; the [player rules](public/terms.html) and the [privacy notice](public/privacy.html) say the rest.
 
 UW Simulator did this for the University of Washington campus. Strait Up keeps that game as its backbone and takes it on holiday to the Olympic Peninsula, starting with Port Angeles and growing into Clallam County.
 

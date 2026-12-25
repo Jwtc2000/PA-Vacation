@@ -5,14 +5,15 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { U } from './materials';
 import { hidden } from '../core/lod';
 
-export interface PO { p?: [number, number, number]; r?: [number, number, number]; c?: string; m?: number; g?: number; e?: number; s?: [number, number, number] }
+export interface PO { p?: [number, number, number]; r?: [number, number, number]; c?: string; m?: number; g?: number; e?: number; s?: [number, number, number]; /** Takes the colour of its copy, in a kit that keeps its own (Kit.own). */ t?: number }
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
 export class Kit {
   parts: THREE.BufferGeometry[] = [];
+  /** PA-Vacation: a copy's colour (Pool) changes only the parts marked `t`; the others keep theirs. A minus sign on the roughness tells the shader. */ own = false;
   add(g: THREE.BufferGeometry, o: PO = {}) {
     const q = g.index ? g.toNonIndexed() : g; M.compose(P.set(...(o.p ?? [0, 0, 0])), Q.setFromEuler(E.set(...(o.r ?? [0, 0, 0]))), S.set(...(o.s ?? [1, 1, 1]))); q.applyMatrix4(M);
     const n = q.attributes.position.count, col = new Float32Array(n * 3), k = new Float32Array(n * 3); C.set(o.c ?? '#888');
-    for (let i = 0; i < n; i++) { col.set([C.r, C.g, C.b], i * 3); k.set([o.g ?? .7, o.m ?? 0, o.e ?? 0], i * 3); }
+    for (let i = 0; i < n; i++) { col.set([C.r, C.g, C.b], i * 3); k.set([(o.g ?? .7) * (this.own && !o.t ? -1 : 1), o.m ?? 0, o.e ?? 0], i * 3); }
     const r = new THREE.BufferGeometry(); r.setAttribute('position', q.attributes.position); r.setAttribute('normal', q.attributes.normal); r.setAttribute('color', new THREE.BufferAttribute(col, 3)); r.setAttribute('aK', new THREE.BufferAttribute(k, 3)); this.parts.push(r); return this;
   }
   box(w: number, h: number, d: number, o: PO = {}) { return this.add(new THREE.BoxGeometry(w, h, d), o); }
@@ -29,8 +30,8 @@ export function kitMat(inst = false): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true });
   m.onBeforeCompile = s => {
     s.uniforms.uNight = U.uNight;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aK;varying vec3 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=aK;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vK;uniform float uNight;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vK.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vK.y;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor.rgb*(vK.z>0.?vK.z*uNight:-vK.z);');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aK;varying vec3 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK=aK;').replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\nif(aK.x<0.)vColor.rgb=color.rgb;\n#endif');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vK;uniform float uNight;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=abs(vK.x);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vK.y;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor.rgb*(vK.z>0.?vK.z*uNight:-vK.z);');
   };
   m.customProgramCacheKey = () => 'kit' + inst; return m;
 }
