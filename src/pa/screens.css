@@ -81,3 +81,5 @@
 .pav #ui[data-input=touch]:has(.ph) :is(.race,.prm){visibility:hidden}
 /* solid backgrounds, from the settings: glass becomes paint */
 .pav:has(#ui.solid){--glass:#0b2530}.pav #ui.solid .place{background:var(--board)}.pav #ui.solid .stat{padding:10px 16px 34px}
+/* Mapillary's logo is white: it sits on a dark tile, unchanged (mapcredit.ts) */
+.mly{display:inline-block;background:#05262b;border-radius:4px;padding:3px 7px;line-height:0;vertical-align:middle;pointer-events:auto}.mly img{height:14px;width:61px}.cr .mly{margin:3px 0 5px;padding:6px 10px}.cr .mly img{height:20px;width:87px}
