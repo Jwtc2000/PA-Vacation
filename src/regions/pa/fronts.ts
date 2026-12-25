@@ -47,7 +47,7 @@ function rail(g: Geo, A: [number, number], B: [number, number], y: number, near:
 }
 /** floor: height of the porch floor. under: of its ceiling. */
 export function porch(b: BData, g: Geo, col: Col | null, near: boolean, floor: number, under: number, ground: Ground) {
-  if (!b.po) return; const [e, s0, s1, d, kind] = b.po, { ax, az, ux, uz, nx, nz, L } = wall(b, e), at = (s: number, o: number): [number, number] => [ax + ux * s - nx * o, az + uz * s - nz * o], W = s1 - s0, thick = kind === 1 || kind === 3, trim = hash(b.i, 151) < .8 ? WHITE : DARK;
+  if (!b.po) return; const [e, s0, s1, d, kind] = b.po, { ax, az, ux, uz, nx, nz, L } = wall(b, e), at = (s: number, o: number): [number, number] => [ax + ux * s - nx * o, az + uz * s - nz * o], W = s1 - s0, thick = kind === 1 || kind === 3, trim = b.op || hash(b.i, 151) < .8 ? WHITE : DARK;
   const [mx, mz] = at((s0 + s1) / 2, d / 2 - .04), around = [[s0, 0], [s1, 0], [s0, d], [s1, d]].map(([s, o]) => ground(...at(s, o))), low = Math.min(...around) - .4, up = Math.max(floor - .02, Math.min(floor + .06, Math.max(...around) + .03)); g.set(P('concrete'), CONCRETE); g.box(mx, low, mz, W, up - low, d + .08, ux, uz); col?.box(mx, low, mz, W, up - low, d, ux, uz);
   const skirt = hash(b.i, 173); if (floor - low > .75 && skirt < .8) { // boards around the foot of the porch: siding like the house, or upright boards
     const c = parseInt(b.c.slice(1), 16); if (skirt < .5) g.set(P('siding'), [c >> 16, (c >> 8) & 255, c & 255]); else g.set(P('planks'), trim === DARK ? DARK : [186, 182, 172]); g.box(mx, low, mz, W + .02, up - .1 - low, d + .12, ux, uz); }
