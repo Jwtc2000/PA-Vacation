@@ -37,7 +37,8 @@ export const SIGHTS: Sight[] = [
 /** How close counts, and what the whole set pays. */
 export const REACH = 5, BONUS = 750;
 
-const got = (s: Sight) => G.s.found.includes('s:' + s.id), left = () => SIGHTS.filter(s => !got(s));
+export const got = (s: Sight) => G.s.found.includes('s:' + s.id);
+const left = () => SIGHTS.filter(s => !got(s));
 /** The ones still to find, nearest first. */
 export const nearest = () => { const p = G.player.p; return left().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); };
 

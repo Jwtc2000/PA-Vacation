@@ -3,6 +3,7 @@
  *  each one is, its turn and its shade are made up. Far off there are fewer, larger plants, so a hillside stays covered for a fraction of the cost.
  *  Garden shrubs and hedges come the same way in 1 m squares, from garden.bin (tools/pa/make_gardens.py).
  *  Nothing here is solid: a player can push through, and the plants around them bend down so that the camera is not buried in leaves. */
+import { GLADES } from './nature/ground';
 import * as THREE from 'three';
 import { WAYS } from './parks/ways';
 import { G, clamp } from '../../core/ctx';
@@ -28,6 +29,9 @@ export function unpack(b: ArrayBuffer, cell = CELL): Brush {
   if (n !== v.length) throw new Error('brush.bin or garden.bin is damaged'); return { x0, z0, w, h, cell, v };
 }
 export const tall = (b: Brush, x: number, z: number) => { const i = Math.floor((x - b.x0) / b.cell), j = Math.floor((z - b.z0) / b.cell); return i < 0 || j < 0 || i >= b.w || j >= b.h ? 0 : b.v[j * b.w + i] * .25; };
+
+/** Takes the brush out of a circle, such as where forest birds feed beside a trail. */
+export function clear(b: Brush, x: number, z: number, r: number) { for (let j = Math.floor((z - r - b.z0) / b.cell); j <= (z + r - b.z0) / b.cell; j++) for (let i = Math.floor((x - r - b.x0) / b.cell); i <= (x + r - b.x0) / b.cell; i++) if (i >= 0 && j >= 0 && i < b.w && j < b.h && Math.hypot(b.x0 + (i + .5) * b.cell - x, b.z0 + (j + .5) * b.cell - z) < r) b.v[j * b.w + i] = 0; }
 
 let town: Brush | undefined;
 /** Runs of brush in a square of land `size` metres wide: x, z and length of each row, for the ground under it (gen.worker.ts). Nothing grows as lawn there. */
@@ -139,6 +143,6 @@ export class Thicket extends Pool {
 /** The town's undergrowth, for world.ts to keep up to date with its other pools. Empty anywhere else. */
 export async function overgrown(scene: THREE.Object3D, at: (x: number, z: number) => number): Promise<Pool[]> {
   if (REGION.id !== 'pa') return []; const get = async (n: string) => { const r = await fetch(REGION.data + n); if (!r.ok) throw new Error('Missing game data: ' + n); return r; }, walks = get('walks.json').then(r => r.json()), load = async (n: string, cell: number) => swept(mown(unpack(await (await get(n)).arrayBuffer(), cell)), await walks);
-  const [b, q] = await Promise.all([load('brush.bin', CELL), load('garden.bin', BED)]), leafless = season() === 'winter'; town = b;
+  const [b, q] = await Promise.all([load('brush.bin', CELL), load('garden.bin', BED)]), leafless = season() === 'winter'; for (const [x, z] of Object.values(GLADES)) clear(b, x, z, 9); town = b;
   return [new Thicket(scene, mound(44), cloth(brambleTex(), '#b9c08c', .42, .75), 6000, q, false, at, false, NEAR_BY), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#8d8072', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 3000, q, true, at, !leafless, NEAR_BY), new Thicket(scene, mound(), cloth(brambleTex(), leafless ? '#a5a67a' : '#dfe8c4', .42, .75), 9000, b, false, at), new Thicket(scene, leafless ? fan() : mound(31), leafless ? cloth(twigTex(), '#978b7c', .3, .4) : cloth(brambleTex(), '#f2ffd2', .42, .75), 9000, b, true, at, !leafless)];
 }

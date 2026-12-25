@@ -54,5 +54,10 @@ export const VIEWS: View[] = [
   { id: 'summit', n: 'The strait from Hurricane Hill', x: -7378, z: 14229, to: [-9368, -3693], t: 'The Elwha running out to sea, and ships like crumbs.' },
   { id: 'klahhane', n: 'Hurricane Ridge from Klahhane', x: -2230, z: 13885, to: [-5000, 16400], t: 'You were down there an hour ago.' },
 ];
+/** Beside a trail: so far along it, and so many metres off to one side. */
+const beside = (id: string, k: number, off: number): [number, number] => { const h = HIKES.find(q => q.id === id)!, q = along(h.p, h.len * k); return [q.x - q.uz * off, q.z + q.ux * off]; };
+/** Small clearings where forest birds feed (birds.ts), so that they can be seen from the trail. */
+export const GLADES = { jay: beside('living', .45, 7), thrush: beside('creek', .5, 6), deep: beside('forest', .35, 7), owl: beside('creek', .75, 6), camp: beside('high', .3, 4), rim: beside('cirque', .5, 5), hill: beside('hill', .35, 6), high: beside('high', .7, 7), raven: beside('cirque', .2, 9), top: beside('hill', .8, 9) } satisfies Record<string, [number, number]>;
+const OPEN = Object.values(GLADES);
 /** No wild tree stands around a photo point or in front of it. In the real places they are kept cut, or never grew. */
-export const cleared = (x: number, z: number) => VIEWS.some(v => { const dx = x - v.x, dz = z - v.z, d = Math.hypot(dx, dz); if (d > 140) return false; if (d < 11) return true; const l = Math.hypot(v.to[0] - v.x, v.to[1] - v.z), a = (dx * (v.to[0] - v.x) + dz * (v.to[1] - v.z)) / l, b = Math.abs(dx * (v.to[1] - v.z) - dz * (v.to[0] - v.x)) / l; return a > 0 && b < 9 + a * .32; });
+export const cleared = (x: number, z: number) => OPEN.some(g => Math.hypot(x - g[0], z - g[1]) < 9) || VIEWS.some(v => { const dx = x - v.x, dz = z - v.z, d = Math.hypot(dx, dz); if (d > 140) return false; if (d < 11) return true; const l = Math.hypot(v.to[0] - v.x, v.to[1] - v.z), a = (dx * (v.to[0] - v.x) + dz * (v.to[1] - v.z)) / l, b = Math.abs(dx * (v.to[1] - v.z) - dz * (v.to[0] - v.x)) / l; return a > 0 && b < 9 + a * .32; });
