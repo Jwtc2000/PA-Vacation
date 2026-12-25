@@ -36,8 +36,8 @@ export class Campus {
   sendDuty() { for (const m of this.members.values()) m.socket?.emit('duty', this.duty.view(m.pid, p => { const o = this.members.get(p); return !!o && o !== m && this.apart(m, o); })); }
   /** Town jobs, from where everybody is: moves them on, and pays for the rides that ended. */
   tickDuty(now) {
-    const D = this.duty, M = p => this.members.get(p); let news = false; for (const [p] of D.on) { const m = M(p); if (m?.fresh && m.state && D.move(p, where(m), now)) news = true; }
-    if (D.tick(now, p => { const m = M(p); return m ? where(m) : null; }, (a, b) => !!M(a) && !!M(b) && this.apart(M(a), M(b)))) news = true; for (const r of D.due.splice(0)) { news = true; Object.assign(r.res, this.books?.fare(M(r.by), M(r.who), r.res.fare, r.res.tip)); } if (news) this.sendDuty();
+    const D = this.duty, M = p => this.members.get(p); let news = false; for (const [p] of D.on) { const m = M(p); if (m?.fresh && m.state && D.move(p, where(m), now)) news = true; } if (D.count('police')) for (const m of this.members.values()) if (m.fresh && m.state && D.watch(m.pid, where(m), now)) news = true;
+    if (D.tick(now, p => { const m = M(p); return m ? where(m) : null; }, (a, b) => !!M(a) && !!M(b) && this.apart(M(a), M(b)))) news = true; for (const r of D.due.splice(0)) { news = true; Object.assign(r.res, this.books?.fare(M(r.by), M(r.who), r.res.fare, r.res.tip)); } for (const f of D.fines.splice(0)) { news = true; D.tix.push(Object.assign(f, this.books?.fine(M(f.by), M(f.who)))); } if (news) this.sendDuty();
   }
   sendRace() { this.io.to(this.code).emit('race', this.race.take()); }
   sendPizza() { this.emit('pizza', this.pizza.take()); }
