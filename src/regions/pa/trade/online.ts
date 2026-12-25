@@ -8,7 +8,7 @@ import { T } from './save';
 export interface Sold { k: GoodId; p: number; by: string }
 type Answer = { ok: boolean; err?: string; k?: GoodId; p?: number; home?: HomeView | null } & Partial<MarketState>;
 class Online {
-  st: MarketState = { tables: [], homes: [], in: [] }; private sock?: Socket; private seat = ''; private t = 0; private dirty = false; private late = 0; onSold?: (s: Sold) => void; onState?: () => void;
+  st: MarketState = { tables: [], taken: [], homes: [], in: [] }; private sock?: Socket; private seat = ''; private t = 0; private dirty = false; private late = 0; onSold?: (s: Sold) => void; onState?: () => void;
   constructor() { book.busy.push(() => this.dirty); }
   get on() { return G.net.on && !G.net.lost && G.net.mode === 'hang'; }
   /** Which table the player has. 0: none was free. */
@@ -21,8 +21,8 @@ class Online {
   private hear(s: Socket) { this.sock = s; s.on('market', (d: MarketState) => { this.st = d; this.onState?.(); }); s.on('sold', (d: Sold) => this.onSold?.(d)); }
   update(dt: number) {
     const s = G.net.sock; if (s && s !== this.sock) this.hear(s); const seat = this.on ? G.net.code + G.net.pid + (s?.id ?? '') : '';
-    if (seat !== this.seat) { this.seat = seat; this.dirty = false; this.late = G.t + 5; this.st = { tables: [], homes: [], in: [] }; this.onState?.(); if (seat) void this.ask({ op: 'state' }).then(r => { if (r.ok && r.tables) { this.st = { tables: r.tables, homes: r.homes ?? [], in: r.in ?? [] }; this.onState?.(); } }); }
-    if (!seat || !T().shop.open || this.slot) this.late = Math.max(this.late, G.t + 5); else if (G.t > this.late) { this.late = G.t + 600; G.ui.toast('Every table at the pier is taken. Your things still sell to the town from the supply stand.', 'note'); }
+    if (seat !== this.seat) { this.seat = seat; this.dirty = false; this.late = G.t + 5; this.st = { tables: [], taken: [], homes: [], in: [] }; this.onState?.(); if (seat) void this.ask({ op: 'state' }).then(r => { if (r.ok && r.tables) { this.st = { tables: r.tables, taken: r.taken ?? [], homes: r.homes ?? [], in: r.in ?? [] }; this.onState?.(); } }); }
+    if (!seat || !T().shop.open || this.slot) this.late = Math.max(this.late, G.t + 12); else if (G.t > this.late) { this.late = G.t + 600; G.ui.toast('The market is full, so your shop is out of sight while you are elsewhere. It sells just as well, and gets a place back when you come by.', 'note'); }
     if ((this.t -= dt) > 0 || !this.dirty) return; this.dirty = false; if (seat) void book.act({ t: 'shelf', ...this.table() });
   }
   /** The player's home changed: furniture, walls, or whether others may come in. */

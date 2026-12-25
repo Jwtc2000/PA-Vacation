@@ -12,7 +12,7 @@ export const OURS = /^(sk|td|bf|gt):|^(homes|shop|catch\$|fished|jigsaws)$/;
 type Some = Partial<Pick<SaveState, typeof KEYS[number]>>;
 type Obj = Record<string, unknown>;
 export interface Answer { ok: boolean; err?: string; r?: { f?: string; lb?: number; n?: number; usd?: number; over?: boolean } }
-interface Page { p?: Obj; all?: boolean; away?: { n: number; usd: number }; off?: boolean }
+interface Page { p?: Obj; all?: boolean; away?: { n: number; usd: number }; /** What a guest had on this browser is now the account's. */ came?: boolean; off?: boolean }
 /** Where money came from: a name the server knows (EARN), or the whole request, or false when the server hears of it another way. */
 export type Source = string | false | ({ t: string } & Obj);
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v ?? null)) as T, obj = (v: unknown): v is Obj => !!v && typeof v === 'object';
@@ -50,7 +50,7 @@ class Book {
   hear(d: Page) {
     if (d.off) { if (!this.told) G.ui?.toast('Your online progress could not be loaded yet. Trying again.', 'warn'); this.told = true; for (const f of this.ready.splice(0)) f(); return; }
     const first = !this.truth, late = first && !!this.own; if (d.all) this.truth = { ...blank() }; if (!this.truth || !d.p) return; Object.assign(this.truth, d.p); for (const f of this.ready.splice(0)) f(); this.told = false;
-    if (d.all) { this.lay(); if (late) this.refresh(); } if (d.away && G.playing) G.ui.toast(`Your table sold ${d.away.n} things. +$${d.away.usd}`, 'note', 'While you were away');
+    if (d.all) { this.lay(); if (late) this.refresh(); } if (d.came) G.ui?.toast('What you had as a guest on this browser now belongs to your account.', 'note', 'Welcome back'); if (d.away && G.playing) G.ui.toast(`Your table sold ${d.away.n} things. +$${d.away.usd}`, 'note', 'While you were away');
   }
   /** Waits for the record, a little while. */
   async loaded() { if (!this.truth) await new Promise<void>(ok => { this.ready.push(ok); setTimeout(ok, 3000); }); }

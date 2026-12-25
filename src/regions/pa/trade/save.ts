@@ -4,7 +4,7 @@ import { GOODS, KINDS, MOST, THINGS, UNITS, cleanHome, type GoodId, type Placed 
 
 /** One kind on the shelf. c: how far along the next sale is, 0 to 1. */
 export interface Shelf { k: GoodId; n: number; p: number; c: number }
-export interface Shop { name: [number, number]; /** When it opened, 0 while closed, and up to when its sales are worked out. */ open: number; seen: number; items: Shelf[]; /** Sold and taken since it was last opened, and ever. */ sold: number; took: number; all: number }
+export interface Shop { name: [number, number]; /** When it opened, 0 while closed, and up to when its sales are worked out. */ open: number; seen: number; items: Shelf[]; /** Sold and taken since it was last opened, and ever. */ sold: number; took: number; all: number; /** The place at the pier it had last. */ spot: number }
 export interface Home { unit: number; /** Paid up to this moment. */ until: number; wall: number; floor: number; open: boolean; items: Placed[] }
 export interface Trade {
   /** Caught and not yet sold: how many, and pounds together. */ fish: Record<string, { n: number; lb: number }>; /** The heaviest of each kind, in pounds. */ best: Record<string, number>;
@@ -21,7 +21,7 @@ export function mend(v: unknown): Trade {
   const name = (Array.isArray(s.name) ? s.name : [3, 1]).slice(0, 2).map(q => Math.floor(num(q, 0, 0, 11))) as [number, number]; while (name.length < 2) name.push(0);
   return {
     fish, best, rod: Math.floor(num(o.rod, 0, 0, 2)), pots: Math.floor(num(o.pots, 0, 0, 3)), out: (Array.isArray(o.out) ? o.out : []).map(obj).filter(q => typeof q.at === 'string').slice(0, 3).map(q => ({ at: q.at as string, t: num(q.t) })), store: Object.fromEntries(Object.entries(counts(o.store)).filter(([k]) => k in GOODS)),
-    shop: { name, open: num(s.open), seen: num(s.seen), items, sold: num(s.sold), took: num(s.took), all: num(s.all) }, home: clean && clean.unit < UNITS ? { ...clean, until: num(h.until) } : null, have: counts(o.have),
+    shop: { name, open: num(s.open), seen: num(s.seen), items, sold: num(s.sold), took: num(s.took), all: num(s.all), spot: Math.floor(num(s.spot, 0, 0, 99)) }, home: clean && clean.unit < UNITS ? { ...clean, until: num(h.until) } : null, have: counts(o.have),
   };
 }
 let of: unknown, mine: Trade;
