@@ -308,6 +308,50 @@
   ]
  },
  {
+  "id": "autumn_field_puresky",
+  "use": "Port Angeles sky clear",
+  "source": "https://polyhaven.com/a/autumn_field_puresky",
+  "license": "CC0 1.0",
+  "authors": [
+   "Jarod Guest",
+   "Sergej Majboroda"
+  ],
+  "changes": "turned, evened out in brightness and packed (tools/pa/make_skies.py)"
+ },
+ {
+  "id": "sunflowers_puresky",
+  "use": "Port Angeles sky partly",
+  "source": "https://polyhaven.com/a/sunflowers_puresky",
+  "license": "CC0 1.0",
+  "authors": [
+   "Jarod Guest",
+   "Sergej Majboroda"
+  ],
+  "changes": "turned, evened out in brightness and packed (tools/pa/make_skies.py)"
+ },
+ {
+  "id": "overcast_soil_puresky",
+  "use": "Port Angeles sky cloudy",
+  "source": "https://polyhaven.com/a/overcast_soil_puresky",
+  "license": "CC0 1.0",
+  "authors": [
+   "Jarod Guest",
+   "Sergej Majboroda"
+  ],
+  "changes": "turned, evened out in brightness and packed (tools/pa/make_skies.py)"
+ },
+ {
+  "id": "kloppenheim_06_puresky",
+  "use": "Port Angeles sky gold",
+  "source": "https://polyhaven.com/a/kloppenheim_06_puresky",
+  "license": "CC0 1.0",
+  "authors": [
+   "Greg Zaal",
+   "Jarod Guest"
+  ],
+  "changes": "turned, evened out in brightness and packed (tools/pa/make_skies.py)"
+ },
+ {
   "id": "sedan",
   "use": "model",
   "title": "Fairheaven LT '80 - Low poly model",

@@ -1,12 +1,23 @@
 // For whoever runs the server: read reports and act on them. Set the same OWNER_TOKEN here as on the server.
-//   node server/moderate.js                      open reports, newest last
-//   node server/moderate.js close <id> [reason]  closes the account behind a report (reason: underage, harassment, ...)
-//   node server/moderate.js dismiss <id>         nothing wrong
-//   node server/moderate.js reopen <id or key>   undoes a close (closing prints the key)
-const url = (process.env.SERVER_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, ''), token = process.env.OWNER_TOKEN, [op = 'list', id, why] = process.argv.slice(2);
-if (!token) { console.error('Set OWNER_TOKEN to the one the server has.'); process.exit(1); }
-if (!['list', 'close', 'dismiss', 'reopen'].includes(op) || op !== 'list' && !id) { console.error('Use: list, close <id> [reason], dismiss <id> or reopen <id>'); process.exit(1); }
-const H = { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, r = await fetch(`${url}/owner/${op === 'list' ? 'reports' : op}`, op === 'list' ? { headers: H } : { method: 'POST', headers: H, body: JSON.stringify({ id, why }) }), a = await r.json().catch(() => ({ error: `The server answered ${r.status}. Is OWNER_TOKEN set there?` }));
-if (!r.ok) { console.error(a.error); process.exit(1); }
-if (op !== 'list') console.log(op === 'close' ? `Closed ${a.name}: ${a.why}. To undo: node server/moderate.js reopen ${a.key}` : op === 'reopen' ? `Reopened ${a.name}` : 'Dismissed');
-else { const L = a.reports.filter(q => !q.outcome); if (!L.length) console.log('No open reports.'); for (const q of L) console.log(`\n${q.id}  ${new Date(q.at).toLocaleString()}  ${q.why.toUpperCase()}  ${q.name} on ${q.code}, ${q.by === 'game' ? 'noticed by the game' : 'from a player'}${q.note ? `\n  Note: ${q.note}` : ''}${q.heard != null ? `\n  Their voice reached the reporter ${Math.round(q.heard / 1000)} s before` : ''}${q.said.map(e => `\n  "${e.t}"`).join('')}`); }
+//   node server/moderate.js                         open reports, newest last, each with what was decided about that player before
+//   node server/moderate.js warn <id> [reason]      a warning they have to read (reason: harassment, hate, ...; left out, the report's own)
+//   node server/moderate.js mute <id> [hours] [reason]   no chat and no voice, 24 hours when no number is given
+//   node server/moderate.js ban <id> [days] [reason]     closes the account for a while, 7 days when no number is given
+//   node server/moderate.js close <id> [reason]     closes it for good (underage also deletes what the game keeps about them)
+//   node server/moderate.js dismiss <id>            nothing wrong. Somebody paused for writing that they are under 18 can play again
+//   node server/moderate.js reopen <id or key>      undoes a mute, ban or close
+//   node server/moderate.js hold <id> [days]        keeps a report past its 90 days, 365 when no number is given. release <id> ends that
+//   node server/moderate.js log                     what was decided, newest last
+// Instead of a report's id, every one but hold and release also takes a player's key (they are printed with each decision).
+import { DAY, HOUR, WHY } from './rules.js';
+const url = (process.env.SERVER_URL ?? 'http://127.0.0.1:3000').replace(/\/$/, ''), token = process.env.OWNER_TOKEN, [op = 'list', id, ...rest] = process.argv.slice(2), no = t => { console.error(t); process.exit(1); };
+if (!token) no('Set OWNER_TOKEN to the one the server has.');
+const ACTS = ['warn', 'mute', 'ban', 'close', 'dismiss', 'reopen', 'hold', 'release'], TIMED = { mute: HOUR, ban: DAY, hold: DAY }; if (!['list', 'log', ...ACTS].includes(op) || ACTS.includes(op) && !id) no(`Use: list, log, or one of ${ACTS.join(', ')} followed by a report's id`);
+const n = rest.find(q => /^\d+(\.\d+)?$/.test(q)), why = rest.find(q => q !== n); if (why && !WHY.includes(why)) no(`The reason is one of ${WHY.join(', ')}`); if (n !== undefined && !(TIMED[op] && +n > 0)) no(TIMED[op] ? 'The time has to be more than 0' : `${op} takes no time`);
+const body = { id, why, ...(n ? { ms: +n * TIMED[op] } : {}), ...(op === 'release' ? { ms: 0 } : {}) }, get = op === 'list' ? 'reports' : op === 'log' ? 'log' : '';
+const H = { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, r = await fetch(`${url}/owner/${get || (op === 'release' ? 'hold' : op)}`, get ? { headers: H } : { method: 'POST', headers: H, body: JSON.stringify(body) }).catch(e => no(`No answer from ${url}: ${e.message}`)), a = await r.json().catch(() => ({ error: `The server answered ${r.status}. Is OWNER_TOKEN set there?` }));
+if (!r.ok) no(a.error);
+const day = t => new Date(t).toLocaleString(), PAST = { warn: 'Warned', mute: 'Muted', ban: 'Closed', close: 'Closed', dismiss: 'Dismissed:', reopen: 'Reopened', hold: 'Holding the report about', release: 'No longer holding the report about', pause: 'Paused' }, line = e => `${day(e.at)}  ${e.op}${e.why ? `: ${e.why}` : ''}${e.till ? `, until ${day(e.till)}` : ''}`;
+if (op === 'log') { if (!a.log.length) console.log('Nothing decided yet.'); for (const e of a.log) console.log(`${line(e)}  ${e.who ?? ''}${e.report ? `  report ${e.report}` : ''}`); }
+else if (op !== 'list') console.log(`${PAST[op]} ${a.name}${['warn', 'mute', 'ban', 'close'].includes(op) ? ` for ${a.why}` : ''}${a.till ? `, until ${day(a.till)}` : op === 'close' ? ', for good' : ''}.${['mute', 'ban', 'close'].includes(op) ? ` To undo: node server/moderate.js reopen ${a.key}` : ''}`);
+else { const L = a.reports.filter(q => !q.outcome); if (!L.length) console.log('No open reports.'); for (const q of L) console.log(`\n${q.id}  ${day(q.at)}  ${q.why.toUpperCase()}  ${q.name} on ${q.code}, ${q.by === 'game' ? 'noticed by the game, which paused the account until you decide' : 'from a player'}${q.hold > Date.now() ? `\n  On hold until ${day(q.hold)}` : ''}${q.note ? `\n  Note: ${q.note}` : ''}${q.heard != null ? `\n  Their voice reached the reporter ${Math.round(q.heard / 1000)} s before` : ''}${q.said.map(e => `\n  "${e.t}"`).join('')}${(q.before ?? []).map(e => `\n  Before: ${line(e)}`).join('')}`); }

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
+import { PAPERS } from './papers.mjs';
 import { ground } from '../server/ground.js';
 import { Referee, TOWN } from '../server/move.js';
 import { STATE } from '../server/validate.js';
@@ -39,7 +40,7 @@ await test('the campus tests keep the original rules', () => { const r = new Ref
 
 // ---------------- through the real server
 const wait = ms => new Promise(r => setTimeout(r, ms)), S = createServer({ graceMs: 400 }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r));
-const join = async (d = {}) => { const s = io(`http://127.0.0.1:${S.server.address().port}`, { transports: ['websocket'], reconnection: false, forceNew: true }); open.push(s); await new Promise(r => s.once('connect', r)); const r = await s.timeout(3000).emitWithAck('join', { adult: true, name: 'T', look: { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, region: 'pa', ...d }); return { s, r, m: () => S.lobby.find(r.token)?.member }; };
+const join = async (d = {}) => { const s = io(`http://127.0.0.1:${S.server.address().port}`, { transports: ['websocket'], reconnection: false, forceNew: true }); open.push(s); await new Promise(r => s.once('connect', r)); const r = await s.timeout(3000).emitWithAck('join', { ...PAPERS, name: 'T', look: { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, region: 'pa', ...d }); return { s, r, m: () => S.lobby.find(r.token)?.member }; };
 await test('leaving and joining again does not give more trips, and nobody is thrown out for it', async () => {
   let n = 0, a; const spots = [[-52, -165], [950, 202], [-554, -441], [253, 51], [128, -217], [-52, -165]];
   for (const p of spots) { a = await join(); assert.ok(a.r.ok, a.r.err); a.s.emit('m', at(...p)); await wait(60); if (a.m().state) n++; if (p !== spots.at(-1)) { a.s.emit('leave'); await wait(20); } }

@@ -16,6 +16,7 @@ export interface Plan {
   /** How far past the opening the shopfronts painted on the wall make way for it, where 3 m is not enough. */ clear?: number;
   /** Corners of the box above that are not part of the room: u from and to, v from and to. */ out?: [number, number, number, number][];
   /** The building has a doorway of its own here (a landmark, the movie house), so only the doors are hung in it. */ bare?: boolean; /** Height of the opening, where it is not up to the ceiling. */ head?: number;
+  /** A lit sign that hangs out over the sidewalk: how far to the right of the door, how high its foot is, how wide, high and thick it is. */ blade?: [number, number, number, number, number];
   /** The walls of a hand-made landmark, which stands in for the map's building. */ shell?: number[];
   /** How far round the room the ground is brought down to the floor, where the usual 4.3 m would dig a pit into the slope next door. */ reach?: number;
 }
@@ -32,6 +33,10 @@ export const PLANS: Plan[] = [
   { id: 'cafe', b: 498, wall: [-244.03, -90.26, -283.85, -114.65], at: 40.4, left: 6, right: 5.4, deep: 11, door: 3.6, high: 3.7, paint: '#33475c', ink: '#f2e3c2', was: 'Cormorant Espresso' },
   { id: 'diner', b: 423, wall: [-37.68, -96.85, -50.24, -104.46], at: 7.3, left: 6.9, right: 6.9, deep: 16, door: 3.6, high: 3.6, paint: '#1f6c7a', ink: '#ffe9b8', was: 'Rain Barrel Diner', clear: 5.5 },
   { id: 'theater', b: 246, wall: [-97.15, .63, -108.81, -6.68], at: 6.88, left: 6.4, right: 6.4, deep: 37, door: 3.6, high: 5.6, paint: '#2e487a', ink: '#ffffff', out: [[4.1, 6.4, 9.4, 37]], bare: true, head: 2.35, reach: 2.8 },
+  // the bars. The night club's room is the size its owners gave a newspaper, 2,900 square feet with the pool room at the back; the other two are as wide as their fronts on Lincoln Street
+  { id: 'nightbar', b: 247, wall: [-457.84, -250.92, -444.95, -242.73], at: 2.95, left: 2.46, right: 11.8, deep: 19.5, door: 1.9, high: 3.5, paint: '#1f4157', ink: '#ffb3e6', was: 'Tidewater Diner', bare: true, head: 2.3, reach: 2.8, blade: [1.35, 2.55, 1.1, .7, .08] },
+  { id: 'tavern', b: 231, wall: [-47.22, -52.66, -24.96, -89.13], at: 23.03, left: 4.4, right: 3.3, deep: 12.8, door: 1.9, high: 3.2, paint: '#23453c', ink: '#ffe08a', was: "Sou'wester Pub", bare: true, head: 2.3, reach: 2.8, blade: [-1.76, 3.42, 1.08, 2.16, .16] },
+  { id: 'taproom', b: 268, wall: [-132.64, 86.06, -109.97, 50.18], at: 4.8, left: 2.6, right: 7.4, deep: 14.5, door: 1.9, high: 3.4, paint: '#7d3727', ink: '#bfe8ff', was: 'Ferry Dock Lounge', bare: true, head: 2.3, reach: 4.2, blade: [1.2, 2.16, .92, 1.42, .52] },
   { id: 'library', ...way('library'), left: 17.8, right: 9.2, deep: 34, high: 3.7, paint: '#2f4a4b', ink: '#dfe0da', out: [[-17.8, -3.6, 0, 5.4], [3.6, 9.2, 0, 5.4]] },
   { id: 'sealife', ...way('sealife'), left: 23.2, right: 7.4, deep: 11.5, high: 3.15, paint: '#24494d', ink: '#d9b25a', out: [[-23.2, -14.5, 0, 5.3], [1.5, 7.4, 5.3, 11.5], [-1.9, 1.5, 8.4, 11.5]] },
 ];
@@ -65,8 +70,9 @@ export function levelStores(T: Terrain, feet: Map<number, number[]>) {
   PLANS.forEach((p, k) => {
     const f = frame(p), foot = p.shell ?? feet.get(p.b), REACH = p.reach ?? 4.3, h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
     const i0 = Math.floor((Math.min(...xs) - 6 - m.x0) / c), i1 = Math.ceil((Math.max(...xs) + 6 - m.x0) / c), j0 = Math.floor((Math.min(...zs) - 6 - m.z0) / c), j1 = Math.ceil((Math.max(...zs) + 6 - m.z0) / c);
+    const next = PLANS.map((q, i) => [q, frame(q), step[i] < h] as const).filter(([q]) => q.b !== p.b).filter(([, g]) => Math.hypot(g.x - f.x, g.z - f.z) < 60); // a neighbor's floor is its own, and between two the lower one wins
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const x = m.x0 + (i + .5) * c, z = m.z0 + (j + .5) * c, [u, v] = toLocal(f, x, z); if (within(p, u, v) < -REACH) continue; const n = j * m.w + i;
+      const x = m.x0 + (i + .5) * c, z = m.z0 + (j + .5) * c, [u, v] = toLocal(f, x, z); if (within(p, u, v) < -REACH || next.some(([q, g, lower]) => { const w = within(q, ...toLocal(g, x, z)); return w > 0 || (w > -1.5 * c && lower); })) continue; const n = j * m.w + i;
       if (T.d[n] > h || !foot || inRing(x, z, foot)) T.d[n] = h;
     }
   });
