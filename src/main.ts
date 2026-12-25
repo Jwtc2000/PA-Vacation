@@ -60,6 +60,7 @@ import { ridgeSigns } from './regions/pa/ridgesigns';
 import { eagle } from './regions/pa/eagle';
 import { posts } from './regions/pa/posts';
 import { fences } from './regions/pa/fencecrash';
+import { isXbox } from './controls/console';
 import { controls } from './controls/controls';
 import { harbour } from './regions/pa/fleet/harbour';
 import { past } from './regions/pa/past';
@@ -131,7 +132,7 @@ async function boot() {
     G.net = new Net(); G.voice = new Voice(); const ui = G.ui = new UI(); controls.init(ui); applySettings(); G.input.gate = () => G.playing && !G.ui.blocking && !G.ui.hidden && !G.chess?.on && document.hasFocus(); last = performance.now(); r.setAnimationLoop(t => { if (skipFrame(t)) return; adapt((t - last) * pace()); frame(t); }); load.set(.95, 'Building the first few blocks'); await ui.wait(() => w.stats().chunks > 12, 9000); load.done();
     if (REGION.id === 'edmonds') edmonds.early(); /* the ferry is there behind the title screen */
     if (!await arriving(ui)) await (REGION.uw ? campusTitle : title)(ui); ashore(); /* PA-Vacation: a trip from another map skips the title screen (src/regions/travel.ts) */ G.snd.start(); applySettings(); await start();
-  } catch (e) { console.error(e); load.fail(e instanceof Error && /webgl/i.test(e.message) ? 'This browser could not start WebGL 2. Try a current Chrome, Edge or Firefox with hardware acceleration on.' : `Could not start: ${e instanceof Error ? e.message : e}`); }
+  } catch (e) { console.error(e); load.fail(e instanceof Error && /webgl/i.test(e.message) ? isXbox ? 'This console’s browser has no WebGL 2, which the game needs. Xbox One consoles may not have it. Try an Xbox Series X or S, or a computer.' : 'This browser could not start WebGL 2. Try a current Chrome, Edge or Firefox with hardware acceleration on.' : `Could not start: ${e instanceof Error ? e.message : e}`); }
 }
 async function start() {
   loadMap(); const l = new Loading(root), w = G.world, s = G.s; try {
