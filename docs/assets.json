@@ -1690,6 +1690,16 @@
   ]
  },
  {
+  "id": "100STYLE dataset",
+  "use": "how people walk, run and stand",
+  "source": "https://www.ianxmason.com/100style/",
+  "license": "CC BY 4.0",
+  "authors": [
+   "Ian Mason"
+  ],
+  "changes": "eleven takes, read from the GLB copy by CodePawl (https://huggingface.co/datasets/codepawl/100style-glb), cut to loops and fitted to our people by tools/pa/make_moves.py"
+ },
+ {
   "id": "Bricolage Grotesque",
   "use": "font",
   "source": "https://fontsource.org/fonts/bricolage-grotesque",

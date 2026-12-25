@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
-import { TABLES } from '../server/market.js';
+import { EACH, TABLES } from '../server/market.js';
 import { STATE } from '../server/validate.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new Promise((ok, no) => s.timeout(3000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }; let pass = 0;
 async function test(name, over, fn) {
@@ -26,9 +26,18 @@ await test('a table is shown to all, sells to those close by, and the money and 
   await ask(a.s, 'book', { t: 'close' }); await wait(40); assert.equal(b.got.st.tables.length, 0);
 });
 await test('two buyers and one piece: one gets it', {}, async ({ S, join }) => { const a = await join('Ann'), L = [await join('Bob'), await join('Cid'), await join('Dee')]; await table(S, a, [{ k: 'soap', n: 1, p: 8 }]); for (const q of L) stand(S, q, ...TABLES[1]); const r = await Promise.all(L.map(q => q.op({ op: 'buy', of: a.pid, k: 'soap', p: 8 }))); assert.equal(r.filter(q => q.ok).length, 1); await wait(30); assert.equal(a.got.sold.length, 1); });
-await test('six tables, then none; leaving frees one', {}, async ({ S, join }) => {
-  const L = []; for (const n of 'abcdefg') { const q = await join(n + n); L.push(q); assert.ok((await table(S, q, [{ k: 'soap', n: 1, p: 8 }])).ok); } await wait(40); const slots = () => new Map(L[6].got.st.tables.map(t => [t.pid, t.slot])); assert.deepEqual(L.map(q => slots().get(q.pid)), [1, 2, 3, 4, 5, 6, undefined]);
-  L[2].s.disconnect(); await wait(60); await ask(L[6].s, 'book', { t: 'tick' }); await wait(40); assert.equal(slots().get(L[6].pid), 3);
+await test('fourteen places; when all are taken, an owner who is there gets the one of an owner who is not, and loses nothing by it', { hardCap: 18, softCap: 18, maxPerIp: 30, maxSeatsPerIp: 30 }, async ({ S, join }) => {
+  const N = TABLES.length - 1, L = []; assert.equal(N, 14); for (let i = 0; i <= N; i++) { const q = await join(String.fromCharCode(97 + i).repeat(2)); L.push(q); assert.ok((await table(S, q, [{ k: 'soap', n: 1, p: 8 }])).ok); } await wait(40);
+  const slots = () => new Map(L[N].got.st.tables.map(t => [t.pid, t.slot])), tick = q => ask(q.s, 'book', { t: 'tick' }); assert.deepEqual(L.map(q => slots().get(q.pid)), [...Array.from({ length: N }, (_, i) => i + 1), undefined]); await tick(L[N]); await wait(30); assert.equal(slots().size, N); assert.ok(!slots().has(L[N].pid), 'took the place of someone who is there');
+  stand(S, L[4], 900, 900); await tick(L[N]); await wait(40); assert.equal(slots().get(L[N].pid), 5); assert.ok(!slots().has(L[4].pid)); const T = member(S, L[4]).book.d.trade; assert.ok(T.shop.open && T.shop.items[0].n + T.shop.sold === 1, 'the shop without a place was closed');
+  await tick(L[4]); await wait(30); assert.ok(!slots().has(L[4].pid), 'took a place from afar'); L[2].s.disconnect(); await wait(60); stand(S, L[4], ...TABLES[3]); await tick(L[4]); await wait(40); assert.equal(slots().get(L[4].pid), 3);
+});
+await test('a place is kept for next time when it is still free', {}, async ({ S, join }) => { const a = await join('Ann'), b = await join('Bob'); await table(S, a, [{ k: 'soap', n: 1, p: 8 }]); await table(S, b, [{ k: 'soap', n: 1, p: 8 }]); await ask(a.s, 'book', { t: 'close' }); await ask(b.s, 'book', { t: 'close' }); assert.ok((await table(S, b, [{ k: 'soap', n: 1, p: 8 }])).ok); await wait(30); assert.equal(a.got.st.tables[0].slot, 2); });
+await test('one player in two windows has one table', {}, async ({ S, join }) => {
+  const a = await join('Ann'), a2 = await join('Ann'), b = await join('Bob'); assert.notEqual(a.pid, a2.pid); await table(S, a, [{ k: 'soap', n: 2, p: 8 }]); await ask(a2.s, 'book', { t: 'tick' }); await wait(40); assert.deepEqual(b.got.st.tables.map(t => t.pid), [a.pid]); a.s.disconnect(); await wait(60); await ask(a2.s, 'book', { t: 'tick' }); await wait(40); assert.deepEqual(b.got.st.tables.map(t => t.pid), [a2.pid]);
+});
+await test('nobody can buy up a whole shop', {}, async ({ S, join }) => {
+  const a = await join('Ann'), b = await join('Bob'), c = await join('Cid'); await table(S, a, [{ k: 'soap', n: 12, p: 1 }, { k: 'taffy', n: 3, p: 1 }]); for (const q of [b, c]) stand(S, q, ...TABLES[1]); const buy = (q, k = 'soap') => q.op({ op: 'buy', of: a.pid, k, p: 1 }); for (let i = 0; i < EACH; i++) assert.ok((await buy(b)).ok); const m = member(S, b).book.d.money; await wait(1200); assert.equal((await buy(b)).err, 'many'); assert.equal(member(S, b).book.d.money, m, 'paid for nothing'); assert.ok((await buy(b, 'taffy')).ok, 'other kinds'); assert.ok((await buy(c)).ok, 'other buyers');
 });
 await test('a browser cannot set up tables or homes by itself', {}, async ({ S, join }) => {
   const a = await join('Ann'); for (const d of [null, 'x', {}, { op: 'nope' }, { op: 'table', name: [1, 2], items: [{ k: 'soap', n: 12, p: 1 }] }, { op: 'close' }, { op: 'home', home: { unit: 0, wall: 0, floor: 0, open: true, items: [] } }, { op: 'in', of: 'nobody' }, { op: 'in', of: { a: 1 } }]) assert.equal((await a.op(d)).ok, false, JSON.stringify(d)); assert.deepEqual([(await a.op({ op: 'state' })).tables, (await a.op({ op: 'state' })).homes], [[], []]);
@@ -40,6 +49,8 @@ await test('only an open home lets others in, and closing it shows them out', {}
   a.got.st = null; assert.ok((await b.op({ op: 'in', of: a.pid })).ok); await wait(30); assert.equal(a.got.st, null); await home(false); await wait(30); assert.deepEqual(b.got.st.in, [[a.pid, a.pid]]); assert.equal(room(b), undefined);
   await home(true); await b.op({ op: 'in', of: a.pid }); a.s.disconnect(); await wait(60); assert.deepEqual([b.got.st.in, b.got.st.homes], [[], []]);
 });
-await test('someone blocked can neither buy nor visit', {}, async ({ S, join }) => { const a = await join('Ann'), b = await join('Bob'); await table(S, a, [{ k: 'soap', n: 1, p: 8 }]); flat(S, a, { open: true }); await ask(a.s, 'book', { t: 'home', home: member(S, a).book.d.trade.home }); stand(S, b, ...TABLES[1]); const r = await ask(a.s, 'social', { op: 'block', pid: b.pid }); assert.ok(r.ok, JSON.stringify(r)); assert.equal((await b.op({ op: 'buy', of: a.pid, k: 'soap', p: 8 })).err, 'gone'); assert.equal((await b.op({ op: 'in', of: a.pid })).ok, false); });
+await test('someone blocked can neither buy nor visit', {}, async ({ S, join }) => { const a = await join('Ann'), b = await join('Bob'); await table(S, a, [{ k: 'soap', n: 1, p: 8 }]); flat(S, a, { open: true }); await ask(a.s, 'book', { t: 'home', home: member(S, a).book.d.trade.home }); stand(S, b, ...TABLES[1]); const r = await ask(a.s, 'social', { op: 'block', pid: b.pid }); assert.ok(r.ok, JSON.stringify(r)); assert.equal((await b.op({ op: 'buy', of: a.pid, k: 'soap', p: 8 })).err, 'gone'); assert.equal((await b.op({ op: 'in', of: a.pid })).ok, false);
+  await wait(40); const st = (await b.op({ op: 'state' })); assert.deepEqual([st.tables, st.taken, st.homes, b.got.st.tables, b.got.st.taken], [[], [1], [], [], [1]], 'still told of the shop'); assert.equal(a.got.st.tables.length, 1); await table(S, b, [{ k: 'soap', n: 1, p: 8 }]); await wait(40); assert.deepEqual([a.got.st.tables.map(t => t.pid), a.got.st.taken], [[a.pid], [2]], 'told of the shop of someone they blocked'); await ask(a.s, 'social', { op: 'unblock', pid: b.pid }); await wait(40); assert.equal(b.got.st.tables.length, 2);
+});
 await test('the campus has no market', {}, async ({ join }) => { const a = await join('Ann', { region: 'uw' }); assert.equal((await a.op({ op: 'state' })).ok, false); });
 console.log(`market: ${pass} passed`);
