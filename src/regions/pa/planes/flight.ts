@@ -67,7 +67,7 @@ export const RUNWAYS: { n: string; a: [number, number]; b: [number, number]; w: 
 ];
 export function field(x: number, z: number) { return RUNWAYS.find(({ a, b, w }) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < w + 6; })?.n; }
 /** How far a plane may go: the land the map has, less some room to turn. Past it the plane turns itself round. */
-export const SKY = { x0: -7000, x1: 4500, z0: -4300, z1: 16500 };
+export const SKY = { x0: -7000, x1: 4500, z0: -4300, z1: 16950 };
 export const past = (x: number, z: number) => x < SKY.x0 || x > SKY.x1 || z < SKY.z0 || z > SKY.z1;
 /** The way back from there: the bank that brings the nose round to the middle of the map. */
 export function homeward(f: Flight) { const cx = clamp(f.x, SKY.x0 + 2500, SKY.x1 - 2500), cz = clamp(f.z, SKY.z0 + 2500, SKY.z1 - 2500), a = Math.atan2(cx - f.x, cz - f.z) - f.yaw, d = Math.atan2(Math.sin(a), Math.cos(a)); return clamp(-d * 2, -.9, .9); }
