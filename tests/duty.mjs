@@ -4,17 +4,17 @@ import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
 import { PAPERS } from './papers.mjs';
 import { AGAIN_MS, COME_MS, Duty, SHOW_MS, WAIT_MS, placeName } from '../server/duty.js';
-import { FARE, JOBS, price } from '../server/fares.js';
+import { JOBS, price, TIP, TRUCK_NO } from '../server/fares.js';
 import { TOWN } from '../server/crew.js';
 import { SPOT } from '../server/gigs.js';
 import { ground } from '../server/ground.js';
 import { cleanMode, modesOf } from '../server/modes.js';
 import { STATE } from '../server/validate.js';
 let pass = 0; const t = async (name, fn) => { try { await fn(); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } };
-const G = ground('pa'), A = SPOT.veterans, B = SPOT.college, at = (x, z, kind = 'car') => ({ x, z, kind });
+const G = ground('pa'), A = SPOT.veterans, B = SPOT.college, at = (x, z, kind = 'car') => kind === 'truck' ? { x, z, kind: 'car', car: TRUCK_NO } : { x, z, kind, car: kind === 'car' ? 3 : -1 };
 function town() {
   const P = {}, D = new Duty(G), w = { P, D, now: 1e6, apart: () => false, tick(ms = 0) { w.now += ms; return D.tick(w.now, p => P[p] ?? null, (a, b) => w.apart(a, b)); }, put(p, x, z, kind = 'car', ms = 1000) { w.now += ms; P[p] = at(x, z, kind); return D.move(p, P[p], w.now); },
-    /** Drives p in a straight line at 20 m/s, then stands there. */ drive(p, x, z) { const a = P[p], d = Math.hypot(x - a.x, z - a.z), n = Math.ceil(d / 20); for (let i = 1; i <= n; i++) { w.put(p, a.x + (x - a.x) * i / n, a.z + (z - a.z) * i / n); w.tick(); } for (let i = 0; i < 3; i++) { w.put(p, x, z); w.tick(); } },
+    /** Drives p in a straight line at 20 m/s, then stands there. */ drive(p, x, z) { const a = P[p], d = Math.hypot(x - a.x, z - a.z), n = Math.ceil(d / 20), k = a.car === TRUCK_NO ? 'truck' : a.kind; for (let i = 1; i <= n; i++) { w.put(p, a.x + (x - a.x) * i / n, a.z + (z - a.z) * i / n, k); w.tick(); } for (let i = 0; i < 3; i++) { w.put(p, x, z, k); w.tick(); } },
     call: (p, x = B.x, z = B.z) => D.call(p, P[p], x, z, w.now), ride: p => D.mine(p) }; return w;
 }
 const pair = () => { const w = town(); assert.ok(w.D.start('d', 'taxi').ok); w.put('d', A.x + 200, A.z); w.P.p = at(A.x, A.z, 'foot'); const r = w.call('p'); assert.ok(r.ok, r.err); w.id = r.id; return w; };
@@ -24,7 +24,7 @@ await t('kinds of server: roleplay only in Port Angeles, anything odd is the usu
 });
 await t('a ride: called, taken, picked up, dropped off, and paid by the way driven', () => {
   const w = pair(), { D } = w; assert.equal(D.view('d').rides.length, 1); assert.equal(D.view('d').rides[0].to.n, 'Peninsula College'); assert.ok(D.take('d', w.id, w.now).ok); assert.equal(D.hop('p', w.P.p, w.now).err, 'far'); w.drive('d', A.x + 4, A.z); assert.ok(D.hop('p', w.P.p, w.now).ok); assert.equal(w.ride('d').phase, 'ride');
-  w.drive('d', B.x, B.z); const [r] = D.due.splice(0), far = Math.hypot(B.x - A.x - 4, B.z - A.z); assert.ok(r?.res.done, 'not finished'); assert.ok(Math.abs(r.res.fare - price(far)) <= 1, `${r.res.fare} for ${far} m`); assert.equal(r.res.tip, Math.round(r.res.fare * FARE.tip)); assert.equal(D.mine('p'), null); w.tick(SHOW_MS + 1); assert.equal(D.all.size, 0);
+  w.drive('d', B.x, B.z); const [r] = D.due.splice(0), far = Math.hypot(B.x - A.x - 4, B.z - A.z); assert.ok(r?.res.done, 'not finished'); assert.ok(Math.abs(r.res.fare - price(far)) <= 1, `${r.res.fare} for ${far} m`); assert.equal(r.res.tip, Math.round(r.res.fare * TIP)); assert.equal(D.mine('p'), null); w.tick(SHOW_MS + 1); assert.equal(D.all.size, 0);
 });
 await t('circles earn no more, and a teleport counts for nothing', () => {
   let w = pair(); w.D.take('d', w.id, w.now); w.drive('d', A.x + 4, A.z); w.D.hop('p', w.P.p, w.now); for (let i = 0; i < 20; i++) { w.drive('d', A.x + 600, A.z); w.drive('d', A.x + 4, A.z); } w.drive('d', B.x, B.z); const r = w.D.due[0].res; assert.ok(r.fare <= price(Math.hypot(B.x - A.x, B.z - A.z) * 1.81), `${r.fare}`);
@@ -34,9 +34,9 @@ await t('getting out early pays the way so far without a tip; a driver who leave
   const go = () => { const w = pair(); w.D.take('d', w.id, w.now); w.drive('d', A.x + 4, A.z); w.D.hop('p', w.P.p, w.now); w.drive('d', A.x + 700, A.z); return w; }; let w = go(); assert.ok(w.D.quit('p', w.now).ok); let r = w.D.due[0].res; assert.ok(r.fare > 5 && r.tip === 0 && !r.done);
   w = go(); w.put('d', A.x + 720, A.z); assert.equal(w.D.quit('p', w.now).err, 'moving'); w.put('d', A.x + 720, A.z, 'foot'); assert.equal(w.D.due[0].res.done, false); w = go(); w.tick(20000); assert.equal(w.D.due.length, 1, 'a driver whose line went quiet'); w = go(); w.D.gone('p', w.now); assert.equal(w.D.due.length, 1);
 });
-await t('bumps take from the tip', () => { const w = pair(); w.D.take('d', w.id, w.now); assert.equal(w.D.bump('d'), false); w.drive('d', A.x + 4, A.z); w.D.hop('p', w.P.p, w.now); assert.equal(w.D.bump('p'), false); w.D.bump('d'); w.drive('d', B.x, B.z); const r = w.D.due[0].res; assert.equal(r.tip, Math.round(r.fare * FARE.tip * .75)); });
+await t('bumps take from the tip', () => { const w = pair(); w.D.take('d', w.id, w.now); assert.equal(w.D.bump('d'), false); w.drive('d', A.x + 4, A.z); w.D.hop('p', w.P.p, w.now); assert.equal(w.D.bump('p'), false); w.D.bump('d'); w.drive('d', B.x, B.z); const r = w.D.due[0].res; assert.equal(r.tip, Math.round(r.fare * TIP * .75)); });
 await t('what is refused: no driver, water, too near, on wheels, two at once, a full job', () => {
-  const w = town(); w.P.p = at(A.x, A.z, 'foot'); assert.equal(w.call('p').err, 'none'); w.D.start('d', 'taxi'); assert.equal(w.call('p', A.x + 50, A.z).err, 'near'); assert.equal(w.call('p', 400, -1500).err, 'where', 'the harbor'); assert.equal(w.call('p', NaN, 0).err, 'where'); assert.equal(w.call('p', 9e7, 0).err, 'where'); w.P.p = at(A.x, A.z, 'car'); assert.equal(w.call('p').err, 'foot'); w.P.p = null; assert.equal(w.call('p').err, 'foot');
+  const w = town(); w.P.p = at(A.x, A.z, 'foot'); assert.equal(w.call('p').err, 'none'); w.D.start('d', 'taxi'); assert.equal(w.call('p', A.x + 50, A.z).err, 'near'); assert.equal(w.call('p', 400, -1500).err, 'where', 'the harbor'); assert.equal(w.call('p', NaN, 0).err, 'where'); assert.equal(w.call('p', 9e7, 0).err, 'where'); w.P.p = at(A.x, A.z, 'car'); assert.equal(w.call('p').err, 'none', 'in a car that is a tow, and nobody tows'); w.P.p = at(A.x, A.z, 'bike'); assert.equal(w.call('p').err, 'foot'); w.P.p = null; assert.equal(w.call('p').err, 'foot');
   w.P.p = at(A.x, A.z, 'foot'); assert.ok(w.call('p').ok); assert.equal(w.call('p').err, 'busy'); assert.equal(w.D.start('p', 'taxi').err, 'busy'); assert.ok(w.D.quit('p', w.now).ok); assert.equal(w.call('p').err, 'slow'); w.now += AGAIN_MS; assert.ok(w.call('p').ok); for (const j of ['constructor', null, 'mayor']) assert.equal(w.D.start('x', j).err, 'bad'); for (let i = 1; i < JOBS.taxi.most; i++) assert.ok(w.D.start('d' + i, 'taxi').ok); assert.equal(w.D.start('z', 'taxi').err, 'full');
 });
 await t('nobody waits for ever, and a driver who drops a call is not offered it again', () => {
@@ -44,6 +44,14 @@ await t('nobody waits for ever, and a driver who drops a call is not offered it 
   w = pair(); w.D.stop('d', w.now); w.tick(); assert.equal(w.D.all.size, 0, 'the last driver went home'); w = pair(); w.D.take('d', w.id, w.now); w.P.p = at(A.x + 60, A.z, 'foot'); assert.ok(w.tick()); assert.equal(w.ride('d').from.x, A.x + 60, 'walked on');
 });
 await t('someone blocked is neither shown nor driven', () => { const w = pair(); assert.equal(w.D.view('d', p => p === 'p').rides.length, 0); w.D.take('d', w.id, w.now); w.apart = () => true; w.tick(); assert.equal(w.ride('d'), null); });
+await t('a tow: only from a car, only by a tow truck, and paid by its own prices', () => {
+  const w = town(); w.D.start('d', 'tow'); w.D.start('x', 'taxi'); w.put('d', A.x + 200, A.z, 'car'); w.P.p = at(A.x, A.z, 'truck'); assert.equal(w.call('p').err, 'foot', 'a truck on a truck'); w.P.p = at(A.x, A.z, 'car'); const c = w.call('p'); assert.ok(c.ok, c.err); assert.equal(w.D.view('x').rides.length, 0, 'a taxi hears of it'); assert.equal(w.D.view('d').rides[0].job, 'tow'); assert.equal(w.D.take('x', c.id, w.now).err, 'gone'); assert.ok(w.D.take('d', c.id, w.now).ok);
+  w.drive('d', A.x + 6, A.z); assert.equal(w.D.hop('p', w.P.p, w.now).err, 'far', 'loaded on a plain car'); w.put('d', A.x + 6, A.z, 'truck'); w.put('d', A.x + 6, A.z, 'truck'); assert.equal(w.D.hop('p', at(A.x, A.z, 'foot'), w.now).err, 'far', 'without their car'); assert.ok(w.D.hop('p', w.P.p, w.now).ok); assert.deepEqual(w.D.view('x').up, [['p', 'd']]);
+  w.drive('d', B.x, B.z); const [r] = w.D.due; assert.ok(r.res.done); assert.ok(Math.abs(r.res.fare - price(Math.hypot(B.x - A.x - 6, B.z - A.z), 'tow')) <= 1); assert.ok(r.res.fare > price(500)); assert.deepEqual(w.D.view('x').up, []);
+});
+await t('a tow driver finds a broken-down car, and swapping the truck ends the ride', () => {
+  const w = town(), h = TOWN.houses[50]; w.D.start('d', 'tow'); w.put('d', h[0], h[1], 'car'); assert.equal(w.D.town('d', w.now).err, 'truck'); w.put('d', h[0], h[1], 'truck'); assert.ok(w.D.town('d', w.now).ok); const q = w.ride('d'); w.drive('d', q.from.x, q.from.z); assert.equal(q.phase, 'ride'); w.put('d', q.from.x, q.from.z, 'car'); assert.equal(q.res.done, false);
+});
 await t('somebody from town: picked up and dropped off by stopping there', () => {
   for (let i = 0; i < 25; i++) { const w = town(); w.D.start('d', 'taxi'); assert.equal(w.D.town('d', w.now).err, 'car'); const h = TOWN.houses[i * 7 % TOWN.houses.length]; w.put('d', h[0], h[1]); const r = w.D.town('d', w.now); assert.ok(r.ok, r.err); const q = w.ride('d'); assert.ok(q.wait && q.off && q.from.n && q.to.n); w.drive('d', q.from.x, q.from.z); assert.equal(q.phase, 'ride'); w.drive('d', q.to.x, q.to.z); assert.ok(q.res.done && q.res.fare >= 7, JSON.stringify(q.res)); }
   assert.equal(placeName(B.x, B.z), 'Peninsula College'); assert.equal(typeof placeName(1e6, 1e6), 'string');
