@@ -35,6 +35,16 @@ The menu is the logo at full size. Its line is the real climb by road from City 
 - It opens with the name and "Click to start" ("Tap" on a touch screen, "Press A" with a controller). Browsers keep a page silent until the player presses something, so that press is what starts the music.
 - To add a choice, add one `bt(...)` line in `src/pa/title.ts`; the stops space themselves. `src/pa/titleCam.ts` has the views.
 
+## Screens in play
+
+`src/pa/screens.css` restyles the windows, the on-screen display and dialogue; the markup stays the original's. `src/pa/chart.ts` draws the maps' pins, compass and scale.
+
+- Things that report (clock, money, prompts, the current task) are dark glass. The line in the corner card is the climb, filled as far as the player is to the next level.
+- Place names and announcements are painted wooden signs, like a trailhead's. Messages are slips of paper.
+- Windows open with an evening sky over the ridge. The pause menu is the climb again, stood up at the side with the town in view.
+- The maps are sailing charts: buff land, pale sea, a compass for the small map's rim. `src/pa/chartpic.ts` recolors the map pictures in the build and the dev server. The pictures in `public/` keep the original's colors, which several map tools look for.
+- A new kind of place gets its pin in `BY` in `chart.ts`.
+
 ## Colours
 
 In `src/pa/palette.ts`, and as variables in `src/pa/theme.css`.

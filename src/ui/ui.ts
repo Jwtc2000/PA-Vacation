@@ -16,6 +16,7 @@ import { character, pauseMenu, settings } from './menu';
 import { minimap, openMap, type Pick } from './map';
 import { Social } from './social';
 import { h, miles } from './dom';
+import { small } from '../pa/chart';
 import { WORDS } from '../regions/words';
 export { h, esc } from './dom';
 
@@ -31,7 +32,7 @@ export class UI {
   /** Moves an element into the bottom stack. */
   dock(el: HTMLElement) { const k = [...el.classList].find(c => c in DOCK); el.style.order = String(DOCK[k ?? 'low'] ?? 4); el.classList.add('bs'); this.bot.append(el); } private hud = h('div', 'hud'); private stack: Modal[] = []; private ph = REGION.uw ? new Phone(this) : new TownPhone(this); soc = new Social(this); photoMode = false; zoom = 50; private fadeEl = h('div', 'fade'); private feed = h('div', 'feed'); private barks: { o: THREE.Object3D; el: HTMLElement; t: number }[] = []; private ht = 0; private mt = 0; private mc = h('canvas'); private e: Record<string, HTMLElement> = {}; private banT = 0; private ban?: HTMLElement; private banQ: [string, string, boolean][] = []; private snap: (() => void) | null = null; private shotEl?: HTMLElement; hidden = false;
   constructor() {
-    const k = (n: string) => this.e[n] = h('div', n), st = k('stat'); st.classList.add('sh'); st.append(k('clk'), k('day'), k('cash'), k('lvl'), k('stars')); this.e.cash.append(h('b')); this.e.lvl.append(h('b'), h('i')); const mini = h('div', 'mini'); this.mc.width = 424; this.mc.height = 300; const pl = k('place'); pl.classList.add('sh'); mini.append(pl, this.mc);
+    const k = (n: string) => this.e[n] = h('div', n), st = k('stat'); st.classList.add('sh'); st.append(k('clk'), k('day'), k('cash'), k('lvl'), k('stars')); this.e.cash.append(h('b')); this.e.lvl.append(h('b'), h('i')); const mini = h('div', 'mini'); this.mc.width = 424; this.mc.height = 300; small(this.mc); const pl = k('place'); pl.classList.add('sh'); mini.append(pl, this.mc);
     this.hud.append(this.soc.id, st, mini, this.soc.log, this.soc.mic, k('prm'), k('spd'), k('way'), k('dot'), this.feed); this.e.spd.classList.add('sh'); this.e.way.classList.add('sh'); this.root.append(this.hud, this.bot, this.fadeEl); this.hud.classList.add('off'); this.dock(this.e.prm);
     // Everything that shows text at the bottom middle goes into one stack, so two of them never sit on top of each other.
     new MutationObserver(L => { for (const r of L) for (const n of r.addedNodes) if (n instanceof HTMLElement && n.parentElement !== this.bot && [...n.classList].some(c => c in DOCK || (c === 'low' && n.classList.contains('ban')))) this.dock(n); }).observe(this.root, { childList: true }); this.feed.setAttribute('aria-live', 'polite');
@@ -49,7 +50,7 @@ export class UI {
   escape() { const m = this.stack.at(-1); if (!m) return; if (m.esc) m.esc(); else if (m.kind === 'phone') this.ph.back(); else this.close(); }
   onEsc(f: () => void) { const m = this.stack.at(-1); if (m) m.esc = f; }
   get blocking() { return this.stack.length > 0 || this.photoMode; } get paused() { return this.stack.some(m => PAUSES.has(m.kind)); } get top() { return this.stack.at(-1)?.kind ?? ''; }
-  modal(kind: string, onClose?: () => void, o: { esc?: () => void; step?: () => void } = {}) { const el = h('div', 'veil'); this.root.insertBefore(el, this.fadeEl); this.stack.push({ kind, el, onClose, ...o }); G.input.enabled = false; G.input.unlock(); this.hud.classList.toggle('off', PAUSES.has(kind) || this.film || !G.playing); return el; }
+  modal(kind: string, onClose?: () => void, o: { esc?: () => void; step?: () => void } = {}) { const el = h('div', 'veil'); el.dataset.kind = kind; this.root.insertBefore(el, this.fadeEl); this.stack.push({ kind, el, onClose, ...o }); G.input.enabled = false; G.input.unlock(); this.hud.classList.toggle('off', PAUSES.has(kind) || this.film || !G.playing); return el; }
   private drop(m: Modal) { const i = this.stack.indexOf(m); if (i < 0) return; this.stack.splice(i, 1); m.el.remove(); m.onClose?.(); if (!this.stack.length) { G.input.enabled = true; G.input.down.clear(); G.input.end(); if (G.playing) { this.hud.classList.toggle('off', this.film); if (!G.chess?.on) G.input.lock(); } } }
   close() { const m = this.stack.at(-1); if (m) { G.snd.ui('close'); this.drop(m); } }
   /** Removes the top window without the closing sound. */
