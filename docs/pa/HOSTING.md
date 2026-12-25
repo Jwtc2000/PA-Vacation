@@ -16,13 +16,13 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 
 - [ ] **City of Port Angeles map data.** The city's map server states no license ([NOTICE.md](../../NOTICE.md)). Ask the city, or leave those shapes out of the public game.
 - [ ] **The age check, report, block and chat filter** are merged and tried by two people.
-- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. Have someone who knows the law check it and the 18+ rule. Then fill in the name of the hosting company and take off the draft box. `tests/pa_privacy.test.ts` checks its numbers against the code; change the notice whenever the game starts keeping something new.
+- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. It was checked line by line against the code and against the law on 2026-12-25, but not by a lawyer; one hour of a lawyer's time on it and on the 18+ rule is still worth having. Before opening: fill in the name of the hosting company, check that it still says where the game is offered, and put the opening date in place of the draft box. `tests/pa_privacy.test.ts` checks its numbers and promises against the code; change the notice whenever the game starts keeping something new. [Privacy requests and promises](#privacy-requests-and-promises) lists what it commits you to.
 - [ ] **Credits** still open from the title screen and name OpenStreetMap, the original game and its author.
 - [ ] **A backup.** Supabase Free makes none. Turn on ours ([Backups](#backups)), copy one to your computer, and put it back once into a spare project to see that it works.
 
 ## 1. Supabase
 
-1. Make a free account and a project at https://supabase.com, in a West US region.
+1. Make a free account and a project at https://supabase.com, in a West US region. The privacy notice says the accounts are kept in the United States, so do not pick a region elsewhere.
 2. **SQL Editor**: paste each file in `supabase/migrations`, oldest first, and run it.
 3. **Authentication, URL Configuration**: Site URL `https://YOUR-ADDRESS`, and add the redirect address `https://YOUR-ADDRESS/**`. For testing at home also add `http://localhost:5199/**`.
 4. **Authentication, Sign In / Providers**: turn on Google, Discord or both. Each page there shows the callback address to paste into Google's or Discord's developer site, which gives you an id and a secret to paste back. Turn **Email** off: the free mail sender only allows 2 messages an hour. Both developer sites also ask for a link to the privacy notice: `https://YOUR-ADDRESS/privacy.html`. Before it shows the game's name and logo on its sign-in page, Google checks that you own the address, so a free duckdns.org one may not pass; a name of your own does.
@@ -107,4 +107,31 @@ bash hosting/restore.sh pa-backup-key.txt ~/pa-backups/DATE-game.sql.gz.age
 - **Turn it off:** `docker compose down`. **Go back a version:** put the older commit's id in place of `live` in `compose.yaml`.
 - **A leaked secret key:** make a new one in Supabase, put it in `.env`, run `docker compose up -d`, then delete the old one.
 
-Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`. Money and progress from playing online are then small files in `/opt/pa-vacation/data/players` (`BOOK_DIR`), one for each browser. With accounts they are in the `pa_books` table.
+Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`. Money and progress from playing online are then small files in `/opt/pa-vacation/data/players` (`BOOK_DIR`), one for each browser. With accounts they are in the `pa_books` table. The privacy notice only describes play with accounts. Guests have no way to see or delete what is kept about them, so do not open the game to the public this way without adding that to the notice first.
+
+## Privacy requests and promises
+
+The [privacy notice](../../public/privacy.html) makes promises that no code keeps for you. This is the list.
+
+- **Answer within 30 days** when someone writes to the notice's address to see, correct or delete what is kept about them. Act only on mail from the address of the account itself: find it under **Authentication, Users** in Supabase, which also shows the account's id.
+- **A copy of what is kept.** In the SQL Editor, with the id in place of `ID`:
+
+  ```sql
+  select * from pa_accounts where id = 'ID';
+  select region, at, data from pa_saves where id = 'ID';
+  select data from pa_books where key = 'u:ID';
+  select other, name, at from pa_friends where key = 'u:ID';
+  select other, name, at from pa_blocks where key = 'u:ID';
+  select at, body - 'by' as report, outcome from pa_reports where who_key = 'u:ID';   -- never who reported them
+  select at, body, outcome from pa_reports where by_key = 'u:ID';
+  ```
+
+  Send it with the email address, name and picture that **Authentication, Users** shows for them.
+- **Deleting for someone who cannot do it in the game**, such as the owner of a closed account or a parent writing for a child: run `select pa_forget('ID')`, then delete the user under **Authentication, Users**. The row in `pa_closed` stays. Nothing remembers the Google or Discord account itself, so that person can sign in again as somebody new.
+- **Someone under 18.** Close the account with the report tool, or with `select pa_close('u:ID', 'underage')`. The server then deletes their sign-in as well, within five minutes. Check under **Authentication, Users** that it is gone.
+- **Backups** hold deleted accounts for up to 30 days, here and on your computer. After putting a backup back, delete again whoever was deleted since that night, and close again whoever was closed.
+- **If accounts or reports are exposed:** write to the signed-in players by email and put a line on the title screen, without delay. Washington's law on this is RCW 19.255.010, and Discord asks to be told too.
+- **Before the notice changes in a way that matters:** post the new one with its date, and put a line on the title screen at least 14 days ahead. If it changes what happens with what Google or Discord tell the game, signed-in players must be asked to agree first, which needs a small addition to the game.
+- **Email addresses are for answering people and for security warnings only.** Never send news or invitations to them.
+- **Supabase's own records.** Under **Authentication, Audit Logs**, turn off **Write audit logs to the database**. The game does not use them, and Supabase does not say whether they go when an account is deleted.
+- **The hosting company and Supabase work for you.** Supabase's data processing addendum is part of its terms of service. Check that the hosting company has one too, and name the company in the notice.
