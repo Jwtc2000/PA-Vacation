@@ -1014,6 +1014,19 @@ def shops():
     # ---- 74 wall 1: tan-red brick with paler bands and a small plaque (the grocery's short Lincoln Street corner)
     w = Wall(74, 1); w.panel(0, 7.6, 0, 6.84, '#94705f', 'brick').panel(1, 1.5, 2.2, 2.6, '#d9d6d0', 'panel', .06)
     for h in (1.95, 3.3, 4.6, 5.9): w.box(0, 7.6, h, h + .14, '#b39686', .03, .05, 'brick')
+    # ---- 3877: a two-storey pale clapboard house on Lincoln Street with a turquoise shop under a flat canopy, a stone and orange restaurant front beside it and a pink board wing behind
+    TRQ, ORG, PINK, GLS = '#45b4d2', '#cf5a30', '#e3aca0', '#566068'
+    def up(w, a, b, lo, hi, mid=0):      # an upper window above the listed height: a white frame and dark glass as thin boxes
+        w.box(a - .1, b + .1, lo - .1, hi + .1, '#dfe5e2', .03, .07).box(a, b, lo, hi, GLS, .07, .09)
+        if mid: w.box((a + b) / 2 - .05, (a + b) / 2 + .05, lo, hi, '#dfe5e2', .09, .11)
+        w.box(a, b, (lo + hi) / 2 - .04, (lo + hi) / 2 + .04, '#dfe5e2', .09, .11)
+    w = Wall(3877, 0); w.door(.5, 1.5, 0, 2.45, '#2a3f8f').door(10.2, 11.2, .35, 2.6, '#e4e6e4', 1).box(10.1, 11.3, 0, .35, '#8a8c8a', 0, .8, 'concrete').box(9.6, 11.8, 2.85, 3.3, '#8fa09c', 0, .7, 'shingle').win(13.1, 14.4, 1.4, 2.3, 2, frame='#dfe5e2', glass=GLS).win(17.6, 18.7, 1.5, 2.2, 2, frame='#dfe5e2', glass=GLS).box(5.6, 7.5, 1.4, 1.9, '#2e2f31', .03, .25).box(7.9, 8.7, 1.5, 2.7, '#8d9496', .03, .3).box(2.3, 2.42, 0, 6.3, '#aebcb9', .03, .13).box(8.15, 8.27, 2.7, 6.3, '#7c8482', .03, .1)
+    for a, b, m in ((1, 2, 0), (4.6, 6.7, 1), (12.7, 13.6, 0), (14.9, 15.7, 0), (17.5, 18.5, 0)): up(w, a, b, 4.1, 5.5, m)
+    w = Wall(3877, 1, 3.6, 0, 1.447, 1.17); w.panel(3.6, 10.3, 0, 2.6, TRQ).box(3.6, 10.35, 2.6, 2.9, '#7fcbe0', 0, 1.3).win(4.2, 5.4, .5, 2.1, 2, frame='#e8eef0', glass=GLS).door(5.6, 6.2, 0, 2.1, '#e8eef0', 1).win(6.5, 7.9, .5, 2.1, 2, frame='#e8eef0', glass=GLS).door(8, 8.6, 0, 2.1, '#e8eef0', 1).win(9.3, 9.9, 1.6, 2.1, 2, frame='#e8eef0', glass=GLS)
+    for a, b in ((4.45, 5.05), (6.2, 6.9), (8.6, 9.2)): w.box(a, b, 3.6, 4.6, GLS, .07, .09).box(a - .07, b + .07, 3.53, 4.67, '#dfe5e2', .03, .07).box(a, b, 4.07, 4.13, '#dfe5e2', .09, .11)
+    w.panel(10.4, 11.3, 0, 1.9, '#e6e6e2').panel(11.3, 16.8, 0, 2.2, '#8c8676', 'rubble', .12).box(11.9, 13.1, .3, 1.75, '#2b2622', .12, .15).box(14.6, 16, .3, 1.75, '#2b2622', .12, .15).door(13.5, 14.2, 0, 1.9, '#6e2a22').skirt(11.2, 16.9, 2.2, 3.3, ORG, .9, 11.5, 16.6).box(13.3, 16.8, 3.3, 4.4, ORG, -.3, .1, 'stucco').box(11.3, 13.3, 3.3, 3.75, ORG, -.3, .1, 'stucco').box(13.95, 14.55, 3.4, 5.4, '#2a2624', .1, .35)
+    w = Wall(3877, 2, 1.2, 0, 1.24); w.panel(1.2, 3.1, 0, 3.24, '#8c8676', 'rubble', .05).panel(3.1, 21.5, 0, 3.24, PINK, 'siding').win(16.2, 17.9, 1.9, 2.95, 2, frame='#b9857a', glass=GLS).win(20, 20.7, 1.8, 2.4, frame='#b9857a', glass=GLS).box(3.1, 21.5, 3.1, 3.24, '#d8dcd8', 0, .3).hedge(5, 12, 0, 1.6, '#4a5a3a', .4, 1.6).hedge(13.5, 16, 0, .9, '#3f5a36', .4, 1.4)
+    w = Wall(3877, 3); w.panel(0, 7.9, 0, 4.02, PINK, 'siding').win(2.7, 5.2, .6, 2.1, 3, frame='#b9857a', glass=GLS)
 
 
 def split(C):
