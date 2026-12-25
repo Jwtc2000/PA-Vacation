@@ -28,7 +28,8 @@ set session_replication_role = origin;
 delete from public.pa_accounts a where not exists (select from auth.users u where u.id = a.id);
 delete from public.pa_friends f where exists (select from unnest(array[f.key, f.other]) k where k like 'u:%' and not exists (select from auth.users u where 'u:' || u.id = k));
 delete from public.pa_blocks f where exists (select from unnest(array[f.key, f.other]) k where k like 'u:%' and not exists (select from auth.users u where 'u:' || u.id = k));
-delete from public.pa_reports r where r.by_key like 'u:%' and not exists (select from auth.users u where 'u:' || u.id = r.by_key);
+update public.pa_reports r set by_key = 'gone', body = jsonb_set(body, '{by}', '"gone"') where r.by_key like 'u:%' and (hold_till is null or hold_till < now()) and not exists (select from auth.users u where 'u:' || u.id = r.by_key);
+delete from public.pa_marks m where m.key like 'u:%' and not exists (select from auth.users u where 'u:' || u.id = m.key);
 SQL
     ;;
   *-signin.sql.gz.age) echo "do \$\$ begin if exists (select from auth.users) then raise exception 'This project already has players. signin is only for a new, empty one.'; end if; end \$\$; set session_replication_role = replica;" > "$tmp/before.sql"; echo 'set session_replication_role = origin;' > "$tmp/after.sql";;

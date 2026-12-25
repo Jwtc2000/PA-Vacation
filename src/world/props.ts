@@ -2,6 +2,7 @@
 import { REGION } from '../core/region';
 import { Kit } from './kit'; import { ownProps } from '../pa/props';
 import { trailers } from '../regions/pa/trailers';
+import { YARD } from '../regions/pa/yard';
 import { SAURUS } from '../regions/pa/saurus'; import { LAMPS } from '../regions/pa/lotlamps';
 import { AIRFIELD } from '../regions/pa/airfield'; import { PLANES } from '../regions/pa/planes';
 const DK = '#24292b', PU = REGION.uw ? '#4b2e83' : '#1f4e5f' /* PA-Vacation: no campus purple on bins, bus shelters and vending machines */, STEEL = { c: '#9ba0a3', m: .85, g: .35 }, BLK = { c: DK, m: .5, g: .45 };
@@ -63,6 +64,7 @@ export function propKits(): Record<string, { k: Kit; dist: number; max: number; 
   add('cabinet', 150, 40, k => { const G = { c: '#98a194', g: .6, m: .2 }; k.box(.72, .5, .52, { p: [0, -.19, 0], c: '#a29f97', g: .95 }); k.box(.58, 1.12, .38, { p: [0, .62, 0], ...G }); k.box(.62, .05, .43, { p: [0, 1.2, 0], c: '#a3ab9e', g: .6 }); k.box(.5, .98, .012, { p: [0, .62, .192], c: '#8d968a', g: .6 }); k.box(.03, .14, .03, { p: [.18, .7, .21], c: '#3c403b' }); k.box(.12, .06, .012, { p: [-.12, .98, .2], c: '#d9772b' }); for (let i = 0; i < 3; i++) k.box(.3, .012, .012, { p: [0, .2 + i * .04, .2], c: '#6c746a' }); });
   add('cabinet2', 200, 40, k => { const G = { c: '#a9aca9', g: .5, m: .4 }; k.box(1.35, .6, .85, { p: [0, -.18, 0], c: '#a29f97', g: .95 }); k.box(1.15, 1.45, .68, { p: [0, .84, 0], ...G }); k.box(1.22, .05, .76, { p: [0, 1.59, 0], ...G }); for (const x of [-.285, .285]) k.box(.53, 1.3, .012, { p: [x, .84, .343], c: '#9da09d', g: .5, m: .4 }); k.box(.03, .2, .04, { p: [.05, .9, .36], c: '#2f3232' }); for (let i = 0; i < 4; i++) k.box(.34, .014, .012, { p: [-.285, .3 + i * .05, .352], c: '#6f7371' }); });
   add('polebox', 200, 40, k => { const G = { c: '#8c918f', g: .55, m: .35 }; k.box(.62, .74, .4, { p: [0, 5.1, .36], ...G }); k.box(.66, .04, .44, { p: [0, 5.48, .36], ...G }); for (let i = 0; i < 5; i++) k.box(.44, .014, .012, { p: [0, 4.95 + i * .06, .565], c: '#5e6361' }); k.box(.24, .34, .14, { p: [0, 3.2, .22], ...G }); k.cyl(.025, .025, 4.7, { p: [.1, 2.35, .17], c: '#83888a', g: .6 }, 6); });
+  for (const n in YARD) add(n, YARD[n].d, 80, k => { k.own = true; YARD[n].f(k); }), o[n].tint = !!YARD[n].t; // PA-Vacation: toys, garden furniture, pots, flags and other yard things
   trailers(add); // PA-Vacation: camping trailers, motorhomes, boats and other trailers in yards
   add('hydrant', 90, 30, k => { const y = { c: '#c9a227', g: .5, m: .2 }; k.lathe([[.17, 0], [.17, .06], [.11, .08], [.11, .5], [.15, .52], [.15, .57], [.1, .66], [.04, .72], [0, .73]], y); for (const a of [0, 1.57, -1.57]) k.cyl(.05, .05, .16, { p: [Math.sin(a) * .14, .42, Math.cos(a) * .14], r: [1.57, 0, -a], ...y }, 8); });
   add('postbox', 120, 25, k => { k.rbox(.55, .85, .5, .04, { p: [0, .72, 0], c: '#1f3f7a', g: .4 }); k.cyl(.25, .25, .55, { p: [0, 1.14, 0], r: [0, 0, 1.5708], c: '#1f3f7a', g: .4 }, 20); for (const x of [-.22, .22]) for (const z of [-.2, .2]) k.box(.05, .3, .05, { p: [x, .15, z], c: '#16294c' }); k.box(.4, .04, .02, { p: [0, 1.2, .24], c: '#0c1526' }); });

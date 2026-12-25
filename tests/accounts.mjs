@@ -5,6 +5,7 @@ import crypto from 'node:crypto'; import fs from 'node:fs'; import http from 'no
 import { execFileSync } from 'node:child_process';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
+import { PAPERS } from './papers.mjs';
 
 const root = '/usr/lib/postgresql', bin = [process.env.PG_BIN, ...fs.existsSync(root) ? fs.readdirSync(root).map(v => path.join(root, v, 'bin')) : [], '/opt/homebrew/bin', '/usr/local/bin'].find(d => d && fs.existsSync(path.join(d, 'initdb')));
 if (!bin) { console.log('skip  accounts: no Postgres on this computer'); process.exit(process.env.CI ? 1 : 0); }
@@ -18,7 +19,7 @@ let web, pass = 0, failed = 0;
 try {
   pg('initdb', ['-D', data, '-U', 'postgres', '-A', 'trust', '--no-sync', '-E', 'UTF8']); pg('pg_ctl', ['-D', data, '-w', '-l', path.join(dir, 'log'), '-o', `-k ${dir} -c listen_addresses='' -c fsync=off`, 'start']);
   // what a Supabase project already has: its sign-in table, its roles, and their habit of being allowed new things
-  sql('create schema auth; create table auth.users (id uuid primary key); create role anon; create role authenticated; create role service_role bypassrls; alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant execute on functions to anon, authenticated, service_role; grant usage on schema auth to service_role;');
+  sql('create schema auth; create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb); create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, identity_data jsonb not null); create role anon; create role authenticated; create role service_role bypassrls; alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant execute on functions to anon, authenticated, service_role; grant usage on schema auth to service_role;');
   for (const f of fs.readdirSync('supabase/migrations').sort()) sql(fs.readFileSync(path.join('supabase/migrations', f), 'utf8'));
 
   // ---------------- Supabase's addresses
@@ -36,7 +37,7 @@ try {
   const ask = (s, ev, d) => new Promise((ok, no) => s.timeout(4000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, quiet = console.error;
   const test = async (name, over, fn) => {
     const S = createServer({ accounts: { url, key: 'sb_publishable_test', secret: SECRET, providers: ['google', 'discord'], required: false, ...over } }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const at = `http://127.0.0.1:${S.server.address().port}`;
-    const join = async (token, d = {}) => { const s = io(at, { transports: ['websocket'], reconnection: false, forceNew: true, auth: token ? { token } : {} }); open.push(s); await new Promise((ok, no) => { s.once('connect', ok); s.once('connect_error', no); }); return { s, r: await ask(s, 'join', { adult: true, name: 'Test', look, ...d }) }; };
+    const join = async (token, d = {}) => { const s = io(at, { transports: ['websocket'], reconnection: false, forceNew: true, auth: token ? { token } : {} }); open.push(s); await new Promise((ok, no) => { s.once('connect', ok); s.once('connect_error', no); }); return { s, r: await ask(s, 'join', { ...PAPERS, name: 'Test', look, ...d }) }; };
     const api = (p, token, o = {}) => fetch(at + '/api/account' + p, { ...o, headers: { ...token ? { Authorization: 'Bearer ' + token } : {}, ...o.body ? { 'Content-Type': 'application/json' } : {} } }), who = r => S.lobby.find(r.token).member;
     try { await fn({ S, at, join, api, who }); pass++; console.log('ok  ', name); } catch (e) { failed++; quiet('FAIL', name, e); } finally { console.error = quiet; open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); }
   };
@@ -92,6 +93,26 @@ try {
     assert.equal((await api('', t, { method: 'DELETE' })).status, 200); await S.books.flush(); await B.save(k, { money: 1 }); assert.equal(kept(k), '0', 'a late save brought a deleted record back');
     const y = user(), z = 'u:' + y; await S.accounts.enter(jwt(y)); await B.save(z, { money: 7 }); await S.social.close(z, 'underage'); await B.save(z, { money: 7 }); assert.equal(kept(z), '0'); const w = user(); await S.accounts.enter(jwt(w)); await B.save('u:' + w, { money: 7 }); sql(`delete from auth.users where id = '${w}'`); assert.equal(kept('u:' + w), '0', 'deleted in the dashboard');
   });
+  await test('a report outlives the account that made it, without its name, and a held one stays whole past 90 days', {}, async ({ S }) => {
+    const id = user(), k = 'u:' + id, T = S.accounts.store(), r = n => ({ id: n, at: 5, code: 'ABCD', by: k, who: 'b:bad', name: 'Bad', why: 'threats', note: 'help', said: [] }), look = () => S.accounts.rpc('pa_closed_since', { p_seconds: 1 }); await S.accounts.enter(jwt(id)); await T.report(r('f1')); await T.report(r('f2')); await T.hold('f2', Date.now() + 365 * 864e5);
+    await S.accounts.forget(id); assert.equal((await T.find('f1')).by, 'gone'); assert.equal((await T.find('f1')).note, 'help'); assert.equal((await T.find('f2')).by, k); assert.equal(sql("select by_key from pa_reports where id = 'f1'"), 'gone');
+    sql("update pa_reports set at = now() - interval '91 days'"); await look(); assert.equal(await T.find('f1'), null); assert.ok((await T.find('f2')).hold > Date.now()); await T.settle('f2', 'closed'); assert.equal((await T.find('f2')).outcome, 'closed'); sql("update pa_reports set hold_till = now() - interval '1 minute', at = now() where id = 'f2'"); await look(); assert.equal((await T.find('f2')).by, 'gone', 'the name goes when the hold ends'); sql('delete from pa_reports');
+  });
+  await test('a closure with an end lets the account back in, and mutes, warnings and decisions are kept', { required: true }, async ({ S, join }) => {
+    const id = user(), t = jwt(id), k = 'u:' + id, T = S.accounts.store(), till = Date.now() + 1200, a = await join(t), bye = new Promise(r => a.s.once('bye', r)); await S.social.close(k, 'hate', till); assert.deepEqual(await bye, { why: 'closed', for: 'hate', till }); const b = await join(t); assert.deepEqual(b.r, { ok: false, err: 'closed', for: 'hate', till }); await new Promise(r => setTimeout(r, 1300));
+    assert.equal(await T.closed(k), null); assert.ok((await ask(b.s, 'join', { ...PAPERS, name: 'Test', look })).ok, 'on the same line'); await T.mark(k, 'warn', 'hate'); await T.mark(k, 'mute', 'hate', Date.now() + 1e6); const M = await T.marks(k); assert.equal(M.warn.why, 'hate'); assert.ok(M.mute.till > Date.now()); await T.unmark(k, 'warn'); assert.deepEqual(Object.keys(await T.marks(k)), ['mute']); await T.mark(k, 'mute', 'hate', 5); assert.deepEqual(await T.marks(k), {});
+    await T.note({ who: k, op: 'ban', why: 'hate', report: 'r', till }); await T.note({ op: 'dismiss' }); const L = await T.log(k); assert.equal(L.length, 1); assert.deepEqual({ ...L[0], at: 0 }, { at: 0, who: k, op: 'ban', why: 'hate', report: 'r', till }); assert.equal((await T.log()).length, 2);
+  });
+  await test('accounts nobody uses go after 24 months, and what a closed one played goes after 12', {}, async ({ S, join }) => {
+    const { watchClosed } = await import('../server/accounts.js'), [old, shut, fresh] = [user(), user(), user()], n = (t, id, c = 'id') => sql(`select count(*) from ${t} where ${c}::text = '${id}'`), T = S.accounts.store(); for (const id of [old, shut, fresh]) { await S.accounts.enter(jwt(id)); await S.accounts.putSave(id, 'pa', { a: 1 }, 5); } await T.close('u:' + shut, 'hate');
+    sql(`update pa_accounts set seen_at = now() - interval '731 days' where id in ('${old}', '${shut}'); update pa_closed set at = now() - interval '366 days'`); const stop = watchClosed(S.accounts, S.lobby, 100); await new Promise(r => setTimeout(r, 700)); stop();
+    assert.deepEqual([old, shut, fresh].map(id => n('auth.users', id)), ['0', '1', '1']); assert.deepEqual([old, shut, fresh].map(id => n('pa_saves', id)), ['0', '0', '1']); assert.equal((await join(jwt(shut))).r.err, 'closed');
+  });
+  await test('the name and picture from Google or Discord are not kept, and the rules agreed to are', {}, async ({ S, join }) => {
+    const id = user(), d = JSON.stringify({ sub: '1', email: 'a@example.com', email_verified: true, name: 'Ann', full_name: 'Ann Lee', avatar_url: 'x', picture: 'x', custom_claims: { global_name: 'ann' } }); sql(`update auth.users set raw_user_meta_data = '${d}' where id = '${id}'; insert into auth.identities (user_id, identity_data) values ('${id}', '${d}')`);
+    await join(jwt(id)); const kept = { sub: '1', email: 'a@example.com', email_verified: true }; assert.deepEqual(JSON.parse(sql(`select raw_user_meta_data from auth.users where id = '${id}'`)), kept); assert.deepEqual(JSON.parse(sql(`select identity_data from auth.identities where user_id = '${id}'`)), kept);
+    await new Promise(r => setTimeout(r, 250)); assert.equal((await S.accounts.enter(jwt(id))).rules, PAPERS.rules); assert.equal(sql(`select rules_at is not null from pa_accounts where id = '${id}'`), 't');
+  });
   await test('whoever deletes their account while playing is put out, and leaves nothing behind', {}, async ({ S, join, api }) => {
     const id = user(), a = await join(jwt(id)), b = await join(jwt(user())), bye = new Promise(r => a.s.once('bye', r)); assert.equal((await api('', jwt(id), { method: 'DELETE' })).status, 200); assert.equal((await bye).why, 'gone'); assert.equal(S.lobby.players, 1); assert.ok(b.s.connected);
     assert.equal((await ask(b.s, 'social', { op: 'block', pid: a.r.pid })).ok, false); assert.equal(sql(`select count(*) from pa_blocks where other = 'u:${id}'`), '0'); await new Promise(r => setTimeout(r, 50)); assert.ok(!S.accounts.lines.has(id));
@@ -102,6 +123,6 @@ try {
     await new Promise(r => setTimeout(r, 300)); assert.ok((await join(t)).r.ok);
   });
   await test('play goes on while the account service is down', {}, async ({ S, join, api, who }) => { const id = user(), t = jwt(id); await S.accounts.enter(t); console.error = () => { }; down = true; const a = await join(t); assert.ok(a.r.ok); assert.equal(who(a.r).uid, id); assert.ok((await join()).r.ok); assert.equal((await api('/save?region=pa', t)).status, 503); down = false; });
-  await test('browser roles can reach nothing', {}, async () => { for (const role of ['anon', 'authenticated']) { for (const q of ['select * from pa_accounts', 'select * from pa_saves', 'select * from pa_books', 'select * from pa_friends', 'select * from pa_blocks', 'select * from pa_reports', "insert into pa_closed values ('x','y')"]) assert.throws(() => sql(q + ';', role), /42501/, q); const F = sql("select string_agg(proname, ',') from pg_proc where proname like 'pa\\_%' and has_function_privilege('" + role + "', oid, 'execute')"); assert.equal(F, ''); } });
+  await test('browser roles can reach nothing', {}, async () => { for (const role of ['anon', 'authenticated']) { for (const q of ['select * from pa_accounts', 'select * from pa_saves', 'select * from pa_books', 'select * from pa_friends', 'select * from pa_blocks', 'select * from pa_reports', 'select * from pa_marks', 'select * from pa_log', "insert into pa_closed values ('x','y')"]) assert.throws(() => sql(q + ';', role), /42501/, q); const F = sql("select string_agg(proname, ',') from pg_proc where proname like 'pa\\_%' and has_function_privilege('" + role + "', oid, 'execute')"); assert.equal(F, ''); } });
 } catch (e) { failed++; console.error('FAIL accounts', e.stderr ?? e); }
 web?.close(); console.log(`accounts: ${pass} passed, ${failed} failed`); quit(failed ? 1 : 0);
