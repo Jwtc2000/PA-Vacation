@@ -40,6 +40,7 @@ import { SS } from '../hero/ss';
 import { Rage } from '../chess/rage';
 import { setup } from './pa/life/life';
 import { ACTIONS } from '../core/input';
+import { shiny } from '../pa/crow';
 import { moveTables } from './games';
 import { skills, skillsPage } from './pa/life/skills';
 import { daily, todayPage } from './pa/life/today';
@@ -63,6 +64,8 @@ export function offCampus() {
   off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Undead, 'init', 'prompts'); off(Slip, 'update');
   // the race items and ramps (races and trials are off above), the Pets ’R’ Ours stall (a pet bought in the shop app still follows you), Husk and Bob, who stroll the Quad and Red Square
   off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init', 'call');
+  // the pet crow finds shiny things on the ground, where the original's stole fries from passers-by
+  Object.assign(Pets.prototype, { raid: shiny });
   // Siddarth, the flying hero who comes when called (his key and his phone app go below), and the film in which a chess player who gives up turns into a green giant
   off(SS, 'init', 'call', 'prompts', 'update'); off(Rage, 'prep', 'play'); delete APPS.ss;
   // out of the list of controls, though still there for upstream's help texts to look up: the keys for the campus's races and missions and for calling Husk and Bob and Siddarth; R only named Royale's Husky Sense, and is also a trick on the skateboard
