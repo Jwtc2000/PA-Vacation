@@ -24,6 +24,7 @@ import { skids } from '../vehicles/skid';
 import { DIP, crouched } from '../player/crouch';
 import { Puppet, puppet } from './puppet';
 import { frame } from './frame';
+import { cab, INSIDE } from '../regions/pa/duty';
 
 const N = new THREE.Vector3(), DELAY = 170, TURN = Math.PI * 2;
 export class Other {
@@ -66,6 +67,7 @@ export class Other {
     this.extras(dt, s);
     if ((s.mode === 'sit') !== this.sitting) { this.sitting = !this.sitting; if (this.sitting) G.crowd.vacate(s.x, s.z); } this.wheels(ride ? s.mode + (s.mode === 'scooter' && (this.info.look.wear ?? 0) & WEAR.paint ? '!' : '') : s.mode === 'car' ? `car:${WIRE[s.car ?? 0] ?? 'hatch'}:${s.paint ?? 0}` : air ? `car:${FLEET[s.car ?? 0] ?? FLEET[0]}:0` : ''); if (this.veh) this.veh.g.visible = this.seen;
     // in a car only the car shows, at the shared position
+    if (s.mode === 'transit' && s.car === INSIDE) { R.visible = false; return; } // a passenger in another player's car (src/regions/pa/duty.ts)
     if (s.mode === 'transit' && s.car === 255) { const w = G.pizza.seat(this.info.pid); R.visible = this.seen; if (w) { R.position.copy(w.p); this.x = w.p.x; this.y = w.p.y; this.z = w.p.z; } else R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play('Idle_Loop', .2); p.update(dt); p.stands(false); return; }
     if (s.mode === 'transit') { R.visible = this.seen; const w = G.transit.remote(s.car ?? 0, s.x, s.y, s.z, s.yaw, now / 1000, s); R.position.copy(w.p); R.rotation.set(0, w.yaw, 0); p.play(s.paint !== undefined && s.paint < 255 ? 'Sitting_Idle_Loop' : 'Idle_Loop', .2); p.update(dt); return; }
     if (air && this.veh) { R.visible = false; const g = this.veh.g; g.position.set(s.x, s.y, s.z); g.rotation.set(s.pitch, s.yaw, -s.lean / WIRE_BANK, 'YXZ'); spin(FLEET[s.car ?? 0] ?? FLEET[0], g, .15 + s.push * .85, dt); return; }
@@ -120,5 +122,5 @@ export class Others {
 export function readState(): State { const s = ownState(), [fx, fz] = frame.here(); s.x -= fx; s.z -= fz; return s; }
 function ownState(): State {
   const P = G.player, v = G.veh.cur, w = P.wr, q = G.veh.rideState(), r = P.person.root.position, s: State = { t: G.net.now(), x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw, clip: P.person.cur, rate: P.person.rate, mode: 'foot', ground: P.ground, talk: !!G.voice?.talking, busy: G.ui.blocking, away: document.hidden, drift: !!v?.marking, flip: 0, lean: 0, push: 0, trick: 0, pitch: 0, wall: 0, wn: 0, wd: 0, body: puppet(), gear: !!(G.titan?.gear?.flying || G.titan?.air) };
-  const rw = G.royale?.on ? G.royale.wire() : ''; const tw = G.transit?.wire() ?? G.pizza?.wire(); const jw = jumping.wire(); if (rw) s.mode = rw; else if (jw) s.mode = jw; else if (tw) Object.assign(s, tw, { mode: 'transit' }); else if (G.duel?.hidden || G.kitchen?.on || G.foot?.on) s.mode = 'bus'; else if (G.mission?.flying) s.mode = 'fly'; else if (G.ss.flying) { s.mode = 'fly'; s.x = r.x; s.y = r.y; s.z = r.z; s.yaw = G.ss.yaw; } else if (v && q) Object.assign(s, q, { mode: v.kind === 'boat' ? 'car' : v.kind, yaw: v.yaw + v.slip }); else if (P.mode === 'sit') s.mode = 'sit'; else if (P.flip.on) s.flip = P.flip.a; else if (w.k > .02) { s.wall = w.side as 1; s.push = w.k; s.wn = Math.atan2(w.n.x, w.n.z); s.wd = w.d; } return s;
+  const rw = G.royale?.on ? G.royale.wire() : ''; const tw = cab.wire() ?? G.transit?.wire() ?? G.pizza?.wire(); const jw = jumping.wire(); if (rw) s.mode = rw; else if (jw) s.mode = jw; else if (tw) Object.assign(s, tw, { mode: 'transit' }); else if (G.duel?.hidden || G.kitchen?.on || G.foot?.on) s.mode = 'bus'; else if (G.mission?.flying) s.mode = 'fly'; else if (G.ss.flying) { s.mode = 'fly'; s.x = r.x; s.y = r.y; s.z = r.z; s.yaw = G.ss.yaw; } else if (v && q) Object.assign(s, q, { mode: v.kind === 'boat' ? 'car' : v.kind, yaw: v.yaw + v.slip }); else if (P.mode === 'sit') s.mode = 'sit'; else if (P.flip.on) s.flip = P.flip.a; else if (w.k > .02) { s.wall = w.side as 1; s.push = w.k; s.wn = Math.atan2(w.n.x, w.n.z); s.wd = w.d; } return s;
 }

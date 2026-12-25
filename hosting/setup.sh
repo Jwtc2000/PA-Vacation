@@ -14,7 +14,7 @@ install -m 700 "$here/backup.sh" "$here/backup-check.sh" /opt/pa-vacation/
 [ -f /opt/pa-vacation/backup.env ] || install -m 600 "$here/backup.env.example" /opt/pa-vacation/backup.env
 if [ ! -f /opt/pa-vacation/.env ]; then
   install -m 600 "$here/env.example" /opt/pa-vacation/.env
-  sed -i "s/^OWNER_TOKEN=$/OWNER_TOKEN=$(openssl rand -hex 24)/" /opt/pa-vacation/.env
+  sed -i "s/^OWNER_TOKEN=$/OWNER_TOKEN=$(openssl rand -hex 24)/; s/^ADDRESS_KEY=$/ADDRESS_KEY=$(openssl rand -hex 32)/" /opt/pa-vacation/.env
 fi
 
 # Signing in to the server takes a key: passwords get guessed at all day. Only when a key is there, so that nobody is locked out.
