@@ -42,7 +42,7 @@ export async function buyingACarAtTheLot() {
     let shown = await buy(at('car-hatch')); ok(shown.length === cars.length + 1 && shown.at(-1) === 'Just looking' && !shown.some(t => /UWFM/.test(t)), `list: ${shown}`);
     ok(s.owned.includes('car-hatch') && money === 600 && saved === 1, `hatchback not bought: owned ${s.owned}, $${money}`);
     const p = parked[0] as [string, number, number, number, number]; ok(p[0] === 'hatch' && Math.hypot(p[2] - LOT.sold.x, p[4] - LOT.sold.z) < .01, `parked ${p}`);
-    shown = await buy(at('car-hatch')); ok(/yours/.test(shown.find(t => t.startsWith('Hondo'))!) && /already own/.test(said.at(-1)!) && money === 600, 'sold the same car twice');
+    shown = await buy(at('car-hatch')); ok(/yours/.test(shown[at('car-hatch')]) && /already own/.test(said.at(-1)!) && money === 600, 'sold the same car twice');
     await buy(at('car-wagon')); ok(/needs level 8/.test(said.at(-1)!) && !s.owned.includes('car-wagon'), 'sold a car above the player\'s level');
     level = 8; await buy(at('car-wagon')); ok(!s.owned.includes('car-wagon') && money === 600, 'sold a car the player cannot afford');
     await buy(cars.length); ok(parked.length === 1 && s.owned.length === 1, 'just looking bought something');
