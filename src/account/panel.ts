@@ -26,5 +26,5 @@ export function panel(ui: UI) {
     b.append(h('p', '', 'You are signed in. Progress is saved to your account while you play. Photos stay on this computer.')); const g = h('div', 'pm'), out = btn('Sign out', () => { out.disabled = true; void signOut().then(() => location.reload()); }, 'btn alt'); let sure = false;
     const del = btn('Delete account', () => { if (!sure) { sure = true; del.textContent = 'Delete it for good'; msg.textContent = 'This deletes your saved progress and friends list. It cannot be undone.'; return; } del.disabled = true; void remove().then(ok => { if (ok) location.reload(); else { del.disabled = false; msg.textContent = `That did not work. Try again in a minute, or write to ${CONTACT}.`; G.snd.ui('fail'); } }); }, 'btn alt'); g.style.marginTop = '14px'; g.append(out, del); b.append(g);
   }
-  b.append(msg, priv, terms);
+  b.append(msg, priv, ' · ', terms);
 }
