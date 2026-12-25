@@ -230,6 +230,7 @@ SHRUBS = {(117, 0): [(x, 1.3, h, .85) for x, h in ((-.3, 1.9), (1, 1.1), (2.4, 1
 
 def signs(pois, at):
     for s in pois:
-        if s['n'] not in SIGNS or s['b'] not in OWN: continue
-        q, side, *k = SIGNS[s['n']]; e = SIDE[side]; p = at[q]['p']; A, D = p[e * 2:e * 2 + 2], (p + p)[e * 2 + 2:e * 2 + 4]; L = math.dist(A, D); u = [(D[k] - A[k]) / L for k in (0, 1)]; m = [sum(v[1:3]) / 2 for v in at[q]['fa'][e] if v[0] == 'S'][k[0] if k else 0]
+        spot = SIGNS.get((s['n'], s['b'])) or SIGNS.get(s['n'])
+        if not spot or s['b'] not in OWN: continue
+        q, side, *k = spot; e = SIDE[side]; p = at[q]['p']; A, D = p[e * 2:e * 2 + 2], (p + p)[e * 2 + 2:e * 2 + 4]; L = math.dist(A, D); u = [(D[k] - A[k]) / L for k in (0, 1)]; m = [sum(v[1:3]) / 2 for v in at[q]['fa'][e] if v[0] == 'S'][k[0] if k else 0]
         s.update(b=q, x=round(A[0] + u[0] * m, 3), z=round(A[1] + u[1] * m, 3), nx=round(-u[1], 3), nz=round(u[0], 3))
