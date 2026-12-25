@@ -2909,5 +2909,146 @@
    "razogrev"
   ],
   "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "brick_wall_02",
+  "use": "texture pa_brickold",
+  "source": "https://polyhaven.com/a/brick_wall_02",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dimitrios Savva"
+  ]
+ },
+ {
+  "id": "old_sandstone_02",
+  "use": "texture pa_stone",
+  "source": "https://polyhaven.com/a/old_sandstone_02",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dimitrios Savva"
+  ]
+ },
+ {
+  "id": "concrete_wall_008",
+  "use": "texture pa_concrete",
+  "source": "https://polyhaven.com/a/concrete_wall_008",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ]
+ },
+ {
+  "id": "white_stucco",
+  "use": "texture pa_stucco",
+  "source": "https://polyhaven.com/a/white_stucco",
+  "license": "CC0 1.0",
+  "authors": [
+   "Amal Kumar"
+  ]
+ },
+ {
+  "id": "corrugated_iron_02",
+  "use": "texture pa_metal",
+  "source": "https://polyhaven.com/a/corrugated_iron_02",
+  "license": "CC0 1.0",
+  "authors": [
+   "Jenelle van Heerden",
+   "Sergej Majboroda"
+  ]
+ },
+ {
+  "id": "concrete_wall_004",
+  "use": "texture pa_panel",
+  "source": "https://polyhaven.com/a/concrete_wall_004",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ]
+ },
+ {
+  "id": "tarred_gravel",
+  "use": "texture pa_gravelroof",
+  "source": "https://polyhaven.com/a/tarred_gravel",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dimitrios Savva"
+  ]
+ },
+ {
+  "id": "rough_linen",
+  "use": "texture pa_carpet",
+  "source": "https://polyhaven.com/a/rough_linen",
+  "license": "CC0 1.0",
+  "authors": [
+   "colormass",
+   "Rico Cilliers"
+  ]
+ },
+ {
+  "id": "plastered_wall",
+  "use": "texture pa_plaster",
+  "source": "https://polyhaven.com/a/plastered_wall",
+  "license": "CC0 1.0",
+  "authors": [
+   "Amal Kumar"
+  ]
+ },
+ {
+  "id": "weathered_planks",
+  "use": "texture pa_planks",
+  "source": "https://polyhaven.com/a/weathered_planks",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ]
+ },
+ {
+  "id": "herringbone_pavement",
+  "use": "texture pa_redsq",
+  "source": "https://polyhaven.com/a/herringbone_pavement",
+  "license": "CC0 1.0",
+  "authors": [
+   "Charlotte Baglioni"
+  ]
+ },
+ {
+  "id": "bark_brown_02",
+  "use": "texture pa_bark",
+  "source": "https://polyhaven.com/a/bark_brown_02",
+  "license": "CC0 1.0",
+  "authors": [
+   "Rob Tuytel"
+  ]
+ },
+ {
+  "id": "japanese_cedar_bark",
+  "use": "texture pa_bark2",
+  "source": "https://polyhaven.com/a/japanese_cedar_bark",
+  "license": "CC0 1.0",
+  "authors": [
+   "Charlotte Baglioni"
+  ]
+ },
+ {
+  "id": "brick_wall_09",
+  "use": "texture pa_brick",
+  "source": "https://polyhaven.com/a/brick_wall_09",
+  "license": "CC0 1.0",
+  "authors": [
+   "Rob Tuytel",
+   "Matterfield"
+  ]
+ },
+ {
+  "id": "brown_mud_03",
+  "use": "texture pa_dirt",
+  "source": "https://polyhaven.com/a/brown_mud_03",
+  "license": "CC0 1.0",
+  "authors": [
+   "Rob Tuytel"
+  ]
  }
 ]

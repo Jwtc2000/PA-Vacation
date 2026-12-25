@@ -11,3 +11,6 @@ export const CALLED: Record<string, string> = { sedan: 'family sedan', wagon: 's
 /** Every one of ours but these comes in any colour. */
 const FIXED = ['ambulance', 'police', 'bus', 'foodtruck', 'pizzatruck'];
 export const OWN_PAINT = OWN.filter(n => !FIXED.includes(n));
+/** What only the campus shows, and the build leaves out: its statues, Seattle's tower, the giants and the flying hero of its missions, and baked props that nothing asks for. Below public/assets/. */
+export const CAMPUS = [...['bin', 'recycle', 'hoop', 'pc', 'shelf', 'scope', 'pigeon', 'gull', 'crow', 'dog', 'washington', 'needle'].map(n => `models/x/${n}.glb`), ...['fig_bust', 'fig_girl', 'fig_man', 'gw'].map(n => `models/${n}.glb`),
+  'chars/giant_f.glb', 'chars/giant_m.glb', 'chars/s_giant.webp', 'chars/ss.glb', 'chars/s_ss.webp', 'space'];
