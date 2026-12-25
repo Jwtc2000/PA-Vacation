@@ -3,6 +3,7 @@
 stretch the photo (kx, ky) so that it fits the outline and the height of the building, since the camera's place is only good to a few metres.
 Also takes the two-storey front of building 228 off the three storeys behind it. Writes `fa` on the buildings. Run from the repository root after make_motels.py; safe to repeat.   python tools/pa/photo_walls.py"""
 import collections, glob, json, math, os
+import churches
 
 W = collections.defaultdict(dict); WHITE, DARK = '#e6e2d8', '#2f2a27'
 
@@ -1299,11 +1300,12 @@ def exchange():
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
             if b['i'] == 279: b['r']['u'] = []     # what the lidar took for an upper storey is the lattice tower, a model of its own
+            if b['i'] in (5000467, 9038, 2134): b['r']['u'] = []; b['tp'] = b['e']     # and here it was a big tree over the roof
             b.pop('tr', None)
             if b['i'] in TRIMS: b['tr'] = TRIMS[b['i']]
             if b['i'] in ROOFS:
@@ -1341,7 +1343,8 @@ def main():
             if len(on) != len(S): print(f'{i} wall {e}: {len(S)} signs in the photo, {len(on)} shops:', *(s['n'] for s in on))
     for f, c in C.items():
         if any(b['i'] in moved for b in c.get('b', [])): open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
-    for (i, e), L in SHRUBS.items():
+    churches.signs(pois, at)
+    for (i, e), L in {**SHRUBS, **churches.SHRUBS}.items():
         p = at[i]['p']; n0 = len(p) // 2; A, D = p[e * 2:e * 2 + 2], p[(e + 1) % n0 * 2:(e + 1) % n0 * 2 + 2]; d = math.dist(A, D); u = [(D[k] - A[k]) / d for k in (0, 1)]
         for a, o, h, r in L:
             x, z = round(A[0] + u[0] * a - u[1] * o, 2), round(A[1] + u[1] * a + u[0] * o, 2); f = next(f for f in C if os.path.basename(f) == f'{math.floor(x / 128)}_{math.floor(z / 128)}.json'); t = C[f]['t']
@@ -1350,6 +1353,8 @@ def main():
     for v in U.values():      # its front is the same kind of building as the rest of the inn
         for a, *new in ((228, 90228), (437, 90437), (11490, 91490, 91491), (71, 90071)):
             if a in v: v += [i for i in new if i not in v]
+        for a, q in churches.PARTS.items():
+            if a in v: v += [p[0] for p in q if p[0] not in v]
     json.dump(U, open(Q, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
     json.dump(pois, open(P, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False); print(len(W), 'buildings,', sum(map(len, W.values())), 'walls,', n, 'pieces')
 
