@@ -1,27 +1,31 @@
-/** How the small planes a player can fly move, and where they stand. Numbers only, so tests can check them. Metres, seconds and radians; yaw 0 points along +z, pitch is up, bank is right wing down.
+/** How the small planes and helicopters a player can fly move, and where they stand (how a helicopter moves is heli.ts). Numbers only, so tests can check them. Metres, seconds and radians; yaw 0 points along +z, pitch is up, bank is right wing down.
  *  It is kinder than a real plane: hands off, it flies level; it will not climb so steeply that it stops flying; and there are no spins. */
-export type PlaneId = 'redtail' | 'bluetail' | 'lowwing';
+export type PlaneId = 'redtail' | 'bluetail' | 'lowwing' | 'tealcopter' | 'redcopter';
 export interface Plane {
   n: string; /** Half the span, and the length. */ half: number; L: number; /** Where the pilot's eyes are. */ eye: [number, number, number];
   /** Slowest speed at which the wings carry it, wings level. */ stall: number; /** Push of the engine at a standstill, m/s². */ push: number; /** Air drag, times speed squared. */ drag: number; /** How quickly it banks and lifts its nose, per second. */ quick: number;
+  /** A helicopter: it goes by heli.ts, not by the numbers for wings. */ rotor?: boolean;
 }
 export const FLYERS: Record<PlaneId, Plane> = {
   redtail: { n: 'red-tailed plane', half: 5.5, L: 7.9, eye: [.25, 1.86, .3], stall: 24, push: 4.6, drag: .0006, quick: 1.7 },
   bluetail: { n: 'blue-tailed plane', half: 5.5, L: 7.9, eye: [.25, 1.86, .3], stall: 24, push: 4.6, drag: .0006, quick: 1.7 },
   lowwing: { n: 'low-wing plane', half: 4.9, L: 7.6, eye: [.25, 1.75, -.1], stall: 27, push: 5.2, drag: .0005, quick: 2.1 },
+  tealcopter: { n: 'teal helicopter', half: 1.5, L: 7.6, eye: [-.34, 1.78, .95], stall: 0, push: 0, drag: 0, quick: 2, rotor: true },
+  redcopter: { n: 'red helicopter', half: 1.5, L: 7.6, eye: [-.34, 1.78, .95], stall: 0, push: 0, drag: 0, quick: 2, rotor: true },
 };
 /** In the order the network counts them (byte 14 of mode 'plane'). Add new ones at the end. */
 export const FLEET = Object.keys(FLYERS) as PlaneId[];
 export const isPlane = (t: string): t is PlaneId => t in FLYERS;
+export const isCopter = (t: string) => isPlane(t) && !!FLYERS[t].rotor;
 
 /** path: the angle it really climbs at, which follows the nose. gas: where the throttle stands, 0 to 1. */
-export interface Flight { x: number; y: number; z: number; yaw: number; pitch: number; bank: number; path: number; v: number; gas: number; ground: boolean }
+export interface Flight { x: number; y: number; z: number; yaw: number; pitch: number; bank: number; path: number; v: number; gas: number; ground: boolean; /** Helicopters: the speed ahead (backwards is negative) and up, and how fast it turns to the right. */ go?: number; up?: number; spin?: number }
 /** What the pilot asks for, each -1 to 1: throttle, bank to the right and nose up. */
 export interface Stick { gas: number; turn: number; lift: number }
 /** The height of the ground, or of the water with wet set. */
 export type Ground = (x: number, z: number) => { y: number; wet: boolean; /** Something that is not made for wheels: slower to roll on. */ soft?: boolean };
 /** What happened: a landing (how fast it came down), or a crash. */
-export interface Touch { down?: number; crash?: 'water' | 'ground' }
+export interface Touch { down?: number; crash?: 'water' | 'ground'; /** A helicopter that cannot stand there: too steep. */ steep?: boolean }
 
 const G = 9.81, clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v)), ease = (k: number, dt: number) => 1 - Math.exp(-k * dt), toward = (v: number, to: number, step: number) => v + clamp(to - v, -step, step);
 /** Radians: steepest climb and dive asked for, and steepest bank. m/s: nothing goes faster, and a landing harder than HARD breaks it. Metres: nobody flies higher. */
@@ -60,6 +64,7 @@ export interface Stand { id: string; type: PlaneId; n: string; x: number; z: num
 export const STANDS: Stand[] = [
   { id: 'fair1', type: 'redtail', n: 'the airport', x: -4600, z: 145, yaw: 2.85 }, { id: 'fair2', type: 'lowwing', n: 'the airport', x: -4622, z: 139, yaw: 2.85 },
   { id: 'lawson', type: 'bluetail', n: 'Lawson Airpark', x: 2560, z: 4032, yaw: .25 },
+  { id: 'hospital', type: 'tealcopter', n: 'the hospital helipad', x: 1294.6, z: 320.4, yaw: 1.05 }, { id: 'fair3', type: 'redcopter', n: 'the airport', x: -4575, z: 150, yaw: 2.85 },
 ];
 /** The runways, end to end and half as wide, for telling where a plane came down. */
 export const RUNWAYS: { n: string; a: [number, number]; b: [number, number]; w: number }[] = [

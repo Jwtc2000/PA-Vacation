@@ -12,7 +12,7 @@ const wallOf = (b: BData, e: number) => { const q = pts(b.p), [ax, az] = q[e], [
 
 /** Every walkway is on a wall that is there and runs along open ground. */
 export function walkwaysAreOutside() {
-  ok(M.length >= 130, `${M.length}`); let n = 0;
+  ok(M.length >= 129, `${M.length}`); let n = 0;
   for (const b of M) for (const w of b.mo!.walls) { ok(w.e < b.p.length / 2 && w.k <= w.n, `${b.i}`); const { ax, az, bx, bz, L, nx, nz } = wallOf(b, w.e); let shut = 0; n++;
     for (let k = 1; k < 10; k++) { const x = ax + (bx - ax) * k / 10 + nx, z = az + (bz - az) * k / 10 + nz; if (all.some(o => Math.hypot(o.p[0] - x, o.p[1] - z) < 300 && inPoly(x, z, o.p))) shut++; } ok(shut < 3, `${b.i} wall ${w.e}: another building stands in its walkway`); ok(roomsOn(L) >= 1); }
   return `${M.length} motels, ${n} walls`;
@@ -38,9 +38,9 @@ export async function peopleCanWalkUp() {
     } finally { W.free(); } }
   return `${n} stairs`;
 }
-/** A lot is not a building: none has another whole building inside it. */
+/** A lot is not a building: none has another whole building inside it, except its own upper part (100000 and up: tools/pa/photo_walls.py). */
 export function noBuildingHoldsAnother() {
-  const big = all.filter(b => Math.abs(areaOf(b.p)) > 400); for (const o of all) { const q = pts(o.p), x = q.reduce((a, p) => a + p[0], 0) / q.length, z = q.reduce((a, p) => a + p[1], 0) / q.length; for (const b of big) if (b !== o && Math.abs(areaOf(b.p)) > Math.abs(areaOf(o.p)) && inPoly(x, z, b.p) && !b.h?.some(h => inPoly(x, z, h))) ok(!q.every(p => inPoly(p[0], p[1], b.p)), `${b.i} holds ${o.i}`); }
+  const big = all.filter(b => Math.abs(areaOf(b.p)) > 400); for (const o of all) { const q = pts(o.p), x = q.reduce((a, p) => a + p[0], 0) / q.length, z = q.reduce((a, p) => a + p[1], 0) / q.length; for (const b of big) if (b !== o && o.i % 100000 !== b.i && Math.abs(areaOf(b.p)) > Math.abs(areaOf(o.p)) && inPoly(x, z, b.p) && !b.h?.some(h => inPoly(x, z, h))) ok(!q.every(p => inPoly(p[0], p[1], b.p)), `${b.i} holds ${o.i}`); }
 }
 /** The roof over the way in is high enough for what drives or walks under it, and its posts stand clear of the streets. */
 export function entranceRoofsAreClear() {

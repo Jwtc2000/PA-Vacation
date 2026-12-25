@@ -15,6 +15,7 @@ import { races } from './races';
 import { locals } from './folk/locals';
 import { fishing } from './trade/fishing';
 import { homes } from './trade/homes';
+import { visit } from './indoors/visit';
 import { pier } from './trade/pier';
 import { tales } from './tales/tales';
 import { work } from './work';
@@ -22,16 +23,18 @@ import { arrival } from './arrive';
 import { finds } from './life/finds';
 import { gather } from './life/gather';
 import { yule } from './yule';
+import { lesson } from './skate/lesson';
 import { boats } from './boats/boating';
 import { errands } from './planes/errands';
 import { jumping } from './planes/jumping';
 import { planes } from './planes/flying';
 import { paintball } from './paint/game';
+import { riders } from './planes/riders';
 
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
-export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, events, finds, gather, yule, locals, boats, planes, jumping, errands, eggs, paintball];
+export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, visit, events, finds, gather, yule, locals, boats, planes, riders, jumping, errands, eggs, lesson, paintball];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); },

@@ -46,7 +46,7 @@ export class Builder {
     /* left to right, seen from the bottom */ const R = right(out), q = (a[a.length - 1][0] - a[0][0]) * R[0] + (a[a.length - 1][1] - a[0][1]) * R[1] < 0 ? [...a].reverse() : a, d: RampData = { id: this.id(id), kind, lip: this.flat(q.map(p => this.at(p[0], y + h, p[1]))), out: this.way(...out), height: h }; if (radius) d.radius = radius; this.set.ramps.push(d); return d;
   }
   private ends(o: Lip): { a: P2; b: P2; out: P2; y: number } { const out: P2 = [Math.sin(o.yaw), Math.cos(o.yaw)], R = right(out); return { a: [o.x - R[0] * o.w / 2, o.z - R[1] * o.w / 2], b: [o.x + R[0] * o.w / 2, o.z + R[1] * o.w / 2], out, y: o.y ?? 0 }; }
-  private back(h: number, deck: number, foot: number, y = 0): Cut[] { return [{ d: foot, y: y - SUNK, look: 'wall' }, { d: -deck, y: y - SUNK, look: 'wall' }, { d: -deck, y: h, look: 'deck' }]; }
+  private back(h: number, deck: number, foot: number, y = 0, look: Look = 'deck'): Cut[] { return [{ d: foot, y: y - SUNK, look: 'wall' }, { d: -deck, y: y - SUNK, look: 'wall' }, { d: -deck, y: h, look }]; }
 
   /** A quarter-pipe. When h is more than r the top is straight up. */
   quarter(o: Lip & { r: number }) {
@@ -76,10 +76,10 @@ export class Builder {
     for (let q = 0; q < 4; q++) { const i = q * (N + 1), arc = line.slice(i, i + N + 1), m = out[i + N / 2], s = [line[i + N], line[(i + N + 1) % n]], v = out[i + N]; this.ramp(`${o.id}/corner${q}`, 'bowl', arc, [m[0], m[1]], o.h, y, o.r); this.ramp(`${o.id}/side${q}`, 'bowl', s, [v[0], v[1]], o.h, y, o.r); }
     this.coping(`${o.id}/coping`, line.map(p => [p[0], y + o.h, p[1]]), true); return this;
   }
-  /** A flat place with a slope down all round it, for a park that stands on uneven ground. h: from the top down to where the slopes end. The top is at y + h. */
+  /** A flat place with a slope down all round it, for a park that stands on uneven ground. h: from the top down to where the slopes end. The top is at y + h. Its edge has the colour of the top: they lie in one plane, and two colours there would flicker. */
   mound(o: { id: string; x: number; z: number; w: number; l: number; h: number; run: number; y?: number }) {
     const y = o.y ?? 0, X = o.w / 2, Z = o.l / 2, line: P2[] = [[o.x + X, o.z + Z], [o.x - X, o.z + Z], [o.x - X, o.z - Z], [o.x + X, o.z - Z]], out: P2[] = [[1, 1], [-1, 1], [-1, -1], [1, -1]], face: P2[] = [[0, 1], [-1, 0], [0, -1], [1, 0]];
-    this.pull(o.id, line, out, [{ d: 0, y: o.h, look: 'ramp', side: 0 }, { d: o.run, y: 0, look: 'wall' }, ...this.back(o.h, 1, o.run)], [face.map((_, i) => this.id(`${o.id}/bank${i}`))], true, y); face.forEach((f, i) => this.ramp(`${o.id}/bank${i}`, 'bank', [line[i], line[(i + 1) % 4]], f, o.h, y)); return this.box({ id: `${o.id}/top`, x: o.x, z: o.z, w: o.w - 1, l: o.l - 1, h: o.h, y, look: 'floor' });
+    this.pull(o.id, line, out, [{ d: 0, y: o.h, look: 'ramp', side: 0 }, { d: o.run, y: 0, look: 'wall' }, ...this.back(o.h, 1, o.run, 0, 'floor')], [face.map((_, i) => this.id(`${o.id}/bank${i}`))], true, y); face.forEach((f, i) => this.ramp(`${o.id}/bank${i}`, 'bank', [line[i], line[(i + 1) % 4]], f, o.h, y)); return this.box({ id: `${o.id}/top`, x: o.x, z: o.z, w: o.w - 1, l: o.l - 1, h: o.h, y, look: 'floor' });
   }
   /** A block, its length l along yaw. edges: rails along its long top edges, ridden from outside. */
   box(o: { id: string; x: number; z: number; yaw?: number; w: number; l: number; h: number; y?: number; /** Metres up from the ground its underside is; it reaches into the ground otherwise. */ up?: number; look?: Look; edges?: RailKind }) {
