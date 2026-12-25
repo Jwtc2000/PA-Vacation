@@ -3142,18 +3142,6 @@
   "changes": "cut, filtered, levelled and converted to MP3"
  },
  {
-  "id": "freesound 389658",
-  "use": "sound ours/step_floor, ours/land",
-  "title": "Footsteps; running; wood; sneakers; consistently close.wav",
-  "source": "https://freesound.org/s/389658/",
-  "license": "CC0 1.0",
-  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "authors": [
-   "TylerAM"
-  ],
-  "changes": "cut, filtered, levelled and converted to MP3"
- },
- {
   "id": "freesound 346692",
   "use": "sound ours/body_fall",
   "title": "Body fall_04.wav",
@@ -3963,5 +3951,17 @@
    "Dario Barresi",
    "Charlotte Baglioni"
   ]
+ },
+ {
+  "id": "freesound 389658",
+  "use": "sound ours/step_floor, ours/land, ours/jump",
+  "title": "Footsteps; running; wood; sneakers; consistently close.wav",
+  "source": "https://freesound.org/s/389658/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "TylerAM"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
  }
 ]

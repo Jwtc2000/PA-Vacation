@@ -186,6 +186,7 @@ def stairs(c, G):
 
 def walls(c, G):
     for w in c.get('w', []):
+        if w['k'] == 'wall' and w['h'] > 3: continue      # the wall behind a yard dug into a hill: nobody gets up there
         if w['k'] == 'wall': top = w['h'] + .08
         elif w['k'] == 'fence' and .5 < w['h'] <= 1.3: top = w['h'] * .95 + .05
         else: continue

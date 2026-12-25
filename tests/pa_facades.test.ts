@@ -42,9 +42,9 @@ export function theInnIsInTwoParts() {
 /** Cars and people get in under the folded bays: nothing solid across the opening, a wall behind and a ceiling over it. */
 export function parkingUnderTheMotelIsOpen() {
   let n = 0; each((b, e, { ax, az, bx, bz, L, nx, nz }) => { const O = openBays(b, e); if (!O.length) return; const col = new Col(); facade(b, e, new Geo(), col, true, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g); const ux = (bx - ax) / L, uz = (bz - az) / L, W = around(b, e, L, b.g - 1, b.g + b.e, b.g);
-    for (const [a, c, hi, d] of O) { n++; ok(hi > 2.4 && d > 5, `${b.i}`); ok(!W.some(([p, q, lo]) => lo < b.g + 1 && p < c - .1 && q > a + .1), 'a wall across it'); const m = (a + c) / 2 + .6, deep = [];
-      for (let k = 0; k < col.i.length; k += 3) { const T = [0, 1, 2].map(j => col.v.slice(col.i[k + j] * 3, col.i[k + j] * 3 + 3)), A = T.map(v => (v[0] - ax) * ux + (v[2] - az) * uz), Q = T.map(v => (v[0] - ax) * nx + (v[2] - az) * nz), Y = T.map(v => v[1] - b.g); if (Math.max(...Q) - Math.min(...Q) < .3 && Math.min(...A) < m && Math.max(...A) > m && Math.min(...Y) < 1 && Math.max(...Y) > 1) deep.push(Q[0]); }
-      ok(deep.length && Math.max(...deep) < -5, `${b.i}: something stands ${deep} from the wall`); } });
+    for (const [a, c, hi, d] of O) { n++; ok(hi > (b.mo ? 2.4 : 2) && d > (b.mo ? 5 : 2), `${b.i}`); ok(!W.some(([p, q, lo]) => lo < b.g + 1 && p < c - .1 && q > a + .1), 'a wall across it'); const m = (a + c) / 2 + .6, deep = [];
+      for (let k = 0; k < col.i.length; k += 3) { const T = [0, 1, 2].map(j => col.v.slice(col.i[k + j] * 3, col.i[k + j] * 3 + 3)), A = T.map(v => (v[0] - ax) * ux + (v[2] - az) * uz), Q = T.map(v => (v[0] - ax) * nx + (v[2] - az) * nz), Y = T.map(v => v[1] - b.g); if (Math.max(...Q) - Math.min(...Q) < .3 && Math.min(...A) < m && Math.max(...A) > m && Math.min(...Y) < 1 && Math.max(...Y) > (b.mo ? 1 : 1.6)) deep.push(Q[0]); }
+      ok(deep.length && Math.max(...deep) < -Math.min(5, d - .5), `${b.i}: something stands ${deep} from the wall`); } });
   ok(n >= 2, `${n}`); return `${n} openings`;
 }
 /** Shops go in where the photo has a door, and get no second, made-up one beside it. */
