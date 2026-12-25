@@ -1,5 +1,5 @@
-/** Photographs for the Field Guide: seven animals, scored by how large they are in the picture, and ten views, each to be taken from its own post and looking the right way.
- *  Any photo taken with the phone counts; there is nothing to switch on. Kept in stats: ng:a: + id (best stars) and ng:v: + id. */
+/** Photographs for the Field Guide: seven animals and the birds of birds.ts, scored by how large they are in the picture, and ten views, each to be taken from its own post and looking the right way.
+ *  Any photo taken with the phone counts; there is nothing to switch on. Kept in stats: ng:a: + id (best stars) and ng:v: + id, and the day each was first taken under ng:on:. */
 import * as THREE from 'three';
 import { G } from '../../../core/ctx';
 import { CG, grp } from '../../../world/world';
@@ -8,8 +8,11 @@ import { eagle } from '../eagle';
 import { gulls } from '../shore/gulls';
 import { seals } from '../shore/seals';
 import type { Mark } from '../town';
+import { WILD, wild } from './birds';
 import { awake, herons, marmots } from './critters';
+import { ROOSTS } from './roosts';
 import { VIEWS, type View } from './ground';
+import { today } from '../life/life';
 import { fresh, log, put, st, whole } from './log';
 import type { Board } from './signs';
 import { about } from './whales';
@@ -25,7 +28,10 @@ export const ANIMALS: Animal[] = [
   { id: 'orca', n: 'Orca', size: 6, where: 'Off the Spit, and sometimes in the harbor', t: 'The Orcas page says where they were last heard.', at: () => about().map(w => ({ x: w.x, y: w.y, z: w.z })) },
   { id: 'marmot', n: 'Olympic marmot', size: .5, where: 'Mounds in the meadows of Hurricane Ridge, May to October', t: 'Lives in these mountains and nowhere else on Earth. Whistles about it.', at: () => marmots.here() },
 ];
-export const NEAR = 14, /** Degrees off the middle of the picture that still count. */ WIDE = 22, FAIR = [.03, .09, .2], PAY = [20, 15, 25], VIEW = 25, ALL_ANIMALS = 500, ALL_VIEWS = 400;
+/** Every bird to find: three of the animals above, and the wild ones of birds.ts. A picture of one of the three counts for both. */
+export const BIRDS: Animal[] = [...ANIMALS.filter(a => ['gull', 'heron', 'eagle'].includes(a.id)), ...WILD.map(b => ({ id: b.id, n: b.n, size: b.size, where: b.where, t: b.t, at: () => wild.at(b.id) }))];
+const SHOTS = [...new Set([...ANIMALS, ...BIRDS])];
+export const NEAR = 14, /** Degrees off the middle of the picture that still count. */ WIDE = 22, FAIR = [.03, .09, .2], PAY = [20, 15, 25], VIEW = 25, ALL_ANIMALS = 500, ALL_VIEWS = 400, ALL_BIRDS = 600;
 /** 0 to 3 stars for something `size` metres large, `d` metres away, through a lens of `fov` degrees. */
 export const stars = (size: number, d: number, fov: number) => { const k = size / (2 * d * Math.tan(fov * Math.PI / 360)); return FAIR.filter(f => k >= f).length; };
 /** Angle between the way the camera points and a target, in degrees, on the level. */
@@ -40,13 +46,13 @@ export function seen(p: Pt, edge = .92): number {
 const word = ['', 'Good', 'Great', 'Perfect'], star = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 /** A photo was just taken. */
 export function shot() {
-  let small = ''; for (const a of ANIMALS) {
+  let small = ''; for (const a of SHOTS) {
     let s = 0, any = false; for (const p of a.at()) { const d = seen(p); if (!d) continue; any = true; s = Math.max(s, stars(a.size, d, G.cam.fov)); } if (!any) continue; if (!s) { small ||= a.n; continue; }
     if (a.id === 'orca') for (const w of about()) if (seen(w) && stars(w.size, Math.hypot(w.x - G.cam.position.x, w.z - G.cam.position.z), G.cam.fov)) w.known();
-    const was = best(a.id); if (s > was) { put('a:' + a.id, s); let cash = 0; for (let i = was; i < s; i++) cash += PAY[i]; log(`${a.n} ${star(s)}`, was ? `${word[s]} photo, your best yet.` : `${a.t}\n${word[s]} photo.`, cash, was ? 12 : 30, !was); whole('animals', ANIMALS.every(b => best(b.id)), 'Every animal', ALL_ANIMALS); }
+    const was = best(a.id); if (s > was) { put('a:' + a.id, s); if (!was) put('on:' + a.id, today()); let cash = 0; for (let i = was; i < s; i++) cash += PAY[i]; log(`${a.n} ${star(s)}`, was ? `${word[s]} photo, your best yet.` : `${a.t}\n${word[s]} photo.`, cash, was ? 12 : 30, !was, !was && a.id in ROOSTS ? 'bird:' + a.id : undefined); whole('animals', ANIMALS.every(b => best(b.id)), 'Every animal', ALL_ANIMALS); whole('birds', BIRDS.every(b => best(b.id)), 'Every bird', ALL_BIRDS); }
     else if (fresh('a:' + a.id)) log(`${a.n} ${star(s)}`, `${word[s]} photo.`, 5, 5, false);
   }
-  const p = G.player.p, v = VIEWS.find(q => Math.hypot(q.x - p.x, q.z - p.z) < NEAR); if (v && !took(v)) { const f = G.cam.getWorldDirection(V), off = aim(f.x, f.z, v.to[0] - G.cam.position.x, v.to[1] - G.cam.position.z); if (off < WIDE && Math.abs(f.y) < .5) { put('v:' + v.id, 1); const n = VIEWS.filter(took).length; log(v.n, `${v.t}\nView ${n} of ${VIEWS.length}`, VIEW, 25, true); whole('views', n === VIEWS.length, 'Every view', ALL_VIEWS); } else if (!small) G.ui.toast('This photo point is for another direction. The arrow on the post points at it.', 'note', v.n); }
+  const p = G.player.p, v = VIEWS.find(q => Math.hypot(q.x - p.x, q.z - p.z) < NEAR); if (v && !took(v)) { const f = G.cam.getWorldDirection(V), off = aim(f.x, f.z, v.to[0] - G.cam.position.x, v.to[1] - G.cam.position.z); if (off < WIDE && Math.abs(f.y) < .5) { put('v:' + v.id, 1); put('on:v:' + v.id, today()); const n = VIEWS.filter(took).length; log(v.n, `${v.t}\nView ${n} of ${VIEWS.length}`, VIEW, 25, true); whole('views', n === VIEWS.length, 'Every view', ALL_VIEWS); } else if (!small) G.ui.toast('This photo point is for another direction. The arrow on the post points at it.', 'note', v.n); }
   if (small) G.ui.toast('Too far away for the Field Guide. Zoom in or get closer.', 'note', small);
 }
 /** Whether an animal can be found at this time of year. */
