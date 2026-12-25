@@ -40,7 +40,7 @@ for f in sorted(glob.glob(f'{O}/c/*.json')):
 
 # 0. dead ends. The map's line often runs on past the end of the real street, over the lip of a bluff or into a hillside: such an end is taken back to where the street's own ground stops
 SEG = np.array([p[i:i + 4] for r in roads.values() for p in [r['p']] for i in range(0, len(p) - 3, 2)], float); STUB = 1.2, 30   # metres off the street's own slope that count as past its end, and the most to take away
-carends = np.array([q[i][[0, 2]] for _, d in decks if d['c'] not in FOOT for q in [np.array(d['p']).reshape(-1, 3)] for i in (0, -1)])
+carends = np.array([q[i][[0, 2]] for _, d in decks if d['c'] not in FOOT for q in [np.array(d['p']).reshape(-1, 3)] for i in (0, -1)] or [[1e9, 1e9]])   # far away where there is no bridge
 
 
 def lone(q):

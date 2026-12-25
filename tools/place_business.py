@@ -12,7 +12,7 @@ from stalls import DEEP, STALL, parts, stalls
 from refine_buildings import OUT, AT_HOME, finish, nearest_wall, poly
 from trades import CIVIC, LAST, fuel, name, trade
 
-FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); ROOM = 836   # signs the sheet holds (materials.ts), less a few
+FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); ROOM = 950   # signs the sheet holds (materials.ts), less a few
 line = lambda p: LineString(list(zip(p[::2], p[1::2]))); flat = lambda c: [round(float(v), 2) for q in c for v in q[:2]]; n = collections.Counter()
 at = lambda x, z: '%s/c/%d_%d.json' % (OUT, math.floor(x / CH), math.floor(z / CH))
 

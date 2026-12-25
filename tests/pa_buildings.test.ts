@@ -15,4 +15,4 @@ export function idsAreUnique() { ok(new Set(B.map(b => b.i)).size === B.length, 
 /** The town is not one long row of houses: back-yard sheds and garages are told apart, and shops keep their flat roofs. */
 export function typesAreMixed() { const n = (s: string) => B.filter(b => b.s === s).length; ok(n('shed') > 1000 && n('store') > 300 && n('industrial') > 40, `shed ${n('shed')}, store ${n('store')}, industrial ${n('industrial')}`); }
 /** Every sign hangs on a building that exists, and there are no more than the sign sheet holds (materials.ts, 12 by 70). */
-export function signsHaveWalls() { const I = new Set(B.map(b => b.i)), lost = S.filter(p => !I.has(p.b)); ok(!lost.length, `no building for ${lost.map(p => p.n).join(', ')}`); ok(S.length <= 836, `${S.length} signs`); return `${S.length} signs`; }
+export function signsHaveWalls() { const I = new Set(B.map(b => b.i)), lost = S.filter(p => !I.has(p.b)); ok(!lost.length, `no building for ${lost.map(p => p.n).join(', ')}`); ok(S.length <= 950, `${S.length} signs`); return `${S.length} signs`; }

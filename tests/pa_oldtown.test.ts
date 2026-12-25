@@ -20,7 +20,7 @@ export function theBoardReadsTheRightWay() {
   for (let v = 0; v < g.pos.length / 3; v += 4) { if (g.a[v * 4 + 2] !== SIGN || g.a[v * 4 + 3] < BOARD_AT && g.a[v * 4 + 3] !== sign.i) continue; seen.add(g.a[v * 4 + 3]); const p = (k: number) => [g.pos[(v + k) * 3], g.pos[(v + k) * 3 + 2]], n = [g.nor[v * 3], g.nor[v * 3 + 2]], d = [p(1)[0] - p(0)[0], p(1)[1] - p(0)[1]]; assert.ok(d[0] * n[1] - d[1] * n[0] > 0, `sign ${g.a[v * 4 + 3]} is back to front`); }
   assert.equal(seen.size, BOARD.length + 1);
 }
-export function theSheetHoldsTheBoard() { const t = withBoard(S.map(s => ({ n: s.n, f: -1 }))); assert.equal(t.length, 840); assert.equal(t[BOARD_AT].n, BOARD[0]); assert.equal(t[BOARD_AT - 1].n, '', 'the lit panels need an empty cell'); }
+export function theSheetHoldsTheBoard() { const t = withBoard(S.map(s => ({ n: s.n, f: -1 }))); assert.equal(t.length, 960); assert.equal(t[BOARD_AT].n, BOARD[0]); assert.equal(t[BOARD_AT - 1].n, '', 'the lit panels need an empty cell'); }
 export function oldBlocksHaveCornices() {
   const c = B.filter(b => crowned(b, b.p[0], b.p[1])); assert.ok(c.length > 20 && c.length < 120, `${c.length}`); const g = new Geo(); cornice(c[0], g, c[0].p[0], c[0].p[1], 1, 0, 0, 1, 12, 8); assert.ok(g.pos.length > 0 && g.pos.length / 3 < 2500); for (let i = 1; i < g.pos.length; i += 3) assert.ok(g.pos[i] > 6.8 && g.pos[i] < 8.8); return `${c.length} blocks`;
 }
