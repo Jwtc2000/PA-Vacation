@@ -38,6 +38,8 @@ export const config = {
   socialFile: process.env.SOCIAL_FILE || '',
   /** Money, belongings and progress of players online, one file each, in this folder (server/book.js). With accounts on they are in the database instead. Empty: only until the server stops. */
   bookDir: process.env.BOOK_DIR || '',
+  /** How many new players got how far, one number a day for each step (server/counts.js). Empty: nothing is counted. */
+  countsFile: process.env.COUNTS_FILE || '',
   /** Opens the owner's tools (server/moderate.js) to whoever has this. At least 24 characters. Empty: closed. */
   ownerToken: process.env.OWNER_TOKEN || '',
   /** What turns the address of a banned player into a code (server/social.js). Empty: a new one at each start, which ends all of those bans. */
