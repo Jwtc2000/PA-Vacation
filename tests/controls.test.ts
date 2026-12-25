@@ -3,6 +3,8 @@ import { towards, type Box } from '../src/controls/pad';
 import { buttons, tilt } from '../src/controls/touch';
 import { moreList } from '../src/controls/more';
 import { wheelFor } from '../src/controls/pinch';
+import { echo, saysXbox, xboxSettings } from '../src/controls/console';
+import { keyRows, typed } from '../src/controls/typing';
 import { ACTIONS, PAD, type Action } from '../src/core/input';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); }, b = (x: number, y: number, w = 100, h = 30): Box => ({ x, y, w, h });
 
@@ -23,3 +25,12 @@ export function everythingCanBeReached() {
 }
 /** Spreading two fingers to twice as far apart doubles the map's zoom. */
 export function pinchDoubles() { ok(Math.abs(Math.exp(-wheelFor(2) * .0013) - 2) < 1e-9, 'not twice'); }
+/** Edge on an Xbox is told from Edge on a computer, and only the console starts on low graphics. */
+export function knowsAnXbox() {
+  const pc = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0', x = pc.replace('x64)', 'x64; Xbox; Xbox One)');
+  ok(saysXbox(x, false) && !saysXbox(pc, false), 'user agent'); ok(saysXbox(pc, true) && saysXbox(pc, false, '?xbox'), 'property or address'); ok(xboxSettings(true).quality === 'low' && !('quality' in xboxSettings(false)), 'graphics');
+}
+/** A key that comes with a controller button is that button again. Letters, and keys pressed on their own, are a keyboard. */
+export function padKeysCountOnce() { const k = (code: string) => ({ code, key: code }); ok(echo(k('ArrowUp'), true) && echo(k('Enter'), true) && echo(k('Escape'), true), 'counted twice'); ok(!echo(k('ArrowUp'), false) && !echo(k('KeyW'), true), 'a real key was dropped'); ok(echo({ code: '', key: 'GamepadA' }, false), 'gamepad key'); }
+/** Writing with a controller: no longer than the box allows, and only digits where digits are asked for. */
+export function typesWithAController() { ok(typed('ab', 'c', 3) === 'abc' && typed('abc', 'd', 3) === 'abc' && typed('abc', 'd', -1) === 'abcd', 'length'); ok(typed('abc', '⌫', 3) === 'ab' && typed('', '⌫', 3) === '', 'delete'); ok(/^\d+$/.test(keyRows(true).join('')) && new Set(keyRows(false).join('')).size === 50, 'keys'); }

@@ -41,6 +41,8 @@ Nothing can kill you for good and nothing is missable.
 
 Every key can be changed in Settings.
 
+In Edge on an Xbox, hold the Menu button and choose **Use game controls** first ([more](pa/XBOX.md)).
+
 | Key | Action | Controller |
 |---|---|---|
 | `W` `A` `S` `D` | Move | Left stick |

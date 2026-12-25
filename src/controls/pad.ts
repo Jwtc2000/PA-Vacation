@@ -1,6 +1,7 @@
 /** Using the game's windows with a controller: the D-pad or left stick moves to the nearest button that way, A presses it, B goes back, LB and RB turn tabs. */
 import { G } from '../core/ctx';
 import type { UI } from '../ui/ui';
+import { openTyping, typingTap } from './typing';
 
 export interface Box { x: number; y: number; w: number; h: number }
 /** The best box to move to from one, in a direction. Straight ahead beats near but off to the side; with nothing that way it comes round from the far end. */
@@ -30,7 +31,8 @@ export class PadMenus {
     const sx = own || map ? 0 : I.pad.x, sy = own || map ? 0 : I.pad.y, dx = (I.padHeld(15) ? 1 : 0) - (I.padHeld(14) ? 1 : 0) || (Math.abs(sx) > .55 && Math.abs(sx) > Math.abs(sy) ? Math.sign(sx) : 0), dy = dx ? 0 : (I.padHeld(13) ? 1 : 0) - (I.padHeld(12) ? 1 : 0) || (Math.abs(sy) > .55 ? Math.sign(sy) : 0);
     if (!dx && !dy) this.wait = 0; else if (this.wait <= 0 || (this.wait -= dt) <= 0) { this.wait = this.wait === 0 ? .38 : .11; this.move(el, dx, dy); }
     if (I.taps.size) I.hush(); /* first, since a button may press an action for the game itself */
-    if (I.taps.has(0)) { if (m.step) m.step(); else { const L = this.all(el), a = this.at(el, L); if (!a) this.go(el, L[0]); else { this.go(el, a); a.click(); } } }
+    if (typingTap(el, I.taps)) return;
+    if (I.taps.has(0)) { if (m.step) m.step(); else { const L = this.all(el), a = this.at(el, L); if (!a) this.go(el, L[0]); else { this.go(el, a); if (!openTyping(this.ui, a)) a.click(); } } }
     else if (I.taps.has(1) || (I.taps.has(9) && m.kind === 'pause')) this.ui.escape();
     else if (I.taps.has(4)) this.tab(el, -1); else if (I.taps.has(5)) this.tab(el, 1); else if (I.taps.has(6) && !own && !map) this.page(el, -1); else if (I.taps.has(7) && !own && !map) this.page(el, 1);
   }
