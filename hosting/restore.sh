@@ -8,6 +8,15 @@ set -euo pipefail; key=${1:?key file}; file=${2:?backup file}
 export PGPORT="${PGPORT:-5432}" PGDATABASE="${PGDATABASE:-postgres}" PGSSLMODE="${PGSSLMODE:-require}"; : "${PGHOST:?set PGHOST}"
 tmp=$(mktemp -d); chmod 700 "$tmp"; trap 'rm -rf "$tmp"' EXIT; age -d -i "$key" "$file" | gzip -d > "$tmp/data.sql"
 grep -q 'PostgreSQL database dump complete' "$tmp/data.sql" || { echo "This backup is not whole. Use another one." >&2; exit 1; }
+# The key only keeps others from reading a backup: a server that was broken into could lock a file of its own making with it. psql would run any command in there on
+# this computer, so nothing but the rows of our own tables, and the few settings pg_dump writes around them, may be inside.
+case $file in *-signin.*) tables='auth[.](users|identities)';; *) tables='public[.]pa_[a-z_]+';; esac
+[ "$(LC_ALL=C tr -dc '\000' < "$tmp/data.sql" | wc -c)" -eq 0 ] && LC_ALL=C awk -v start="^COPY $tables [(][a-z0-9_\", ]+[)] FROM stdin;\$" '
+  rows { if ($0 == "\\.") rows = 0; else if ($0 ~ /^\\[.]\r/) { bad = 1; exit }; next }
+  $0 ~ start { rows = 1; next }
+  /^$/ || /^--[^\r\\]*$/ || /^SET [a-z_]+ = ([a-zA-Z0-9_]+|\047[a-zA-Z0-9_-]*\047);$/ || $0 == "SELECT pg_catalog.set_config(\047search_path\047, \047\047, false);" || /^\\(un)?restrict [a-zA-Z0-9]+$/ { next }
+  { bad = 1; exit }
+  END { exit bad || rows }' "$tmp/data.sql" || { echo "This backup holds something other than players' data, so it was not used. The server may have been broken into." >&2; exit 1; }
 if [ "${3:-}" != --yes ]; then read -rp "Put $(basename "$file") into $PGHOST as $PGUSER? Type yes: " a; [ "$a" = yes ] || exit 1; fi
 case $file in
   *-game.sql.gz.age) cat > "$tmp/before.sql" <<'SQL'
