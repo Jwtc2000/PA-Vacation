@@ -32,7 +32,7 @@ const rope = (a: THREE.Vector3, b: THREE.Vector3, m: THREE.Material) => { const 
 
 /** The Husky Bus: the campus bus in purple, slung under a purple and gold balloon. */
 export function makeBus() {
-  const g = new THREE.Group();
+  const g = new THREE.Group(); if (!REGION.uw) return g; // Royale is only played on the campus
   Promise.all([loadBaked('bus'), loadModel('balloon')]).then(([bus, bal]) => {
     // white paint turns purple under the tint; dark glass and tires stay dark
     const src = bus.map?.image as (CanvasImageSource & { width: number; height: number }) | undefined; let grey = bus.map;
@@ -65,7 +65,7 @@ function canopyModel() {
     out.scale.setScalar(S); return out;
   });
 }
-function makeChute() { const g = new THREE.Group(); canopyModel().then(c => g.add(c.clone())).catch(e => console.error(e)); g.visible = false; G.scene.add(g); return g; }
+function makeChute() { const g = new THREE.Group(); if (!REGION.uw) return g; canopyModel().then(c => g.add(c.clone())).catch(e => console.error(e)); g.visible = false; G.scene.add(g); return g; }
 const hl = new THREE.Vector3(), hr = new THREE.Vector3();
 /** Puts a canopy's risers in a person's hands. */
 function grip(c: THREE.Object3D, p: Person) { p.root.updateWorldMatrix(true, true); p.bones.hand_l.getWorldPosition(hl); p.bones.hand_r.getWorldPosition(hr); hl.add(hr).multiplyScalar(.5); c.position.copy(c.parent && c.parent !== G.scene ? c.parent.worldToLocal(hl) : hl); }

@@ -1,13 +1,12 @@
 /** Port Angeles's evergreens: a Douglas fir with open, level boughs and a western red cedar, broad, dense and drooping, down to the ground. Street photos show
- *  both dark and hard to see through, so a dark core stands inside the boughs. Trees of unit height; the needles are pictures from the pine model. */
+ *  both dark and hard to see through, so a dark core stands inside the boughs. Trees of unit height; the needles are painted by plants/leaves.ts. */
 import * as THREE from 'three';
 import { U } from '../../world/materials';
 import { dust } from './snow';
+import { SPRAY } from './plants/leaves';
 import { type ChunkData, Rng } from '../../world/types';
 
 export interface Conifer { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry; cr: number }
-/** A large and a small spray in the pine model's picture, as left, right, stem end and tip. */
-const SPRAY = [[.525, .94, .025, .59], [.715, .945, .64, .955]];
 const V = THREE.Vector3;
 interface Shape { seed: number; /** Lowest bough, and rows of them. */ foot: number; rows: number; /** Boughs in the lowest row and the highest. */ n: [number, number]; r: number; /** How the outline tapers: 1 is a cone, less is rounder. */ taper: number; /** Slope of the boughs at foot and top (down is negative). */ droop: [number, number]; wide: number; core: number }
 export const FIR: Shape = { seed: 11, foot: .13, rows: 28, n: [10, 4], r: .19, taper: .8, droop: [-.42, .3], wide: .8, core: .2 }, CEDAR: Shape = { seed: 23, foot: .045, rows: 30, n: [11, 5], r: .215, taper: .62, droop: [-.75, -.35], wide: .85, core: .34 };
@@ -50,13 +49,6 @@ export function shrubTree(seed = 41): Conifer {
       const out = d.clone().lerp(new V(R.r(-1, 1), R.r(-1, 1), R.r(-1, 1)), .35).normalize(), x = new V().crossVectors(out, new V(R.r(-1, 1), R.r(-1, 1), R.r(-1, 1))).normalize(), y = new V().crossVectors(out, x), z = R.r(.13, .2) / 2, k = L[0].length / 3, m = d.clone().multiplyScalar(.7).add(new V(p.x, p.y - .35, p.z)).normalize(); for (const [f, g] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { L[0].push(p.x + (x.x * f + y.x * g) * z, Math.max(.0, p.y + (x.y * f + y.y * g) * z), p.z + (x.z * f + y.z * g) * z); L[1].push(m.x, m.y, m.z); L[2].push(f / 2 + .5, g / 2 + .5); } L[3].push(k, k + 1, k + 2, k, k + 2, k + 3); } }
   let top = 0; for (let i = 1; i < L[0].length; i += 3) top = Math.max(top, L[0][i]); for (const q of [W[0], L[0]]) for (let i = 1; i < q.length; i += 3) q[i] /= top;
   return { wood: mk(W), leaf: mk(L), cr: WIDE };
-}
-/** The model's needles, greyer and darker, and darkest where a spray meets the trunk: no light gets in there. */
-export function needles(t: THREE.Texture): THREE.Texture {
-  const im = t.image as CanvasImageSource & { width: number; height: number }, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(im, 0, 0);
-  const D = x.getImageData(0, 0, c.width, c.height), p = D.data; for (let i = 0; i < p.length; i += 4) {
-    const v = (i / 4 / c.width | 0) / c.height, S = SPRAY[v > .615 ? 1 : 0], in_ = Math.min(1, Math.max(0, (v - S[2]) / (S[3] - S[2]))), k = .5 + .5 * Math.min(1, in_ * 1.5), l = p[i] * .3 + p[i + 1] * .6 + p[i + 2] * .1, g = p[i] > p[i + 1] ? .8 : .42; for (let q = 0; q < 3; q++) p[i + q] = (p[i + q] + (l * [.98, 1.02, .8][q] - p[i + q]) * g) * k;
-  } x.putImageData(D, 0, 0); const o = new THREE.CanvasTexture(c); o.colorSpace = t.colorSpace; o.flipY = t.flipY; o.wrapS = t.wrapS; o.wrapT = t.wrapT; o.anisotropy = 4; return o;
 }
 /** And of the garden evergreens' leaves. */
 export const SHRUB_LEAF = new THREE.Color(.42, .46, .33);
