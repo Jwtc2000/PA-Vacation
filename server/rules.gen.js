@@ -421,15 +421,15 @@ const SHOP = [
 	},
 	{
 		id: "paint-purple",
-		n: "Purple scooter paint",
+		n: REGION.uw ? "Purple scooter paint" : "Sockeye scooter paint",
 		kind: "scooter",
 		price: 40,
 		lvl: 1,
-		note: "Any Lemon you ride turns purple"
+		note: REGION.uw ? "Any Lemon you ride turns purple" : "Any Lemon you ride turns salmon pink"
 	},
 	{
 		id: "foam-finger",
-		n: "Giant foam finger",
+		n: REGION.uw ? "Giant foam finger" : "Giant foam crab claw",
 		kind: "silly",
 		price: 15,
 		lvl: 1,
@@ -453,11 +453,11 @@ const SHOP = [
 	},
 	{
 		id: "hoodie-gold",
-		n: "Gold hoodie",
+		n: REGION.uw ? "Gold hoodie" : "Harbor hoodie",
 		kind: "outfit",
 		price: 60,
 		lvl: 2,
-		note: "Hood down, front pocket"
+		note: REGION.uw ? "Hood down, front pocket" : "Hood down, front pocket, salmon pink cords"
 	},
 	{
 		id: "boost-1",
@@ -485,11 +485,11 @@ const SHOP = [
 	},
 	{
 		id: "hat-duck",
-		n: "Duck hat",
+		n: REGION.uw ? "Duck hat" : "Crab hat",
 		kind: "silly",
 		price: 45,
 		lvl: 4,
-		note: "A duck. On your head."
+		note: REGION.uw ? "A duck. On your head." : "A crab. On your head."
 	},
 	{
 		id: "car-hatch",
@@ -596,25 +596,25 @@ const SHOP = [
 	},
 	{
 		id: "car-couch",
-		n: "Motorized couch",
+		n: REGION.uw ? "Motorized couch" : "Hot tub on wheels",
 		kind: "car",
 		price: 5e3,
 		lvl: 10,
 		car: ["couch", 0],
-		note: "Seats three. Steers like one."
+		note: REGION.uw ? "Seats three. Steers like one." : "Seats three. The stove is still lit"
 	},
 	{
 		id: "car-hotdog",
-		n: "Hot dog car",
+		n: REGION.uw ? "Hot dog car" : "Salmon car",
 		kind: "car",
 		price: 12e3,
 		lvl: 13,
 		car: ["hotdog", 0],
-		note: "Mustard included"
+		note: REGION.uw ? "Mustard included" : "Always drives upstream"
 	},
 	{
 		id: "car-uwfm",
-		n: "UWFM 5",
+		n: REGION.uw ? "UWFM 5" : "Strait Eight",
 		kind: "car",
 		price: 0,
 		lvl: 0,
@@ -624,12 +624,12 @@ const SHOP = [
 	},
 	{
 		id: "car-swan",
-		n: "Swan boat with wheels",
+		n: REGION.uw ? "Swan boat with wheels" : "Geoduck on wheels",
 		kind: "car",
 		price: 15e3,
 		lvl: 15,
 		car: ["swan", 0],
-		note: "Never touched water"
+		note: REGION.uw ? "Never touched water" : "You say it gooey-duck"
 	}
 ];
 const UNLOCKS = [];

@@ -3,7 +3,7 @@
 stretch the photo (kx, ky) so that it fits the outline and the height of the building, since the camera's place is only good to a few metres.
 Also takes the two-storey front of building 228 off the three storeys behind it. Writes `fa` on the buildings. Run from the repository root after make_motels.py; safe to repeat.   python tools/pa/photo_walls.py"""
 import collections, glob, json, math, os
-import churches
+import churches, west_walls
 import south_fronts as south
 
 W = collections.defaultdict(dict); WHITE, DARK = '#e6e2d8', '#2f2a27'
@@ -971,6 +971,15 @@ def shops():
     PINK = '#d8336f'
     w = Wall(952, 3, -2.3, 0, 1.12); w.panel(-2.3, 4.4, 0, 2.6, PINK).panel(-2.3, 4.4, 2.6, 3.1, '#ecebe8', 'panel', .05).win(-1.5, -.6, .9, 2, glass='#6f7f86').door(0, 1.1, 0, 2.1, '#b98a3c').panel(1.9, 3.5, 1, 2, '#ecebe8', 'panel', .05)
     PAINT[952] = PINK
+    # ---- 619: the charcoal gable end of a salon: two white-framed triple windows with pink displays, a brass band over them, white corner boards
+    COAL = '#4a4e55'
+    w = Wall(619, 9); w.panel(0, 13, 0, 3.55, COAL, 'siding').win(1.6, 5.2, .85, 2.75, 3, frame='#eceae6', glass='#8a4a74', o=.08).win(6.05, 10.05, .85, 2.75, 3, frame='#eceae6', glass='#8a4a74', o=.08).box(4.2, 8.15, 2.92, 3.08, '#b08a5a', .03, .08)
+    for a in (0, 12.85): w.box(a, a + .15, 0, 3.55, '#eceae6', 0, .08)
+    PAINT[619] = COAL
+    # ---- 1158: an old filling station: a deep pale shingle band over a small brick room with a row of windows, the rest open under the roof behind one dark pier (drawn as shadow)
+    SHADE = '#35363a'
+    w = Wall(1158, 4, 3.3, 0, 1.27, 1.08); w.panel(3.3, 17.6, 0, 2.9, SHADE).panel(5, 9.5, 0, 2.9, '#9a5a44', 'brick', .06).win(5.15, 9.35, 1, 2.45, 5, frame='#e4e0d8', glass='#8a8672', o=.1).box(3.3, 17.6, 2.9, 4.45, '#c4b8a4', 0, .35, 'shingle').box(13.7, 14.8, 0, 2.9, '#2c2d30', .1, .5, 'stucco')
+    PAINT[1158] = '#6a625c'
 
 
 def split(C):
@@ -1321,12 +1330,12 @@ def exchange():
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
-            b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
+            west_walls.fix(b); b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
             if b['i'] == 279: b['r']['u'] = []     # what the lidar took for an upper storey is the lattice tower, a model of its own
-            if b['i'] in (5000467, 9038, 2134): b['r']['u'] = []; b['tp'] = b['e']     # and here it was a big tree over the roof
+            if b['i'] in (5000467, 9038): b['r']['u'] = []; b['tp'] = b['e']     # and here it was a big tree over the roof
             b.pop('tr', None)
             if b['i'] in TRIMS: b['tr'] = TRIMS[b['i']]
             if b['i'] in ROOFS:
@@ -1338,7 +1347,7 @@ def main():
             for e, q in W[b['i']].items():
                 L = math.dist(p[e], p[(e + 1) % len(p)]); assert not turned, b['i']; out = []
                 for k, x, y, *m in q:       # nothing past the corners, but for what stands out over them
-                    if k in 'PBWDRTHOA': x, y = max(0, x), min(L, y)
+                    if k in 'PBWDRTHOAUY': x, y = max(0, x), min(L, y)
                     if y - x > .03 or k == '-': out.append([k, round(x, 2), round(y, 2), *m]); n += 1
                 b['fa'][e] = out
             if b['i'] == 624: b['mo']['walls'] = []      # plain walls without a walk or posts, as the photos show

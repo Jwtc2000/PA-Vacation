@@ -67,15 +67,15 @@ export const RESPRAY = 60;
 export interface Item { id: string; n: string; kind: 'scooter' | 'car' | 'tune' | 'pet' | 'outfit' | 'silly'; price: number; lvl: number; note?: string; /** For cars: the model (CARS in vehicles/models.ts) and paint index. */ car?: [string, number]; /** Not for sale and not mentioned anywhere: see mission/secret.ts. */ secret?: boolean }
 export const SHOP: Item[] = [
   { id: 'horn-duck', n: 'Rubber duck horn', kind: 'scooter', price: 25, lvl: 1, note: 'Your Lemon scooter quacks' },
-  { id: 'paint-purple', n: 'Purple scooter paint', kind: 'scooter', price: 40, lvl: 1, note: 'Any Lemon you ride turns purple' },
-  { id: 'foam-finger', n: 'Giant foam finger', kind: 'silly', price: 15, lvl: 1, note: 'Worn on your right hand' },
+  { id: 'paint-purple', n: REGION.uw ? 'Purple scooter paint' : 'Sockeye scooter paint', kind: 'scooter', price: 40, lvl: 1, note: REGION.uw ? 'Any Lemon you ride turns purple' : 'Any Lemon you ride turns salmon pink' },
+  { id: 'foam-finger', n: REGION.uw ? 'Giant foam finger' : 'Giant foam crab claw', kind: 'silly', price: 15, lvl: 1, note: 'Worn on your right hand' },
   { id: 'speed-1', n: 'Lemon tune-up: speed I', kind: 'scooter', price: 120, lvl: 2, note: '+8% top speed' },
   { id: 'trail-sparks', n: 'Spark trail', kind: 'scooter', price: 90, lvl: 2, note: 'Sparks off the back wheel' },
-  { id: 'hoodie-gold', n: 'Gold hoodie', kind: 'outfit', price: 60, lvl: 2, note: 'Hood down, front pocket' },
+  { id: 'hoodie-gold', n: REGION.uw ? 'Gold hoodie' : 'Harbor hoodie', kind: 'outfit', price: 60, lvl: 2, note: REGION.uw ? 'Hood down, front pocket' : 'Hood down, front pocket, salmon pink cords' },
   { id: 'boost-1', n: 'Lemon boost I', kind: 'scooter', price: 200, lvl: 3, note: 'Drift boosts hit harder' },
   { id: 'pet-crow', n: 'Pet crow', kind: 'pet', price: 150, lvl: 3, note: 'Follows you and steals fries' },
   { id: 'drift-1', n: 'Lemon drift grip I', kind: 'scooter', price: 180, lvl: 4, note: 'Hold tighter drifts' },
-  { id: 'hat-duck', n: 'Duck hat', kind: 'silly', price: 45, lvl: 4, note: 'A duck. On your head.' },
+  { id: 'hat-duck', n: REGION.uw ? 'Duck hat' : 'Crab hat', kind: 'silly', price: 45, lvl: 4, note: REGION.uw ? 'A duck. On your head.' : 'A crab. On your head.' },
   { id: 'car-hatch', n: 'Hondo Civet hatchback (used)', kind: 'car', price: 2400, lvl: 5, car: ['hatch', 5] },
   { id: 'speed-2', n: 'Lemon tune-up: speed II', kind: 'scooter', price: 450, lvl: 6, note: '+16% top speed' },
   // Port Angeles has no pet stall, so the shop app sells the dog and the cat as well
@@ -89,10 +89,10 @@ export const SHOP: Item[] = [
   { id: 'car-tires', n: 'Sticky tires', kind: 'tune', price: 500, lvl: 6, note: 'Your cars turn harder' },
   { id: 'car-engine', n: 'Bigger motor', kind: 'tune', price: 900, lvl: 7, note: REGION.uw ? 'Your cars: +20% top speed' : 'Your cars: 20% more pull to their top speed' },
   { id: 'car-hydro', n: 'Hydraulics', kind: 'tune', price: 1200, lvl: 9, note: 'The backflip key makes your cars hop' },
-  { id: 'car-couch', n: 'Motorized couch', kind: 'car', price: 5000, lvl: 10, car: ['couch', 0], note: 'Seats three. Steers like one.' },
-  { id: 'car-hotdog', n: 'Hot dog car', kind: 'car', price: 12000, lvl: 13, car: ['hotdog', 0], note: 'Mustard included' },
-  { id: 'car-uwfm', n: 'UWFM 5', kind: 'car', price: 0, lvl: 0, car: ['uwfm', 0], note: 'Hold sprint for more. Hold the handbrake in a corner, let go for a boost. Walls are roads', secret: true },
-  { id: 'car-swan', n: 'Swan boat with wheels', kind: 'car', price: 15000, lvl: 15, car: ['swan', 0], note: 'Never touched water' },
+  { id: 'car-couch', n: REGION.uw ? 'Motorized couch' : 'Hot tub on wheels', kind: 'car', price: 5000, lvl: 10, car: ['couch', 0], note: REGION.uw ? 'Seats three. Steers like one.' : 'Seats three. The stove is still lit' },
+  { id: 'car-hotdog', n: REGION.uw ? 'Hot dog car' : 'Salmon car', kind: 'car', price: 12000, lvl: 13, car: ['hotdog', 0], note: REGION.uw ? 'Mustard included' : 'Always drives upstream' },
+  { id: 'car-uwfm', n: REGION.uw ? 'UWFM 5' : 'Strait Eight', kind: 'car', price: 0, lvl: 0, car: ['uwfm', 0], note: 'Hold sprint for more. Hold the handbrake in a corner, let go for a boost. Walls are roads', secret: true },
+  { id: 'car-swan', n: REGION.uw ? 'Swan boat with wheels' : 'Geoduck on wheels', kind: 'car', price: 15000, lvl: 15, car: ['swan', 0], note: REGION.uw ? 'Never touched water' : 'You say it gooey-duck' },
 ];
 
 /** Other things a level allows, besides shop items. Jobs and missions add theirs here as they arrive. */
