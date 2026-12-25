@@ -1,7 +1,8 @@
 /** What the stores you can walk into are called. This is the one place to rename them: the signs outside, the signs inside, the map and the menus all read it.
  *  All of them are made up. Keep it that way: no real store's name, logo or slogan (CONTRIBUTING-PA.md rule 14). */
 import { SHOPS } from '../../../pa/brands';
-export type StoreId = 'grocery' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife' | 'nightbar' | 'tavern' | 'taproom';
+import { FUEL, FUEL_SHOP, fuelId, type FuelId } from './fuel';
+export type StoreId = 'grocery' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife' | 'nightbar' | 'tavern' | 'taproom' | FuelId;
 export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ name: string; /** Under it. */ line: string }> = {
   grocery: { name: 'Probablysafe', line: 'Food. Almost certainly.' },
   natural: { name: 'Granola Acres', line: 'Natural foods & strong opinions' },
@@ -19,6 +20,7 @@ export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ na
   taproom: { name: 'The Barking Seal', line: 'Twenty-three taps & a small stage' },
   sealife: { name: 'Marine Life Center', line: 'Touch gently. They were here first.' },
 };
+FUEL.forEach((_, i) => { STORE_NAMES[fuelId(i)] = FUEL_SHOP; });
 /** The coffee counter inside the grocery store. */
 export const KIOSK = 'Bean There';
 /** The counters inside the grocery store that have a till of their own. */
