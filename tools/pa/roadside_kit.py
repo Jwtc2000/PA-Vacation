@@ -1,0 +1,57 @@
+"""Helpers for tools/pa/make_roadside.py: a line to measure along, and the plan that the measured areas fill in."""
+import json, math, os, random, struct
+from shapely.geometry import LineString, Point
+
+def board(w, h, y, c, i, t, b=0): return dict(w=w, h=h, y=y, c=c, i=i, t=t, **({'b': 1} if b else {}))
+class Line:
+    "The middle of a trail or road that runs one way in x. A place on it is given by its x."
+    def __init__(s, pts): s.l = LineString(pts); s.p = pts
+    def s_of(s, x):
+        p = s.p; d = 0
+        for a, b in zip(p, p[1:]):
+            if (a[0] - x) * (b[0] - x) <= 0 and a[0] != b[0]: return d + math.dist(a, b) * (x - a[0]) / (b[0] - a[0])
+            d += math.dist(a, b)
+        return 0 if abs(x - p[0][0]) < abs(x - p[-1][0]) else d
+    def dir(s, d): a, b = s.l.interpolate(max(0, d - 4)), s.l.interpolate(min(s.l.length, d + 4)); l = math.dist((a.x, a.y), (b.x, b.y)); return (b.x - a.x) / l, (b.y - a.y) / l
+    def on(s, d, l): c = s.l.interpolate(d); t = s.dir(d); return round(c.x - t[1] * l, 2), round(c.y + t[0] * l, 2)
+    def at(s, x, l): return s.on(s.s_of(x), l)
+    def side(s, x, k): "The heading that faces to the right (1) or the left (-1) of the way the line runs."; t = s.dir(s.s_of(x)); return round(math.atan2(-t[1] * k, t[0] * k), 3)
+    def along(s, x, k): "The heading along the line (1) or back (-1)."; t = s.dir(s.s_of(x)); return round(math.atan2(t[0] * k, t[1] * k), 3)
+    def path(s, a, b, l, step):
+        A, B = s.s_of(a), s.s_of(b); n = max(1, math.ceil(abs(B - A) / step)); return [v for i in range(n + 1) for v in s.on(A + (B - A) * i / n, l)]
+    def where(s, x, z):
+        d = s.l.project(Point(x, z)); c = s.l.interpolate(d); t = s.dir(d); return d, (x - c.x) * -t[1] + (z - c.y) * t[0]
+class Plan:
+    def __init__(s, D):
+        s.D, s.runs, s.things, s.stones, s.props, s.trees, s.edits, s.C = D, [], [], [], [], [], [], {}; s.r = random.Random(7)
+    def chunk(s, i, j):
+        k = f'{i}_{j}'
+        if k not in s.C: f = f'{s.D}/c/{k}.json'; s.C[k] = json.load(open(f, encoding='utf8')) if os.path.exists(f) else None
+        return s.C[k]
+    def run(me, k, p, **o): me.runs.append(dict(k=k, p=[round(v, 2) for v in p], **{a: b for a, b in o.items() if b is not None}))
+    def thing(s, k, x, z, yaw=0, n=None, c=None, b=None, y=None): s.things.append({a: v for a, v in dict(k=k, x=x, z=z, yaw=yaw, n=n, c=c, b=b, y=y).items() if v is not None})
+    def prop(s, k, x, z, yaw): s.props.append((k, x, z, yaw))
+    def tree(s, x, z, h, k, c, room=0): s.trees.append((x, z, round(h, 1), k, round(c, 1), room))
+    def rock(s, x, z, size): s.stones.append((x, z, s.r.randrange(3, 9), s.r.random(), size))
+    def log(s, x, z, turn): s.stones.append((x, z, s.r.randrange(0, 3), turn, 1))
+    def rocks(s, L, a, b, l0, l1, each, size):
+        "Heaps rocks beside a line: `each` of them for a metre of it, of these sizes, the big ones first."
+        A, B = L.s_of(a), L.s_of(b); n = round(abs(B - A) * each)
+        for _ in range(n): s.rock(*L.on(A + (B - A) * s.r.random(), l0 + (l1 - l0) * s.r.random()), size[0] + (size[1] - size[0]) * s.r.random() ** 1.3)
+    def deck(s, L, a, b):
+        "The height of the bridge between two places on a line, for the railings on it, or None where the trail lies on the ground."
+        A, B = L.at(a, 0), L.at(b, 0); H = []
+        for q in (A, B):
+            best = (3, None)
+            for i in range(math.floor(q[0] / 128) - 1, math.floor(q[0] / 128) + 2):
+                for j in range(math.floor(q[1] / 128) - 1, math.floor(q[1] / 128) + 2):
+                    for d in (s.chunk(i, j) or {}).get('d', []): p = d['p']; best = min([best, *((math.dist(q, (p[k], p[k + 2])), p[k + 1]) for k in range(0, len(p), 3))], key=lambda v: v[0])
+            H.append(best[1])
+        if None in H: return None
+        n = max(1, math.ceil(abs(L.s_of(b) - L.s_of(a)) / (60 if b - a > 30 else 40))); return [round(H[0] + (H[1] - H[0]) * i / n + .05, 2) for i in range(n + 1)]
+    def leafy(s, *a, **k): s.edits.append(('leafy', a, k))
+    def only(s, *a): s.edits.append(('only', a, {}))
+    def bush(s, *a): s.edits.append(('bush', a, {}))
+    def ramp(s, *a): s.edits.append(('ramp', a, {}))
+    def pave(s, *a): s.edits.append(('pave', a, {}))
+    def wide(s, *a): s.edits.append(('wide', a, {}))
