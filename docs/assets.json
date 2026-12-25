@@ -1718,6 +1718,15 @@
   ]
  },
  {
+  "id": "Overpass",
+  "use": "font, Port Angeles",
+  "source": "https://fontsource.org/fonts/overpass",
+  "license": "SIL OFL 1.1",
+  "authors": [
+   "The Overpass Project Authors"
+  ]
+ },
+ {
   "id": "uwfm.glb",
   "use": "the secret car",
   "title": "Generic passenger car pack",
