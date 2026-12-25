@@ -1430,6 +1430,9 @@ def main():
     for x, z, now in churches.halls.TREES + churches.front.TREES:
         f = next(f for f in C if os.path.basename(f) == f'{math.floor(x / 128)}_{math.floor(z / 128)}.json'); t = C[f]['t']; k = next((k for k in range(0, len(t), 5) if math.dist(t[k:k + 2], (x, z)) < .1), None)
         if k is not None: t[k:k + 5] = [*now, *t[k + 2:k + 5]] if isinstance(now, tuple) else [x, z, 6.8, 0, 2.6] if now else []; open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
+    for f, c in C.items():
+        P0 = c.get('p', []); P1 = [q for q in P0 if q[0] != 'polelamp' or all(math.dist(q[1:3], v) > .1 for v in churches.halls.LAMPS)]
+        if len(P1) < len(P0): c['p'] = P1; open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
     for i, q in churches.front.PAVED:
         q = [v for t in q for v in churches.world(i, *t)]; f = next(f for f in C if os.path.basename(f) == f'{math.floor(q[0] / 128)}_{math.floor(q[1] / 128)}.json'); a = C[f].setdefault('a', [])
         if not any(o['p'] == q for o in a): a.append({'k': 'P', 'p': q}); open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
@@ -1444,6 +1447,9 @@ def main():
     for f, c in C.items():
         for w in c.get('w', []):
             if tuple(w['p'][:2]) in churches.halls.WIRE and w['k'] != 'link': w['k'] = 'link'; w.pop('t', None); open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
+    for f, c in C.items():      # garden walls the map guessed where the photos show none
+        keep = [w for w in c.get('w', []) if not any(math.dist(w['p'][:2], q) < .1 for q in churches.halls.NO_WALLS)]
+        if len(keep) != len(c.get('w', [])): c['w'] = keep; open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
     Q = 'public/data-pa/uses.json'; U = json.load(open(Q, encoding='utf8'))
     for v in U.values():      # its front is the same kind of building as the rest of the inn
         for a, *new in ((228, 90228), (437, 90437), (11490, 91490, 91491), (71, 90071)):
