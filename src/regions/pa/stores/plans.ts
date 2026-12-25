@@ -5,6 +5,7 @@ import type { Terrain, WorldMeta } from '../../../world/types';
 import type { Geo, Col } from '../../../world/geo';
 import type { StoreId } from './names';
 import { LOTS, place, SHELLS, WAYS } from '../landmarks/lots';
+import { ENTRY, floorOf, place as spot, SHELL, TEMPLE } from '../temple_lot';
 
 export interface Plan {
   id: StoreId; /** The building's number in the map data. */ b: number;
@@ -18,6 +19,7 @@ export interface Plan {
   /** The building has a doorway of its own here (a landmark, the movie house), so only the doors are hung in it. */ bare?: boolean; /** Height of the opening, where it is not up to the ceiling. */ head?: number;
   /** A lit sign that hangs out over the sidewalk: how far to the right of the door, how high its foot is, how wide, high and thick it is. */ blade?: [number, number, number, number, number];
   /** The walls of a hand-made landmark, which stands in for the map's building. */ shell?: number[];
+  /** The floor lies this high instead of level with the ground at the door, which stays as it is under it. */ floor?: (T: Terrain) => number;
   /** How far round the room the ground is brought down to the floor, where the usual 4.3 m would dig a pit into the slope next door. */ reach?: number;
 }
 /** The wall and door of a landmark's way in, and the landmark's outline, in game metres. */
@@ -37,6 +39,8 @@ export const PLANS: Plan[] = [
   { id: 'nightbar', b: 247, wall: [-457.84, -250.92, -444.95, -242.73], at: 2.95, left: 2.46, right: 11.8, deep: 19.5, out: [[-2.46, 1.2, 14.1, 19.5], [7.4, 11.8, 14.1, 19.5]], door: 1.9, high: 3.5, paint: '#1f4157', ink: '#ffb3e6', was: 'Tidewater Diner', bare: true, head: 2.3, reach: 2.8, blade: [1.35, 2.55, 1.1, .7, .08] },
   { id: 'tavern', b: 231, wall: [-47.22, -52.66, -24.96, -89.13], at: 23.03, left: 4.4, right: 3.3, deep: 12.8, door: 1.9, high: 3.2, paint: '#23453c', ink: '#ffe08a', was: "Sou'wester Pub", bare: true, head: 2.3, reach: 2.8, blade: [-1.76, 3.42, 1.08, 2.16, .16] },
   { id: 'taproom', b: 268, wall: [-132.64, 86.06, -109.97, 50.18], at: 4.8, left: 2.6, right: 7.4, deep: 14.5, door: 1.9, high: 3.4, paint: '#7d3727', ink: '#bfe8ff', was: 'Ferry Dock Lounge', bare: true, head: 2.3, reach: 4.2, blade: [1.2, 2.16, .92, 1.42, .52] },
+  // the ballroom of the Masonic Temple: 78 by 73 feet, with a lobby 40 feet wide before it and a stage 39 feet wide behind it (National Register form 89000400)
+  { id: 'temple', b: TEMPLE.id, wall: [...spot(-3, 0), ...spot(3, 0)], at: 3, door: ENTRY.half * 2, head: ENTRY.top, bare: true, shell: SHELL.flatMap(([x, z]) => spot(x, z)), floor: floorOf, left: 12.2, right: 12.2, deep: 30, high: 4.4, paint: '#1f3c94', ink: '#e8edf4', out: [[-12.2, -6.5, 0, 4.3], [6.5, 12.2, 0, 4.3], [-12.2, -6.95, 25.8, 30], [6.95, 12.2, 25.8, 30]] },
   { id: 'library', ...way('library'), left: 17.8, right: 9.2, deep: 34, high: 3.7, paint: '#2f4a4b', ink: '#dfe0da', out: [[-17.8, -3.6, 0, 5.4], [3.6, 9.2, 0, 5.4]] },
   { id: 'sealife', ...way('sealife'), left: 23.2, right: 7.4, deep: 11.5, high: 3.15, paint: '#24494d', ink: '#d9b25a', out: [[-23.2, -14.5, 0, 5.3], [1.5, 7.4, 5.3, 11.5], [-1.9, 1.5, 8.4, 11.5]] },
 ];
@@ -66,9 +70,9 @@ export const doorH = (ceil: number, p?: Plan) => p?.head ?? Math.min(2.9, ceil -
 /** Levels the ground under every store to the height of its doorstep, in the height grid itself, so the drawn ground, the ground people stand on and the crowd all agree.
  *  Ground outside the building is only ever lowered, and only right beside the room. Notes the floor heights in the map's details, which the workers get. */
 export function levelStores(T: Terrain, feet: Map<number, number[]>) {
-  const m = T.m, c = m.cell, step = PLANS.map(p => { const f = frame(p); return Math.round((T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2) - m.hmin) / m.hs); }), floors = step.map(h => m.hmin + m.hs * h);
+  const m = T.m, c = m.cell, step = PLANS.map(p => { const f = frame(p); return Math.round((T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2) - m.hmin) / m.hs); }), floors = step.map((h, k) => PLANS[k].floor?.(T) ?? m.hmin + m.hs * h);
   PLANS.forEach((p, k) => {
-    const f = frame(p), foot = p.shell ?? feet.get(p.b), REACH = p.reach ?? 4.3, h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
+    if (p.floor) return; const f = frame(p), foot = p.shell ?? feet.get(p.b), REACH = p.reach ?? 4.3, h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
     const i0 = Math.floor((Math.min(...xs) - 6 - m.x0) / c), i1 = Math.ceil((Math.max(...xs) + 6 - m.x0) / c), j0 = Math.floor((Math.min(...zs) - 6 - m.z0) / c), j1 = Math.ceil((Math.max(...zs) + 6 - m.z0) / c);
     const next = PLANS.map((q, i) => [q, frame(q), step[i] < h] as const).filter(([q]) => q.b !== p.b).filter(([, g]) => Math.hypot(g.x - f.x, g.z - f.z) < 60); // a neighbor's floor is its own, and between two the lower one wins
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {

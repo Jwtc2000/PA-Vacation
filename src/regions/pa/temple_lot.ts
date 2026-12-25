@@ -8,3 +8,9 @@ export const place = (x: number, z: number): [number, number] => [TEMPLE.x + TEM
 export const STEPS = { z0: 5.6, z1: 9.2, n: 14, half: 8.2 };
 /** Concrete under the steps, where the map has lawn, so that no grass grows through them. */
 export const underSteps = (): NonNullable<ChunkData['a']>[number] => { const { half: h, z1 } = STEPS, m = TEMPLE.mid; return { k: 'C', p: [[m - h, 4], [m + h, 4], [m + h, z1 + .1], [m - h, z1 + .1]].flatMap(([x, z]) => place(x, z)) }; };
+/** The middle one of the three doorways opens: half its width and its height. The room behind it is in stores/plans.ts. */
+export const ENTRY = { half: .93, top: 2.1 };
+/** The portico's floor, above the lawn in front of the wall; the hall inside is level with it. */
+export const PORCH = .8, floorOf = (T: { at(x: number, z: number): number }) => T.at(...place(0, 2)) + PORCH;
+/** The outside of the four walls, from the front corner on the south side. */
+export const SHELL: [number, number][] = [[-TEMPLE.half, 0], [TEMPLE.half, 0], [TEMPLE.half, -TEMPLE.deep], [-TEMPLE.half, -TEMPLE.deep]];

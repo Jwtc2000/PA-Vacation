@@ -10,13 +10,13 @@ import { layer, PLAIN } from '../../world/spec';
 import { Rng, type Terrain } from '../../world/types';
 import { rhododendrons } from './courtyard';
 import { soloMs } from './events/calendar';
-import { place, STEPS, TEMPLE } from './temple_lot';
+import { ENTRY, floorOf, place, PORCH, STEPS, TEMPLE } from './temple_lot';
 
 const { dx, dz, half: H, deep: DP, mid: MX } = TEMPLE, NX = -dz, NZ = dx, P2 = Math.PI / 2;
 /** Heights above the portico's floor, which is `floor` above the lawn in front of the wall. */
-export const Y = { floor: .8, plinth: .6, sill: 1.1, w1: 4.1, spring: 4.4, door: 4.2, w2: [7.3, 9.1], ent: 9.45, frieze: 10.1, bed: 10.9, eaves: 11.62, deck: 15.1, ridge: 15.42 } as const;
+export const Y = { floor: PORCH, plinth: .6, sill: 1.1, w1: 4.1, spring: 4.4, door: 4.2, w2: [7.3, 9.1], ent: 9.45, frieze: 10.1, bed: 10.9, eaves: 11.62, deck: 15.1, ridge: 15.42 } as const;
 /** The columns, from the middle of the portico, and the pitch of the roof. */
-export const COLS = [-7.38, -2.46, 2.46, 7.38], PITCH = .41;
+export const COLS = [-7.38, -2.46, 2.46, 7.38], PITCH = .41, ROOF = 4.6; // the ceiling of the hall inside, and what lies over it
 const BRICK: V3 = [122, 86, 74], WHITE = '#e6e8e8', BLOCK = '#a89e90', CONC = '#8f8b84', BR = PLAIN + layer('brick'), FRONT = 4.95, PH = 7.8, OUT = .8;
 
 /** Rock-faced concrete block, 60 by 30 cm, each a little different: a picture 3.6 m wide and 2.4 m high, and its relief. */
@@ -29,10 +29,10 @@ function blocks(): THREE.MeshStandardMaterial {
   const T = (c: HTMLCanvasElement, srgb: boolean) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   return new THREE.MeshStandardMaterial({ map: T(a, true), bumpMap: T(b, false), bumpScale: 1.6, roughness: .95 });
 }
-/** The four block walls, laid so that the courses meet at the corners. */
+/** The four block walls, laid so that the courses meet at the corners; the front one is open at the middle door. */
 function walls(): THREE.BufferGeometry {
   const p: number[] = [], n: number[] = [], uv: number[] = [], y0 = Y.plinth - .05, y1 = Y.ent + .1; let s = 0;
-  for (const [ax, az, bx, bz, nx, nz] of [[-H, 0, H, 0, 0, 1], [H, 0, H, -DP, 1, 0], [H, -DP, -H, -DP, 0, -1], [-H, -DP, -H, 0, -1, 0]]) { const l = Math.hypot(bx - ax, bz - az), v = (q: number) => (q - Y.plinth) / 2.4; for (const [t, y] of [[0, y0], [1, y0], [1, y1], [0, y0], [1, y1], [0, y1]]) { p.push(ax + (bx - ax) * t, y, az + (bz - az) * t); n.push(nx, 0, nz); uv.push((s + l * t) / 3.6, v(y)); } s += l; }
+  for (const [ax, az, bx, bz, nx, nz] of [[-H, 0, H, 0, 0, 1], [H, 0, H, -DP, 1, 0], [H, -DP, -H, -DP, 0, -1], [-H, -DP, -H, 0, -1, 0]]) { const l = Math.hypot(bx - ax, bz - az), v = (q: number) => (q - Y.plinth) / 2.4; const e = ENTRY.half / l; for (const [t0, t1, lo, hi] of nz === 1 ? [[0, .5 - e, y0, y1], [.5 + e, 1, y0, y1], [.5 - e, .5 + e, ENTRY.top, y1]] : [[0, 1, y0, y1]]) for (const [t, y] of [[t0, lo], [t1, lo], [t1, hi], [t0, lo], [t1, hi], [t0, hi]]) { p.push(ax + (bx - ax) * t, y, az + (bz - az) * t); n.push(nx, 0, nz); uv.push((s + l * t) / 3.6, v(y)); } s += l; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return g;
 }
 
@@ -64,7 +64,7 @@ export function temple(gy: number, at: (x: number, z: number) => number) {
   // ---- the foot of the walls, and the white entablature that runs round the building and the portico
   /** A band round a block: its half length, back and front, the height it starts at, how high it is and how far it stands out. */
   const band = (cx: number, h: number, z0: number, z1: number, y: number, t: number, o: number, c = WHITE, r = .6, back = true) => { st(cx, y, z1 + o / 2 - .1, 2 * (h + o), t, o + .2, c, r); if (back) st(cx, y, z0 - o / 2 + .1, 2 * (h + o), t, o + .2, c, r); for (const s of [-1, 1]) st(cx + s * (h + o / 2 - .1), y, (z0 + z1) / 2, o + .2, t, z1 - z0, c, r); };
-  band(0, H, -DP, 0, -2.4, 2.4 + Y.plinth, .07, CONC, .95);
+  band(0, H, -DP, 0, -2.4, 2.4, .07, CONC, .95); { const h = Y.plinth, l = H + .07 - ENTRY.half; for (const s of [-1, 1]) { st(s * (ENTRY.half + l / 2), 0, -.065, l, h, .27, CONC, .95); st(s * (H - .065), 0, -DP / 2, .27, h, DP, CONC, .95); } st(0, 0, -DP + .065, 2 * (H + .07), h, .27, CONC, .95); }
   for (const [cx, h, z0, z1, back] of [[0, H, -DP, 0, true], [MX, PH, 0, FRONT, false]] as [number, number, number, number, boolean][]) {
     const B = (y: number, t: number, o: number) => band(cx, h, z0, z1, y, t, o, WHITE, .6, back), e = Y.ent; B(e, .22, .03); B(e + .22, .22, .06); B(e + .44, .2, .1); B(Y.frieze - .02, Y.bed - Y.frieze + .04, .02); B(Y.bed, .06, .07); B(Y.bed + .2, .06, .16); B(Y.bed + .4, .14, .66); B(Y.bed + .54, .18, OUT);
     // small teeth under the cornice, and the brackets that carry it
@@ -111,7 +111,7 @@ export function temple(gy: number, at: (x: number, z: number) => number) {
   const F = on(SIDES.front as unknown as Side); for (const s of [-1, 1]) { upper(F, s * 10.3, 1.8, 2); square(F, s * 10.3, 1.8, 2); } upper(F, -5, 1.8, 3); upper(F, 0, 1.8, 2);
   frame(F, 5, ...Y.w2, 1.8); // the fourth window upstairs was filled in with blocks
   for (const t of [-5, 0, 5]) { // the three doorways: double doors between narrow lights, tall windows over them, a fan on top
-    const y = Y.door, w = 2.8, d = 2.1; for (const e of [-1, 1]) F.brick(t + e * (w / 2 + .185), 0, .37, y); head(F, t, y, w / 2); glass(F, t, .04, y, w, w / 2, 3); casing(F, t, .02, y, w, false); F.p(t, d + .16, .08, w, .24, .14); for (const e of [-1, 1]) { F.p(t + e * .93, y / 2, .07, .14, y, .12); bars(F, t + e * 1.17, d + .28, y, .36, 1, 4); F.p(t + e * 1.17, .32, .05, .38, .6, .06); bars(F, t + e * 1.17, .62, d, .36, 1, 4); F.p(t + e * .44, .3, .06, .84, .56, .07); F.p(t + e * .44, d - .02, .06, .84, .12, .07); for (const q of [.07, .81]) F.p(t + e * q, d / 2, .06, .13, d, .07); bars(F, t + e * .44, .58, d - .08, .62, 2, 4); F.p(t + e * .1, 1.02, .13, .035, .3, .04, '#a8803c', 0, .35); } bars(F, t, d + .28, y, 1.72, 6, 4); F.p(t, (d + .28 + y) / 2, .05, .09, y - d - .28, .06);
+    const y = Y.door, w = 2.8, d = 2.1, way = t === 0, q = w / 2 - ENTRY.half; for (const e of [-1, 1]) F.brick(t + e * (w / 2 + .185), 0, .37, y); head(F, t, y, w / 2); glass(F, t, way ? d + .04 : .04, y, w, w / 2, 3); if (way) for (const e of [-1, 1]) { glass(F, e * (w / 2 - q / 2), .04, d + .04, q, 0, 3); F.p(e * (w / 2 - .03), y / 2, .06, .1, y, .1); } else casing(F, t, .02, y, w, false); F.p(t, d + .16, .08, w, .24, .14); for (const e of [-1, 1]) { F.p(t + e * (way ? 1 : .93), y / 2, .07, .14, y, .12); bars(F, t + e * 1.17, d + .28, y, .36, 1, 4); F.p(t + e * 1.17, .32, .05, .38, .6, .06); bars(F, t + e * 1.17, .62, d, .36, 1, 4); if (way) continue; /* its doors are hung by the room inside */ F.p(t + e * .44, .3, .06, .84, .56, .07); F.p(t + e * .44, d - .02, .06, .84, .12, .07); for (const q of [.07, .81]) F.p(t + e * q, d / 2, .06, .13, d, .07); bars(F, t + e * .44, .58, d - .08, .62, 2, 4); F.p(t + e * .1, 1.02, .13, .035, .3, .04, '#a8803c', 0, .35); } bars(F, t, d + .28, y, 1.72, 6, 4); F.p(t, (d + .28 + y) / 2, .05, .09, y - d - .28, .06);
   }
   let i = 0; for (const s of ['south', 'north'] as const) { const S = on(SIDES[s] as unknown as Side), u = (t: number) => s === 'north' ? t - DP / 2 : DP / 2 - t; for (const [t, w] of LONG[s].up) upper(S, u(t), w, i++ % 3 ? 2 : 3); for (const [t, w, a] of LONG[s].low) (a ? arched : square)(S, u(t), w, i++ % 3 ? 2 : 3); for (const t of LONG[s].pipes) { S.p(u(t), 4.8, .13, .11, 10.8, .11); for (const y of [2, 5.5, 9]) S.p(u(t), y, .1, .19, .05, .18); } }
   for (const x of [-8.75, 9.35]) F.p(x, 4.8, .13, .11, 10.8, .11); const B = on(SIDES.back as unknown as Side), b = (t: number) => H - t; // the back is plain: small windows without bricks. Its u runs from north to south
@@ -144,7 +144,9 @@ export function temple(gy: number, at: (x: number, z: number) => number) {
   for (const x of [-7.4, -2.5, 2.5, 7.4]) { k.box(.16, .3, .06, { p: [x, 4.2, .05], c: '#17191a', m: .5, g: .5 }); k.box(.06, .06, .2, { p: [x, 4.36, .14], c: '#17191a', m: .5, g: .5 }); k.cyl(.09, .13, .34, { p: [x, 4.12, .25], c: '#ffd9a0', e: 2.2, g: .4 }, 6); k.cyl(.02, .17, .13, { p: [x, 4.35, .25], c: '#17191a', m: .5, g: .5 }, 6); k.cyl(.11, .08, .05, { p: [x, 3.93, .25], c: '#17191a', m: .5, g: .5 }, 6); }
   for (const [y, c] of [[6.85, '#22201d'], [6.55, '#d9d6cc'], [6.25, '#b08a3c']] as [number, string][]) k.sph(.12, { p: [0, y, .16], c, g: .5 }, 12); k.box(.03, .95, .03, { p: [0, 6.6, .06], c: '#17191a' }); st(6.6, .02, 1, 1.5, .44, .42, '#8a857b', .95);
   // ---- solid parts
-  hit(0, -2.4, -DP / 2, 2 * H, Y.ent + 2.4, DP); hit(0, Y.ent, -DP / 2, 2 * hx, Y.eaves - Y.ent, DP + 2 * OUT); hit(MX, Y.ent, (FRONT + OUT) / 2, 2 * (PH + OUT), Y.eaves - Y.ent, FRONT + OUT); hit(MX, -2.6, STEPS.z0 / 2, wide, 2.6, STEPS.z0);
+  // the hall inside is open: walls round it with the doorway left out, the ground under its floor, and everything from its ceiling up
+  hit(0, -2.4, -DP / 2, 2 * H, 2.1, DP); hit(0, ROOF, -DP / 2, 2 * H, Y.ent - ROOF, DP); hit(0, -.3, -DP + .1, 2 * H, ROOF + .3, .2); for (const s of [-1, 1]) { hit(s * (H - .1), -.3, -DP / 2, .2, ROOF + .3, DP); hit(s * (ENTRY.half + H) / 2, -.3, -.1, H - ENTRY.half, ROOF + .3, .2); } hit(0, ENTRY.top, -.1, 2 * ENTRY.half, ROOF - ENTRY.top, .2);
+  hit(0, Y.ent, -DP / 2, 2 * hx, Y.eaves - Y.ent, DP + 2 * OUT); hit(MX, Y.ent, (FRONT + OUT) / 2, 2 * (PH + OUT), Y.eaves - Y.ent, FRONT + OUT); hit(MX, -2.6, STEPS.z0 / 2, wide, 2.6, STEPS.z0);
   col.quad(Q(MX - PH, 0, STEPS.z0), Q(MX + PH, 0, STEPS.z0), Q(MX + PH, low - .03, STEPS.z1 + .05), Q(MX - PH, low - .03, STEPS.z1 + .05)); col.quad(Q(-hx, E, zf), Q(hx, E, zf), Q(ix, T, zf - run), Q(-ix, T, zf - run)); col.quad(Q(hx, E, zb), Q(-hx, E, zb), Q(-ix, T, zb + run), Q(ix, T, zb + run)); for (const s of [-1, 1]) col.quad(Q(s * hx, E, zf), Q(s * hx, E, zb), Q(s * ix, T, zb + run), Q(s * ix, T, zf - run)); col.quad(Q(-ix, T, zf - run), Q(ix, T, zf - run), Q(ix, T, zb + run), Q(-ix, T, zb + run));
   // ---- the low wall that holds the lawn up beside the sidewalk
   for (const [a, b] of [[-21, MX - PH - .3], [MX + PH + .3, 20]]) { const n = 8, xs = [...Array(n + 1)].map((_, j) => a + (b - a) * j / n), z = STEPS.z1 - .25, lo = xs.map(x => at(x, z) - .5), hi = xs.map(x => Math.max(at(x, z) + .3, at(x, z + 1) + .45)), line = (y: number[], o: number) => xs.map((x, j): [number, number] => [x, y[j] + o]); k.ext([...line(lo, 0), ...line(hi, 0).reverse()], .28, { p: [0, 0, z - .14], c: '#89847a', g: .97 }); k.ext([...line(hi, -.01), ...line(hi, .07).reverse()], .34, { p: [0, 0, z - .17], c: '#9a958b', g: .95 }); for (let j = 0; j < n; j++) { const p = xs[j], q = xs[j + 1]; col.quad(Q(p, lo[j], z + .15), Q(q, lo[j + 1], z + .15), Q(q, hi[j + 1] + .07, z + .15), Q(p, hi[j] + .07, z + .15)); col.quad(Q(p, hi[j] + .07, z + .15), Q(q, hi[j + 1] + .07, z + .15), Q(q, hi[j + 1] + .07, z - .5), Q(p, hi[j] + .07, z - .5)); } }
@@ -167,7 +169,7 @@ function lettering(at: (x: number, z: number) => number): THREE.Group {
 }
 
 export function buildTemple(T: Terrain, arch: THREE.Material): Landmark {
-  const gy = T.at(...place(0, 2)) + Y.floor, at = (x: number, z: number) => T.at(...place(x, z)) - gy, { g, k, col } = temple(gy, at), body = new THREE.Group(), obj = new THREE.Group(); obj.add(archMesh(g, arch), body); body.position.set(TEMPLE.x, gy, TEMPLE.z); body.rotation.y = Math.atan2(-dz, dx);
+  const gy = floorOf(T), at = (x: number, z: number) => T.at(...place(x, z)) - gy, { g, k, col } = temple(gy, at), body = new THREE.Group(), obj = new THREE.Group(); obj.add(archMesh(g, arch), body); body.position.set(TEMPLE.x, gy, TEMPLE.z); body.rotation.y = Math.atan2(-dz, dx);
   body.add(rhododendrons(k, at, new Date(soloMs()).getMonth() + 1, SHRUBS), lettering(at)); const wood = new THREE.Mesh(k.geo(), KM), block = new THREE.Mesh(walls(), blocks()); for (const m of [wood, block]) { m.castShadow = m.receiveShadow = true; body.add(m); }
   const [x, z] = place(0, -DP / 2); return { name: 'Masonic Temple', x, z, r: 22, obj, col, far: 1400 };
 }
