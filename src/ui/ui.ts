@@ -1,4 +1,5 @@
 /** Everything drawn over the world: HUD, dialogue, windows and the photo frame. */
+import { captions } from '../settings/captions';
 import { planes } from '../regions/pa/planes/flying';
 import { lesson } from '../regions/pa/skate/lesson';
 import { REGION } from '../core/region';
@@ -26,7 +27,7 @@ interface Modal { kind: string; el: HTMLElement; onClose?: () => void; esc?: () 
 const PAUSES = new Set(['pause', 'map', 'settings', 'wardrobe', 'title', 'people', 'wait']);
 
 /** Bottom middle texts, lowest first: the action prompt, then captions, tips, banners and big words. */
-const DOCK: Record<string, number> = { prm: 1, ttncap: 2, ttntip: 3, low: 4, roybig: 5, roywin: 6 };
+const DOCK: Record<string, number> = { prm: 1, ttncap: 2, ttntip: 3, heard: 3, low: 4, roybig: 5, roywin: 6 };
 export class UI {
   get window() { return this.stack.at(-1); } onPad(f: (dt: number) => void) { const m = this.stack.at(-1); if (m) m.pad = f; }
   root = document.querySelector<HTMLElement>('#ui')!; private bot = h('div', 'bstack');
@@ -121,7 +122,7 @@ export class UI {
       const m = this.stack.at(-1); if (m) { /* the controller moves through windows in src/controls/pad.ts */ }
       else if (this.photoMode) { this.zoom = clamp(this.zoom + I.wheel * 5 + (I.pad.lt - I.pad.rt) * dt * 40, 14, 75); if (I.click || I.consume('use') || I.consume('jump')) this.shoot(); if (I.consume('photo') || I.consume('cancel')) this.photo(false); }
       else if (!G.game.scene) { if (I.consume('phone')) this.phone(); else if (I.consume('map')) this.map(); else if (I.consume('photo')) this.photo(true); else if (I.consume('cancel')) this.pause(); else if (I.consume('people')) this.soc.people(); else if (I.consume('chat')) this.soc.write(); else if (I.consume('emote')) { if (!lesson.ask()) this.soc.wheel(); } }
-      if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast(`Voice chat works once you share a ${WORDS.one} with someone.`); } this.soc.tick(dt);
+      if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast(`Voice chat works once you share a ${WORDS.one} with someone.`); } this.soc.tick(dt); captions(dt, this.blocking || !!G.game.scene && this.hidden);
     }
     // banners one at a time
     this.banT -= dt; if (this.banT < 0) { this.ban?.remove(); this.ban = undefined; if (this.banQ.length && !this.stack.length) { const [t, u, low] = this.banQ.shift()!; this.ban = h('div', low ? 'ban sh low' : 'ban sh'); this.ban.append(h('h2', '', t), h('p', '', u)); this.root.insertBefore(this.ban, this.fadeEl); this.banT = Math.max(2.9, 1.6 + u.length * .045) * G.set.linger; } }

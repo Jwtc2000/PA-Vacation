@@ -6,7 +6,7 @@ import { roll } from '../life/life';
 export type Water = 'pier' | 'beach' | 'hook' | 'creek';
 export interface Fish {
   id: string; n: string; /** Usual least and most, in pounds, and dollars a pound. */ lb: [number, number]; usd: number; /** How often it bites in each kind of water. */ at: Partial<Record<Water, number>>; /** Months it is about (1 to 12); left out, all year. */ in?: number[];
-  /** 0 to 1: how hard it pulls. */ pull: number; /** Bites only after dark. */ night?: boolean; /** Goes straight back, with this said about it. */ back?: string; /** What the smokehouse makes of it. */ make?: GoodId;
+  /** 0 to 1: how hard it pulls. */ pull: number; /** Bites mostly after dark. */ night?: boolean; /** Goes straight back, with this said about it. */ back?: string; /** What the smokehouse makes of it. */ make?: GoodId;
 }
 export const FISH: Fish[] = [
   { id: 'perch', n: 'Striped perch', lb: [.8, 3], usd: 5, at: { pier: 9, beach: 6, hook: 3 }, pull: .2, make: 'chowder' },
@@ -39,9 +39,10 @@ export interface When { month: number; night: boolean }
 /** Rods: what each does for the bigger ones, how much pull it takes, and its price. The first is free to borrow. */
 export const RODS = [{ n: 'Borrowed rod', usd: 0, luck: 1, hold: 1 }, { n: 'Good spinning rod', usd: 180, luck: 1.5, hold: .82 }, { n: 'Salmon rod', usd: 650, luck: 2.2, hold: .66 }];
 
+/** What is left of a kind's chances out of its season, and by day if it bites after dark: a stray now and then, so that nobody has to wait for a month or an hour. */ export const STRAY = .08;
 /** How likely each kind is here and now, as shares of 1. A better rod favours what pulls hard. */
 export function chances(w: Water, t: When, rod = 0): [Fish, number][] {
-  const L = FISH.filter(f => f.at[w] && (!f.in || f.in.includes(t.month)) && (!f.night || t.night)).map((f): [Fish, number] => [f, f.at[w]! * (f.pull > .45 && f.usd ? RODS[rod].luck : 1) * RUNS.reduce((a, r) => a * r(f.id), 1)]), s = L.reduce((a, q) => a + q[1], 0); return L.map(([f, k]) => [f, k / s]);
+  const L = FISH.filter(f => f.at[w]).map((f): [Fish, number] => [f, f.at[w]! * (f.in && !f.in.includes(t.month) ? STRAY : 1) * (f.night && !t.night ? STRAY : 1) * (f.pull > .45 && f.usd ? RODS[rod].luck : 1) * RUNS.reduce((a, r) => a * r(f.id), 1)]), s = L.reduce((a, q) => a + q[1], 0); return L.map(([f, k]) => [f, k / s]);
 }
 export function bite(w: Water, t: When, rod = 0, r = Math.random()): Fish { const L = chances(w, t, rod); for (const [f, k] of L) if ((r -= k) < 0) return f; return L[L.length - 1][0]; }
 /** Pounds: mostly near the small end, now and then a monster. */
