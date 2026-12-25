@@ -151,7 +151,7 @@ Test trick: a second socket from inside the page (`new G.net.sock.io.constructor
 - Movement referee: `server/move.js` (`Referee`, one per `Member`, speeds per mode in `CAPS`, limits in `RULES`). Ground heights: `server/ground.js`, from `terrain.bin` and `outer.bin` (the built copy first, then `public/data`). Byte 25 of the movement packet now carries two bits: 1 is `body`, 2 is ODM gear (`gear` in `State`), which raises the speed limit.
 - Every `Player.teleport`, and every `Player.carry` that moves more than 25 m, sends `tp` first (`Net.tp`). During The Tumbling (`G.titan.air`) the packet carries the gear bit. A used teleport takes the player out of a running race. The server answers a refused move with `fix` and the client teleports back (leaving any ride).
 - Private campus codes are six letters (`PRIVATE_LEN`), open ones stay four. Wrong codes: 8 per address, then one per 20 seconds; 40 for the whole server, then two a second.
-- One connection: 150 messages a second in all (`s.use`). New connections: 20 at once per address, then two a second. HTTP: `HTTP_RATE` and `HTTP_BURST` per address.
+- One connection: 150 messages a second in all (`s.use`). New connections: 20 at once per address, then two a second. HTTP: `HTTP_RATE` and `HTTP_BURST` per address, and `HTTP_MB` megabytes of files an hour.
 - Headers in `server/index.js`: CSP (`'wasm-unsafe-eval'` is needed by Rapier), `X-Frame-Options`, `frame-ancestors 'none'`, COOP, CORP, HSTS on https.
 - `moveCheck: false` turns the referee off; only the race, Royale, Gubby and Rainier tests use it, because they place players by jumping.
 
