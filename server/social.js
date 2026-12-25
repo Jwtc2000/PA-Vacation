@@ -92,8 +92,9 @@ export class Social {
   }
   /** Closes an account, or a browser that has none, and puts whoever is using it out now. A browser can forget its secret, so for those the address stays shut for a while too. */
   async close(key, why) {
-    await this.store.close(key, why); if (why === 'underage') await this.books?.forget(key); for (const q of [...this.lobby.queue]) if (Social.of(q.socket) === key) { q.socket.emit('bye', { why: 'closed' }); q.socket.disconnect(true); }
-    for (const [m, c] of [...this.seated()]) if (Social.key(m) === key) { const s = m.socket; if (key.startsWith('b:') && s?.data.ip && this.cfg.shutMs) this.shut.set(s.data.ip, { till: Date.now() + this.cfg.shutMs, key }); c.remove(m); s?.emit('bye', { why: 'closed' }); s?.disconnect(true); }
+    /* 'age' has the browser remember an answer of under 18, as if it had given one at the age question */ const bye = { why: why === 'underage' ? 'age' : 'closed' };
+    await this.store.close(key, why); if (why === 'underage') await this.books?.forget(key); for (const q of [...this.lobby.queue]) if (Social.of(q.socket) === key) { q.socket.emit('bye', bye); q.socket.disconnect(true); }
+    for (const [m, c] of [...this.seated()]) if (Social.key(m) === key) { const s = m.socket; if (key.startsWith('b:') && s?.data.ip && this.cfg.shutMs) this.shut.set(s.data.ip, { till: Date.now() + this.cfg.shutMs, key }); c.remove(m); s?.emit('bye', bye); s?.disconnect(true); }
   }
   /** Lets an account back in, and the address it was put out from. */
   async reopen(key) { await this.store.reopen(key); for (const [ip, q] of this.shut) if (q.key === key) this.shut.delete(ip); }
