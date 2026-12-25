@@ -42,6 +42,8 @@ TREES = [(-826.35, 401.73, 0), (51.9, 227.1, 0), (1476.5, 809.5, 1), (45.5, 224.
 # street lamps at Civic Field that are its light towers: landmarks/civic.ts draws them
 LAMPS = [(732.3, 879.22), (789.08, 783.31), (833.34, 773.02), (860.86, 789.82), (877.75, 868.98), (855.7, 904.57), (786.41, 915.83)]
 # a fence that is of wire, not of boards: its first point
+# garden walls the map guessed round the Masonic Temple: temple.ts builds the real ones
+NO_WALLS = [(-439.17, 558.97), (-432.14, 562.78), (-426.74, 514.34), (-421.66, 517.37)]
 WIRE = [(61.45, 232.14)]
 
 
