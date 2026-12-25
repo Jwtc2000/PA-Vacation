@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { REGION } from '../core/region';
+import { clamBus } from '../regions/pa/fleet/clambus';
 import { BUS_TEXT } from '../regions/pa/livery';
 
 export const LEN = 12, WID = 2.55, FLOOR = .36;
@@ -146,7 +148,7 @@ function materials() {
   };
 }
 /** Lamps and cabin lights follow the dark: n is 0 by day, 1 at night. */
-export function busLights(n: number) { const M = materials(); M.lamp.emissiveIntensity = .5 + n * 3; M.tail.emissiveIntensity = .35 + n * 1.6; M.led.emissiveIntensity = .45 + n * .9; uCab.value = .04 + n * .42; }
+export function busLights(n: number) { if (!REGION.uw) return; /* ours follow the night by themselves */ const M = materials(); M.lamp.emissiveIntensity = .5 + n * 3; M.tail.emissiveIntensity = .35 + n * 1.6; M.led.emissiveIntensity = .45 + n * .9; uCab.value = .04 + n * .42; }
 
 /** A dot-matrix sign with its own small canvas. */
 export class Sign {
@@ -175,6 +177,7 @@ function wheel(M: ReturnType<typeof materials>) {
 export interface BusView { g: THREE.Group; /** Seats, rails, cab: only worth drawing from nearby. */ inside: THREE.Object3D; /** The four wheels, turned about x to roll; the front two sit in a pivot that steers. */ wheels: THREE.Object3D[]; steer: THREE.Object3D[]; /** 0 shut to 1 open. */ doors(k: number): void; next: Sign; /** Changes what the signs on the outside say. */ sign(t: string): void; /** Where the driver sits. */ cab: THREE.Vector3 }
 /** Builds the parts once and returns a maker of buses that share them. */
 export function busMaker(): () => BusView {
+  if (!REGION.uw) return clamBus();
   const M = materials(), b = new Bag(), n = new Bag(), P = M;
   // body outside and inside, glass between them
   const side = 26; b.put('atlas', sheet('left', YS, side, 0, A.left)); b.put('atlas', sheet('right', YS, side, 0, A.right)); b.put('atlas', sheet('front', YS, 18, 0, A.front)); b.put('atlas', sheet('rear', YS, 18, 0, A.rear));
