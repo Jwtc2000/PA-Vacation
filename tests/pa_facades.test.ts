@@ -4,6 +4,7 @@ import { ok, equal } from 'node:assert/strict';
 import { around, boardAt, drawn, facade, openBays } from '../src/regions/pa/facades';
 import { gaps } from '../src/regions/pa/stores/plans';
 import { doorOf } from '../src/regions/pa/porch';
+import { eaveOf } from '../src/regions/pa/wings';
 import { Col, Geo } from '../src/world/geo';
 import { LAYERS } from '../src/world/spec';
 import { areaOf, pts, type BData, type ChunkData, type WorldMeta } from '../src/world/types';
@@ -12,10 +13,12 @@ const D = 'public/data-pa/c/', all = fs.readdirSync(D).flatMap(f => (JSON.parse(
 const wallOf = (b: BData, e: number) => { const q = pts(b.p), [ax, az] = q[e], [bx, bz] = q[(e + 1) % q.length], L = Math.hypot(bx - ax, bz - az), s = areaOf(b.p) > 0 ? 1 : -1; return { ax, az, bx, bz, L, nx: (bz - az) / L * s, nz: -(bx - ax) / L * s }; };
 const each = (f: (b: BData, e: number, w: ReturnType<typeof wallOf>) => void) => { for (const b of F) for (const e of Object.keys(b.fa!)) f(b, +e, wallOf(b, +e)); };
 
+/** How high above b.g a wall goes up under the building's own gable, over the stretch from a to c. */
+const underGable = (b: BData, { ax, az, bx, bz, L }: { ax: number; az: number; bx: number; bz: number; L: number }, a: number, c: number) => b.r.t !== 'g' ? 0 : Math.max(0, ...b.r.r.filter(r => r[6] === 0 && Math.abs(Math.cos(r[4]) * (bx - ax) + Math.sin(r[4]) * (bz - az)) < .1 * L).map(r => { const e = eaveOf(b, r), m = ((r[0] - ax) * (bx - ax) + (r[1] - az) * (bz - az)) / L; return Math.min(...[a, c].map(t => r[5] - Math.abs(t - m) * (r[5] - e) / (r[3] / 2))); }));
 /** Every piece is on its wall, the right way up, of a material there is, and no window or door is above the roof. */
 export function piecesFitTheirWalls() {
   let n = 0; ok(F.length >= 13, `${F.length}`);
-  each((b, e, { L }) => { ok(e < b.p.length / 2, `${b.i}`); const top = Math.max(b.e, ...b.fa![e].filter(q => q[0] === 'G').map(q => q[4])) + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHOA'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WD'.includes(k)) ok(hi < top, `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
+  each((b, e, w) => { const L = w.L; ok(e < b.p.length / 2, `${b.i}`); const top = Math.max(b.e, ...b.fa![e].filter(q => q[0] === 'G').map(q => q[4])) + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHOA'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WD'.includes(k)) ok(hi < Math.max(top, underGable(b, w, a, c)), `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
   return `${n} pieces on ${F.length} buildings`;
 }
 /** They draw without a broken corner, near and far, and nothing reaches further out than a balcony or a skirt of roof. */
