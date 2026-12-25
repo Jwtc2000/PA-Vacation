@@ -615,6 +615,9 @@ def shops():
     w = Wall(1691, 0, 1.3); w.panel(1.3, 17.2, 0, 5.2, RED).panel(1.3, 17.2, 5.2, 6.05, ROOF, 'shingle', .12).box(3, 14.2, 3.4, 3.5, '#2b2b2d', 0, .06)
     for a in (4.1, 7.8, 11.6): w.panel(a, a + 2.4, 2.1, 3.4, '#2b2b2d', 'panel', .04).win(a + .75, a + 1.7, 2.15, 3.35, frame='#d8d4cc', o=.06)
     w = Wall(1691, 3, 0, 0, 1, 1.2); w.panel(20, 37.1, 0, 4.3, RED).panel(20, 37.1, 4.3, 5.05, ROOF, 'shingle', .12).panel(11, 12.3, 1.3, 4.3, '#e2b21c', 'panel', .04).win(5.8, 7.5, 1.2, 2.2, 2).box(5.6, 7.7, 2.2, 2.5, '#3a2d2d', 0, .5, 'carpet')
+    # a porch runs along the red part: a deep blue band on posts under a low dark roof
+    w.box(20, 37.1, 2.4, 3.5, '#4d6384', 0, 1.8, 'panel').box(19.8, 37.3, 3.5, 3.75, ROOF, 0, 1.9, 'shingle')
+    for a in (20.1, 24.3, 28.5, 32.7, 36.7): w.box(a, a + .25, 0, 2.4, '#d8d4cc', 1.55, 1.8)
 
 
 def split(C):
