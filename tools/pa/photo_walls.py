@@ -1008,6 +1008,12 @@ def shops():
     PAINT[78] = CREAM78
     # ---- 1272: the thrift store's long white side wall with a blue stripe, a dark top edge and the shingle roof of its front corner
     w = Wall(1272, 7, 4, 0, 1.28, 1.13); w.panel(4, 36.5, 0, 5.7, '#dcdcda').box(4, 32, 4, 4.25, '#2f5f9e', .03, .06).box(4, 32, 5.5, 5.7, '#3d4f66', 0, .12).box(31.8, 36.5, 4.2, 5.7, '#3a3d42', 0, .5, 'shingle')
+    # ---- 1710: a small brick restaurant: a wide curtained window and a coral door under a coral canopy, a tan rounded top above
+    CORAL = '#d9705a'
+    w = Wall(1710, 7, 1, 0, 1.1); w.panel(1, 8.4, 0, 3.05, '#8a5546', 'brick').win(2.5, 6, 1.45, 2.45, 3, frame='#c9bfb0', glass='#d9d6cc', o=.07).door(1.25, 2, 0, 2.3, CORAL, 1).box(.4, 8.6, 3.05, 3.4, CORAL, 0, 1.2).box(1, 8.4, 3.4, 5.6, '#d9b877', -.3, .05, 'stucco').box(1, 8.4, 5.55, 5.7, CORAL, -.3, .1).box(7.55, 7.9, 4.9, 5.3, '#b39a66', .05, .08)
+    # ---- 74 wall 1: tan-red brick with paler bands and a small plaque (the grocery's short Lincoln Street corner)
+    w = Wall(74, 1); w.panel(0, 7.6, 0, 6.84, '#94705f', 'brick').panel(1, 1.5, 2.2, 2.6, '#d9d6d0', 'panel', .06)
+    for h in (1.95, 3.3, 4.6, 5.9): w.box(0, 7.6, h, h + .14, '#b39686', .03, .05, 'brick')
 
 
 def split(C):
