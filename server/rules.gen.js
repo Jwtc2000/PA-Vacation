@@ -3598,7 +3598,7 @@ const AIR = [
 		id: "drop",
 		n: "Trail crew supply drop",
 		place: "Lawson Airpark",
-		t: "Three crates for the trail crews up in the mountains. Fly low over each yellow ring and let one go. It ends with the last crate.",
+		t: "Three crates for the trail crews up in the mountains. Fly low over each orange ring and let one go. It ends with the last crate.",
 		big: "DROP PILOT WANTED",
 		board: [
 			2568.4,

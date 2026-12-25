@@ -27,8 +27,8 @@ class Errands implements Thing {
   init() {
     if (REGION.id !== 'pa') return; for (const j of AIR) G.scene.add(board({ id: 'air:' + j.id, big: j.big, place: j.place, board: j.board })); this.box = h('div', 'race sh'); this.box.style.cssText = 'display:none;padding:8px 14px;border-radius:10px;background:rgba(18,40,50,.55)'; document.getElementById('ui')!.append(this.box);
     const M = (c: string, o: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false }), mesh = (g: THREE.BufferGeometry, m: THREE.Material, y = 0) => { const q = new THREE.Mesh(g, m); q.position.y = y; return q; };
-    this.beam = M('#ffd34d', .22); this.hoop = mesh(new THREE.TorusGeometry(HOOP, 3, 10, 56), M('#ffd34d', .85)); this.ring = new THREE.Group(); this.ring.add(mesh(new THREE.CylinderGeometry(GOOD, GOOD, 9, 56, 1, true), M('#ffd34d', .5), 3), mesh(new THREE.CylinderGeometry(3, 3, 700, 12, 1, true), this.beam, 350));
-    this.spot = mesh(new THREE.RingGeometry(5, 8, 32).rotateX(-Math.PI / 2), M('#ffffff', .9)); this.box3 = parcel(); for (const o of [this.hoop, this.ring, this.spot, this.box3]) { o.visible = false; o.frustumCulled = false; G.scene.add(o); }
+    this.beam = M('#ff5a00', .5); /* orange and blue show on snow, where yellow and white do not */ this.hoop = mesh(new THREE.TorusGeometry(HOOP, 3, 10, 56), M('#ffd34d', .85)); this.ring = new THREE.Group(); this.ring.add(mesh(new THREE.CylinderGeometry(GOOD, GOOD, 12, 56, 1, true), M('#ff5a00', .8), 4), mesh(new THREE.CylinderGeometry(3, 3, 700, 12, 1, true), this.beam, 350));
+    this.spot = mesh(new THREE.RingGeometry(5, 9, 32).rotateX(-Math.PI / 2), M('#1557ff', .95)); this.box3 = parcel(); for (const o of [this.hoop, this.ring, this.spot, this.box3]) { o.visible = false; o.frustumCulled = false; G.scene.add(o); }
     planes.job = { prompts: L => this.aboard(L), down: s => { if (this.run && s > 3) this.bump('Oof. That one was hard.'); }, crash: () => { if (this.run) this.bump(this.run.j.id === 'tour' ? 'I would like to walk from here. No? All right.' : 'The rest of the load is fine. Go again.'); } };
   }
 
@@ -47,7 +47,7 @@ class Errands implements Thing {
   private async choose() { const A = this.here(), i = await G.ui.choose('Flying jobs', [...A.map(j => `${j.n}, ${usd(j.pay)} and a tip`), 'Not now']), j = A[i ?? -1]; if (j && !this.busy() && planes.cur) this.start(j); }
   start(j: AirJob) {
     this.run = { j, i: 0, t: 0, T: airTime(j), off: false, bumps: 0 }; this.crate = null; this.seen = ''; this.dive = this.still = 0; this.box!.style.display = ''; G.snd.ui('found');
-    G.ui.banner(j.n, `${planes.cur ? '' : 'Climb into a plane. '}${j.id === 'mail' ? `First to ${j.legs[0].n}: land there and stop.` : j.id === 'tour' ? 'Fly through the yellow rings. The clock starts when you take off.' : `First to ${j.legs[0].n}. The white circle shows where a crate would land.`}`, true);
+    G.ui.banner(j.n, `${planes.cur ? '' : 'Climb into a plane. '}${j.id === 'mail' ? `First to ${j.legs[0].n}: land there and stop.` : j.id === 'tour' ? 'Fly through the yellow rings. The clock starts when you take off.' : `First to ${j.legs[0].n}. The blue circle shows where a crate would land.`}`, true);
   }
   /** Ends the job, with nothing paid if it was not finished. */
   stop() { if (!this.run) return; this.run = null; this.crate = null; this.box!.style.display = 'none'; for (const o of [this.hoop, this.ring, this.spot, this.box3]) o.visible = false; }
@@ -73,7 +73,7 @@ class Errands implements Thing {
   private high(l: Leg) { return G.world.meta.lake + (l.h ?? 0); }
   private draw(dt: number) {
     const R = this.run!, l = R.j.legs[R.i], c = G.cam.position; if (!l) return; const o: THREE.Object3D = l.k === 'ring' ? this.hoop : this.ring; this.hoop.visible = l.k === 'ring'; this.ring.visible = l.k !== 'ring';
-    const p = new V(l.x, l.k === 'ring' ? this.high(l) : this.at(l.x, l.z).y, l.z), d = p.distanceTo(c), k = Math.min(1, FAR / d); o.position.copy(c).lerp(p, k); o.scale.setScalar(k); this.beam.opacity = .3 * clamp((Math.hypot(l.x - c.x, l.z - c.z) - 60) / 400, 0, 1); /* gone up close, where it would hide the view */ if (l.k === 'ring') o.rotation.y = Math.atan2(l.x - planes.going.x, l.z - planes.going.z);
+    const p = new V(l.x, l.k === 'ring' ? this.high(l) : this.at(l.x, l.z).y, l.z), d = p.distanceTo(c), k = Math.min(1, FAR / d); o.position.copy(c).lerp(p, k); o.scale.setScalar(k); this.beam.opacity = .6 * clamp((Math.hypot(l.x - c.x, l.z - c.z) - 60) / 400, 0, 1); /* gone up close, where it would hide the view */ if (l.k === 'ring') o.rotation.y = Math.atan2(l.x - planes.going.x, l.z - planes.going.z);
     if (l.k === 'ring' && d < 200) o.rotation.y = this.face; else if (l.k === 'ring') this.face = o.rotation.y;
     const f = planes.going, show = l.k === 'drop' && planes.aloft && !this.crate && Math.hypot(l.x - f.x, l.z - f.z) < 1500; this.spot.visible = show; if (show && (this.aimT -= dt) < 0) { this.aimT = .08; const h = Math.cos(f.path) * f.v, a = aim({ x: f.x, y: f.y - 1, z: f.z, vx: Math.sin(f.yaw) * h, vy: Math.sin(f.path) * f.v, vz: Math.cos(f.yaw) * h }, this.at); this.spot.position.set(a.x, a.y + 1.5, a.z); }
   }

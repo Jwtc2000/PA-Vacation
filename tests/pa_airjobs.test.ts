@@ -25,7 +25,7 @@ export function every_stop_can_be_made() {
   }
   return AIR.map(j => `${j.id} ${airKm(j).toFixed(1)} km, ${(airTime(j) / 60).toFixed(1)} min`).join('; ');
 }
-/** A crate drifts on a little and lands softly, and where it lands is where the white circle was. */
+/** A crate drifts on a little and lands softly, and where it lands is where the blue circle was. */
 export function a_crate_falls_where_the_circle_shows() {
   const at = () => ({ y: 100, wet: false }), c: Crate = { x: 0, y: 200, z: 0, vx: 50, vy: 0, vz: 0 }, a = aim(c, at); let t = 0; while (!fall(c, at, .033)) t += .033;
   ok(c.y === 100 && Math.abs(c.vy) < 12, `came down at ${c.vy}`); ok(Math.hypot(c.x - a.x, c.z - a.z) < 4 && c.x > 35 && c.x < 70, `${c.x.toFixed(1)}, circle at ${a.x.toFixed(1)}`); ok(t > 6 && t < 14, `${t} s`);
