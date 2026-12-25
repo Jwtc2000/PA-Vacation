@@ -10,7 +10,7 @@ export function everyFileIsThere() {
   const p = json('pa_people.json'), glb = new Set<string>(), tex = new Set<string>(); for (const l of Object.values(p.shapes)) for (const o of l) { glb.add(o.glb); for (const q of o.parts) if (q.f) tex.add(q.f); }
   for (const l of Object.values(p.hair)) for (const h of l) { glb.add(h.glb); tex.add(h.f); } for (const l of Object.values(p.extra!)) for (const e of Object.values(l)) { glb.add(e.glb); tex.add(e.f); } for (const l of Object.values(p.skins)) l.forEach(s => tex.add(s));
   let n = 0; for (const f of [...[...glb].map(g => g + '.glb'), ...[...tex].map(t => t + '.webp')]) { const b = size(f); ok(b > 0, 'missing ' + f); ok(b < 420e3, `${f} is ${b} bytes`); n += b; }
-  const left = fs.readdirSync('public/assets/chars').filter(f => /^(c_|s_)?(pw|pa)_/.test(f) && f !== 'pa_people.json' && !glb.has(f.replace('.glb', '')) && !tex.has(f.replace('.webp', ''))); ok(!left.length, 'not used: ' + left.join(' ')); return `${glb.size} meshes, ${tex.size} textures, ${(n / 1e6).toFixed(1)} MB`;
+  const left = fs.readdirSync('public/assets/chars').filter(f => /^(c_|s_)?(pw|pa)_/.test(f) && f !== 'pa_people.json' && f !== 'pa_moves.bin' && !glb.has(f.replace('.glb', '')) && !tex.has(f.replace('.webp', ''))); ok(!left.length, 'not used: ' + left.join(' ')); return `${glb.size} meshes, ${tex.size} textures, ${(n / 1e6).toFixed(1)} MB`;
 }
 /** None of the campus clothes, hair, bodies or skins are left in the list. */
 export function nothingFromTheCampus() {

@@ -5,10 +5,12 @@ import { GLASS, layer, PLAIN } from '../../world/spec';
 import type { BData } from '../../world/types';
 
 /** One piece: its kind, from where to where along the edge (metres from its start), from which to which height above the ground there, its colour, and what its kind needs.
- *  P a panel: material, how far out. W a window: panes across, panes up, glass colour, how far out. D a door: 1 for a glass one. B a box: material, from how far out, to how far out.
+ *  P a panel: material, how far out, 1 where it goes on over the listed height because a higher part of the building stands there. W a window: panes across, panes up, glass colour, how far out. D a door: 1 for a glass one. B a box: material, from how far out, to how far out.
  *  R a railing: how far out. L a bar from (a, lo) to (b, hi): thickness, how far out. M a sloped skirt of roof, lo to hi: how far out below, start and end of its top.
  *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below, material; windows and boxes after it stand on it until the next F or -.
- *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones.
+ *  V a slab with a sloping top, hi at its start and another height at its end, like half a gable or its parapet: material, from how far out, to how far out, height at the end.
+ *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones, or with 1 of round river stones set in mortar.
+ *  Y a gable's face in its own colour: where its ridge is, material, how far out, how thick it is where it stands up over the roof as a false front.
  *  O open parking under the storeys above: how deep it goes in. The wall and what stops people are left out there (`openBays`).
  *  A an arched opening: what fills it, how high its arch is, 1 for a pointed one, how far out.
  *  S where the shop's sign goes: how far out. U a roll-up garage door: panels across, panels up, 1 for a row of small windows in it, how far out.
@@ -51,7 +53,7 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
     const n = f ? normal(f[2] - f[0], f[3] - f[1]) : [nx, 0, nz] as V3, fc = rgb(tone);
     const pane = (a: number, c: number, lo: number, hi: number, o: number) => g.quad(at(a, lo, o), at(c, lo, o), at(c, hi, o), at(a, hi, o), n, [0, lo < 0 ? 0 : lo, c - a, lo < 0 ? 0 : lo, c - a, hi, 0, hi]);
     const box = (a: number, c: number, lo: number, hi: number, o0: number, o1: number, hard = false) => { const w = Math.hypot(c - a, lean(c) - lean(a)), [x, y, z] = at((a + c) / 2, lo, (o0 + o1) / 2), dx = (at(c, 0, 0)[0] - at(a, 0, 0)[0]) / w, dz = (at(c, 0, 0)[2] - at(a, 0, 0)[2]) / w; g.box(x, y, z, w, base + hi - y, o1 - o0, dx, dz, lo > .5); if (hard) col?.box(x, y, z, w, base + hi - y, o1 - o0, dx, dz); };
-    if (k === 'P') { g.set(P(m[0] as string ?? 'stucco'), fc); pane(a, c, lo <= 0 ? -9 : lo, Math.min(hi, top + .1), m[1] as number ?? .03); }
+    if (k === 'P') { g.set(P(m[0] as string ?? 'stucco'), fc); pane(a, c, lo <= 0 ? -9 : lo, m[2] ? hi : Math.min(hi, top + .1), m[1] as number ?? .03); }
     else if (k === 'W') {
       const [nw = 1, nh = 1, tint = '#4a5258', o = .05] = m as [number, number, string, number], t = .07; g.set(P('plaster'), fc); box(a, c, lo, hi, o - .04, o); if (near) box(a - .06, c + .06, lo - .07, lo, o - .04, o + .07);
       const w = (c - a - t * (nw + 1)) / nw, h = (hi - lo - t * (nh + 1)) / nh; for (let x = 0; x < (near ? nw : 1); x++) for (let y = 0; y < (near ? nh : 1); y++) { const p = near ? a + t + x * (w + t) : a + t, q = near ? p + w : c - t, r = near ? lo + t + y * (h + t) : lo + t, s = near ? r + h : hi - t; g.set(GLASS, rgb(tint), q - p, s - r, 1.7); const y0 = r, shut = parseInt((tint as string).slice(1, 3), 16) > 140; if (shut) g.set(P('plaster'), rgb(tint)); /* curtains drawn */ g.quad(at(p, r, o + .012), at(q, r, o + .012), at(q, s, o + .012), at(p, s, o + .012), n, [0, r - y0, q - p, r - y0, q - p, s - y0, 0, s - y0]); }
@@ -60,6 +62,12 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
       if (m[0]) { g.set(GLASS, [58, 64, 68], c - a - .24, hi - lo - .4, 1.7); g.quad(at(a + .12, lo + .26, .09), at(c - .12, lo + .26, .09), at(c - .12, hi - .14, .09), at(a + .12, hi - .14, .09), n, [0, 0, c - a - .24, 0, c - a - .24, hi - lo - .4, 0, hi - lo - .4]); }
       if (near) { g.set(P('metal'), [184, 182, 174]); box(c - .16, c - .1, lo + 1, lo + 1.12, .08, .13); }
     } else if (k === 'B') { const [mat = 'plaster', o0 = 0, o1 = .1] = m as [string, number, number]; g.set(P(mat), fc); box(a, c, lo <= 0 ? -9 : lo, hi, o0, o1, o1 > .3 && lo < 5); }
+    else if (k === 'V') { // a slab with a sloping top
+      const [mat, o0, o1, h2] = m as [string, number, number, number], y = lo <= 0 ? -9 : lo, w = c - a; g.set(P(mat), fc);
+      for (const [o, t] of [[o1, 1], [o0, -1]]) g.quad(at(a, y, o), at(c, y, o), at(c, h2, o), at(a, hi, o), [nx * t, 0, nz * t], [a, Math.max(lo, 0), c, Math.max(lo, 0), c, h2, a, hi]);
+      const l = Math.hypot(w, h2 - hi), r = (hi - h2) / l; g.quad(at(a, hi, o1), at(c, h2, o1), at(c, h2, o0), at(a, hi, o0), [ux * r, w / l, uz * r], UV);
+      for (const [e, h, t] of [[a, hi, -1], [c, h2, 1]]) if (h > lo + .02) g.quad(at(e, y, o0), at(e, y, o1), at(e, h, o1), at(e, h, o0), [ux * t, 0, uz * t], UV);
+    }
     else if (k === 'O') {
       const d = m[0] as number, q = (o: number, h: number, e: number): V3 => at(o, h, -e), G = (o: number, e: number): V3 => { const v = at(o, 0, -e); return [v[0], ground(v[0], v[2]) + .05, v[2]]; }, w = c - a, uv: typeof UV = [0, 0, w, 0, w, hi, 0, hi]; g.set(P('stucco'), fc); g.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d), [nx, 0, nz], uv);
       for (const [e, t] of [[a, 1], [c, -1]]) { g.quad(q(e, -9, 0), q(e, -9, d), q(e, hi, d), q(e, hi, 0), [ux * t, 0, uz * t], uv); col?.quad(q(e, -9, 0), q(e, -9, d), q(e, hi, d), q(e, hi, 0)); } col?.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d)); col?.quad(q(a, hi, 0), q(c, hi, 0), q(c, hi, d), q(a, hi, d));
@@ -80,6 +88,15 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
     else if (k === 'H') { const [o0, o1] = m as [number, number], j = Math.max(1, Math.round((c - a) / .45)), s = (c - a) / j; for (let x = 0; x < j; x++) { const r = any(x), t = .8 + .4 * any(x + 50), p = a + (x + .5) * s; g.set(P('carpet'), fc.map(v => v * t) as V3); const h = (hi - lo) * (.7 + .45 * r), w = s * .68, d = (o1 - o0) * (.42 + .16 * any(x + 99)), N = near ? 7 : 4;
       const ring = (k: number, y: number) => Array.from({ length: N }, (_, q) => { const e = q / N * 6.283 + r * 6; return at(p + Math.cos(e) * w * k, lo + h * y, (o0 + o1) / 2 + Math.sin(e) * d * k); }), R = [ring(.9, -.15), ring(1.05, .5), ring(.6, .9)], m = at(p, lo + h, (o0 + o1) / 2);
       for (let q = 0; q < N; q++) { const z = (q + 1) % N, [cx, , cz] = m; for (let l = 0; l < 2; l++) { const A = R[l][q], B = R[l][z], v = [(A[0] + B[0]) / 2 - cx, (A[2] + B[2]) / 2 - cz], u = Math.hypot(v[0], v[1]) || 1; g.quad(A, B, R[l + 1][z], R[l + 1][q], l ? [v[0] / u * .6, .8, v[1] / u * .6] : [v[0] / u, .1, v[1] / u], [0, 0, .5, 0, .5, .4, 0, .4]); } g.tri(R[2][q], R[2][z], m, [0, 1, 0], [0, 0, .4, 0, .2, .3]); } } }
+    else if (k === 'T' && m[0]) {
+      g.set(P('concrete'), near ? fc.map(v => v * .55) as V3 : fc); box(a, c, lo <= 0 ? -9 : lo, hi, 0, .3, lo <= 0); if (!near) continue; const r = Math.max(1, Math.round((hi - lo) / .36)), h = (hi - lo) / r;
+      for (let y = 0; y < r; y++) { const n0 = Math.max(1, Math.round((c - a) / .46)), w = (c - a) / n0; for (let x = 0; x < n0; x++) { const j = (q: number) => any(x * 13 + y * 31 + q) - .5, u = a + (x + .5 + (y % 2 ? .22 : -.22)) * w, v = lo + (y + .5) * h, t = .8 + .5 * (j(1) + .5), q = Array.from({ length: 6 }, (_, k) => { const e = k * 1.047 + j(2) * .9, d = .9 + .35 * j(3 + k); return at(Math.min(c, Math.max(a, u + Math.cos(e) * w * .53 * d)), Math.min(hi, Math.max(lo, v + Math.sin(e) * h * .56 * d)), .33 + .02 * j(9)); });
+        g.set(P('concrete'), [fc[0] * t, fc[1] * t, fc[2] * t * (1 - .08 * j(4))]); g.quad(q[0], q[1], q[2], q[3], n, UV); g.quad(q[0], q[3], q[4], q[5], n, UV); } }
+    }
+    else if (k === 'Y') {
+      const [r, mat = 'stucco', o = .04, d = 0] = m as [number, string?, number?, number?], A = at(a, lo, o), B = at(c, lo, o), R = at(r, hi, o); g.set(P(mat), fc); g.tri(A, B, R, n, [a, 0, c, 0, r, hi - lo]);
+      if (d) { const a1 = at(a, lo, o - d), b1 = at(c, lo, o - d), r1 = at(r, hi, o - d); g.tri(b1, a1, r1, [-n[0], 0, -n[2]], [a, 0, c, 0, r, hi - lo]); g.set(P('plaster'), [226, 222, 212]); for (const [p, q, s] of [[A, a1, -1], [B, b1, 1]] as [V3, V3, number][]) { const w = Math.abs(r - (s < 0 ? a : c)), l = Math.hypot(w, hi - lo); g.quad(p, R, r1, q, [ux * s * (hi - lo) / l, w / l, uz * s * (hi - lo) / l], UV); } }
+    }
     else if (k === 'T') {
       if (!near) { g.set(P('concrete'), fc); pane(a, c, lo <= 0 ? -9 : lo, hi, .05); continue; }
       let y = lo - (lo <= 0 ? .4 : 0), n0 = 0; while (y < hi - .02) { const h = Math.min(hi - y, .07 + .1 * any(n0 + 7)); let x = a; while (x < c - .02) { n0++; const w = Math.min(c - x, .25 + .6 * any(n0)), t = .55 + .7 * any(n0 + 31), warm = any(n0 + 77); g.set(P('concrete'), [fc[0] * t * (1 + .12 * warm), fc[1] * t, fc[2] * t * (1.05 - .2 * warm)]); pane(x + .012, x + w - .012, y + .01, y + h - .01, .045 + .05 * any(n0 + 5)); x += w; } y += h; }

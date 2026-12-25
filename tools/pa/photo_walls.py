@@ -3,6 +3,7 @@
 stretch the photo (kx, ky) so that it fits the outline and the height of the building, since the camera's place is only good to a few metres.
 Also takes the two-storey front of building 228 off the three storeys behind it. Writes `fa` on the buildings. Run from the repository root after make_motels.py; safe to repeat.   python tools/pa/photo_walls.py"""
 import collections, glob, json, math, os
+import churches, west_walls
 
 W = collections.defaultdict(dict); WHITE, DARK = '#e6e2d8', '#2f2a27'
 
@@ -935,6 +936,20 @@ def shops():
     # a porch runs along the red part: a deep blue band on posts under a low dark roof
     w.box(20, 37.1, 2.4, 3.5, '#4d6384', 0, 1.8, 'panel').box(19.8, 37.3, 3.5, 3.75, ROOF, 0, 1.9, 'shingle')
     for a in (20.1, 24.3, 28.5, 32.7, 36.7): w.box(a, a + .25, 0, 2.4, '#d8d4cc', 1.55, 1.8)
+    # ---- 783: a white shop under a low gable with a pink stripe, two windows either side of a door; a glass shop under a striped awning takes the east end
+    PALE, GLASS = '#e9e8e4', '#3f4a50'
+    w = Wall(783, 3); w.panel(0, 8.8, 0, 3.05, PALE).gable(0, 8.8, 3.05, 4.8, PALE, 4.4, 10, '#8f8d88').panel(.2, 8.6, 2.72, 2.95, '#e79aa8', 'panel', .04).panel(0, 8.8, 0, .45, '#b9c3cc', 'stucco', .04)
+    w.win(.5, 1.8, 1.2, 2.3, 2, 2, glass='#59626a').win(3.4, 4.6, 1.2, 2.3, 2, 2, glass='#59626a').door(2.1, 2.65, .45, 2.2, '#dfe2e4', 1)
+    w.panel(8.8, 15.2, 0, 3.05, '#c9a9a2').win(9, 13.4, .35, 2.35, 5, frame='#8d8f90', glass=GLASS).door(11, 11.9, .1, 2.3, '#8d8f90', 1).box(8.8, 15.2, 2.4, 2.95, '#b8463f', 0, .9, 'carpet').box(8.8, 15.2, 2.95, 3.3, '#7b2f2c', 0, .15)
+    # ---- 1186 and 949: one long cream front with a wavy top, stone along its foot, shop windows with curtains and white panelled doors. Its west half has a band of tan above
+    CREAM, TAN, STONE = '#ebe5d8', '#cba57e', '#8f8a82'
+    w = Wall(1186, 5, -6); w.panel(-6, 13.5, 0, 3.4, CREAM).box(-6, 13.5, 3.4, 5.6, TAN, -.3, .06, 'stucco').box(-6, 13.5, 5.6, 5.8, CREAM, -.3, .12).box(13.5, 24.4, 0, 4.9, '#e6e2d8', -.3, .05, 'stucco').box(13.5, 24.4, 4.9, 5.1, CREAM, -.3, .12)
+    w.panel(-2.4, 13.5, 0, .85, STONE, 'stone', .06).panel(13.5, 24.4, 0, .8, STONE, 'stone', .06)
+    for a, b in ((-5.2, -2.5), (.2, 3.4)): w.panel(a, b, .7, 2.5, '#e2d9c6', 'panel', .05)
+    w.door(-1.2, -.3, 0, 2.1, '#dfe6e4', 1).win(4.8, 8, .2, 2.7, 2, glass='#6f8fae').door(8.2, 9.4, 0, 2.1, '#f1f1ee', 1).win(10, 13, .2, 2.7, 2, glass='#a9c0d6')
+    w.win(15, 17.5, .3, 2.5, 2, glass='#2f3436').door(18.3, 19.4, 0, 2.1, '#f1f1ee', 1).win(20.2, 22.8, .3, 2.5, 2, glass='#2f3436').win(23.4, 24.3, .3, 2.5, glass='#3a3f42')
+    w = Wall(949, 3, 24.4); w.box(24.4, 32.5, 0, 4.9, '#e6e2d8', -.3, .05, 'stucco').box(24.4, 32.5, 4.9, 5.1, CREAM, -.3, .12).panel(24.4, 32.5, 0, .8, STONE, 'stone', .06)
+    w.win(24.5, 25.6, .3, 2.5, glass='#3a3f42').door(26.5, 27.5, 0, 2.1, '#f1f1ee', 1).win(28.6, 31, .3, 2.5, 2, glass='#3a3f42')
 
 
 def split(C):
@@ -1285,11 +1300,12 @@ def exchange():
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
-            b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
+            west_walls.fix(b); b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
             if b['i'] == 279: b['r']['u'] = []     # what the lidar took for an upper storey is the lattice tower, a model of its own
+            if b['i'] in (5000467, 9038): b['r']['u'] = []; b['tp'] = b['e']     # and here it was a big tree over the roof
             b.pop('tr', None)
             if b['i'] in TRIMS: b['tr'] = TRIMS[b['i']]
             if b['i'] in ROOFS:
@@ -1300,7 +1316,7 @@ def main():
             for e, q in W[b['i']].items():
                 L = math.dist(p[e], p[(e + 1) % len(p)]); assert not turned, b['i']; out = []
                 for k, x, y, *m in q:       # nothing past the corners, but for what stands out over them
-                    if k in 'PBWDRTHOA': x, y = max(0, x), min(L, y)
+                    if k in 'PBWDRTHOAUY': x, y = max(0, x), min(L, y)
                     if y - x > .03 or k == '-': out.append([k, round(x, 2), round(y, 2), *m]); n += 1
                 b['fa'][e] = out
             if b['i'] == 624: b['mo']['walls'] = []      # plain walls without a walk or posts, as the photos show
@@ -1327,7 +1343,8 @@ def main():
             if len(on) != len(S): print(f'{i} wall {e}: {len(S)} signs in the photo, {len(on)} shops:', *(s['n'] for s in on))
     for f, c in C.items():
         if any(b['i'] in moved for b in c.get('b', [])): open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
-    for (i, e), L in SHRUBS.items():
+    churches.signs(pois, at)
+    for (i, e), L in {**SHRUBS, **churches.SHRUBS}.items():
         p = at[i]['p']; n0 = len(p) // 2; A, D = p[e * 2:e * 2 + 2], p[(e + 1) % n0 * 2:(e + 1) % n0 * 2 + 2]; d = math.dist(A, D); u = [(D[k] - A[k]) / d for k in (0, 1)]
         for a, o, h, r in L:
             x, z = round(A[0] + u[0] * a - u[1] * o, 2), round(A[1] + u[1] * a + u[0] * o, 2); f = next(f for f in C if os.path.basename(f) == f'{math.floor(x / 128)}_{math.floor(z / 128)}.json'); t = C[f]['t']
@@ -1336,6 +1353,8 @@ def main():
     for v in U.values():      # its front is the same kind of building as the rest of the inn
         for a, *new in ((228, 90228), (437, 90437), (11490, 91490, 91491), (71, 90071)):
             if a in v: v += [i for i in new if i not in v]
+        for a, q in churches.PARTS.items():
+            if a in v: v += [p[0] for p in q if p[0] not in v]
     json.dump(U, open(Q, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
     json.dump(pois, open(P, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False); print(len(W), 'buildings,', sum(map(len, W.values())), 'walls,', n, 'pieces')
 
