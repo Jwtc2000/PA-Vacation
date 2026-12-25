@@ -3,7 +3,7 @@
  *  green alone a ramp of distance from a double yellow line, from which the ground shader (src/world/materials.ts) cuts two thin lines. */
 import { walk } from './ridgeroad';
 type Ctx = Pick<OffscreenCanvasRenderingContext2D, 'save' | 'restore' | 'translate' | 'rotate' | 'scale' | 'beginPath' | 'moveTo' | 'lineTo' | 'closePath' | 'arc' | 'stroke' | 'fill' | 'fillRect' | 'setLineDash' | 'strokeStyle' | 'fillStyle' | 'lineWidth' | 'globalCompositeOperation' | 'lineCap'>;
-export const DASH = 0, EDGE = 1, BIKE = 2, DOUBLE = 3, YELLOW = 4, TURN_L = 5, TURN_R = 6, DOTS = 7, WHITE_DOTS = 8, /** Edge lines and markers in groups of four that lie on the road as shapes close by (`onRoad`): the paint mask has 6 dots a metre, too few for a crisp line. */ FOURS = 9, STRIP = 10;
+export const DASH = 0, EDGE = 1, BIKE = 2, DOUBLE = 3, YELLOW = 4, TURN_L = 5, TURN_R = 6, DOTS = 7, WHITE_DOTS = 8, /** Edge lines and markers in groups of four that lie on the road as shapes close by (`onRoad`): the paint mask has 6 dots a metre, too few for a crisp line. */ FOURS = 9, STRIP = 10, /** A single broken yellow middle line: short dashes far apart, as on Marine Drive. */ SKIP = 11;
 const WHITE = '#f00', GOLD = '#ff0';
 
 /** Lane lines stop where streets meet, but run on past driveways, alleys and car park entrances, as street photos show. */
@@ -13,9 +13,9 @@ export const cutsLines = (r: { c: string }) => r.c !== 'ser';
 export function paintLines(p: Ctx, q: number[], lm: number[], off: (q: number[], o: number) => number[], near = false) {
   const ln = (o: number, c: string, w: number, dash: number[] = []) => { const l = o ? off(q, o) : q; p.strokeStyle = c; p.lineWidth = w; p.setLineDash(dash); p.beginPath(); p.moveTo(l[0], l[1]); for (let i = 2; i < l.length; i += 2) p.lineTo(l[i], l[i + 1]); p.stroke(); p.setLineDash([]); };
   for (let i = 0; i < lm.length; i += 2) {
-    const k = lm[i], o = lm[i + 1]; if (near && k >= FOURS) continue;
+    const k = lm[i], o = lm[i + 1]; if (near && (k === FOURS || k === STRIP)) continue;
     if (k === DOUBLE) { p.globalCompositeOperation = 'lighter'; for (let e = 1; e <= 15; e++) ln(o, '#001100', e / 15 * 1.2); p.globalCompositeOperation = 'source-over'; }
-    else if (k === DASH) ln(o, WHITE, .16, [3, 6]); else if (k === EDGE || k === STRIP) ln(o, WHITE, .17); else if (k === BIKE) ln(o, WHITE, .24); else if (k === YELLOW) ln(o, GOLD, .17);
+    else if (k === DASH) ln(o, WHITE, .16, [3, 6]); else if (k === EDGE || k === STRIP) ln(o, WHITE, .17); else if (k === BIKE) ln(o, WHITE, .24); else if (k === YELLOW) ln(o, GOLD, .17); else if (k === SKIP) ln(o, GOLD, .16, [3, 9]);
     else if (k === DOTS || k === WHITE_DOTS) ln(o, k === DOTS ? GOLD : WHITE, .24, [.24, 5.76]); // raised markers: tools/pa/raised_markers.py
     else if (k === FOURS) ln(o, GOLD, .2, [.2, 1.0, .2, 1.0, .2, 1.0, .2, 8.2]); // the same in groups of four, as along Ediz Hook
     else { const s = k === TURN_L ? .19 : -.19; ln(o - s, GOLD, .16); ln(o + s, GOLD, .16, [3, 9]); } // broken on the side of the turn lane
@@ -25,7 +25,7 @@ export function paintLines(p: Ctx, q: number[], lm: number[], off: (q: number[],
 /** The lines of a street that are shapes of their own, for the squares close to the player: `quad` takes four corners and a colour, `at` is the ground. */
 export function onRoad(p: number[], lm: number[], at: (x: number, z: number) => number, mine: (x: number, z: number) => boolean, quad: (q: [number, number, number][], c: [number, number, number]) => void) {
   const L = walk(p, 2), pt = (i: number, t: number, o: number, y: number): [number, number, number] => { const a = L[i], b = L[i + 1], x = a.x + (b.x - a.x) * t - (a.uz + (b.uz - a.uz) * t) * o, z = a.z + (b.z - a.z) * t + (a.ux + (b.ux - a.ux) * t) * o; return [x, at(x, z) + y, z]; };
-  for (let k = 0; k < lm.length; k += 2) for (let i = 0, o = lm[k + 1]; lm[k] >= FOURS && i + 1 < L.length; i++) {
+  for (let k = 0; k < lm.length; k += 2) for (let i = 0, o = lm[k + 1]; (lm[k] === FOURS || lm[k] === STRIP) && i + 1 < L.length; i++) {
     const m = pt(i, .5, 0, 0); if (!mine(m[0], m[2])) continue;
     if (lm[k] === STRIP) quad([pt(i, 0, o - .06, .025), pt(i, 1, o - .06, .025), pt(i, 1, o + .06, .025), pt(i, 0, o + .06, .025)], [205, 204, 198]);
     else if (i % 6 < 2) for (const t of [.2, .8]) { const e = .055 / 2, r = .055, g = (a: number, b: number, y: number, s = 1) => pt(i, t + a * e * s, o + b * r * s, y), c: [number, number, number] = [214, 158, 38], q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; quad(q.map(([a, b]) => g(a, b, .035, .62)), c); for (let n = 0; n < 4; n++) { const [a, b] = q[n], [u, v] = q[(n + 1) % 4]; quad([g(a, b, .035, .62), g(u, v, .035, .62), g(u, v, .008), g(a, b, .008)], [170, 120, 24]); } }
@@ -43,6 +43,7 @@ export function paintMarks(p: Ctx, mk: [string, number, number, number, number?]
     else if (k === 'B') { // a bicycle under an arrow
       p.lineWidth = .1; for (const e of [-.36, .36]) { p.beginPath(); p.arc(e, .9, .25, 0, 7); p.stroke(); } p.beginPath(); p.moveTo(-.36, .9); p.lineTo(-.14, .45); p.lineTo(.24, .45); p.lineTo(0, .9); p.lineTo(-.36, .9); p.moveTo(0, .9); p.lineTo(-.18, .32); p.moveTo(.36, .9); p.lineTo(.2, .28); p.lineTo(.36, .28); p.stroke();
       p.fillRect(-.07, -1.2, .14, 1); poly([-.3, -1.1, 0, -1.75, .3, -1.1]);
+    } else if (k === 'M') { p.fillRect(-.09, .2, .18, 1.5); p.translate(0, .3); p.rotate(-.6); p.fillRect(-.09, -1.3, .18, 1.4); poly([-.38, -1.2, 0, -2.4, .38, -1.2]); // this lane ends: move over to the left
     } else { p.fillRect(-.09, -.62, .18, 2.3); if (k.includes('S')) up(); if (k.includes('L')) head(-1); if (k.includes('R')) head(1); }
     p.restore();
   }
