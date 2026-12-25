@@ -32,6 +32,7 @@ The menu is the logo at full size. Its line is the real climb by road from City 
 - Edmonds looks past the ferry to the Olympics, where the boat is going. Port Angeles looks over the harbour to town and the mountains.
 - Each stop up the line sounds one note higher, in the key of the title music. A ship's horn opens the screen and sees you off.
 - On a phone held upright the climb stands up, with Play by the thumb.
+- It opens with the name and "Click to start" ("Tap" on a touch screen, "Press A" with a controller). Browsers keep a page silent until the player presses something, so that press is what starts the music.
 - To add a choice, add one `bt(...)` line in `src/pa/title.ts`; the stops space themselves. `src/pa/titleCam.ts` has the views.
 
 ## Colours
