@@ -5,7 +5,8 @@ import { BERTH, calls, shipAt } from '../src/regions/pa/fleet/sailing';
 import { GANGWAYS, layout, SHEDS } from '../src/regions/pa/fleet/berths';
 import { KINDS, logShip, tanker, tug, type Kind } from '../src/regions/pa/fleet/boats';
 import { FERRY, ferryGeo } from '../src/regions/pa/fleet/ferry';
-import { LOG, logTruckGeo } from '../src/regions/pa/fleet/logtruck';
+import { LOG, TRAIL, logTrailerGeo, logTruckGeo } from '../src/regions/pa/fleet/logtruck';
+import { FOLD, behind, hitch, middle, pull } from '../src/regions/pa/fleet/trailer';
 import { haulRoads, hauls, LOGS, PA_DRIVING, PA_MODELS, PA_PARKED, PA_WIRE } from '../src/regions/pa/fleet/mix';
 import { isRamp } from '../src/regions/pa/fleet/ramps';
 import { graph } from '../src/vehicles/vehicles';
@@ -51,7 +52,7 @@ export function logTrucksStayOnMainRoads() {
 export function shapesAreSound() {
   const see = (n: string, g: THREE.BufferGeometry, tris: number) => { for (const a of ['position', 'normal']) for (const v of g.attributes[a].array as Float32Array) if (!Number.isFinite(v)) throw new Error(`${n}: broken ${a}`); const t = (g.index?.count ?? g.attributes.position.count) / 3; ok(t > 20 && t <= tris, `${n}: ${t} triangles, budget ${tris}`); g.computeBoundingBox(); return g.boundingBox!.getSize(new THREE.Vector3()); };
   for (const k of Object.keys(KINDS) as Kind[]) { const K = KINDS[k], s = see(k, K.make().geo(), 1700); ok(s.z >= K.L * .95 && s.x >= K.B * .9 && s.x < K.B * 1.5, `${k} is ${s.x.toFixed(1)} by ${s.z.toFixed(1)} m`); see(k + ' far', K.far().geo(), 170); }
-  ok(Math.abs(see('ferry', ferryGeo(), 12000).z - FERRY.L) < 4, 'the ferry has the wrong length'); see('log ship', logShip(), 30000); see('tanker', tanker(), 12000); see('tug', tug(), 8000); ok(Math.abs(see('log truck', logTruckGeo(), 9000).z - LOG.L) < .6, 'the log truck has the wrong length'); see('log truck far', logTruckGeo(false), 3500);
+  ok(Math.abs(see('ferry', ferryGeo(), 12000).z - FERRY.L) < 4, 'the ferry has the wrong length'); see('log ship', logShip(), 30000); see('tanker', tanker(), 12000); see('tug', tug(), 8000); ok(Math.abs(see('log truck', logTruckGeo(), 9000).z - LOG.L) < .6, 'the log truck has the wrong length'); see('log truck far', logTruckGeo(false), 3500); ok(Math.abs(see('log trailer', logTrailerGeo(), 9000).z - TRAIL.L) < .3, 'the trailer has the wrong length'); see('log trailer far', logTrailerGeo(false), 3500);
 }
 /** Each gangway starts on land and ends on a float, and the level footbridges the map has in their place are left out of the world. */
 export function gangwaysReachTheShore() {
@@ -66,9 +67,21 @@ export function downloadedVehiclesAreComplete() {
 }
 /** Every vehicle's lamps are lit by a rule about where they are (bakedMat in src/core/assets.ts). On the log truck only its lamps may be there, or its tyres and bumper glow at night. */
 export function onlyLampsGlowOnTheLogTruck() {
-  for (const near of [true, false]) {
-    const g = logTruckGeo(near), p = g.getAttribute('position'), u = g.getAttribute('uv'); g.computeBoundingBox(); const half = (g.boundingBox!.max.z - g.boundingBox!.min.z) / 2, lit = new Set<string>();
+  for (const near of [true, false]) for (const [what, g, want] of [['tractor', logTruckGeo(near), 2], ['trailer', logTrailerGeo(near), 1]] as const) {
+    const p = g.getAttribute('position'), u = g.getAttribute('uv'); g.computeBoundingBox(); const half = (g.boundingBox!.max.z - g.boundingBox!.min.z) / 2, lit = new Set<string>(); ok(Math.abs(g.boundingBox!.max.z + g.boundingBox!.min.z) < .5, `the ${what} is not centred`);
     for (let i = 0; i < p.count; i += 3) { const [x, y, z] = [0, 1, 2].map(a => (p.getComponent(i, a) + p.getComponent(i + 1, a) + p.getComponent(i + 2, a)) / 3); if (Math.abs(z) > half - .26 && y > .5 && y < .86 && Math.abs(x) > .42) lit.add(u.getX(i).toFixed(3)); }
-    ok(lit.size === 2, `${lit.size} materials glow, not 2 (${near ? 'near' : 'far'})`);
+    ok(lit.size === want, `${lit.size} materials glow on the ${what}, not ${want} (${near ? 'near' : 'far'})`);
   }
+}
+/** A tractor that drives round a circle: the trailer stays on its hitch, its wheels run inside the tractor's, and it settles at one angle. */
+export function theTrailerFollowsItsHitch() {
+  const R = 14, t = behind(R, 0, 0, 0); let fold = 0, last = 9; for (let a = 0; a < 9; a += .004) { const x = R * Math.cos(a), z = R * Math.sin(a), yaw = Math.atan2(-Math.sin(a), Math.cos(a)); pull(t, x, z, yaw); const [hx, hz] = hitch(x, z, yaw); ok(Math.abs(Math.hypot(hx - t.x, hz - t.z) - TRAIL.base) < 1e-6, 'it came off the hitch'); last = fold; fold = Math.atan2(Math.sin(t.yaw - yaw), Math.cos(t.yaw - yaw)); }
+  const [hx, hz] = hitch(R, 0, 0), want = Math.sqrt(hx * hx + hz * hz - TRAIL.base ** 2), got = Math.hypot(t.x, t.z); ok(Math.abs(got - want) < .05, `its wheels run at ${got} m, not ${want}`); ok(got < R - 1, 'it does not cut the corner'); ok(Math.abs(fold - last) < 1e-4 && Math.abs(fold) > .3 && Math.abs(fold) < 1, `folded ${fold}`);
+  const m = middle(t); ok(Math.abs(Math.hypot(m.x - t.hx, m.z - t.hz) - TRAIL.pin) < 1e-6, 'its middle'); return `folds ${(Math.abs(fold) * 57.3).toFixed(0)}° on a ${R} m circle, wheels ${(R - got).toFixed(1)} m inside`;
+}
+/** Straight ahead it straightens out, and backing up with the smallest angle folds it, but never through the cab. */
+export function theTrailerStraightensAndJackknifes() {
+  const t = behind(0, 0, 0, .5); for (let z = 0; z < 60; z += .05) pull(t, 0, z, 0); ok(Math.abs(t.yaw) < .01 && Math.abs(t.x) < .05, `after 60 m it is at ${t.yaw}`);
+  const b = behind(0, 0, 0, .03); let most = 0; for (let z = 0; z > -40; z -= .05) { pull(b, 0, z, 0); most = Math.max(most, Math.abs(b.yaw)); ok(Math.abs(b.yaw) <= FOLD + 1e-9, 'folded through the cab'); } ok(most > 1, `backing up only folded it ${most}`);
+  const q = behind(0, 0, 0, 0); for (let i = 0; i < 200; i++) pull(q, 0, 0, i * .02); ok(Math.abs(Math.atan2(Math.sin(q.yaw - 3.98), Math.cos(q.yaw - 3.98))) <= FOLD + 1e-9, 'a tractor spinning on the spot'); // knocked round by a crash
 }
