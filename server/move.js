@@ -26,10 +26,10 @@ export const RULES = {
 export const SECRET = 35;
 export const FAST = { h: 90, up: 85 };
 
-/** PA-Vacation: the limits on our own maps. Nobody there has ODM gear, a glider, the Royale bus or the secret car, so claiming one gives nothing. S.S. does fly people there, at up to 130 m/s
- *  (src/hero/ss.ts). 'bus' is what a player hidden by a chess or mog battle sends. */
+/** PA-Vacation: the limits on our own maps. Nobody there has ODM gear, the Royale bus or the secret car, so claiming one gives nothing. S.S. does fly people there, at up to 130 m/s
+ *  (src/hero/ss.ts). 'glide' is a parachute (src/regions/pa/planes/jumping.ts), which only comes down. 'bus' is what a player hidden by a chess or mog battle sends. */
 export const TOWN = {
-  caps: CAPS.map(c => c.n === 'fly' ? { ...c, h: 145, up: 75 } : c.n === 'glide' || c.n === 'bus' ? { n: c.n, h: 20, up: 30, still: c.n === 'bus' } : c),
+  caps: CAPS.map(c => c.n === 'fly' ? { ...c, h: 145, up: 75 } : c.n === 'glide' ? { ...c, h: 30, up: 5 } : c.n === 'bus' ? { n: c.n, h: 20, up: 30, still: true } : c),
   /** On foot, m/s that can be kept up, and the metres that may be ahead of it: a sled run or a tumble is quicker than any runner, but short. */ pace: 11, ahead: 300,
   /** Fast travel (the car service, "Unstick", coming back from the edge of the map) further than this many metres is a trip. */ trip: 120,
   /** Trips that may follow each other at once, and seconds until one more. */ trips: 4, every: 15,
@@ -72,13 +72,14 @@ export class Referee {
   grounded(x, y, z, c, ground, now) {
     if (c.air) { this.airAt = 0; return true; }
     const top = this.g?.at(x, z); if (this.town && ground && top != null && y > top + TOWN.roof) return false; if (c.still) { this.airAt = 0; return top == null || y > top - RULES.floor && y < top + TOWN.roof; }
-    if (top != null && y > top + RULES.roof) return false;
+    // Somebody who was flying a moment ago and is now on foot in the air is falling. That is allowed for as long as they do come down (below).
+    const fell = this.town && !ground && now - this.flewAt < 60000; if (top != null && y > top + RULES.roof && !fell) return false;
     if (ground) { if (top != null && y < top - RULES.floor) return false; this.airAt = 0; return true; }
     if (!this.airAt) { this.airAt = now; this.airY = y; return true; }
     if (y < this.airY - 5) { this.airAt = now; this.airY = y; return true; }
     return now - this.airAt < RULES.hoverMs;
   }
-  take(b, x, y, z, now, c, kept) { if (!kept) { this.budget = c.h * RULES.burst + RULES.slack; this.up = c.up * RULES.burst + RULES.slack; } this.last = b; this.at = now; if (c.n === 'fly' || c.n === 'plane') this.flewAt = now; return true; }
+  take(b, x, y, z, now, c, kept) { if (!kept) { this.budget = c.h * RULES.burst + RULES.slack; this.up = c.up * RULES.burst + RULES.slack; } this.last = b; this.at = now; if (c.n === 'fly' || c.n === 'plane' || c.n === 'glide') this.flewAt = now; return true; }
   strike(now) { this.bad.push(now); while (this.bad.length && now - this.bad[0] > 60000) this.bad.shift(); return false; }
   /** Too many bad updates in the last minute. */
   get out() { return this.bad.length >= RULES.strikes; }

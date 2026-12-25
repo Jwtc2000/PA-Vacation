@@ -30,7 +30,7 @@ export const SIGHTS: Sight[] = [
   { id: 'college', n: 'Peninsula College', x: 1299, z: 1975, t: 'The college on the hill, with the mountains for a back fence.', c: WOOD },
   { id: 'lincoln', n: 'Lincoln Park', x: -3299, z: 330, t: 'Big trees on the west side of town, next to the fairgrounds.', c: WOOD },
   { id: 'crown', n: 'Crown Park', x: -3144, z: -1525, t: 'The edge of the bluff over the mill, with ships passing below.', c: SEA },
-  { id: 'sail', n: 'Sail and Paddle Park', x: -1005, z: -2500, t: 'Halfway out Ediz Hook. The town looks small from here, and the mountains do not.', c: SEA },
+  { id: 'sail', n: 'Sail and Paddle Park', x: -1005, z: -2500, t: 'Halfway out Ediz Hook, which everybody here calls the Spit. The town looks small from here, and the mountains do not.', c: SEA },
   { id: 'hook', n: 'Harborview Park, Ediz Hook', x: 159, z: -2596, t: 'Nearly the end of the long sand spit that makes the harbor a harbor.', c: SEA },
   { id: 'ridge', n: 'Hurricane Ridge', x: -5148, z: 16509, see: [-5148, 16509, 160], t: 'Up in the clouds at the end of a long, long road. Mind the deer.', c: SNOW },
 ];

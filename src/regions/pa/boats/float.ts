@@ -56,7 +56,7 @@ export function berths(): Berth[] {
   const at = (id: string, n: string, L: Lying[], M: BoatId[]) => L.map((slip, i): Berth => ({ id: `${id}${i + 1}`, type: M[i], n, slip })), M: BoatId[] = ['skiff', 'kayak', 'skiff'], P: BoatId[] = ['skiff', 'kayak'];
   return [
     ...at('marina', 'the marina', slips(near(-1478, -630.7), M), M), ...at('pier', 'City Pier', slips(near(189.4, -283.2), P), P),
-    { id: 'holly', type: 'kayak', n: 'Hollywood Beach', beach: { x: 173, z: -182, yaw: 2 } }, { id: 'sail', type: 'kayak', n: 'Sail and Paddle Park', beach: { x: -997.1, z: -2490.7, yaw: .4 } }, { id: 'strait', type: 'kayak', n: 'the strait side of Ediz Hook', beach: { x: 153, z: -2650, yaw: Math.PI } },
+    { id: 'holly', type: 'kayak', n: 'Hollywood Beach', beach: { x: 173, z: -182, yaw: 2 } }, { id: 'sail', type: 'kayak', n: 'Sail and Paddle Park', beach: { x: -997.1, z: -2490.7, yaw: .4 } }, { id: 'strait', type: 'kayak', n: 'the strait side of the Spit', beach: { x: 153, z: -2650, yaw: Math.PI } },
   ];
 }
 export interface Lying { x: number; z: number; yaw: number }
