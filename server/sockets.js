@@ -7,14 +7,16 @@ import { trade } from './market.js';
 import { cleanRegion, offMap } from './regions.js';
 import { together } from './crew.js';
 import { handle as ferry, holding } from './ferry.js';
+import { clientIp } from './address.js';
+import { Social } from './social.js';
 import { Bucket, cleanChat, cleanCode, cleanLook, cleanName, cleanPose, cleanState, cleanToken, isObj } from './validate.js';
 
-/** The address a request came from. Behind trusted proxies, x-forwarded-for is read trustProxy hops in from the right (the entry the nearest trusted proxy wrote); 0 or false means the socket's own address. Used for both the per-address limits and the connection cap, so they agree. */
-export const clientIp = (headers, address, trustProxy) => { const f = trustProxy && headers['x-forwarded-for']; return (typeof f === 'string' && f.split(',').at(-1 * (trustProxy === true ? 1 : trustProxy))?.trim()) || address; };
+/** Seats one account, or one browser without an account, can have at once: two windows. */
+const SEATS_EACH = 2;
 
 export function registerSockets(io, lobby, cfg, social, accounts, books) {
-  // perIp: open connections. dials: how fast one address opens new ones. guesses: wrong campus codes, per address and for everyone together.
-  const perIp = new Map(), dials = new Map(), guesses = new Map(), allGuesses = new Bucket(2, 40), per = (map, ip, mk) => { let b = map.get(ip); if (!b) map.set(ip, b = mk()); return b; };
+  // perIp: open connections. dials: how fast one address opens new ones. guesses: wrong campus codes, per address.
+  const perIp = new Map(), dials = new Map(), guesses = new Map(), per = (map, ip, mk) => { let b = map.get(ip); if (!b) map.set(ip, b = mk()); return b; };
   const sweep = setInterval(() => { for (const m of [dials, guesses]) for (const [k, b] of m) if (b.idle) m.delete(k); }, 5 * 60000); sweep.unref?.();
   io.use((s, next) => { const ip = clientIp(s.handshake.headers, s.handshake.address, cfg.trustProxy), n = perIp.get(ip) ?? 0; if (n >= cfg.maxPerIp || !per(dials, ip, () => new Bucket(2, 20)).take()) return next(new Error('busy')); perIp.set(ip, n + 1); s.data.ip = ip; next(); });
   io.on('connection', s => {
@@ -33,7 +35,9 @@ export function registerSockets(io, lobby, cfg, social, accounts, books) {
       // A newcomer cannot get past the player limit by making a campus, using a code or starting a Royale.
       if (lobby.full && !me() && !back && (o.make || o.code || o.mode === 'royale')) return { ok: false, err: 'packed' };
       if (o.mode === 'royale' && region !== 'uw') return { ok: false, err: 'none' }; /* Royale is played on the campus */
-      const name = cleanName(o.name), look = cleanLook(o.look); let c; if (o.make) { c = lobby.create(o.make === 'open', 'hang', region, s.data.ip); if (!c) return { ok: false, err: 'max' }; } else if (o.code) { const code = cleanCode(o.code); c = code && lobby.all.get(code); if (!c) { const g = per(guesses, s.data.ip, () => new Bucket(1 / 20, 8)); if (!g.take() || !allGuesses.take()) return { ok: false, err: 'slow' }; return { ok: false, err: 'none' }; } if (c.region !== region) return { ok: false, err: 'region' }; if (c === here()) return lobby.welcome(c, me()); if (c.size >= c.cap) return { ok: false, err: 'full' }; } else if (o.mode === 'royale') { c = lobby.royale(region); if (!c) return { ok: false, err: 'max' }; }
+      // One person or one address cannot sit on every seat. Seats held for someone who dropped count for the address too, or dropping on purpose would get around it.
+      const [near, same] = lobby.seatsOf(s, back?.member, Social.of(s)); if (near >= cfg.maxSeatsPerIp) return { ok: false, err: 'busy' }; if (same >= SEATS_EACH) return { ok: false, err: 'seats' };
+      const name = cleanName(o.name), look = cleanLook(o.look); let c; if (o.make) { c = lobby.create(o.make === 'open', 'hang', region, s.data.ip); if (!c) return { ok: false, err: 'max' }; } else if (o.code) { /* an address that is out of guesses is told nothing, not even that this one was right: otherwise it could go on guessing. Other addresses never feel it. */ const code = cleanCode(o.code), g = per(guesses, s.data.ip, () => new Bucket(1 / 20, 8)); if (!g.can()) return { ok: false, err: 'slow' }; c = code && lobby.all.get(code); if (!c) { g.take(); return { ok: false, err: 'none' }; } if (c.region !== region) return { ok: false, err: 'region' }; if (c === here()) return lobby.welcome(c, me()); if (c.size >= c.cap) return { ok: false, err: 'full' }; } else if (o.mode === 'royale') { c = lobby.royale(region); if (!c) return { ok: false, err: 'max' }; }
       if (me()) lobby.leave(s); lobby.dequeue(s); if (back) back.campus.remove(back.member); if (!c) { c = lobby.queue.length ? null : lobby.auto(region); if (!c) return { ok: false, err: 'queue', pos: lobby.enqueue(s, name, look, region) }; } return lobby.welcome(c, c.add(s, name, look));
     };
     // The door: the age question and closed accounts (server/social.js), then a seat.

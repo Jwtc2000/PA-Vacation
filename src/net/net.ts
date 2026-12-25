@@ -29,7 +29,7 @@ export interface Row { code: string; n: number; max: number }
 export interface Want { code?: string; make?: 'open' | 'private'; mode?: 'royale' }
 /** Where the server lives. Empty means the same place the page came from. */
 const HOST = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? '', KEY = 'uwsim.seat';
-const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.', age: 'Online play is not available to you. You can still play alone.', signin: 'Sign in to play with others', closed: 'This account is closed' };
+const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.', age: 'Online play is not available to you. You can still play alone.', signin: 'Sign in to play with others', closed: 'This account is closed', seats: 'You are already playing in two other windows.' };
 export const why = (e: string) => WHY[e] ?? WHY.server;
 
 export class Net {

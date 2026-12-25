@@ -26,6 +26,8 @@ export const config = {
   graceMs: int(process.env.RECONNECT_GRACE_MS, 45000), emptyMs: int(process.env.EMPTY_SERVER_TTL_MS, 60000),
   /** Idle players give up their seat after this long, but only when someone is waiting for it. */
   idleMs: int(process.env.IDLE_MS, 10 * 60000), maxPerIp: int(process.env.MAX_PER_IP, 80),
+  /** Most seats, and places in line, for one address. Homes and schools share one, so it is not small. */
+  maxSeatsPerIp: Math.max(1, int(process.env.MAX_SEATS_PER_IP, 16)),
   /** Web requests per address: a steady rate and a burst. */
   httpRate: int(process.env.HTTP_RATE, 300), httpBurst: int(process.env.HTTP_BURST, 6000),
   /** Check movement on the server (server/move.js). Only tests turn it off. */

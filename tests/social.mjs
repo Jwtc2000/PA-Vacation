@@ -49,6 +49,14 @@ await test('a report keeps the last lines, and the owner can close the account a
   assert.equal((await owner('reopen', { id: R[0].id })).status, 200); assert.ok((await join('Ben')).r.ok);
 });
 await test('somebody who says they are under 18 is reported by the game, once', { ownerToken: TOKEN }, async ({ join, owner }) => { const a = await join('Ann'); await chat(a, "i'm 14"); await chat(a, 'im 14 lol'); const { reports: R } = await (await owner('reports')).json(); assert.equal(R.length, 1); assert.equal(R[0].why, 'underage'); assert.equal(R[0].by, 'game'); });
+await test('a browser that sends no secret can still be blocked, reported and closed', { ownerToken: TOKEN }, async ({ join, owner }) => {
+  const a = await join('Ann'), b = await join('Ben', { bid: undefined }); assert.ok((await a.op({ op: 'report', pid: b.r.pid, why: 'harassment' })).ok); assert.ok((await a.op({ op: 'block', pid: b.r.pid })).ok); a.said.length = 0; await chat(b, 'hello'); assert.equal(a.said.length, 0);
+  const [q] = (await (await owner('reports')).json()).reports; assert.equal((await owner('close', { id: q.id })).status, 200); await wait(50); assert.equal(b.s.connected, false); assert.equal((await join('Ben', { bid: undefined })).r.err, 'closed');
+});
+await test('nobody can bury the real reports under made-up ones', {}, async ({ join, S }) => {
+  const a = await join('Ann'), L = [await join('Ben'), await join('Cat')]; let slow = 0; for (const o of L) for (const why of ['underage', 'harassment', 'hate', 'sexual', 'voice', 'cheating', 'other']) { const r = await a.op({ op: 'report', pid: o.r.pid, why }); if (r.err === 'slow') slow++; await wait(60); }
+  assert.equal(S.social.store.reports().length, 10); assert.ok(slow >= 1); for (let i = 0; i < 2; i++) { const d = await join('Dan'); await chat(d, "i'm 12"); d.s.emit('leave'); await wait(30); } assert.equal(S.social.store.reports().filter(q => q.by === 'game').length, 1, 'coming back and saying it again is not a new report');
+});
 await test('without a token there are no owner tools', {}, async ({ owner }) => { const r = await owner('reports'); assert.ok(!(r.headers.get('content-type') ?? '').includes('json') || r.status === 404); });
 await test('a closed browser cannot come straight back with a new secret', { ownerToken: TOKEN }, async ({ join, S, owner }) => { const a = await join('Ann'); const k = [...S.social.seated()][0][0].key; await S.social.close(k, 'underage'); assert.equal((await join('Zed')).r.err, 'closed'); assert.equal((await owner('reopen', { id: 'b:' })).status, 404); assert.equal((await owner('reopen', { id: k })).status, 200); assert.ok((await join('Zed')).r.ok, 'opening the account opens the address too'); assert.ok(a); });
 await test('the file brings it all back, and a damaged one stops the server', {}, async () => {

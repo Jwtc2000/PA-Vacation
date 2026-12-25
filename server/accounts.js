@@ -5,6 +5,7 @@
 // account's id on the socket as data.uid, and server/campus.js copies it to member.uid. It is never sent to other players.
 import crypto from 'node:crypto';
 import express from 'express';
+import { clientIp, network } from './address.js';
 import { Bucket, isObj } from './validate.js';
 import { REGIONS } from './regions.js';
 
@@ -75,9 +76,12 @@ export class Accounts {
   }
 }
 
+/** How often one address may have a sign-in checked: each check asks the database. */
+const checks = () => { const M = new Map(), sweep = setInterval(() => { for (const [k, b] of M) if (b.idle) M.delete(k); }, 5 * 60000); sweep.unref(); return ip => { let b = M.get(ip); if (!b) M.set(ip, b = new Bucket(2, 40)); return b.take(); }; };
 /** Puts the account on every new connection. Call it before registerSockets, so a slow check never holds one of an address's counted lines. */
-export function accountSockets(io, accounts) {
-  io.use(async (s, next) => { const t = s.handshake.auth?.token; if (accounts.on && t) try { const a = await accounts.enter(t); if (a) { s.data.account = a; s.data.uid = a.id; } } catch (e) { console.error('account', e.message); } next(); });
+export function accountSockets(io, accounts, trustProxy) {
+  const may = checks();
+  io.use(async (s, next) => { const t = s.handshake.auth?.token; if (accounts.on && t && !may(clientIp(s.handshake.headers, s.handshake.address, trustProxy))) return next(new Error('busy')); if (accounts.on && t) try { const a = await accounts.enter(t); if (a) { s.data.account = a; s.data.uid = a.id; } } catch (e) { console.error('account', e.message); } next(); });
 }
 /** Every few minutes: puts out anyone whose account was closed by hand in the dashboard. It also keeps a free Supabase project from being paused as unused. */
 export function watchClosed(accounts, lobby, every = 5 * 60000) {
@@ -92,8 +96,9 @@ export function accountRoutes(app, accounts) {
   r.use((_q, a, next) => { a.setHeader('Cache-Control', 'no-store'); next(); });
   r.get('/', (_q, a) => a.json(accounts.open));
   if (accounts.on) {
+    const may = checks();
     r.use(async (q, a, next) => {
-      const t = /^Bearer (\S+)$/.exec(q.headers.authorization ?? '')?.[1], me = t && await accounts.enter(t); if (!me) return a.status(401).json({ error: 'signin' }); if (me.closed) return a.status(403).json({ error: 'closed' });
+      const t = /^Bearer (\S+)$/.exec(q.headers.authorization ?? '')?.[1]; if (t && !may(network(q.ip ?? ''))) return a.status(429).json({ error: 'slow' }); const me = t && await accounts.enter(t); if (!me) return a.status(401).json({ error: 'signin' }); if (me.closed) return a.status(403).json({ error: 'closed' });
       let b = rate.get(me.id); if (!b) rate.set(me.id, b = new Bucket(.1, 12)); if (!b.take()) return a.status(429).json({ error: 'slow' }); q.uid = me.id; next();
     });
     r.use('/save', (q, a, next) => REGIONS.includes(q.query.region) ? next() : a.status(400).json({ error: 'region' }));
