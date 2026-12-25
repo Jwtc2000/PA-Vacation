@@ -7,6 +7,7 @@ import { REGION } from '../../core/region';
 import { dull, fall, Gate, Now, side } from '../../audio/variety';
 import { CARS } from '../../vehicles/models';
 import { U } from '../../world/materials';
+import { from } from '../../settings/captions';
 import type { Stream } from '../../world/streams';
 import { localClock } from './transit';
 import { eagle } from './eagle';
@@ -59,7 +60,7 @@ export class PaSounds {
   /** Plays one take somewhere in the world: quieter, duller and to one side as it should be from here. ref is how far it carries at full loudness. */
   at(n: string, x: number, z: number, v = 1, ref = 12, far = 160, rate = 1, vary = .06, bus = 'sfx') {
     const p = G.player.p, D = Math.hypot(x - p.x, z - p.z), k = v * fall(D, ref, far) * (bus === 'amb' ? CALL : 1); if (k < .004) return false; const c = this.d.ctx, f = c.createBiquadFilter(), o = c.createStereoPanner(); f.type = 'lowpass'; f.frequency.value = dull(D); o.pan.value = side(x - p.x, z - p.z, this.facing());
-    f.connect(o); o.connect(this.d.bus(bus)); const s = this.d.smp(n, k * (.85 + Math.random() * .3), f, rate, vary); if (!s) { o.disconnect(); return false; } s.addEventListener('ended', () => { f.disconnect(); o.disconnect(); }); return true;
+    f.connect(o); o.connect(this.d.bus(bus)); const s = from(x, z, () => this.d.smp(n, k * (.85 + Math.random() * .3), f, rate, vary)); if (!s) { o.disconnect(); return false; } s.addEventListener('ended', () => { f.disconnect(); o.disconnect(); }); return true;
   }
   private facing() { const e = G.cam.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); }
   /** Somewhere d0 to d1 metres off, any direction. */
