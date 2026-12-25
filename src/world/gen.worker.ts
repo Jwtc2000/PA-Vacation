@@ -7,7 +7,7 @@ import { greenhouse } from '../regions/pa/greenhouse';
 import { ramps } from '../regions/pa/ramps';
 import { bedCurbs } from '../regions/pa/beds';
 import { crumbs, divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
-import { cutsLines, paintLines, paintMarks } from '../regions/pa/lanes';
+import { cutsLines, onRoad, paintLines, paintMarks } from '../regions/pa/lanes';
 import { paintShapes } from '../regions/pa/airfield';
 import { dormers } from '../regions/pa/dormers';
 import { lampsAround } from '../regions/pa/lamps';
@@ -262,7 +262,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
 
 // ---------- surface masks
 type Ctx = OffscreenCanvasRenderingContext2D;
-const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0', V: '#c00' /* PA-Vacation: a trail's old chip seal, browned by leaves; E (below) its packed earth: a little sports turf in either marks it for TRAIL in src/regions/pa/surfaces.ts */, X: '#800', I: '#004' /* PA-Vacation: the dirt of a ball field's infield, gravel warmed with a little red */ }, K2: Record<string, string> = { S: '#f00', W: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { V: '#030', E: '#03c', I: '#00b', D: '#00f', Y: '#706', X: '#005' /* Y: a rough verge of soil, gravel and grass; X: a gravel shoulder, half worn asphalt */ /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
+const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0', V: '#c00' /* PA-Vacation: a trail's old chip seal, browned by leaves; E (below) its packed earth: a little sports turf in either marks it for TRAIL in src/regions/pa/surfaces.ts */, X: '#b00', I: '#004' /* PA-Vacation: the dirt of a ball field's infield, gravel warmed with a little red */ }, K2: Record<string, string> = { S: '#f00', W: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { V: '#030', E: '#03c', I: '#00b', D: '#00f', Y: '#a02', X: '#004' /* Y: a rough verge of soil, gravel and grass; X: a gravel shoulder, half worn asphalt */ /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
 function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<ChunkData['p']> = [], shade: number[] = []) {
   const x0 = cx * CH, z0 = cz * CH, mk = () => { const c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!; c.fillStyle = '#000'; c.fillRect(0, 0, n, n); const s = (n - 2) / CH; c.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s); c.lineJoin = 'round'; return c; };
   const a = mk(), b = mk(), p = mk(), path = (c: Ctx, q: number[], close: boolean) => { c.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); if (close) c.closePath(); };
@@ -298,7 +298,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   const off = (q: number[], o: number) => { const u = pts(q); return u.flatMap(([x, z], i) => { const A = u[Math.max(0, i - 1)], B = u[Math.min(u.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; return [x - (B[1] - A[1]) / l * o, z + (B[0] - A[0]) / l * o]; }); };
   const ln = (q: number[], c: string, w: number, dash: number[] = []) => { p.strokeStyle = c; p.lineWidth = w; p.setLineDash(dash); p.beginPath(); path(p, q, false); p.stroke(); p.setLineDash([]); };
   for (const r of rs) if (road(r) && !r.sv && r.k === 'A' && r.w > 6) {
-    const big = ['pri', 'sec', 'ter', 'mot'].includes(r.c), la = r.la ?? 2; if (r.lm) { paintLines(p, r.p, r.lm, off); continue; } if (!big) continue;
+    const big = ['pri', 'sec', 'ter', 'mot'].includes(r.c), la = r.la ?? 2; if (r.lm) { paintLines(p, r.p, r.lm, off, n > 700); continue; } if (!big) continue;
     if (!r.o) { p.globalCompositeOperation = 'lighter'; for (let i = 1; i <= 15; i++) ln(r.p, '#001100', i / 15 * 1.2); p.globalCompositeOperation = 'source-over'; } // a ramp of distance from the centre line; the ground shader cuts two crisp lines from it
     const m = r.o ? la : Math.max(1, Math.floor(la / 2)), pk = r.pk ?? 0, half = r.o ? r.w - pk * 2 : r.w / 2 - pk; for (let i = 1; i < m; i++) for (const s of r.o ? [1] : [1, -1]) ln(off(r.p, r.o ? -half / 2 + half * i / m : s * half * i / m), '#f00', .13, [3, 6]);
     if (pk) for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - pk)), '#f00', .1);
@@ -409,6 +409,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
       }
     }
   });
+  if (!R.uw && near) for (const r of d.r ?? []) if (r.lm?.some((k, i) => i % 2 === 0 && k > 8)) onRoad(r.p, r.lm, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH, (q, c) => { g.set(P('plaster'), c); g.quad(q[0], q[1], q[2], q[3], [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1]); }); // PA-Vacation: crisp edge lines and raised markers
   if (d.kp) divide(d, g, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH);
   if (near && d.ck) bedCurbs(d.ck, g, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH);
   if (near && (d.cr || d.ti)) ramps(d, g, (x, z) => T.at(x, z));

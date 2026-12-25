@@ -2,7 +2,7 @@
 Writes public/data-pa/roadside.json (fences, guard rails, sea walls, signs, single things; drawn by src/regions/pa/roadside/) and riprap.bin (rocks, drawn with shore.bin), and puts lamps,
 benches, trees and the trail's paving into the map squares (public/data-pa/c), and takes out brush (brush.bin) where the photos show none. Only squares along the measured stretches change, and only what this tool owns, so it can run again:
 after a merge that touched those squares, take main's and run it once more.   python tools/pa/make_roadside.py"""
-import json, math, os, struct, sys
+import json, math, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from shapely.geometry import LineString, Point
@@ -178,6 +178,8 @@ for x, z, h, kind, crown, room in R.trees:
 for k in AREA:                                                                                                       # the open lookout at Francis Street was a closed shed on the map (also in `gone` of pa-outlines.json)
     c = R.chunk(*k); n = len(c.get('b', [])); c['b'] = [b for b in c.get('b', []) if b['i'] not in GONE]; touched |= {k} if len(c['b']) != n else set()
 for i, j in sorted(touched): open(f'{D}/c/{i}_{j}.json', 'w', encoding='utf8').write(json.dumps(R.C[f'{i}_{j}'], separators=(',', ':'), ensure_ascii=False))
+U = open(f'{D}/uses.json', encoding='utf8').read(); V = re.sub(r'(?<=[\[,"])(?:%s)(?:,|(?=[\]"]))' % '|'.join(map(str, GONE)), '', U)                      # their uses go too
+if V != U: json.loads(V); open(f'{D}/uses.json', 'w', encoding='utf8').write(V)
 S = json.load(open(f'{D}/signs.json', encoding='utf8')); up = {tuple(p[:3]) for i, j in AREA for p in R.chunk(i, j).get('p', [])}; put = [q for q in S['put'] if (math.floor(q[1] / 128), math.floor(q[2] / 128)) not in AREA or tuple(q[:3]) in up]
 if len(put) != len(S['put']): S['put'] = put; json.dump(S, open(f'{D}/signs.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)                  # benches the trail's own replace
 json.dump(dict(runs=R.runs, things=R.things), open(f'{D}/roadside.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
