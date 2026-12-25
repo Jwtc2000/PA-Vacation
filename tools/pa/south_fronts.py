@@ -46,7 +46,7 @@ PARTS = {
 
 
 # Trees that are of another kind in the photos (0 broadleaf, 1 evergreen, 3 a round bush), or not there at all: where one stands, then its kind, height and half width
-TREES = {(-619.09, 247.49): (0, 6.6, 2.6), (-630.4, -331.7): (0, 6.6, 2.2)}
+TREES = {(-406.5, -53.5): (), (-458.5, -33.5): (), (-619.09, 247.49): (0, 6.6, 2.6), (-630.4, -331.7): (0, 6.6, 2.2)}
 
 
 def trees(C):
@@ -85,6 +85,20 @@ def carts(C, at):
             t[1:3] = next([x, z] for d in range(8, 60) for a in range(0, 360, 15) for x, z in [(round(o.x + d / 10 * math.cos(math.radians(a)), 2), round(o.y + d / 10 * math.sin(math.radians(a)), 2))] if not any(g.contains(Point(x, z)) for g in near)); open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
 
 
+def drops(at):
+    """A wire to a building that got a new outline ends on the new one."""
+    from shapely.strtree import STRtree
+    f = 'public/data-pa/wires.json'; J = json.load(open(f)); D = J['drops']; n = 0; ring = lambda b: LineString([*zip(b['p'][::2], b['p'][1::2]), tuple(b['p'][:2])])
+    B = [ring(at[i]) for a, (_, _, L) in PARTS.items() for i in [a, *(q[0] for q in L if q[0])] if at[i].get('s') != 'canopy']; own = STRtree(B); A = [ring(b) for b in at.values()]; every = STRtree(A)
+    for k in range(0, len(D), 4):
+        q = Point(D[k + 1], D[k + 3]); near = own.query(q.buffer(6))
+        if not len(near) or any(A[t].distance(q) < .3 for t in every.query(q.buffer(.3))): continue
+        b = min((B[t] for t in near), key=lambda g: g.distance(q))
+        if b.distance(q) < 6: o = b.interpolate(b.project(q)); D[k + 1], D[k + 3] = round(o.x, 1), round(o.y, 1); n += 1
+    if n: open(f, 'w', encoding='utf8').write(json.dumps(J, separators=(',', ':')))
+    return n
+
+
 def look(b, W):
     """The whole building's colours, materials, height and roof. ridge: height of a pitched roof's ridge above the ground, hip: 1 for slopes on all four sides, 0 for gables. rest: walls no photo shows keep the game's own windows."""
     L = LOOK.get(b['i'])
@@ -115,6 +129,11 @@ def signs(pois, at):
         p = at[i]['p']; n = len(p) // 2; A, D = p[e * 2:e * 2 + 2], p[(e + 1) % n * 2:(e + 1) % n * 2 + 2]; L = math.dist(A, D); u = [(D[k] - A[k]) / L for k in (0, 1)]; S = sorted((v[1] + v[2]) / 2 for v in at[i]['fa'][e if e in at[i]['fa'] else str(e)] if v[0] == 'S'); assert len(S) == len(names), (i, e, len(S))
         for m, a in zip(names, S):
             s = next(s for s in pois if s['n'] == m and s.get('b', 0) % 100000 == i % 100000); s.update(b=i, x=round(A[0] + u[0] * a, 3), z=round(A[1] + u[1] * a, 3), nx=round(-u[1], 3), nz=round(u[0], 3))
+
+
+def lit(c, f=1.25):
+    """A colour for a wall in the shade, which the game draws darker than the photo has it."""
+    return '#' + ''.join(f'{min(255, round(int(c[k:k + 2], 16) * f)):02x}' for k in (1, 3, 5))
 
 
 def wins(w, lo, hi, L, **k):
@@ -899,6 +918,7 @@ def pine(Wall):
     # ---- 3869: three storeys in blocks of orange-red, dark green, brown and yellow boards; dark balconies under deep hoods, white window frames
     RED, GRN, BRN, YEL, DK, TWR, GL = '#a8492d', '#43524b', '#4a3b35', '#c9922e', '#2b2e31', '#3a3d42', '#69757a'; LOOK[3869] = dict(mo=None, c=GRN, mt='siding', sd=20, s='panel', tr=DK, rc='#c7c8c3', e=7.95, flat=1, en=None)
     def block(e, L, c, up=0):
+        if 16 <= e <= 34: c = lit(c)      # the street side never sees the sun
         w = Wall(3869, e, 0, 0); w.up = up; w.panel(0, L, 0, 9.4, c, 'siding').eave(0, L, .32, DK, .14); return w
     def bay(w, a, side, wide=4.7, low=1):
         """A stack of two balconies under a hood, a sliding door and a window behind each. side 1: the window right of the door."""
@@ -922,8 +942,8 @@ def pine(Wall):
     w = block(5, 4.5, BRN); w.panel(1.7, 4.5, 3.1, 9.4, YEL, 'siding', .05).panel(1.7, 4.5, 0, 3.1, '#37312d'); w = block(6, 2.4, YEL); w.panel(0, 2.4, 0, 3, '#37312d').box(0, 2.4, 3, 3.25, DK, 0, 1.6).door(.7, 1.7, .1, 2.2, DK, 1).win(.6, 1.9, 5.7, 6.6, 2, 1, WHITE, GL).win(.6, 1.9, 3.6, 4.5, 2, 1, WHITE, GL)
     w = block(22, 2.8, YEL); w.win(1.6, 2.6, 6.6, 8.1, 1, 1, '#c9c6b8', GL).win(1.6, 2.6, 3.9, 5.5, 1, 1, '#c9c6b8', GL); block(23, 1.1, YEL); w = block(24, 4.3, YEL)
     for y in (6.5, 3.9): w.win(.15, 1.05, y, y + 1.4, 1, 1, WHITE, GL).win(1.55, 2.35, y, y + 1.4, 1, 3, WHITE, GL)
-    w.box(-.6, 4.3, 3.15, 3.7, DK, 0, 1.95).box(.1, .22, 3.7, 5.7, DK, 0, .1).box(4.05, 4.17, 3.7, 5.7, DK, 0, .1).win(-.0, 1.05, 1.15, 2.7, 1, 2, WHITE, GL).door(1.35, 2.35, .85, 3, '#3a3430', 1).box(-.3, 4.3, .3, .85, '#8d8b85', 0, 1.6, 'concrete').box(2.9, 3.2, 1.8, 2.2, WHITE, 0, .1).box(3.7, 4.2, 1.5, 1.9, '#b9bbb8', 0, .1).rail(2.4, 4.3, .85, 1.8, '#4a4d4f', 1.5)
-    for k in range(4): w.box(-.2, 1.9, .3, .3 + k * .14, '#8d8b85', 0, 1.95 - k * .1, 'concrete')
+    w.box(-.6, 4.3, 3.15, 3.7, DK, 0, 1.95).box(.1, .22, 3.7, 5.7, DK, 0, .1).box(4.05, 4.17, 3.7, 5.7, DK, 0, .1).win(-.0, 1.05, 1.15, 2.7, 1, 2, WHITE, GL).door(1.35, 2.35, .85, 3, '#3a3430', 1).box(-.3, 4.3, 0, .85, '#8d8b85', 0, 1, 'concrete').box(2.9, 3.2, 1.8, 2.2, WHITE, 0, .1).box(3.7, 4.2, 1.5, 1.9, '#b9bbb8', 0, .1).rail(2.4, 4.3, .85, 1.8, '#4a4d4f', .95)
+    for k in (1, 2, 3): w.box(-.2, 1.9, 0, .85 - k * .21, '#8d8b85', 1, 1 + k * .3, 'concrete')
     # ---- 364: a clinic front of dark brown brick with black windows, a hall of dark ribbed steel behind it, a canopy on slanting struts along the side with panels in blue and orange-red
     BB, ST, BLU, ORG = '#5a4238', '#3b3f42', '#2f4a80', '#b5442c'; LOOK[364] = dict(c=BB, s='brickmod', tr='#3a2c26', e=7.6, flat=1); LOOK[100364] = dict(c=ST, mt='planks', sd=3, s='panel', tr='#2d3032', rc='#8d9193', e=6.6); LOOK[200364] = dict(c='#6a5a50', s='panel', mt='stucco', tr='#3a2c26', e=10.35, flat=1); SIGNS[364, 2] = ["Sou'wester Clinic"]
     w = Wall(364, 2, 11.2).sign(11.8, 14.4, 5.4, 7, .08).box(11.7, 14.5, 5.3, 7.1, BLACK, 0, .07).win(18, 21.8, 6, 7.9, 4, 1, BLACK, '#5a666b').box(11.4, 15.2, 0, .5, '#8f8d86', 0, 1.6, 'concrete').rail(11.4, 15.2, .5, 1.5, '#6d7072', 1.55)
@@ -953,7 +973,7 @@ def pine(Wall):
     def cornice(w, a, b, top): return w.box(a, b, top - .75, top + .1, GT, -.3, .12).box(a, b, top - .42, top - .12, OR, .1, .3).box(a, b, top - .12, top + .12, '#2b2d2c', -.3, .42).box(a, b, top - .62, top - .52, '#5d7264', .1, .2)
     w = Wall(22, 0); cornice(w, 0, 38.1, 8); w.panel(0, 38.1, 0, 3.7, BD).box(0, 38.1, 3.05, 3.2, '#24302b', 0, 1.95).skirt(0, 38.1, 3.15, 4.4, GT, 1.95, 0, 38.1)
     for x in range(1, 38, 1): w.put('L', x, x + .01, 3.2, 4.42, '#3d5a4c', .05, 1.93, .02)
-    for a, b in ((2, 5), (12.7, 15.9), (26.6, 29)): w.box(a - .1, b + .1, 1.3, 2.75, WHITE, 0, .05).win(a, b, 1.4, 2.65, 3, 1, WHITE, '#5d5a4c', .07)
+    for a, b in ((2, 5), (12.7, 15.9), (26.6, 29)): w.win(a, b, 1.5, 2.6, 3, 1, '#2f2a27', '#5d5a4c', .06)
     w = Wall(22, 5); cornice(w, 0, 32.5, 8); w.panel(0, 32.5, 0, 3.6, BD).box(0, 32.5, 2.95, 3.1, '#24302b', 0, 1.95).skirt(0, 32.5, 3.05, 4.1, GT, 1.95, 0, 32.5).box(6.8, 8.1, 4.7, 5.4, '#6f665e', 0, .06)
     for k in range(4): w.box(6.85, 8.05, 4.78 + k * .16, 4.84 + k * .16, '#3d3833', .06, .09)
     for x in range(1, 32, 1): w.put('L', x, x + .01, 3.1, 4.12, '#3d5a4c', .05, 1.93, .02)
@@ -964,12 +984,12 @@ def pine(Wall):
     for e, L in ((3, 4.6), (4, 32.5)): Wall(22, e).panel(0, L, 0, 12.2, '#5a504a').box(0, L, 8.9, 9.2, OR, 0, .15)
     LOOK[3180198] = dict(c='#8d877b', mt='stucco', s='panel', tr='#a9a59b', rc='#8b8a86', e=4.1, flat=1, bk=None, en=None); Wall(3180198, 0).panel(0, 15.1, 0, 1.4, '#5a4f47'); w = Wall(3180198, 2).box(1.5, 3, 0, 3.7, '#c9c6bb', 0, .3)
     # ---- 215: the new flats: straw-coloured boards, dark window frames; three storeys to the street corner and over the open parking, four between them
-    YB, DF, GW = '#bfa877', '#2a2d2e', '#64727a'; L1 = dict(c=YB, mt='siding', sd=22, s='panel', tr='#a39165', rc='#b5b6b2', en=None, bk=None); LOOK[215] = dict(L1, e=11.5, flat=1); LOOK[100215] = dict(L1, e=8.75, flat=1); LOOK[200215] = dict(L1, c='#8f5a30', e=10.6, flat=1); LOOK[300215] = dict(L1, e=8.75, flat=1)
+    YB, DF, GW = '#b8aa86', '#2a2d2e', '#64727a'; L1 = dict(c=YB, mt='siding', sd=22, s='panel', tr='#a39165', rc='#b5b6b2', en=None, bk=None); LOOK[215] = dict(L1, e=11.5, flat=1); LOOK[100215] = dict(L1, e=8.75, flat=1); LOOK[200215] = dict(L1, c='#8f5a30', e=10.6, flat=1); LOOK[300215] = dict(L1, e=8.75, flat=1)
     def floors(w, L, n, first=0, lo=.95, hi=2.2, up=2.72):
         for k in range(first, n):
             for a, b, *m in L: w.win(a, b, lo + k * up - (m[0] if m else 0), hi + k * up, 2, 1, DF, GW, .06)
         return w
-    w = Wall(215, 1, 5.3); [w.panel(a, b, 0, 12.6, '#c4ae7e', o=.03) for a, b in ((7.4, 10.2), (10.4, 12.5))]; floors(w, ((5.8, 7.2), (7.7, 9.3, .2), (10.7, 12.1), (12.9, 14.4), (16.4, 17.9, .2)), 4)
+    w = Wall(215, 1, 5.3); [w.panel(a, b, 0, 12.6, '#bdb08d', o=.03) for a, b in ((7.4, 10.2), (10.4, 12.5))]; floors(w, ((5.8, 7.2), (7.7, 9.3, .2), (10.7, 12.1), (12.9, 14.4), (16.4, 17.9, .2)), 4)
     for x in (7.35, 10.25, 12.55): w.box(x, x + .08, 0, 12.1, '#a39165', 0, .07)
     for y in (2.75, 5.5, 8.2): w.box(5.3, 18.6, y, y + .14, '#a39165', 0, .05)
     w = Wall(215, 2, 1); floors(w, ((2, 3.2), (4.3, 5.4), (10.1, 11.9), (12.5, 13.9), (15.6, 16.9), (17.2, 18.7)), 4, 0, 1.2, 2.6).panel(7.4, 9.1, 0, 12.6, '#8f8566', 'siding', .04).box(4.7, 9.7, 3.15, 3.45, '#6b5138', 0, 1.7).panel(7.5, 9, .1, 3.1, DF, o=.06).door(7.7, 8.8, .1, 2.4, DF, 1).win(7.7, 8.8, 5.2, 7.4, 1, 2, DF, GW, .07).win(7.7, 8.8, 8, 10.2, 1, 2, DF, GW, .07)
@@ -983,7 +1003,7 @@ def pine(Wall):
     def mint(w, a, b, lo, hi, n=1, t=.13): return w.box(a - t, b + t, lo - t, hi + t, MINT, 0, .05).win(a, b, lo, hi, n, 2 if n == 1 else 1, WHITE, '#808a8c', .07)
     w = Wall(200470, 1, 4.4, .92, 1.6, 1.73)
     for a in (5.95, 7.7, 12.45, 14, 15.4): mint(w, a, a + .55, 1.95, 2.85, t=.1)
-    mint(w, 9.4, 9.95, 1.95, 2.85, t=.1); mint(w, 10.95, 11.5, 1.95, 2.85, t=.1); w.box(10.1, 10.85, 1.3, 3.2, MINT, 0, .06).door(10.22, 10.73, 1.32, 2.5, WHITE).arch(10.2, 10.75, 2.55, 2.55, WHITE, '#5d7a6e', .2).box(9.5, 11.4, .95, 1.3, '#8d8b85', 0, 1.6, 'concrete').skirt(4.3, 17.4, 3.27, 3.55, '#3f4344', .55, 4.3, 17.4).gable(8.6, 12.1, 3.42, 4.12, W0, 10.4, 1.6, '#3f4344', '#e4e5e1').panel(4.4, 17.4, .92, 1.07, '#8d8b85', 'concrete', .04)
+    mint(w, 9.4, 9.95, 1.95, 2.85, t=.1); mint(w, 10.95, 11.5, 1.95, 2.85, t=.1); w.box(10.1, 10.85, 1.3, 3.2, MINT, 0, .06).door(10.22, 10.73, 1.32, 2.5, WHITE).arch(10.2, 10.75, 2.5, 2.72, WHITE, '#5d7a6e', .2).box(9.5, 11.4, .95, 1.3, '#8d8b85', 0, 1.6, 'concrete').skirt(4.3, 17.4, 3.27, 3.55, '#3f4344', .55, 4.3, 17.4).gable(8.6, 12.1, 3.42, 4.12, W0, 10.4, 1.6, '#3f4344', '#e4e5e1').panel(4.4, 17.4, .92, 1.07, '#8d8b85', 'concrete', .04)
     for x in (9.45, 11.2): w.put('L', x, x + .05, 2.7, 3.4, WHITE, .1, 1.4, .1)
     lamps(w, (11.75, 13.3, 14.85, 16.4), 2.75, BLACK, .1, .2); Wall(200470, 0).win(.9, 1.9, 1.7, 3.2, 1, 2, WHITE); Wall(200470, 2).win(.9, 1.9, 1.7, 3.2, 1, 2, WHITE)
     w = Wall(470, 1, 4.9, .92, 1.84, 1.73)
@@ -996,16 +1016,15 @@ def pine(Wall):
     w = Wall(470, 0); wins(w, 6.9, 8.1, ((1.2, 2.6, 2), (6.4, 7.8, 2))); wins(w, 4, 5.2, ((1.2, 2.6, 2), (6.4, 7.8, 2))); w = Wall(470, 3); wins(w, 6.9, 8.1, [(x, x + 1.5, 2) for x in (2, 7, 12, 17, 20.5)]); wins(w, 4, 5.2, [(x, x + 1.5, 2) for x in (2, 7, 12, 17, 20.5)]); wins(w, 1.2, 2.4, [(x, x + 1.5, 2) for x in (2, 7, 12, 17)]); w = Wall(470, 2); wins(w, 7, 8.2, ((1.5, 2.8, 2), (6, 7.3, 2)))
     for i, a, D in ((100470, 1.5, ((3, 7.6), (8.1, 12.2), (12.8, 15.4))), (300470, -4.9, ((-3.4, .9),))):
         w = Wall(i, 4 if i == 100470 else 2, a, -.8, .75, .75).box(a, a + (14.1 if i == 100470 else 6.4), 2.55, 2.9, MINT, 0, .05).skirt(a, a + (14.1 if i == 100470 else 6.4), 2.95, 3.4, '#3f4344', .5, a, a + (14.1 if i == 100470 else 6.4))
-        for p, q in D: w.panel(p, q, -.8, 2.5, '#cdd0ce', 'siding', .05); [w.box(p, q, h, h + .03, '#a9adab', .05, .07) for h in (0, .8, 1.6)]
+        for p, q in D: w.box(p - .12, q + .12, -.8, 2.5, MINT, 0, .04).panel(p, q, -.8, 2.4, '#e6e7e3', 'stucco', .06); [w.box(p, q, h, h + .04, '#9a9e9c', .06, .08) for h in (-.2, .45, 1.1, 1.75)]
         if i == 100470:
             mint(w, 3.1, 5.2, 4.9, 6.5, 2, .25); mint(w, 11.7, 13.4, 4.7, 6.2, 2, .25); w.box(6.75, 6.85, 3.4, 6, WHITE, 0, .06).box(9.2, 9.3, 3.4, 6, WHITE, 0, .06); lamps(w, (2.6, 7.75, 12.4), 2.2, BLACK, .15, .35)
     w = Wall(300470, 1); mint(w, 4.3, 5.4, 1.4, 2.5, 2); w = Wall(100470, 3); mint(w, 2.5, 3.5, 3.6, 4.7, 2)
     # ---- 471: a funeral parlour in cream boards: a long low wing under a shingled roof, a taller part with a slanting top, white screens to the street
-    CW = '#cfcdbf'; L1 = dict(c=CW, mt='siding', sd=16, s='panel', tr='#dedccf', rc='#565d61', bk=None); LOOK[471] = dict(L1, e=5.2, en=None); LOOK[100471] = dict(L1, e=8.25, flat=1)
+    CW = '#cfcdbf'; L1 = dict(c=CW, mt='siding', sd=16, s='panel', tr='#dedccf', rc='#565d61', bk=None); LOOK[471] = dict(L1, e=5.2, en=None); LOOK[100471] = dict(L1, e=7.55, flat=1)
     w = Wall(471, 0, -1.5, 0, 1.18).panel(-1.5, 9.5, 0, .2, '#8d8b85', 'concrete').box(2.6, 4.8, 2.05, 2.2, '#77756a', 0, .05); lamps(w, (.2,), 2, WHITE, .15, .25)
-    def slant(w, a, b, lo, h0, h1): w.q.append(['V', a, b, lo, h0, CW, 'siding', -.25, .04, h1]); w.q.append(['V', a, b, h0 - .22, h0 + .06, '#dedccf', 'plaster', -.3, .1, h1 + .06]) if 0 else None; return w
-    w = slant(Wall(100471, 0), 0, 6.4, 5, 8.6, 7.7); w.box(-.2, 6.4, 1, 1.3, CW, 0, .1).box(2.2, 3.9, 5.1, 6.4, BLACK, 0, .08).box(0, 3.8, 0, 1.75, CW, 0, .9, 'siding').box(3.9, 6.4, .1, 1.25, WHITE, .8, .9, 'siding').box(6.28, 6.4, .1, 1.3, WHITE, 0, .9).box(0, .9, 3.6, 4.7, '#6b6a5e', 0, .04).win(.1, .8, 3.7, 4.6, 1, 1, WHITE).win(.2, .8, 2, 2.6, 1, 1, WHITE)
-    w = slant(Wall(100471, 2), 0, 6.3, 5, 7.3, 8.2).win(1, 4.6, 4.9, 6.3, 4, 1, WHITE, '#808a8c'); w = Wall(100471, 3).box(0, 9, 7, 9.6, CW, -.25, .04, 'siding'); w = Wall(100471, 1); wins(w, 4.3, 5.7, ((1, 2.6, 2), (5.6, 7.2, 2))); w.door(4, 4.9, .1, 2.2, '#8b8f90').win(1.2, 2.4, 1.1, 2.2, 2, 1, WHITE)
+    w = Wall(100471, 0); w.box(.2, 2.2, 5, 6.1, BLACK, 0, .08).box(0, 3.8, 0, 1.75, CW, 0, .9, 'siding').box(3.9, 6.4, .1, 1.25, WHITE, .8, .9, 'siding').box(6.28, 6.4, .1, 1.3, WHITE, 0, .9).box(0, .9, 3.6, 4.7, '#6b6a5e', 0, .04).win(.1, .8, 3.7, 4.6, 1, 1, WHITE).win(.2, .8, 2, 2.6, 1, 1, WHITE)
+    w = Wall(100471, 2).win(1, 4.6, 4.4, 5.8, 4, 1, WHITE, '#808a8c'); w = Wall(100471, 1); wins(w, 4.3, 5.7, ((1, 2.6, 2), (5.6, 7.2, 2))); w.door(4, 4.9, .1, 2.2, '#8b8f90').win(1.2, 2.4, 1.1, 2.2, 2, 1, WHITE)
     w = Wall(471, 3, 0, 0).parking(5.4, 10.8, 2.45, 4.8, '#c9c6b8').panel(.4, 4.8, .1, 2.6, '#b98f5e', 'siding'); [w.box(x, x + .18, 0, 2.6, WHITE, 0, .15) for x in (5.2, 8, 10.9)]
     w = Wall(471, 4); [w.box(x, x + .16, 0, 2.6, WHITE, 1.4, 1.56) for x in (.4, 4.6, 8.8, 13, 17.2, 21.4, 25.6)]; w.box(0, 26.7, 2.55, 2.75, WHITE, 0, 1.6); wins(w, .9, 2.1, ((2, 4, 2), (6, 8, 2), (15, 17, 2), (19, 21, 2), (23, 25, 2)), glass='#6d777a'); w.door(10.3, 11.3, .1, 2.2, '#6d5a4a', 1).door(11.4, 12.4, .1, 2.2, '#6d5a4a', 1)
     w = Wall(471, 5); wins(w, 1, 2.1, ((2, 3.6, 2), (8, 9.6, 2), (14, 15.6, 2))); Wall(471, 7).door(2, 2.9, .1, 2.2, '#6d5a4a')
@@ -1031,12 +1050,12 @@ def pine(Wall):
     for a in (2, 6.5, 10.5, 14.5): yel(w, a, a + 1.4, 1.4, 2.6, 2)
     # ---- 3234: a mint green cottage with a steep little gable over an arched brown door and rails of the same green
     MG = '#8cc3a0'; LOOK[3234] = dict(c=MG, mt='siding', sd=16, s='panel', tr=WHITE, rc='#b9bcb7', e=3.6, en=None)
-    w = Wall(3234, 3, -1, 0, 1.2).gable(-.9, 2.85, 2.6, 4.75, MG, 1.4, .9, '#b9bcb7', WHITE).box(.85, 1.95, .6, 2.55, WHITE, .0, .07).door(.95, 1.85, .65, 2.45, '#5a3f2f').arch(.95, 1.85, 2.45, 2.45, WHITE, '#5a3f2f', .35, .08).box(2.95, 5.35, 1.2, 2.8, WHITE, 0, .05).win(3.1, 5.2, 1.35, 2.65, 3, 1, WHITE, '#a5aca8', .07).box(-.9, 6, .1, .6, '#6b665e', 0, 1.4, 'concrete').rail(-.9, .7, .6, 1.4, MG, 1.35).rail(2.1, 6, .6, 1.4, MG, 1.35).box(-.9, .7, 1.4, 1.48, WHITE, 1.3, 1.42).box(2.1, 6, 1.4, 1.48, WHITE, 1.3, 1.42)
+    w = Wall(3234, 3, -1, 0, 1.2).gable(-.9, 2.85, 2.6, 4.75, MG, 1.4, .9, '#b9bcb7', WHITE).box(.85, 1.95, .6, 2.55, WHITE, .0, .07).door(.95, 1.85, .65, 2.45, '#5a3f2f').arch(.95, 1.85, 2.45, 2.8, WHITE, '#5a3f2f', .33, .08).box(2.95, 5.35, 1.2, 2.8, WHITE, 0, .05).win(3.1, 5.2, 1.35, 2.65, 3, 1, WHITE, '#a5aca8', .07).box(-.9, 6, .1, .6, '#6b665e', 0, 1.4, 'concrete').rail(-.9, .7, .6, 1.4, MG, 1.35).rail(2.1, 6, .6, 1.4, MG, 1.35).box(-.9, .7, 1.4, 1.48, WHITE, 1.3, 1.42).box(2.1, 6, 1.4, 1.48, WHITE, 1.3, 1.42)
     for k in range(3): w.box(.7, 2.1, 0, .15 + k * .17, '#6b665e', 0, 1.9 - k * .2, 'concrete')
     w = Wall(3234, 4); [w.box(a - .1, b + .1, lo - .1, hi + .1, WHITE, 0, .05).win(a, b, lo, hi, n, 1, WHITE, '#7d8784', .07) for a, b, lo, hi, n in ((2.4, 3.5, 2.05, 2.8, 2), (7.3, 8.5, 2.1, 2.8, 2), (4.9, 5.6, 3.9, 4.9, 1))]
     w = Wall(3234, 1); [w.box(a - .1, b + .1, lo - .1, hi + .1, WHITE, 0, .05).win(a, b, lo, hi, 1, 2, WHITE, '#7d8784', .07) for a, b, lo, hi in ((3.7, 4.6, 4, 5.1), (5, 5.9, 4, 5.1), (1, 2, 1.5, 2.6))]; w = Wall(3234, 2); wins(w, 1.4, 2.6, ((2, 3.4, 2), (7.5, 9, 2)))
     # ---- 3257: a grey boarded house with white corners, now an insurance office: a gabled porch on white posts, a dark red door, small-paned windows
-    GRB = '#6d6a63'; LOOK[3257] = dict(c=GRB, mt='siding', sd=16, s='panel', tr=WHITE, rc='#43474b', e=4.6, en=None); SIGNS[3257, 3] = ['Elk Insurance']
+    GRB = '#666a6c'; LOOK[3257] = dict(c=GRB, mt='siding', sd=16, s='panel', tr=WHITE, rc='#43474b', e=4.6, en=None); SIGNS[3257, 3] = ['Elk Insurance']
     def pane(w, a, b, lo, hi, n=1): m = (lo + hi) / 2; w.box(a - .12, b + .12, lo - .12, hi + .12, WHITE, 0, .05); d = (b - a) / n; [w.win(a + k * d + .03, a + (k + 1) * d - .03, lo, m, 1, 1, WHITE, '#7d8587', .07).win(a + k * d + .03, a + (k + 1) * d - .03, m, hi, 3, 2, WHITE, '#7d8587', .07) for k in range(n)]; return w
     w = Wall(3257, 3).gable(-.3, 3.9, 3.55, 4.85, GRB, 1.8, 1.7, '#43474b', WHITE).sign(.95, 2.65, 3.75, 4.45, 1.74).box(0, 3.6, 0, 1.05, '#8d8b85', 0, 1.55, 'concrete').door(1.35, 2.2, 1.1, 3.05, '#7a2e2a', 1); pane(w, .25, .9, 2.3, 3.2); pane(w, 4.15, 4.95, 2.25, 3.2); pane(w, 4, 5, 4.4, 5.5) if 0 else None
     for x in (0, 1.15, 2.3, 3.45): w.box(x, x + .13, 1.05, 3.6, WHITE, 1.4, 1.53)
@@ -1053,7 +1072,7 @@ def pine(Wall):
         w.box(-.4, 2.9, 2.15, 2.4, TIM, .9, 1.7).box(-.3, -.12, 0, 2.2, TIM, 1.4, 1.58).box(2.35, 2.53, 0, 2.2, TIM, 1.4, 1.58)
         for x in (-.2, .5, 1.2, 1.9, 2.6): w.box(x, x + .08, 2.4, 2.52, TIM, .2, 1.85)
         w = Wall(i, 3); wins(w, 3.9, 5, ((1, 2.4, 2), (4.4, 5.8, 2)), glass='#7d8b90'); w.win(1, 2.4, 1, 2.2, 2, 1, WHITE, '#7d8b90').door(4.4, 5.9, .1, 2.2, WHITE, 1)
-    w = Wall(303030, 2).panel(0, 15, 0, 9.5, '#8f7b68', 'siding').panel(0, 15, 0, .45, '#cfcdc5', 'concrete', .04).box(4.1, 8.2, .3, 5.7, '#8f7b68', 0, .5, 'siding').box(3.7, 8.6, 5.7, 5.85, WHITE, 0, .75).skirt(3.7, 8.6, 5.85, 6.15, '#5d6163', .8, 4, 8.3).box(4.1, 4.22, .3, 5.7, WHITE, 0, .54).box(8.08, 8.2, .3, 5.7, WHITE, 0, .54).box(.65, .8, .3, 5.6, WHITE, 0, .06).box(14.75, 14.9, .3, 5.6, WHITE, 0, .06)
+    w = Wall(303030, 2).panel(0, 15, 0, 9.5, '#8f7b68', 'siding').put('Y', 0, 15, 5.5, 8.8, '#8f7b68', 7.5, 'siding', .04, 0).panel(0, 15, 0, .45, '#cfcdc5', 'concrete', .04).box(4.1, 8.2, .3, 5.7, '#8f7b68', 0, .5, 'siding').box(3.7, 8.6, 5.7, 5.85, WHITE, 0, .75).skirt(3.7, 8.6, 5.85, 6.15, '#5d6163', .8, 4, 8.3).box(4.1, 4.22, .3, 5.7, WHITE, 0, .54).box(8.08, 8.2, .3, 5.7, WHITE, 0, .54).box(.65, .8, .3, 5.6, WHITE, 0, .06).box(14.75, 14.9, .3, 5.6, WHITE, 0, .06)
     w.win(4.8, 7.6, 4.1, 5.6, 3, 1, WHITE, '#8d9a98', .55).win(5.1, 7.3, 1.3, 2.8, 2, 2, WHITE, '#8d9a98', .55).win(9.1, 9.7, 4.5, 5.5, 1, 2, WHITE, '#8d9a98').win(9.1, 9.7, 1.8, 2.8, 1, 2, WHITE, '#8d9a98').box(8.05, 8.65, 7.3, 8, WHITE, 0, .05)
     w = Wall(3030, 0); wins(w, 4.2, 5.4, ((3, 4.4, 2), (9.5, 10.9, 2)), glass='#7d8b90'); wins(w, 1.2, 2.4, ((3, 4.4, 2),), glass='#7d8b90')
     # ---- 3258: a low office, dark blue below and light grey above, a ramp to its door

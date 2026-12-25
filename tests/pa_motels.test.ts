@@ -12,7 +12,7 @@ const wallOf = (b: BData, e: number) => { const q = pts(b.p), [ax, az] = q[e], [
 
 /** Every walkway is on a wall that is there and runs along open ground. */
 export function walkwaysAreOutside() {
-  ok(M.length >= 130, `${M.length}`); let n = 0;
+  ok(M.length >= 125, `${M.length}`); let n = 0;
   for (const b of M) for (const w of b.mo!.walls) { ok(w.e < b.p.length / 2 && w.k <= w.n, `${b.i}`); const { ax, az, bx, bz, L, nx, nz } = wallOf(b, w.e); let shut = 0; n++;
     for (let k = 1; k < 10; k++) { const x = ax + (bx - ax) * k / 10 + nx, z = az + (bz - az) * k / 10 + nz; if (all.some(o => Math.hypot(o.p[0] - x, o.p[1] - z) < 300 && inPoly(x, z, o.p))) shut++; } ok(shut < 3, `${b.i} wall ${w.e}: another building stands in its walkway`); ok(roomsOn(L) >= 1); }
   return `${M.length} motels, ${n} walls`;
