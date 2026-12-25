@@ -58,6 +58,8 @@ export class Commandeer {
     for (const q of this.h.traffic) { if (q.v > ROLLING || Math.abs(q.p.y - p.y) > 2.2 || q.loose && Math.hypot(q.loose.vx, q.loose.vz) > ROLLING) continue; const s = CARS[q.type], d = gap(p.x, p.z, { x: q.p.x, z: q.p.z, yaw: q.yaw }, s.len, s.w); if (d < best) { best = d; c = q; } }
     if (!c) return has; const q = c; return { label: `Commandeer the ${CARS[q.type].name}`, go: () => this.take(q) };
   }
+  /** Takes a car off the road, for a patrol car that joins a chase (police/papd.ts). */
+  off(c: Moving) { this.h.remove(c); }
   private wary = new WeakMap<Moving, number>();
   /** Should this car stay put? True for a while after it stopped for the player on foot, as long as they stay close to it. */
   waits(c: Moving, dt: number) {

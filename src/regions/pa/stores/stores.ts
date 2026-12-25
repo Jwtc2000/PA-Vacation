@@ -10,6 +10,7 @@ import { manifest } from '../../../npc/chars';
 import { fullName } from '../../../npc/crowd';
 import { CG, grp } from '../../../world/world';
 import { paLooks } from '../people';
+import { jail } from '../police/jail';
 import { alive, type Alive } from './alive';
 import { build, GAP, type Built } from './build';
 import { SHOPPERS, STAFF, VISITORS, WARES } from './goods';
@@ -58,6 +59,7 @@ function pace(s: Store) { for (const q of s.L.people) if (q.to) { const a = G.cr
 
 /** Every frame, after the sky has set the light. */
 export function updateStores() {
+  jail.light();
   // a few drinks make the view lean, unless moving pictures are turned down in the settings
   if ((G.player.mode === 'foot' || G.player.mode === 'sit') && G.set.shake && !G.set.calm) { const [a, b] = tipsy.lean(G.t); if (a || b) { G.cam.rotateZ(a); G.cam.rotateX(b); } }
   const P = G.player.p; here = undefined; if (stood && G.player.mode !== 'sit') { if (G.player.mode === 'foot' && Math.hypot(P.x - stood.sx, P.z - stood.sz) < 1.5) G.player.teleport(stood.x, stood.y, stood.z); stood = undefined; }

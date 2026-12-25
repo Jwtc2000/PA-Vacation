@@ -32,7 +32,7 @@ export class PizzaRun {
     for (const q of this.runs) { if (q.over || q.crew.length > 1) continue; const c = this.car(q); if (!c) continue; const e = Math.hypot(c.g.position.x - p.x, c.g.position.z - p.z); if (e < 4) L.push({ label: `Climb on the roof and throw for ${G.net.members.get(q.crew[0])?.name ?? 'them'}`, go: () => this.send({ op: 'join', n: q.n }, () => false), d: .3 }); }
   }
   private begin() {
-    if (G.royale?.no('Pizza runs') || G.race.mine || G.trials.run) { G.ui.toast('Finish your race first', 'note'); return; } G.sec.stars = Math.min(G.sec.stars, 5);
+    if (G.royale?.no('Pizza runs') || G.race.mine || G.trials.run) { G.ui.toast('Finish your race first', 'note'); return; }
     const [x, z, yaw] = CAR; G.player.teleport(x, G.world.T.at(x, z) + .2, z, yaw); G.veh.owned = 'pizza'; G.veh.enter('hatch2', PAINT[5], x, z, yaw); G.player.cy = yaw + Math.PI; this.send({ op: 'start' }, () => this.solo.start(ME, Date.now()));
     G.ui.dialogue(['Five customers up the Ave, all on their doormats. They ordered “contactless”. They meant it.', `Drive. Hold ${G.input.label('sab')} and look where you want it, then let go: the box flies out of the window. Or have a friend climb on the roof and do it properly.`], 'Pagliacheese dispatcher').catch(() => { /* closed */ });
   }

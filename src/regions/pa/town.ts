@@ -26,11 +26,12 @@ import { boats } from './boats/boating';
 import { errands } from './planes/errands';
 import { jumping } from './planes/jumping';
 import { planes } from './planes/flying';
+import { jail } from './police/jail';
 
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
-export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, events, finds, gather, yule, locals, boats, planes, jumping, errands, eggs];
+export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, events, finds, gather, yule, locals, boats, planes, jumping, errands, eggs, { prompts: L => jail.prompts(L) } /* last: in a cell nothing else is on offer */];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); },
