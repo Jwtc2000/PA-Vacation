@@ -4,7 +4,7 @@ Each wall is cut straight-on out of the three best 360-degree photos (first move
 Run from the repository root, for one area at a time, with a Mapillary client token in MAPILLARY_TOKEN:
   python tools/pa/read_openings.py cut  west area.json photos.json moves.json     cuts the walls out of the photos (a minute or two once the photos are there, about 1.5 MB each)
   python tools/pa/read_openings.py find west 0 2                                  the detector: part 0 of 2, run the parts side by side; about 100 minutes for 850 houses on 4 cores
-  python tools/pa/read_openings.py merge west                                     puts the two photos of each wall together: tools/regions/openings/west.json, for make_openings.py
+Then review_openings.py: sheets to check by eye, notes, and the list tools/regions/openings/west.json for make_openings.py.
 area.json: outline [[x, z], ...] in game metres (or a list of outlines). photos.json: Mapillary's entries of the 360-degree photos there (id, computed_geometry, computed_compass_angle, computed_rotation, ...). moves.json: what aim_photos.py found, by photo.
 Needs numpy, opencv, shapely, onnxruntime and tokenizers<1, and the detector (OWLv2, Apache 2.0) from huggingface.co/Xenova/owlv2-base-patch16-ensemble in data/cache/owlv2 (model.onnx, tokenizer.json).
 Work so far is kept in data/cache/openings, so a run that stops can go on. Photos: Mapillary contributors, CC BY-SA 4.0."""

@@ -22,6 +22,9 @@ export const piecesOf = (b: BData, i: number): Piece[] | undefined => b.fa?.[i] 
 export const plain = (b: BData, i: number) => !b.fa?.[i] && !!b.op?.[i];
 export const drawn = (b: BData, i: number) => !!piecesOf(b, i);
 
+/** Whether the windows of a gable end or of a higher part of a house are known: it stands on a drawn wall, or as far behind one as some of that wall's pieces do (N). */
+export const known = (b: BData, x: number, z: number, nx: number, nz: number) => { const n = b.p.length / 2; for (let i = 0; i < n; i++) { if (!drawn(b, i)) continue; const ax = b.p[i * 2], az = b.p[i * 2 + 1], j = (i + 1) % n, dx = b.p[j * 2] - ax, dz = b.p[j * 2 + 1] - az, L = Math.hypot(dx, dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / L, back = (ax - x) * nx + (az - z) * nz; if (t > -.3 && t < L + .3 && Math.abs(dx * nx + dz * nz) / L < .2 && back > -.7 && (back < .7 || piecesOf(b, i)!.some(q => q[0] === 'N' && Math.abs((q[6] as number) - back) < .2))) return true; } return false; };
+
 /** The stretches of a wall with open parking behind them: from, to, up to which height, how deep. */
 export const openBays = (b: BData, i: number): [number, number, number, number][] => (piecesOf(b, i) ?? []).filter(k => k[0] === 'O').map(k => [k[1], k[2], k[4], k[6] as number]);
 /** A wall with those stretches left out, as from, to, foot and top. */
