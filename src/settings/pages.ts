@@ -126,7 +126,7 @@ const online = (): Group[] => [
     say(friends.list.ok ? 'Nobody is blocked' : 'Your list is on the server', friends.list.ok ? '' : answer() === 'yes' ? 'It shows here when the server can be reached.' : 'It shows here once you have played online.', { if: () => !friends.list.blocks.length, w: 'block list blocklist' }),
     go('People here', 'Open', x => { x.ui.closeAll(); x.ui.soc.people(); }, { if: () => G.playing && !!G.net?.on, d: 'Mute, block or report someone.', w: 'report mute block players' }) ] },
   { n: 'Privacy', rows: [
-    say('Your answers', open() === 'yes' ? 'You answered the questions about your age and your state. Online play and voice chat are open to you.' : open() === 'no' ? 'Online play is not open on this device. Playing alone is.' : 'Before you play online you are asked for your date of birth and your state, and to agree to the player rules. The state is asked again every three months.', { w: 'age birthday 18 adult state place' }),
+    say('Your age and state', open() === 'yes' ? 'You answered the questions about your age and your state. Online play and voice chat are open to you.' : open() === 'no' ? 'Online play is not open on this device. Playing alone is.' : 'Before you play online you are asked for your date of birth and your state, and to agree to the player rules. The state is asked again every three months.', { w: 'age birthday 18 adult state place' }),
     leaf('Player rules and terms', 'terms.html', 'rules terms conduct ban mute appeal'),
     say('Your voice', 'Goes through the game server and is not recorded there. Other players never see your internet address. Voice chat is under Audio.', { w: 'voice privacy ip microphone' }),
     leaf('Privacy notice', 'privacy.html', 'privacy policy data') ] },
