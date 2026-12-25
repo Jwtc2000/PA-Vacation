@@ -104,20 +104,22 @@ Most things are shared with everyone on the campus: the clock, weather, rides, r
 
 ### Skateboard
 
-Press `F` with nothing nearby.
+Press `F` with nothing nearby. The skate park by Erickson Playfield in Port Angeles gives a short lesson, one task at a time. Press `G` to skip a step or all of it.
 
-| Key | On the board |
-|---|---|
-| `W` | Push (`Shift` pushes harder) |
-| `S` | Drag the tail to slow down |
-| `A` `D` | Carve, or turn in the air |
-| Hold and release `Space` | Ollie. A longer crouch pops higher |
-| `E` in the air | Kickflip |
-| `Q` in the air | Heelflip |
-| `R` in the air | Pop shove-it |
-| `Shift` + `E` in the air | 360 flip |
+| Key | On the board | Controller |
+|---|---|---|
+| `W` | Push | Left stick |
+| `S` | Slow down | Left stick |
+| `A` `D` | Carve, or turn in the air | Left stick |
+| Hold and release `Space` | Ollie. A longer crouch pops higher | A |
+| `E` in the air | Flip tricks. A direction picks which one | X |
+| `Q` in the air | Grab the board. Let go before you land | B |
+| `R` near a rail or edge | Grind | Y |
+| `Alt` `Shift` in the air | Spin left or right | LB, RB |
+| `H` | Slow motion, once the meter is up. Only alone | Both sticks |
+| `F` | Get off | LB and RB |
 
-Land before the trick is done and you bail. Regular or goofy stance is in Settings.
+Link tricks without stopping and they count as one combo. Rolling away clean banks it, and a fall loses it. Regular or goofy stance and help with balance and falls are in Settings.
 
 ### Scooters and bikes
 
