@@ -62,7 +62,9 @@ export class Accounts {
   /** Remembers a connection for as long as it is open. */
   line(s) { const id = s.data.account.id; let L = this.lines.get(id); if (!L) this.lines.set(id, L = new Set()); L.add(s); s.on('disconnect', () => { L.delete(s); if (!L.size && this.lines.get(id) === L) this.lines.delete(id); }); }
   /** Deletes the account and everything kept with it. Whoever is still playing on it is put out first, or what they did next (a friend, a block, a report) would be written down again under an account that is gone. */
-  async forget(id) { for (const s of [...this.lines.get(id) ?? []]) { if (s.data.member) s.data.campus.remove(s.data.member); s.emit('bye', { why: 'gone' }); s.disconnect(true); } await this.kept?.forget('u:' + id); await this.rpc('pa_forget', { p_id: id }); await this.ask('/auth/v1/admin/users/' + id, 'DELETE').catch(e => { if (e.status !== 404) throw e; }); }
+  async forget(id) { for (const s of [...this.lines.get(id) ?? []]) { if (s.data.member) s.data.campus.remove(s.data.member); s.emit('bye', { why: 'gone' }); s.disconnect(true); } await this.kept?.forget('u:' + id); await this.rpc('pa_forget', { p_id: id }); await this.dropSignIn(id); }
+  /** Deletes the sign-in itself at Supabase: the email address, name and picture it holds. The account's row, saved games and record here go with it. */
+  dropSignIn(id) { return this.ask('/auth/v1/admin/users/' + id, 'DELETE').catch(e => { if (e.status !== 404) throw e; }); }
 
   /** The database behind money, belongings and progress (server/book.js), by the same keys as below. */
   books() { return { load: k => this.rpc('pa_book_get', { p_key: k }), save: (k, d) => this.rpc('pa_book_put', { p_key: k, p_data: d }), drop: k => this.rpc('pa_book_drop', { p_key: k }), tidy: () => this.rpc('pa_book_tidy', {}) }; }
@@ -73,7 +75,9 @@ export class Accounts {
       friends: k => q('pa_friends_of', { p_key: k }), befriend: (a, b) => q('pa_befriend', { p_a: a.key, p_a_name: a.name, p_b: b.key, p_b_name: b.name }), unfriend: (a, b) => q('pa_unfriend', { p_a: a.key, p_b: b.key }),
       blocks: k => q('pa_blocks_of', { p_key: k }), block: (k, o) => q('pa_block', { p_key: k, p_other: o.key, p_name: o.name }), unblock: (k, o) => q('pa_unblock', { p_key: k, p_other: o }),
       report: r => q('pa_report', { p_body: r }), reports: () => q('pa_reports_open'), settle: (id, outcome) => q('pa_settle', { p_id: id, p_outcome: outcome }),
-      close: (k, why) => q('pa_close', { p_key: k, p_why: why }), closed: k => q('pa_closed_of', { p_key: k }), reopen: k => q('pa_reopen', { p_key: k }),
+      // Someone found to be under 18 keeps nothing here, so their sign-in goes too. When Supabase does not answer, the watch below tries again.
+      close: async (k, why) => { await q('pa_close', { p_key: k, p_why: why }); if (why === 'underage' && k.startsWith('u:')) await this.dropSignIn(k.slice(2)).catch(e => console.error('account', e.message)); },
+      closed: k => q('pa_closed_of', { p_key: k }), reopen: k => q('pa_reopen', { p_key: k }),
     };
   }
 }
@@ -88,7 +92,11 @@ export function accountSockets(io, accounts, trustProxy) {
 /** Every few minutes: puts out anyone whose account was closed by hand in the dashboard. It also keeps a free Supabase project from being paused as unused. */
 export function watchClosed(accounts, lobby, every = 5 * 60000) {
   if (!accounts.on) return () => { };
-  const look = async () => { try { for (const { key } of await accounts.rpc('pa_closed_since', { p_seconds: Math.ceil(every / 1000) + 120 })) for (const c of lobby.all.values()) for (const m of [...c.members.values()]) if (m.uid && 'u:' + m.uid === key) { const s = m.socket; if (s?.data.account) s.data.account.closed = { why: 'closed' }; c.remove(m); s?.emit('bye', { why: 'closed' }); s?.disconnect(true); } } catch (e) { console.error('account', e.message); } };
+  const look = async () => {
+    try { for (const { key, why } of await accounts.rpc('pa_closed_since', { p_seconds: Math.ceil(every / 1000) + 120 })) for (const c of lobby.all.values()) for (const m of [...c.members.values()]) if (m.uid && 'u:' + m.uid === key) { const s = m.socket; if (s?.data.account) s.data.account.closed = { why: 'closed' }; c.remove(m); s?.emit('bye', { why: why === 'underage' ? 'age' : 'closed' }); s?.disconnect(true); } } catch (e) { console.error('account', e.message); }
+    // Accounts closed as underage whose sign-in is still at Supabase: closed by hand in the dashboard, or Supabase did not answer at the time.
+    try { for (const id of await accounts.rpc('pa_underage_left')) await accounts.dropSignIn(id); } catch (e) { console.error('account', e.message); }
+  };
   const t = setInterval(look, every); t.unref(); return () => clearInterval(t);
 }
 
