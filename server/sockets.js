@@ -104,6 +104,7 @@ export function registerSockets(io, lobby, cfg, social, accounts, books) {
     on('paint', 'paint', d => { const m = me(), c = here(), P = c?.paint; if (!m || !P || !isObj(d)) return; const now = Date.now(); m.activeAt = now;
       if (d.op === 'shoot') { if (Array.isArray(d.o) && Array.isArray(d.d) && d.o.length === 3 && d.d.length === 3) P.shoot(m.pid, d.o, d.d, now, c.painter(m.pid)); return; }
       if (d.op === 'low') { m.low = d.v === true; return; }
+      if (d.op === 'state') { s.emit('paint', { s: P.state(), ev: [] }); return; }
       if (d.op === 'join' ? near(c.painter(m.pid)) && P.join(m.pid, now, m.name, d.team) : d.op === 'go' ? P.go(m.pid, now) : d.op === 'quit' && P.leave(m.pid)) c.sendPaint(); });
     // Town Roleplay servers: jobs, and what others ask of them (server/duty.js).
     on('duty', 'duty', d => { const m = me(), c = here(); if (!m || !c?.duty) return { ok: false }; m.activeAt = Date.now(); const [r, changed] = onDuty(c, m, d, Date.now()); if (changed) c.sendDuty(); return r; });
