@@ -9,7 +9,7 @@ import { G } from '../core/ctx';
 import { MEADOW } from '../regions/pa/meadow';
 import { CRAGS } from '../regions/pa/crags';
 import { LAYERS, STYLES, SID, layer } from './spec';
-import { ground, texName } from '../regions/pa/surfaces';
+import { ground, OWN_TILE, texName } from '../regions/pa/surfaces';
 import { HOUSE_WALL, HOUSE_WINDOW } from '../regions/pa/houses';
 import { MURAL, MURAL_GLSL, REAR, REAR_WINDOW } from '../regions/pa/backs';
 import { MOTEL, MOTEL_SHIFT, MOTEL_WINDOW } from '../regions/pa/motels';
@@ -34,7 +34,7 @@ vec3 photo(vec2 p){vec2 gx=dFdx(p),gy=dFdy(p),a=(p-vec2(${REGION.photoA[0].toFix
  ${PHOTO_GRADE}}`;
 export const U = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uSnow: { value: 0 } };
 const GROUND = ['asphalt', 'g_concrete', 'redsq', 'soil', 'grass', 'gravel', ...(REGION.uw ? [] : ['rock'] /* src/regions/pa/crags.ts */)];
-const TILE: Record<string, number> = { brick: 1.9, brickold: 2, stone: 2.6, concrete: 3.2, stucco: 3, siding: 2.4, metal: 2.2, panel: 3.2, shingle: 2.6, gravelroof: 4, carpet: .7, plaster: 3, planks: 2, ...(REGION.uw ? {} : { brick: .98, brickold: 2.7 } /* rows of brick 7 cm high, as they are */) };
+const TILE: Record<string, number> = { brick: 1.9, brickold: 2, stone: 2.6, concrete: 3.2, stucco: 3, siding: 2.4, metal: 2.2, panel: 3.2, shingle: 2.6, gravelroof: 4, carpet: .7, plaster: 3, planks: 2, ...(REGION.uw ? {} : OWN_TILE) };
 
 async function arr(names: readonly string[], sz: number, suffix: string, srgb: boolean, aniso: number) {
   const d = new Uint8Array(sz * sz * 4 * names.length), avg: THREE.Vector3[] = [];

@@ -3,18 +3,22 @@ import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:z
 import { packGrid, readGrid } from './server/grid.js';
 import { REGIONS } from './src/core/region';
 import { recolorPlugin } from './src/pa/recolor';
-import { OWN, RIDES } from './src/pa/models';
 import { chartPlugin } from './src/pa/chartpic';
+import { CAMPUS, OWN, RIDES } from './src/pa/models';
 import { rewordPlugin } from './src/pa/reword';
 const OUT = process.env.OUT_DIR ?? 'dist';
 /** Packs the height grids (server/grid.js), then leaves a .br and a .gz next to every large text, map or model file, so the game server never has to compress while people play. */
 const gz: Plugin = { name: 'gz', apply: 'build', async closeBundle() {
   // PA-Vacation: the original's campus map and its news pictures stay in the source, for its tests, and out of the game.
   for (const d of ['data', 'news']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
+  // And its textures with a version of ours (src/regions/pa/surfaces.ts).
+  { const D = path.join(OUT, 'assets/tex'); for (const f of fs.readdirSync(D)) if (fs.existsSync(path.join(D, 'pa_' + f))) fs.rmSync(path.join(D, f)); }
   // So do the original's sounds. Ours take their place (tools/pa/make_ui_sounds.py, make_world_sounds.py and make_sounds.py) or belong to campus things that are switched off here; a morning's birds, the snow and two drum loops stay.
   { const D = path.join(OUT, 'assets/snd'), list = path.join(D, 'sounds.json'), all = JSON.parse(fs.readFileSync(list, 'utf8')); for (const [n, q] of Object.entries<{ f: string[] }>(all.s)) if (!['birds', 'step_snow', 'beat_mog', 'beat_dance'].includes(n)) { for (const f of q.f) fs.rmSync(path.join(D, f), { force: true }); delete all.s[n]; } fs.writeFileSync(list, JSON.stringify(all)); }
   // And its models that ours take the place of (src/pa/models.ts).
   for (const n of [...OWN, ...RIDES]) fs.rmSync(path.join(OUT, 'assets/models/x', n + '.glb'), { force: true });
+  // And what only its campus shows.
+  for (const f of CAMPUS) fs.rmSync(path.join(OUT, 'assets', f), { recursive: true, force: true });
   // Every region's map folder (src/core/region.ts). A region whose map was never built is left out.
   const sharp = (await import('sharp')).default; for (const R of REGIONS) { const D = path.join(OUT, R.data); if (!fs.existsSync(path.join(D, 'world.json'))) continue;
   // Aerial photographs: WebP is a third smaller than the JPEG sources. photo_a2 is a half size copy for medium and low quality. Only for a region that loads WebP (Region.webp); the others keep their JPEGs.

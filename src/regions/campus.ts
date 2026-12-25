@@ -36,6 +36,7 @@ import { Slip } from '../ragdoll/slip';
 import { Kart } from '../game/kart';
 import { Pets } from '../game/pets';
 import { Pals } from '../pals/pals';
+import { SS } from '../hero/ss';
 import { setup } from './pa/life/life';
 import { ACTIONS } from '../core/input';
 import { moveTables } from './games';
@@ -61,6 +62,8 @@ export function offCampus() {
   off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Undead, 'init', 'prompts'); off(Slip, 'update');
   // the race items and ramps (races and trials are off above), the Pets ’R’ Ours stall (a pet bought in the shop app still follows you), Husk and Bob, who stroll the Quad and Red Square
   off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init', 'call');
+  // the flying hero of the campus's missions, who was downloaded by everybody (2 MB) and never came
+  off(SS, 'init');
   // out of the list of controls, though still there for upstream's help texts to look up: the keys for the campus's races and missions and for calling Husk and Bob; R only named Royale's Husky Sense, and is also a trick on the skateboard
   for (const a of ['race', 'mission', 'pals'] as const) Object.defineProperty(ACTIONS, a, { enumerable: false }); (ACTIONS as Record<string, string>).sense = 'Board trick';
   // challenges between players: the chess tables come off the Quad (the mog ring moves in games.ts)
