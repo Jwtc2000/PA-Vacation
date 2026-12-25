@@ -961,6 +961,15 @@ def shops():
     w.box(5.2, 10.7, 2.5, 2.95, '#35507a', 0, 1.9, 'metal').door(6.6, 7.5, 0, 2.1, '#3a4656', 1).win(8.2, 9.8, .9, 2.1, 2, glass='#39424a')
     for a in (5.3, 7.9, 10.4): w.box(a, a + .2, 0, 2.5, '#2b3038', 1.6, 1.8)
     PAINT[728] = NAVY
+    # ---- 1190: a long low taupe front under a flat roof with a dark red edge that runs on past its west end; flat piers, one window, then three bands of shop glass
+    TAUPE = '#8f8579'
+    w = Wall(1190, 5); w.panel(7, 34.3, 0, 3.45, TAUPE).eave(3.5, 34.3, .22, '#6e3a3a', .9)
+    for a in (7, 13.4, 19.8, 25.9, 32.4): w.box(a, a + .45, 0, 3.45, '#857b70', 0, .12, 'stucco')
+    w.win(17.4, 19.4, 1.2, 2.6, glass='#2b3238', frame='#c9c6c0').win(20.4, 25.6, 1.2, 2.6, 3, glass='#2b3238', frame='#5b5550').win(26.5, 32.2, 1.1, 2.6, 4, glass='#2b3238', frame='#5b5550').win(33, 34.2, 1.1, 2.6, glass='#2b3238', frame='#5b5550')
+    # ---- 952: a small bright pink shop with a white band along its top, a window, a wooden double door and a boarded white window
+    PINK = '#d8336f'
+    w = Wall(952, 3, -2.3, 0, 1.12); w.panel(-2.3, 4.4, 0, 2.6, PINK).panel(-2.3, 4.4, 2.6, 3.1, '#ecebe8', 'panel', .05).win(-1.5, -.6, .9, 2, glass='#6f7f86').door(0, 1.1, 0, 2.1, '#b98a3c').panel(1.9, 3.5, 1, 2, '#ecebe8', 'panel', .05)
+    PAINT[952] = PINK
 
 
 def split(C):
