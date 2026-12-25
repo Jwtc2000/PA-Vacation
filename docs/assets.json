@@ -2107,15 +2107,40 @@
   "changes": "simplified, scaled, skeleton replaced by a bend in the shader"
  },
  {
-  "id": "Low-Poly Seagull Animated",
-  "use": "the gulls of the Port Angeles waterfront",
-  "title": "Low-Poly Seagull Animated",
-  "source": "https://sketchfab.com/3d-models/low-poly-seagull-animated-bff3cd3d48e249e8b5afa7416c6c39f8",
+  "id": "Dog clay",
+  "use": "bodies of the trail dog and the beagle",
+  "title": "Dog",
+  "source": "https://sketchfab.com/3d-models/a89b49b3d9c647a8805d8d5287f47f48",
   "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
   "authors": [
-   "Jamie McFarlane"
+   "Yury Misiyuk"
   ],
-  "changes": "recolored, resized, skeleton replaced by a bend in the shader, second pose with folded wings and new legs"
+  "changes": "new proportions, skeleton, painted coat, hair, eyes and all movement (tools/pa/make_beasts.py, src/regions/pa/nature/beast.ts)"
+ },
+ {
+  "id": "Cat clay",
+  "use": "body of the tabby cat",
+  "title": "Cat Low Poly",
+  "source": "https://sketchfab.com/3d-models/88c519da2bdc485eac3f63e6e444a404",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "lilyjoyhanna"
+  ],
+  "changes": "smoothed, skeleton, painted coat, hair, eyes and all movement (tools/pa/make_beasts.py, src/regions/pa/nature/beast.ts)"
+ },
+ {
+  "id": "Crow",
+  "use": "the pet crow, and the gulls of Port Angeles",
+  "title": "Crow",
+  "source": "https://sketchfab.com/3d-models/d5a9b0df4da3493688b63ce42c8a83e2",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Alexei Ostapenko"
+  ],
+  "changes": "trimmed, clip cut in three, recolored; repainted and reshaped as a glaucous-winged gull (tools/pa/make_crow.mjs)"
  },
  {
   "id": "Seal/Baikal",

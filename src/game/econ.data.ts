@@ -78,7 +78,9 @@ export const SHOP: Item[] = [
   { id: 'hat-duck', n: 'Duck hat', kind: 'silly', price: 45, lvl: 4, note: 'A duck. On your head.' },
   { id: 'car-hatch', n: 'Hondo Civet hatchback (used)', kind: 'car', price: 2400, lvl: 5, car: ['hatch', 5] },
   { id: 'speed-2', n: 'Lemon tune-up: speed II', kind: 'scooter', price: 450, lvl: 6, note: '+16% top speed' },
-  { id: 'pet-corgi', n: 'Corgi', kind: 'pet', price: 600, lvl: 6, note: 'Follows you and learns tricks' },
+  // Port Angeles has no pet stall, so the shop app sells the dog and the cat as well
+  ...(REGION.uw ? [] : [{ id: 'pet-cat', n: 'Tabby cat', kind: 'pet' as const, price: 150, lvl: 1, note: 'Follows you when she feels like it' }, { id: 'pet-dog', n: 'Trail dog', kind: 'pet' as const, price: 300, lvl: 2, note: 'Follows you and learns tricks' }]),
+  { id: 'pet-corgi', n: REGION.uw ? 'Corgi' : 'Beagle', kind: 'pet', price: 600, lvl: 6, note: 'Follows you and learns tricks' },
   { id: 'trail-rainbow', n: 'Rainbow trail', kind: 'scooter', price: 300, lvl: 7, note: 'Six stripes behind your scooter' },
   { id: 'car-wagon', n: 'Subaroo Outbeck', kind: 'car', price: 6500, lvl: 8, car: ['wagon', 6] },
   { id: 'suit-husky', n: 'Husky mascot suit', kind: 'outfit', price: 800, lvl: 9, note: 'You are the mascot now' },
