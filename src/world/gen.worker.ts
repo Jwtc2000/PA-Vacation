@@ -404,7 +404,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
         if (ok && r.c === 'ser' && lots.some(a => inPoly(x - uz * .6 * sd, z + ux * .6 * sd, a.p) && !a.h?.some(h => inPoly(x - uz * .6 * sd, z + ux * .6 * sd, h)))) continue; // PA-Vacation: no curb between an aisle and the stalls beside it
         if (!ok || drives.some(a => inPoly(x - uz * .7 * sd, z + ux * .7 * sd, a.p)) || ramp(x, z)) continue; // PA-Vacation: the kerb is dropped at a driveway and a ramp
         const ya = T.at(x - ux * s / 2, z - uz * s / 2), yb = T.at(x + ux * s / 2, z + uz * s / 2), h = ramp(x - ux * s, z - uz * s) ? 0 : .14, H = ramp(x + ux * s, z + uz * s) ? 0 : .14 /* it comes down to a ramp */, e = (a: number, b: number, y: number): V3 => [x + ux * a * s / 2 - uz * b * sd, y, z + uz * a * s / 2 + ux * b * sd];
-        const paint = d.kp && painted(d.kp, x, z, ux, uz); if (paint === 'n') continue; if (paint) g.set(P('plaster'), worn(paint, x, z)); else kerb(x, z);
+        const paint = d.kp && painted(d.kp, x, z, ux, uz); if (paint === 'n' || paint === 'f') continue; if (paint) g.set(P('plaster'), worn(paint, x, z)); else kerb(x, z);
         g.quad(e(-1, -.08, ya + h), e(1, -.08, yb + H), e(1, .1, yb + H), e(-1, .1, ya + h), [0, 1, 0], [0, 0, s, 0, s, .2, 0, .2]); g.quad(e(-1, -.08, ya - .1), e(1, -.08, yb - .1), e(1, -.08, yb + H), e(-1, -.08, ya + h), [uz * sd, 0, -ux * sd], [0, 0, s, 0, s, .2, 0, .2]);
       }
     }
