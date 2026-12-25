@@ -23,7 +23,7 @@ export const REWORDS: Record<string, [string, string][]> = {
   'src/mog/mog.ts': [['Red Square. Golden hour. One face leaves.', 'Golden hour. One face leaves.'], ['Nobody left in Red Square to mog', 'Nobody left here to mog']],
   'src/chess/chess.ts': [['Chess on the Quad', 'Chess outdoors']],
   // the shared scooters are the Puddle company's here: blue-green, not yellow. The cars in the shop app and at the lot are our own models, so they have names of our own
-  'src/game/econ.data.ts': [['Lemon', 'Puddle'], ['Rubber duck horn', 'Squeaky toy horn'], ['scooter quacks', 'scooter squeaks'], ['Hondo Civet hatchback (used)', 'Drizzle hatchback (used)'], ['Subaroo Outbeck', 'Spit Runner wagon'], ['Teslo Modal 3', 'Fuca Grande land yacht']],
+  'src/game/econ.data.ts': [['Lemon', 'Puddle'], ['Spark trail', 'Spray trail'], ['Sparks off the back wheel', 'Salt spray off the back wheel'], ['Rainbow trail', 'Northern lights trail'], ['Six stripes behind your scooter', 'An aurora that follows your scooter'], ['Rubber duck horn', 'Squeaky toy horn'], ['scooter quacks', 'scooter squeaks'], ['Hondo Civet hatchback (used)', 'Drizzle hatchback (used)'], ['Subaroo Outbeck', 'Spit Runner wagon'], ['Teslo Modal 3', 'Fuca Grande land yacht']],
   'src/game/gear.ts': [["LEMON_PAINT = '#f5d90a'", "LEMON_PAINT = '#1fa3ad'"]],
   'src/npc/mass.ts': [["LEMON = new THREE.Color('#f5d90a')", "LEMON = new THREE.Color('#1fa3ad')"]],
   'src/vehicles/vehicles.ts': [["LEMON = new THREE.Color('#f5d90a')", "LEMON = new THREE.Color('#1fa3ad')"], ['Ride the Lemon scooter', 'Ride the Puddle scooter']],

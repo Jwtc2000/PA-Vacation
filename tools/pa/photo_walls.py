@@ -980,6 +980,14 @@ def shops():
     SHADE = '#35363a'
     w = Wall(1158, 4, 3.3, 0, 1.27, 1.08); w.panel(3.3, 17.6, 0, 2.9, SHADE).panel(5, 9.5, 0, 2.9, '#9a5a44', 'brick', .06).win(5.15, 9.35, 1, 2.45, 5, frame='#e4e0d8', glass='#8a8672', o=.1).box(3.3, 17.6, 2.9, 4.45, '#c4b8a4', 0, .35, 'shingle').box(13.7, 14.8, 0, 2.9, '#2c2d30', .1, .5, 'stucco')
     PAINT[1158] = '#6a625c'
+    # ---- 1001: the drugstore's street side: red-brown brick wings, a pale stone middle with three window bays under green metal awnings, a taller corner with a big gridded window, low hedges
+    BRICK, STONE, GREEN, GLASS = '#8a5a44', '#b3b0a8', '#3f5a50', '#7f9db5'
+    w = Wall(1001, 3, -4.8, 0, .857, .85); w.panel(-4.8, 32.3, 0, 8.7, BRICK, 'brick').panel(.5, 25, 5.4, 8.75, STONE, 'stucco', .06).panel(-4.8, 32.3, 0, 1.65, '#8b8a86', 'concrete', .07).box(-4.8, .5, 8.1, 8.7, '#6e4a3a', 0, .1, 'brick').box(.5, 25, 8.6, 8.9, '#8f8c85', 0, .2)
+    for a, b in ((.5, 1.8), (5.3, 6.9), (12.8, 13.9), (18.9, 19.9), (24.4, 25.2)): w.box(a, b, 1.65, 5.4, STONE, 0, .12, 'stucco')
+    for a, b in ((7.9, 12.8), (13.9, 18.9), (19.9, 24.4)): w.win(a + .1, b - .1, 2.5, 4.7, 3, frame='#5d6a66', glass=GLASS, o=.08).skirt(a - .4, b + .2, 4.8, 5.7, GREEN, 1.2, a - .4, b + .2)
+    w.box(25.2, 32.3, 8.7, 9.9, BRICK, 0, .12, 'brick').box(25.2, 32.3, 9.75, 9.95, '#6e4a3a', 0, .25, 'brick').win(26.3, 31, 6, 8.6, 5, 3, frame='#d9dcdc', glass=GLASS, o=.08).win(26.5, 31, 2.9, 4.6, 3, frame='#5d6a66', glass=GLASS, o=.08).skirt(26, 32.6, 5, 5.8, GREEN, 1.2, 26, 32.6)
+    w.hedge(-4, 24, 0, 1, '#2f3a26', .3, 1.3)
+    PAINT[1001] = BRICK
 
 
 def split(C):
