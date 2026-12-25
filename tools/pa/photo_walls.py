@@ -1272,7 +1272,7 @@ def exchange():
     louvre(w, 26.3, 27.4, 7.4, 8); louvre(w, 15.2, 16.4, 7.35, 7.95); w.box(8.6, 9.5, 3.6, 7.9, '#c0b8a4', 0, .08, 'stucco').bar(17.4, 17.4, 0, 9.4, '#4d4741', .08, .08)
 
     # ---- 415: a small corner shop, brown plaster with a pale framed panel, white shop windows with nine panes over them, its door across the corner
-    BROWN, FIELD = '#5f5350', '#8d8371'; w = Wall(415, 1, 541, 1893, .0281, -.0296); w.panel(541, 733, 1893, 1731, BROWN).box(556, 727, 1776, 1738, FIELD, 0, .03, 'stucco').box(541, 734, 1739, 1731, '#6b5e5c', -.3, .08, 'stucco').box(541, 734, 1786, 1776, '#4e4543', 0, .08, 'stucco').box(556, 558, 1776, 1738, '#453d3b', .03, .06)
+    BROWN, FIELD = '#5f5350', '#8d8371'; w = Wall(415, 1, 541, 1893, .0281, -.0296); w.panel(541, 733, 1893, 1731, BROWN).box(556, 727, 1776, 1738, FIELD, 0, .06, 'stucco').box(541, 734, 1739, 1731, '#6b5e5c', -.3, .08, 'stucco').box(541, 734, 1786, 1776, '#4e4543', 0, .08, 'stucco').box(556, 558, 1776, 1738, '#453d3b', .06, .08)
     w.panel(556, 724, 1893, 1872, '#6a5c4c', o=.04).box(554, 734, 1874, 1784, WHITE, 0, .08, 'stucco').box(722, 734, 1893, 1874, WHITE, 0, .1, 'stucco').box(554, 722, 1874, 1866, WHITE, .08, .14, 'stucco')
     for k, (a, b) in enumerate(((558, 606), (614, 662), (670, 717))):
         for j in range(3): c = a + (b - a) * j / 3; w.box(c, c + (b - a) / 3 - 2.5, 1806, 1790, '#2b2d2c', .05, .1, 'stucco')
@@ -1281,7 +1281,7 @@ def exchange():
             for y0, y1 in ((1823, 1819.5), (1816, 1819.5)): w.bar(x, x + 3, y0, y1, '#2f3340', .04, .15)
         w.box(a + 12, b - 13, 1822, 1817, '#2f3340', .15, .155)
     w.box(691, 709, 1839, 1829, '#30345e', .13, .15).box(693, 707, 1837, 1831, '#d8323c', .15, .16)
-    w = Wall(415, 2); w.t = (0, 0, 1, 1); w.panel(0, 3.35, 0, 5, BROWN).box(.3, 3.05, 3.4, 4.6, FIELD, 0, .03, 'stucco').box(0, 3.35, 4.58, 4.8, '#6b5e5c', -.3, .08, 'stucco').box(0, 3.35, 3.12, 3.42, '#4e4543', 0, .08, 'stucco').box(0, 3.35, 0, 3.14, WHITE, 0, .06, 'stucco').win(.55, 1.75, 2.35, 3, frame=WHITE, glass='#6f706a', o=.08).door(.6, 1.7, .1, 2.3, '#c9cdd0', 1).win(1.95, 2.9, .6, 3, frame=WHITE, glass='#31373a', o=.08)
+    w = Wall(415, 2); w.t = (0, 0, 1, 1); w.panel(0, 3.35, 0, 5, BROWN).box(.3, 3.05, 3.4, 4.6, FIELD, 0, .06, 'stucco').box(0, 3.35, 4.58, 4.8, '#6b5e5c', -.3, .08, 'stucco').box(0, 3.35, 3.12, 3.42, '#4e4543', 0, .08, 'stucco').box(0, 3.35, 0, 3.14, WHITE, 0, .06, 'stucco').win(.55, 1.75, 2.35, 3, frame=WHITE, glass='#6f706a', o=.08).door(.6, 1.7, .1, 2.3, '#c9cdd0', 1).win(1.95, 2.9, .6, 3, frame=WHITE, glass='#31373a', o=.08)
 
 
 def main():
