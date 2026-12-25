@@ -980,6 +980,19 @@ def shops():
     SHADE = '#35363a'
     w = Wall(1158, 4, 3.3, 0, 1.27, 1.08); w.panel(3.3, 17.6, 0, 2.9, SHADE).panel(5, 9.5, 0, 2.9, '#9a5a44', 'brick', .06).win(5.15, 9.35, 1, 2.45, 5, frame='#e4e0d8', glass='#8a8672', o=.1).box(3.3, 17.6, 2.9, 4.45, '#c4b8a4', 0, .35, 'shingle').box(13.7, 14.8, 0, 2.9, '#2c2d30', .1, .5, 'stucco')
     PAINT[1158] = '#6a625c'
+    # ---- 1001: the drugstore's street side: red-brown brick wings, a pale stone middle with three window bays under green metal awnings, a taller corner with a big gridded window, low hedges
+    BRICK, STONE, GREEN, GLASS = '#8a5a44', '#b3b0a8', '#3f5a50', '#7f9db5'
+    w = Wall(1001, 3, -4.8, 0, .857, .85); w.panel(-4.8, 32.3, 0, 8.7, BRICK, 'brick').panel(.5, 25, 5.4, 8.75, STONE, 'stucco', .06).panel(-4.8, 32.3, 0, 1.65, '#8b8a86', 'concrete', .07).box(-4.8, .5, 8.1, 8.7, '#6e4a3a', 0, .1, 'brick').box(.5, 25, 8.6, 8.9, '#8f8c85', 0, .2)
+    for a, b in ((.5, 1.8), (5.3, 6.9), (12.8, 13.9), (18.9, 19.9), (24.4, 25.2)): w.box(a, b, 1.65, 5.4, STONE, 0, .12, 'stucco')
+    for a, b in ((7.9, 12.8), (13.9, 18.9), (19.9, 24.4)): w.win(a + .1, b - .1, 2.5, 4.7, 3, frame='#5d6a66', glass=GLASS, o=.08).skirt(a - .4, b + .2, 4.8, 5.7, GREEN, 1.2, a - .4, b + .2)
+    w.box(25.2, 32.3, 8.7, 9.9, BRICK, 0, .12, 'brick').box(25.2, 32.3, 9.75, 9.95, '#6e4a3a', 0, .25, 'brick').win(26.3, 31, 6, 8.6, 5, 3, frame='#d9dcdc', glass=GLASS, o=.08).win(26.5, 31, 2.9, 4.6, 3, frame='#5d6a66', glass=GLASS, o=.08).skirt(26, 32.6, 5, 5.8, GREEN, 1.2, 26, 32.6)
+    w.hedge(-4, 24, 0, 1, '#2f3a26', .3, 1.3)
+    PAINT[1001] = BRICK
+    # ---- 1124: a charcoal pizza restaurant: four tall windows over a brick planter with a hedge, shop glass at the east end under a taller near-black part
+    w = Wall(1124, 2, 1.4, 0, 1.04); w.panel(1.4, 18.3, 0, 4.4, '#5b5e63').box(1.4, 13.4, 4.3, 4.9, '#3c3e42', 0, .15, 'stucco').box(13.4, 18.3, 0, 5.1, '#44464b', 0, .12, 'stucco')
+    for a in (2.7, 5.1, 7.3, 9.6): w.win(a, a + 1.3, 1.5, 3.6, 1, 2, frame='#d9dcdc', glass='#8fa4b5', o=.08)
+    w.win(12.4, 17.2, 1, 3, 5, frame='#c9cccc', glass='#6f828e', o=.15).box(2, 12, 0, .9, '#4a3a34', 0, .9, 'brick').hedge(2.2, 11.8, .9, 1.35, '#2f3a26', .15, .75)
+    PAINT[1124] = '#5b5e63'
 
 
 def split(C):
@@ -1329,8 +1342,21 @@ def exchange():
     w = Wall(415, 2); w.t = (0, 0, 1, 1); w.panel(0, 3.35, 0, 5, BROWN).box(.3, 3.05, 3.4, 4.6, FIELD, 0, .06, 'stucco').box(0, 3.35, 4.58, 4.8, '#6b5e5c', -.3, .08, 'stucco').box(0, 3.35, 3.12, 3.42, '#4e4543', 0, .08, 'stucco').box(0, 3.35, 0, 3.14, WHITE, 0, .06, 'stucco').win(.55, 1.75, 2.35, 3, frame=WHITE, glass='#6f706a', o=.08).door(.6, 1.7, .1, 2.3, '#c9cdd0', 1).win(1.95, 2.9, .6, 3, frame=WHITE, glass='#31373a', o=.08)
 
 
+def seaside():
+    """The waterfront hotel's side toward the trail, from the trail's photos of April 2026: slate blue fins from the ground to the eaves between the rooms, white behind them, a glass door in the half
+    of each room nearer the ferry, black rails over a grey edge, a lantern on every second fin."""
+    SLATE, L = '#333b4b', 186.8; w = Wall(11520, 4); w.panel(0, L, 0, 7.2, '#dcdddb').panel(0, L, 0, .5, SLATE, o=.05).eave(0, L, .34, '#2b303a', 1.75); k = 31; d = L / k
+    for y in (.45, 3.5): w.box(0, L, y - .3, y, '#7f828a', 0, 1.45)
+    for j in range(k + 1):
+        x = min(L - .3, max(0, j * d - .15)); w.box(x, x + .3, 0, 7.2, SLATE, 0, 1.6)
+        if j % 2 and j < k: w.box(x + .02, x + .28, 5.05, 5.5, '#8d8672', 1.6, 1.85).box(x + .02, x + .28, 1.95, 2.4, '#8d8672', 1.6, 1.85)
+    for j in range(k):
+        a, b = j * d + .15, (j + 1) * d - .15
+        for y in (.45, 3.5): w.win(b - 2.75, b - .75, y + .05, y + 2.15, 2, frame='#23262c', glass='#4d585f').rail(a, b, y, y + 1.05, '#1f2227', 1.5)
+
+
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); south.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); south.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); seaside(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             west_walls.fix(b); b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
@@ -1380,9 +1406,20 @@ def main():
         for a, o, h, r in L:
             x, z = round(A[0] + u[0] * a - u[1] * o, 2), round(A[1] + u[1] * a + u[0] * o, 2); f = next(f for f in C if os.path.basename(f) == f'{math.floor(x / 128)}_{math.floor(z / 128)}.json'); t = C[f]['t']
             if not any(math.dist(t[k:k + 2], (x, z)) < .3 for k in range(0, len(t), 5)): t += [x, z, h, 3, r]; open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
-    for x, z, now in churches.halls.TREES:
+    for x, z, now in churches.halls.TREES + churches.front.TREES:
         f = next(f for f in C if os.path.basename(f) == f'{math.floor(x / 128)}_{math.floor(z / 128)}.json'); t = C[f]['t']; k = next((k for k in range(0, len(t), 5) if math.dist(t[k:k + 2], (x, z)) < .1), None)
         if k is not None: t[k:k + 5] = [*now, *t[k + 2:k + 5]] if isinstance(now, tuple) else [x, z, 6.8, 0, 2.6] if now else []; open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
+    for i, q in churches.front.PAVED:
+        q = [v for t in q for v in churches.world(i, *t)]; f = next(f for f in C if os.path.basename(f) == f'{math.floor(q[0] / 128)}_{math.floor(q[1] / 128)}.json'); a = C[f].setdefault('a', [])
+        if not any(o['p'] == q for o in a): a.append({'k': 'P', 'p': q}); open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
+    for f, c in C.items():
+        if any([churches.front.bend(r['p']) for r in c.get('r', []) if r['c'] == 'foo']): open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
+    N = json.load(open('public/data-pa/nav.json', encoding='utf8'))
+    for e in N['ped']['e']:
+        if churches.front.bend(e['p']): e['l'] = round(sum(math.dist(e['p'][i:i + 2], e['p'][i + 2:i + 4]) for i in range(0, len(e['p']) - 2, 2)), 2); json.dump(N, open('public/data-pa/nav.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    for i, k, h, q in churches.front.FENCES:
+        q = [v for t in q for v in churches.world(i, *t)]; f = next(f for f in C if os.path.basename(f) == f'{math.floor(q[0] / 128)}_{math.floor(q[1] / 128)}.json'); w = C[f].setdefault('w', [])
+        if not any(o['p'] == q for o in w): w.append({'k': k, 'h': h, 'p': q}); open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
     for f, c in C.items():
         for w in c.get('w', []):
             if tuple(w['p'][:2]) in churches.halls.WIRE and w['k'] != 'link': w['k'] = 'link'; w.pop('t', None); open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
