@@ -68,8 +68,13 @@ const lookout = (t: number): Spec => { const a = sin(t * TAU), y = a * .38; retu
 /** Heron: still on one leg, elbows tucked like folded wings, and now and then a small shift. */
 const heron = (t: number): Spec => { const a = sin(t * TAU), wing: Hand = { p: [.2, 1.17, .05], e: [.9, -.2, -.8], d: [-.45, -.75, .3], n: [-.4, -.3, -.8], c: .1 }; return body({ pel: [-.075, .905, 0], pr: [0, 0, -.03 + a * .01], s1: [0, 0, .03], s2: [-.03, 0, .01], s3: [-.05, 0, -a * .015], nk: [-.05, a * .1, 0], hd: [.02, a * .3, 0], cl: .1, cr: .1, lf: { p: [.0, .46, .1], k: [.75, 0, .8], f: [-.45, -.75, .3], u: [.3, .3, .9] }, rf: foot(-1, -.085, .01, 0, .1), lh: wing, rh: flip(wing) }); };
 
+/** Laughing too hard to stand: folded over with a hand on a knee, then up for air, then down again. For the end of Strait Face (strait/strait.ts). */
+const crackUp = (t: number): Spec => {
+  const d = .62 + .38 * cos(t * TAU), h = sin(t * TAU * 9) * (.5 + .5 * d), slap = max(0, sin(t * TAU * 3)) * d; const knee = (s: 1 | -1, up: number): Hand => ({ p: [s * .17, .62 + (1 - d) * .4 + up * .16, .27 + up * .05], e: [s, .2, -.4], d: [-s * .2, -.5, .8], n: [0, -1, -.4], c: .15 });
+  return body({ pel: [0, .83 + (1 - d) * .05, -.13 * d - .02], pr: [.42 * d, 0, 0], s1: [.24 * d + h * .012, 0, 0], s2: [.22 * d - .06 * (1 - d) + h * .02, .03 * h, 0], s3: [.16 * d - .16 * (1 - d) + h * .02, 0, .02 * h], nk: [-.14 * d - .2 * (1 - d), 0, 0], hd: [-.1 * d - .3 * (1 - d) + h * .03, .12 * sin(t * TAU), .05 * h], cl: .05 * h, cr: .05 * h, lf: foot(1, .17, .06, 0, .35), rf: foot(-1, -.17, -.02, 0, .35), lh: { ...knee(1, 0) }, rh: mix(knee(-1, slap), { p: [-.07, 1.12, .2], e: [-1, -.3, .1], d: [.9, .1, .1], n: [0, 0, -1], c: .2 }, 1 - ease(d * 1.6 - .3)) });
+};
 /** Clip, seconds, pose at 0 to 1 of the way through. The end meets the start. */
-export const STEPS: [string, number, (t: number) => Spec][] = [['Dance_Roll', 4, hornpipe], ['Dance_Wave', 5, kelp], ['Dance_Shuffle', 4, crab], ['Dance_Robot', 5, gull], ['Dance_Kick', 4, logroll], ['Dance_Lasso', 4, haul], ['Dance_Sway', 4.8, slowBoat], ['Dance_DJ', 4, strum],
+export const STEPS: [string, number, (t: number) => Spec][] = [['Dance_Roll', 4, hornpipe], ['Dance_Wave', 5, kelp], ['Dance_Shuffle', 4, crab], ['Dance_Robot', 5, gull], ['Dance_Kick', 4, logroll], ['Dance_Lasso', 4, haul], ['Dance_Sway', 4.8, slowBoat], ['Dance_DJ', 4, strum], ['Crack_Up', 3.2, crackUp],
   ['Emote_Wave', 1.1, ahoy], ['Emote_Hype', 3.2, thisBig], ['Emote_Arms', 7, lookout], ['Emote_T', 6, heron]];
 /** How the menu shows them: the name, how long it lasts (0 until the player moves), and an icon drawn on a 24 by 24 grid. */
 export const MOVES: Record<string, { n: string; t: number; i: string }> = {
