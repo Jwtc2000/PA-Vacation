@@ -43,7 +43,7 @@ export function registerSockets(io, lobby, cfg, social, accounts, books) {
       if (me()) lobby.leave(s); lobby.dequeue(s); if (back) back.campus.remove(back.member); if (!c) { c = lobby.queue.length ? null : lobby.auto(region); if (!c) return { ok: false, err: 'queue', pos: lobby.enqueue(s, name, look, region) }; } return lobby.welcome(c, c.add(s, name, look));
     };
     // The door: the age question and closed accounts (server/social.js), then a seat.
-    on('join', 'join', async d => { const no = await social.refuse(s, isObj(d) ? d : {}); if (no) return { ok: false, err: no }; if (!s.connected) return { ok: false, err: 'off' }; s.data.adult = d?.adult === true; const r = seat(d); s.data.strict = d?.strict === true; if (r.ok) settle(s, social, books); return r; });
+    on('join', 'join', async d => { const no = await social.refuse(s, isObj(d) ? d : {}); if (no) return { ok: false, err: no, ...(no === 'closed' ? s.data.out : {}) }; if (!s.connected) return { ok: false, err: 'off' }; s.data.adult = d?.adult === true; const r = seat(d); s.data.strict = d?.strict === true; if (r.ok) settle(s, social, books); return r; });
     on('social', 'social', d => social.handle(s, d));
     on('leave', 'join', () => { lobby.dequeue(s); lobby.leave(s); });
     // Movement goes past the referee first (server/move.js). A bad update is dropped and the browser is told where to go back to.
@@ -105,8 +105,8 @@ export function registerSockets(io, lobby, cfg, social, accounts, books) {
     on('ferryh', 'ferryh', d => { const m = me(); if (m) holding(here(), m, d); });
     on('look', 'look', d => { const m = me(); if (!m) return; m.look = cleanLook(d?.look); here().emit('look', { pid: m.pid, look: m.look }, s); });
     // Voice (server/voice.js): turning it on or off, and the sound itself. The server picks the listeners.
-    on('voice', 'voice', d => { const m = me(); return m ? here().voice.set(m, d) : { ok: false }; });
-    on('vc', 'vc', b => { const m = me(); if (m && here().voice.pass(m, b)) m.activeAt = Date.now(); });
+    on('voice', 'voice', d => { const m = me(); if (m && d?.on && social.muted(m)) { social.hush(m); return { ok: false, err: 'muted' }; } return m ? here().voice.set(m, d) : { ok: false }; });
+    on('vc', 'vc', b => { const m = me(); if (m && !social.muted(m) && here().voice.pass(m, b)) m.activeAt = Date.now(); });
     s.on('disconnect', () => { const n = (perIp.get(s.data.ip) ?? 1) - 1; if (n > 0) perIp.set(s.data.ip, n); else perIp.delete(s.data.ip); lobby.dequeue(s); if (me() && here()) here().drop(me()); });
   });
 }

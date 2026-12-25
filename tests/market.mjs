@@ -2,12 +2,13 @@
 import assert from 'node:assert/strict';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
+import { PAPERS } from './papers.mjs';
 import { EACH, TABLES } from '../server/market.js';
 import { STATE } from '../server/validate.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new Promise((ok, no) => s.timeout(3000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }; let pass = 0;
 async function test(name, over, fn) {
   const S = createServer({ softCap: 12, hardCap: 12, maxServers: 2, maxPerIp: 20, ...over }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${S.server.address().port}`;
-  const join = async (n, d = {}) => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }), got = { st: null, sold: [] }; open.push(s); s.on('market', q => { got.st = q; }); s.on('sold', q => got.sold.push(q)); await new Promise((ok, no) => { s.on('connect', ok); s.on('connect_error', no); }); const r = await ask(s, 'join', { adult: true, name: n, look, bid: n.repeat(32).slice(0, 32), region: 'pa', ...d }); assert.ok(r.ok, r.err); return { s, r, got, pid: r.pid, op: q => ask(s, 'market', q) }; };
+  const join = async (n, d = {}) => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }), got = { st: null, sold: [] }; open.push(s); s.on('market', q => { got.st = q; }); s.on('sold', q => got.sold.push(q)); await new Promise((ok, no) => { s.on('connect', ok); s.on('connect_error', no); }); const r = await ask(s, 'join', { ...PAPERS, name: n, look, bid: n.repeat(32).slice(0, 32), region: 'pa', ...d }); assert.ok(r.ok, r.err); return { s, r, got, pid: r.pid, op: q => ask(s, 'market', q) }; };
   try { await fn({ S, join }); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } finally { open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); }
 }
 const member = (S, p) => [...S.lobby.all.values()].flatMap(c => [...c.members.values()]).find(q => q.pid === p.pid);

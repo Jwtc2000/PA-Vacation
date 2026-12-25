@@ -38,7 +38,9 @@ export const config = {
   bookDir: process.env.BOOK_DIR || '',
   /** Opens the owner's tools (server/moderate.js) to whoever has this. At least 24 characters. Empty: closed. */
   ownerToken: process.env.OWNER_TOKEN || '',
-  /** Online play needs a yes to the age question (src/social/gate.ts). 'false' only for tests. */
+  /** A web address told of new reports, such as a Discord channel's webhook: how many and what for, nothing about anybody. Empty: nobody is told. */
+  alertUrl: /^https:\/\//.test(process.env.ALERT_WEBHOOK || '') ? process.env.ALERT_WEBHOOK : '',
+  /** Online play needs the answers from src/social/gate.ts: the age, the place, and the rules agreed to. 'false' only for tests. */
   ageGate: process.env.AGE_GATE !== 'false',
   /** When a player without an account is put out for good, their address stays shut this long too. Others behind the same address are kept out with them. */
   shutMs: int(process.env.SHUT_MS, 24 * 3600000),

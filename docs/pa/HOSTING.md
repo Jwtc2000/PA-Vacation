@@ -16,13 +16,16 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 
 - [ ] **City of Port Angeles map data.** The city's map server states no license ([NOTICE.md](../../NOTICE.md)). Ask the city, or leave those shapes out of the public game.
 - [ ] **The age check, report, block and chat filter** are merged and tried by two people.
-- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. Have someone who knows the law check it and the 18+ rule. Then fill in the name of the hosting company and take off the draft box. `tests/pa_privacy.test.ts` checks its numbers against the code; change the notice whenever the game starts keeping something new.
+- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. It was checked line by line against the code and against the law on 2026-12-25, but not by a lawyer; one hour of a lawyer's time on it and on the 18+ rule is still worth having. Before opening: fill in the name of the hosting company, check that it still says where the game is offered, and put the opening date in place of the draft box. `tests/pa_privacy.test.ts` checks its numbers and promises against the code; change the notice whenever the game starts keeping something new. [Privacy requests and promises](#privacy-requests-and-promises) lists what it commits you to.
+- [ ] **The [player rules and terms](../../public/terms.html)** are a draft too, and no lawyer has read them. They say nothing about which state's law applies or how a dispute is settled; those two are what to ask a lawyer first. Put the opening date in place of the draft box. When they change in a way that matters, change `RULES` in `server/rules.js` with the version on the page: every player is then asked to agree again.
+- [ ] **New York and Louisiana** stay on solo play, and so does everywhere outside the United States: the game asks for the player's state (`NOT_HERE` in `src/social/me.ts`). People can answer untruthfully, so some risk stays. New York's General Business Law article 45-B (from January 1, 2027) does not accept somebody's own word for their age, and Louisiana's R.S. 9:2717.4 covers online games with chat. Look every few months whether another state has a law like these, and add it to that list and to both pages.
+- [ ] **Names and pictures.** After your own first sign-in, look at **Authentication, Users** in Supabase: your entry must show an email address and no name or picture (`pa_plain` in the migrations removes them). This has only been tried on a stand-in database. If they are still there, the database log says why, and the privacy notice is not true yet.
 - [ ] **Credits** still open from the title screen and name OpenStreetMap, the original game and its author.
 - [ ] **A backup.** Supabase Free makes none. Turn on ours ([Backups](#backups)), copy one to your computer, and put it back once into a spare project to see that it works.
 
 ## 1. Supabase
 
-1. Make a free account and a project at https://supabase.com, in a West US region.
+1. Make a free account and a project at https://supabase.com, in a West US region. The privacy notice says the accounts are kept in the United States, so do not pick a region elsewhere.
 2. **SQL Editor**: paste each file in `supabase/migrations`, oldest first, and run it.
 3. **Authentication, URL Configuration**: Site URL `https://YOUR-ADDRESS`, and add the redirect address `https://YOUR-ADDRESS/**`. For testing at home also add `http://localhost:5199/**`.
 4. **Authentication, Sign In / Providers**: turn on Google, Discord or both. Each page there shows the callback address to paste into Google's or Discord's developer site, which gives you an id and a secret to paste back. Turn **Email** off: the free mail sender only allows 2 messages an hour. Both developer sites also ask for a link to the privacy notice: `https://YOUR-ADDRESS/privacy.html`. Before it shows the game's name and logo on its sign-in page, Google checks that you own the address, so a free duckdns.org one may not pass; a name of your own does.
@@ -92,19 +95,57 @@ bash hosting/restore.sh pa-backup-key.txt ~/pa-backups/DATE-game.sql.gz.age
 ## Looking after it
 
 - **Close an account:** in Supabase's Table Editor add a row to `pa_closed` with key `u:` and the account's id, and the reason. The player is put out within five minutes. With the reason `underage`, run `select pa_close('u:ID', 'underage')` in the SQL Editor instead, which also deletes their progress and friends. Delete the row to let someone back in.
-- **Reports**, with or without accounts, from the server itself. They are deleted after 90 days.
+- **Reports**, with or without accounts, from the server itself. They are deleted after 90 days unless they are on hold. Set `ALERT_WEBHOOK` in `.env` to hear of new ones.
 
   ```sh
   cd /opt/pa-vacation
   docker compose exec game node server/moderate.js                       # open reports
-  docker compose exec game node server/moderate.js close ID harassment   # closes the account behind one and puts them out at once
+  docker compose exec game node server/moderate.js warn ID               # a warning they have to read
+  docker compose exec game node server/moderate.js mute ID 24            # no chat and no voice for 24 hours
+  docker compose exec game node server/moderate.js ban ID 7              # closes the account for 7 days
+  docker compose exec game node server/moderate.js close ID harassment   # closes it for good and puts them out at once
   docker compose exec game node server/moderate.js dismiss ID            # nothing wrong
+  docker compose exec game node server/moderate.js hold ID 365           # keeps a report past its 90 days; release ID ends that
+  docker compose exec game node server/moderate.js log                   # what you decided, and the keys to undo it with reopen
   ```
 
+  Each report lists what was decided about that player before. The [player rules](../../public/terms.html) promise steps: a warning, a mute, a closure for a while, a closure for good. Threats, hate, sexual harassment and cheating can go straight to the last. Someone who writes that they are under 18 is paused by the game: `close ID underage` if it looks true, `dismiss ID` if it was a joke or a mistake. Look at those first, because the player is out until you do.
   It works because `OWNER_TOKEN` is in `.env`, where `setup.sh` put a random one. The same tools do not answer from the internet.
 - **A leaked owner token:** put a new one in `.env` (`openssl rand -hex 24`) and run `docker compose up -d`.
 - **Too slow or full:** `/health` shows players, people waiting and processor use. 23 players used 5% of one core and 85 MB in a test. Raise `MAX_PLAYERS` in `.env`, and `mem_limit` in `compose.yaml` on a larger server.
 - **Turn it off:** `docker compose down`. **Go back a version:** put the older commit's id in place of `live` in `compose.yaml`.
 - **A leaked secret key:** make a new one in Supabase, put it in `.env`, run `docker compose up -d`, then delete the old one.
 
-Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`. Money and progress from playing online are then small files in `/opt/pa-vacation/data/players` (`BOOK_DIR`), one for each browser. With accounts they are in the `pa_books` table.
+Without the Supabase settings the game still runs, with everyone a guest. In that case set `ACCOUNTS_REQUIRED` to `false`. Money and progress from playing online are then small files in `/opt/pa-vacation/data/players` (`BOOK_DIR`), one for each browser. With accounts they are in the `pa_books` table. The privacy notice only describes play with accounts. Guests have no way to see or delete what is kept about them, so do not open the game to the public this way without adding that to the notice first.
+
+## Privacy requests and promises
+
+The [privacy notice](../../public/privacy.html) makes promises that no code keeps for you. This is the list.
+
+- **Answer within 30 days** when someone writes to the notice's address to see, correct or delete what is kept about them. Act only on mail from the address of the account itself: find it under **Authentication, Users** in Supabase, which also shows the account's id.
+- **A copy of what is kept.** In the SQL Editor, with the id in place of `ID`:
+
+  ```sql
+  select * from pa_accounts where id = 'ID';
+  select at, op, why, till from pa_log where key = 'u:ID';
+  select region, at, data from pa_saves where id = 'ID';
+  select data from pa_books where key = 'u:ID';
+  select other, name, at from pa_friends where key = 'u:ID';
+  select other, name, at from pa_blocks where key = 'u:ID';
+  select at, body - 'by' as report, outcome from pa_reports where who_key = 'u:ID';   -- never who reported them
+  select at, body, outcome from pa_reports where by_key = 'u:ID';
+  ```
+
+  Send it with the email address that **Authentication, Users** shows for them.
+- **Unused accounts** are deleted by the server after 24 months, and a closed account's progress after 12. Nothing to do.
+- **Deleting for someone who cannot do it in the game**, such as the owner of a closed account or a parent writing for a child: run `select pa_forget('ID')`, then delete the user under **Authentication, Users**. The row in `pa_closed` stays. Nothing remembers the Google or Discord account itself, so that person can sign in again as somebody new.
+- **Someone under 18.** Close the account with the report tool, or with `select pa_close('u:ID', 'underage')`. The server then deletes their sign-in as well, within five minutes. Check under **Authentication, Users** that it is gone.
+- **Something that looks like the sexual exploitation of a child.** Do not copy or forward it. Run `hold ID 365`, close the account, and report it at https://report.cybertip.org as soon as you can. Federal law (18 U.S.C. 2258A) requires the report and requires keeping what was reported for one year. Threats to someone's life go to the police: 911, or https://tips.fbi.gov.
+- **The police, a court or a lawyer asks for something.** Run `hold` on the reports concerned first. Ask for the request in writing, and do not hand anything out by phone or chat. Who somebody is needs a subpoena; what they wrote needs a warrant (18 U.S.C. 2703). Private people, parents and other players never get somebody's chat without that person's consent or a court's order (18 U.S.C. 2702). When a life is in danger you may give the police what they need at once. Write down who asked, when, and what you gave. For anything beyond that, ask a lawyer before answering.
+- **Closing the game for good.** Post it on the title screen at least 14 days ahead. Then turn the game off, delete the Supabase project, the server and every backup, here and on your computer, except what is on hold, and delete the Google and Discord sign-in apps. Whoever takes over the accounts may only have those whose owners agree.
+- **Backups** hold deleted accounts for up to 30 days, here and on your computer. After putting a backup back, delete again whoever was deleted since that night, and close again whoever was closed.
+- **If accounts or reports are exposed:** write to the signed-in players by email and put a line on the title screen, without delay. Washington's law on this is RCW 19.255.010, and Discord asks to be told too.
+- **Before the notice changes in a way that matters:** post the new one with its date, and put a line on the title screen at least 14 days ahead. If it changes what happens with what Google or Discord tell the game, signed-in players must be asked to agree first, which needs a small addition to the game.
+- **Email addresses are for answering people and for security warnings only.** Never send news or invitations to them.
+- **Supabase's own records.** Under **Authentication, Audit Logs**, turn off **Write audit logs to the database**. The game does not use them, and Supabase does not say whether they go when an account is deleted.
+- **The hosting company and Supabase work for you.** Supabase's data processing addendum is part of its terms of service. Check that the hosting company has one too, and name the company in the notice.
