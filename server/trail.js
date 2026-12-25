@@ -30,7 +30,7 @@ const suits = (need, mode) => need === 'car' ? mode === CAR : need === 'foot' ? 
 export function follow(m, q, now = Date.now()) {
   const p = m.state; if (!p) return; const ax = p.readFloatLE(0), az = p.readFloatLE(8), x = q.readFloatLE(0), z = q.readFloatLE(8), d = Math.hypot(x - ax, z - az), v = d / Math.max(.05, (now - (m.trailAt ?? now)) / 1000), mode = q[16], T = trail(m); m.trailAt = now; if (d > 400) return; // a teleport
   if (mode === PLANE) { fly(T, q, ax, az, x, z, v); return; }
-  if (mode !== 0 && v > 2) for (const [k, C] of RACES) for (let i = 0; i < C.length; i++) if (Math.abs(C[i][0] - x) < 500 && off(C[i][0], C[i][1], ax, az, x, z) < PASS) (T.race[k] ??= new Set()).add(i);
+  if (v > 2) for (const [k, C] of RACES) for (let i = 0; i < C.length; i++) if (Math.abs(C[i][0] - x) < 500 && off(C[i][0], C[i][1], ax, az, x, z) < PASS) (T.race[k] ??= new Set()).add(i);
   for (const [k, S] of Object.entries(SOLO)) {
     const [bx, bz] = S.job.at; let j = T.jobs[k]; if (!j?.hit.size && !(j?.sand > 0) && Math.hypot(x - bx, z - bz) < START) j = T.jobs[k] = { m: 0, sand: 0, hit: new Set() };
     if (!j) continue; if (d < 60) j.m += d; if (!suits(S.job.need, mode)) continue;
