@@ -40,6 +40,7 @@ export interface NavEdge { a: number; b: number; p: number[]; l: number; w: numb
 export interface NavGraph { n: number[]; e: NavEdge[]; adj: number[][] }
 export interface Ride { kind: 'bike' | 'scooter' | 'board' | 'car' | 'boat' | 'plane'; type: string; pos: THREE.Vector3; yaw: number; speed: number; camH: number; camD: number; /** Extra field of view, in degrees. */ fov?: number; seat?: THREE.Vector3; group: THREE.Group; color: string; /** How far the nose is turned from the way it is going. */ slip: number; /** +1 or -1 while drifting. */ drift: number; charge: number; marking: boolean }
 import { CityBuses } from './citybus';
+import { cab } from '../regions/pa/duty';
 interface Car extends Driver { /** Speed limits and stop signs (src/regions/pa/rules.ts). */ zeal?: number; halt?: Ruled['halt']; color: number; next: [number, 1 | -1] | null; p: THREE.Vector3; pitch: number; max: number; wait: number; col?: RAPIER.Collider; lock?: number; honk: number; roll: number; /** How long it has been letting others by. */ held?: number; /** City buses: the last stop served, and how long this one has been waiting. */ served?: string; rest?: number; /** Knocked out of its lane (src/regions/pa/shove.ts): sliding, or on its way back. */ loose?: Loose; tilt?: number }
 
 
@@ -191,7 +192,7 @@ export class Vehicles {
   update(dt: number) {
     const r = this.cur, I = G.input, P = G.player;
     this.nu.stream(); if (r) this.small(r, dt);
-    if (I.consume('ride') && !P.frozen) { if (r) this.leave(); else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else if (!this.nu.refused()) this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
+    if (I.consume('ride') && !P.frozen) { if (r) { if (!cab.held()) this.leave(); } else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else if (!this.nu.refused()) this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
     this.dr.wild.smash.update(dt); this.sig?.update(dt); this.shove?.update(dt); this.taking?.update(dt); this.trafficUpdate(dt); this.drawPools();
   }
   /** Riding along a wall after a jump: n points out of the wall, side is 1 when it is on the left, spent remembers walls used since touching the ground. */
@@ -213,7 +214,7 @@ export class Vehicles {
     if (r.kind === 'board') { if (this.nu.step(r, dt, this.RB.board, this.ride, this.hold)) this.leave(); return; }
     if (r.kind === 'boat') { boats.step(r, dt, this.hold); return; }
     if (r.kind === 'plane') { planes.step(r, dt, this.hold); return; }
-    if (r.kind === 'car') { this.dr.step(r, dt, this.ride, this.hold); return; }
+    if (r.kind === 'car') { if (cab.up) return; /* on a tow truck (src/regions/pa/duty.ts) */ this.dr.step(r, dt, this.ride, this.hold); return; }
     const wall = this.wallride(r, dt), W = this.wr; W.k = wall ? Math.min(1, W.k + dt * 6) : Math.max(0, W.k - dt * 6);
     const tune = G.gear.tune, I = G.input, P = G.player, a = P.frozen ? { x: 0, y: 0 } : this.hold ? { x: 0, y: 0 } : I.axis(), K = r.kind, SP = sprint(REGION.uw), fast = K === 'bike' && I.held('sprint') && (REGION.uw || !P.frozen && !this.hold), max = K === 'bike' ? (fast ? SP.bike : 8) : 13.5 * tune.top, acc = K === 'bike' ? (fast ? SP.bikeAcc : 3.4) : 7 * tune.top, T = G.world.T, f = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), slope = REGION.uw ? T.at(r.pos.x + f.x, r.pos.z + f.z) - T.at(r.pos.x - f.x, r.pos.z - f.z) : rise(r.pos, f, 1); const th = this.hold ? 0 : clamp(a.y + I.pad.rt - I.pad.lt, -1, 1); if (this.hold) r.speed = 0;
     this.driftStep(r, a.x, dt);
@@ -271,6 +272,8 @@ export class Vehicles {
   private closed: ((x: number, z: number) => boolean) | null = null;
   private close() { const R = G.trials.run, c = R ? R.c.c : G.race.mine && G.race.s.phase !== 'over' ? G.race.c : null; this.closed = c ? (x, z) => c.near(x, z).d < 11 : null; }
   private shelters = new Map<string, [number, number, number][]>(); private stopAt = new Map<number, { s: number; lat: number }[]>();
+  /** The bus shelter within r metres of a point, or undefined. */
+  shelterNear(x: number, z: number, r: number) { for (const l of this.shelters.values()) for (const [a, b] of l) if (Math.hypot(a - x, b - z) < r) return { x: a, z: b }; }
   /** Bus shelters on the right of a lane: metres along it, and how far they stand from the middle of the street. One round the corner faces another street and does not count. */
   stopsOn(e: number, d: 1 | -1) {
     const key = e * 2 + (d > 0 ? 1 : 0), had = this.stopAt.get(key); if (had) return had; const E = this.car.e[e], L: { s: number; lat: number }[] = [], o = { x: 0, z: 0, dx: 0, dz: 0 };
