@@ -30,3 +30,5 @@
 .kinds~.cbox{min-height:96px}@media(max-width:560px){.kinds{grid-template-columns:1fr}}
 /* the taxi's box (src/regions/pa/duty.ts) and the other goals share a corner */
 #ui:has(.race.cab.ride) .race:not(.cab),#ui:has(.race:not(.cab):not([style*="display: none"])) .race.cab:not(.ride){visibility:hidden}
+/* Overpass draws its middle dot up against the next word, so that one character comes from National Park. */
+@font-face{font-family:'Overpass Variable';font-style:normal;font-weight:100 900;font-display:swap;src:url(../../node_modules/@fontsource-variable/national-park/files/national-park-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+00B7}

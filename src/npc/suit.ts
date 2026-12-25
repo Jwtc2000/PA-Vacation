@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Person } from './chars';
+import { REGION } from '../core/region';
+import { ours } from '../regions/pa/gear';
 
 export type Wear = 'husky' | 'duck' | 'finger' | 'hoodie' | 'ricks' | 'chef';
 const V = THREE.Vector3, GREY = '#8b919c', WHITE = '#f4f1ea', DARK = '#3b3f49', PURPLE = '#4b2e83', GOLD = '#e8c547';
@@ -23,7 +25,7 @@ export function wear(p: Person, kind: Wear): () => void {
   /** A padded tube between two joints. */
   const limb = (bone: string, a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number, m: THREE.Material) => { const d = b.clone().sub(a), L = d.length(), q = new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), d.normalize()), e = new THREE.Euler().setFromQuaternion(q), n = 8, pts: THREE.Vector2[] = []; for (let i = 0; i <= n; i++) { const k = i / n; pts.push(new THREE.Vector2((r0 + (r1 - r0) * k) * (.82 + .18 * Math.sin(Math.PI * k) ** .5), k * L)); } put(bone, new THREE.LatheGeometry(pts, 16), m, a, e); sph(bone, r0 * .86, m, a, 1, 1, 1, undefined, 14); sph(bone, r1 * .86, m, b, 1, 1, 1, undefined, 14); };
   const H = at('Head'), top = H.clone().add(new V(0, .11, .015)), o = (x: number, y: number, z: number) => top.clone().add(new V(x, y, z));
-  if (kind === 'hoodie') {
+  if (!REGION.uw && ours(kind, { at, put, sph, mat })) { /* PA-Vacation: src/regions/pa/gear.ts */ } else if (kind === 'hoodie') {
     // the pullover itself is the knitted sweater mesh in gold (see HOODIE in chars.ts), so it bends with the body; these are the parts that make it a hoodie
     const c = mat('#e0bb3c', .95), rib = mat('#c3962a', .95), dkc = mat('#8a6617', .95), s1 = at('spine_01'), s3 = at('spine_03'), nk = at('neck_01');
     put('spine_03', new THREE.TorusGeometry(.083, .021, 10, 28), c, nk.clone().add(new V(0, .0, -.004)), new THREE.Euler(Math.PI / 2 - .38, 0, 0)); sph('spine_03', .1, c, nk.clone().add(new V(0, -.03, -.095)), 1.15, 1.05, .5); sph('spine_03', .068, dkc, nk.clone().add(new V(0, .03, -.082)), 1.15, .5, .6);

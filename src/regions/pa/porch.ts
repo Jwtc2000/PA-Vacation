@@ -2,7 +2,7 @@
  *  A house gets a painted door, steps down to the ground, a lamp or a small porch roof, and a path to the sidewalk; flats, offices and schools get glass doors. */
 import { roofing } from './eaves';
 import { drawn } from './facades';
-import { behind, hood } from './fronts';
+import { behind, doorAt, hood } from './fronts';
 import { railing } from './stoop';
 import type { BData, ChunkData } from '../../world/types';
 import type { Col, Geo, V3 } from '../../world/geo';
@@ -15,12 +15,12 @@ const HALLS = new Set(['store', 'panel', 'brick', 'brickmod', 'stone', 'brickold
 
 /** The place for the door: on the wall the map data names, beside the windows of a house, or in place of one on a larger building. */
 export function doorOf(b: BData): Door | null {
-  const w = b.bg ? null : behind(b); if (w) { const n = Math.max(1, bays(STYLES[b.s], w.L)), at = n > 1 ? w.L * Math.round(n / 2) / n : w.L - .85; return { x: w.ax + w.ux * at, z: w.az + w.uz * at, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, room: w.L / n, lo: -at, hi: w.L - at, deep: w.d }; }
+  const w = b.bg ? null : behind(b); if (w) { const n = Math.max(1, bays(STYLES[b.s], w.L)), at = drawn(b, b.po![0]) ? doorAt(b)! - b.po![1] : n > 1 ? w.L * Math.round(n / 2) / n : w.L - .85; return { x: w.ax + w.ux * at, z: w.az + w.uz * at, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, room: w.L / n, lo: -at, hi: w.L - at, deep: w.d }; }
   const e = b.en?.find(q => q[4]) ?? b.en?.[0], home = b.s === 'house'; if (!e || b.bg || !home && !HALLS.has(b.s)) return null; const q = pts(b.p); let best: Door | null = null, near = .4;
   for (let i = 0; i < q.length; i++) {
     const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < (home ? 4 : 3) || !home && drawn(b, i) /* its doors are where the photo has them */) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = Math.min(L, Math.max(0, (e[0] - ax) * ux + (e[1] - az) * uz)), d = Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]); if (d >= near || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
     const n = Math.max(1, bays(STYLES[b.s], L)), w = L / n; let at: number;
-    if (!home) at = (Math.min(n - 1, Math.floor(t / w)) + .5) * w; else if (n > 1) at = Math.min(n - 1, Math.max(1, Math.round(t / w))) * w; else at = L - .85;
+    if (home && drawn(b, i)) at = Math.min(L - .6, Math.max(.6, t)); /* where the photo has it */ else if (!home) at = (Math.min(n - 1, Math.floor(t / w)) + .5) * w; else if (n > 1) at = Math.min(n - 1, Math.max(1, Math.round(t / w))) * w; else at = L - .85;
     near = d; best = { x: ax + ux * at, z: az + uz * at, ux, uz, nx: e[2], nz: e[3], room: w, lo: -at, hi: L - at };
   } return best;
 }
