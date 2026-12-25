@@ -1,5 +1,5 @@
 /** Gulls along the Port Angeles waterfront: some wheel over the water, some stand on the marina's and City Pier's piles and on driftwood, and those lift off when
- *  someone walks up. Like the eagle they are scenery, each screen has its own, and by night they all sit. One model in two poses (tools/pa/make_shore.mjs),
+ *  someone walks up. Like the eagle they are scenery, each screen has its own, and by night they all sit. One model in two poses (tools/pa/make_crow.mjs),
  *  drawn in two calls however many there are. */
 import * as THREE from 'three';
 import { G } from '../../../core/ctx';
@@ -15,7 +15,7 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0
 class Gulls {
   private asked = false; private fly?: THREE.InstancedMesh; private stand?: THREE.InstancedMesh; private flap!: THREE.InstancedBufferAttribute; private birds: Gull[] = []; private poles: XZ[] = []; private spots: Perch[] = []; private look = 0; private cry = 6; private at = new THREE.Vector3(1e9, 0, 0);
   private async load() {
-    const L = await parts('gull'), a = L.get('fly')!, b = L.get('stand')!, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }), w = m.clone(); this.flap = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); a.g.setAttribute('flap', this.flap);
+    const L = await parts('gull'), a = L.get('fly')!, b = L.get('stand')!, m = b.m, w = m.clone(); this.flap = new THREE.InstancedBufferAttribute(new Float32Array(N), 1); a.g.setAttribute('flap', this.flap);
     w.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float flap;').replace('#include <begin_vertex>', '#include <begin_vertex>\n{float k=max(0.,abs(transformed.x)-.09);transformed.y+=flap*k*(.75+k*.9)+.1*k;transformed.x*=1.-abs(flap)*k*.3;}'); };
     const make = (g: THREE.BufferGeometry, q: THREE.Material) => { const i = new THREE.InstancedMesh(g, q, N); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = i.receiveShadow = true; G.scene.add(i); return i; }; this.fly = make(a.g, w); this.stand = make(b.g, m); this.poles = piles(layout().floats);
   }

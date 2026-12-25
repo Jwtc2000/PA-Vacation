@@ -16,5 +16,5 @@ const FIXED = ['ambulance', 'police', 'bus', 'foodtruck', 'pizzatruck'];
 export const OWN_PAINT = OWN.filter(n => !FIXED.includes(n));
 /** What only the campus shows, and the build leaves out: its statues, Seattle's tower, the giants and the flying hero of its missions, and baked props that nothing asks for. Below public/assets/. */
 export const CAMPUS = [...['bin', 'recycle', 'hoop', 'pc', 'shelf', 'scope', 'pigeon', 'gull', 'crow', 'dog', 'washington', 'needle'].map(n => `models/x/${n}.glb`), ...['fig_bust', 'fig_girl', 'fig_man', 'gw'].map(n => `models/${n}.glb`),
-  ...['goose', 'chess_pieces', 'chess_set', 'rubber_duck_toy', 'balloon', 'chute', 'blade', 'shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02', 'x/maple2', 'x/pine2', 'x/uwfm'].map(n => `models/${n}.glb`), 'tex/art.webp',
+  ...['goose', 'chess_pieces', 'chess_set', 'rubber_duck_toy', 'balloon', 'chute', 'blade', 'shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02', 'x/maple2', 'x/pine2', 'x/uwfm', 'husk'].map(n => `models/${n}.glb`), 'models/husk.webp', 'models/husk_fur.webp', 'tex/art.webp',
   'chars/giant_f.glb', 'chars/giant_m.glb', 'chars/s_giant.webp', 'chars/ss.glb', 'chars/s_ss.webp', 'space'];

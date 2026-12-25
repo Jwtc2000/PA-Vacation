@@ -6,22 +6,25 @@ import { Bird } from '../game/shift/cast';
 import { DogBody } from '../pals/dog';
 import { gooseMaker } from './geese';
 import type { Person } from './chars';
-import { Flier, Walker } from './critter';
+import { Walker } from './critter';
+import { Beast } from '../regions/pa/nature/beast';
+import { Wings } from '../regions/pa/nature/wings';
+import { REGION } from '../core/region';
 
 /** Whoever the pet belongs to. */
 export interface Owner { x: number; y: number; z: number; yaw: number; /** Metres per second. */ pace: number; /** On foot and upright. */ foot: boolean; who?: Person }
 const RUN: Record<PetId, number> = { dog: 7.5, cat: 7, goose: 6.8, crow: 13, corgi: 6.6 };
 const V = new THREE.Vector3();
 export class Companion {
-  root: THREE.Group; dog?: DogBody; four?: Walker; goose?: Bird; crow?: Flier; /** Where the crow has been sent, if anywhere. */ errand?: { to: () => THREE.Vector3; done: () => void };
+  root: THREE.Group; dog?: DogBody; four?: Walker; beast?: Beast; goose?: Bird; crow?: Wings; /** Where the crow has been sent, if anywhere. */ errand?: { to: () => THREE.Vector3; done: () => void };
   /** Seconds left of a trick. */ trick = 0; private act = ''; private still = 0; private ray = 0; private gy = 0; private spin = 0; /** 1 right, -1 left. */ private hand = 1;
   private constructor(public kind: PetId) { this.root = new THREE.Group(); }
   static async make(kind: PetId, at: { x: number; y: number; z: number }) {
-    const c = new Companion(kind); if (kind === 'dog') { c.dog = await DogBody.make(); c.dog.root.scale.setScalar(.6); c.root = c.dog.root; } else if (kind === 'goose') { const b = (await gooseMaker())(); c.goose = new Bird(b); c.root = b.root; } else if (kind === 'crow') { c.crow = new Flier('crow'); c.root = c.crow.root; } else { c.four = new Walker(kind); c.root = c.four.root; }
+    const c = new Companion(kind); if (!REGION.uw && (kind === 'dog' || kind === 'cat' || kind === 'corgi')) { c.beast = new Beast(kind === 'corgi' ? 'beagle' : kind); c.root = c.beast.root; } else if (kind === 'dog') { c.dog = await DogBody.make(); c.dog.root.scale.setScalar(.6); c.root = c.dog.root; } else if (kind === 'goose') { const b = (await gooseMaker())(); c.goose = new Bird(b); c.root = b.root; } else if (kind === 'crow') { c.crow = new Wings('crow'); c.root = c.crow.root; } else { c.four = new Walker(kind); c.root = c.four.root; }
     c.root.position.set(at.x, at.y, at.z); c.gy = at.y; G.scene.add(c.root); return c;
   }
   /** Shows a trick for a moment. */
-  perform(t: string, sec = 2.4) { this.act = t; this.trick = sec; this.spin = 0; if (this.dog) this.dog.go(t === 'sit' ? 'sitting' : t === 'shake' ? 'shake' : t === 'roll over' ? 'rollover' : 'play_dead'); if (this.goose) this.goose.honk(sec); if (this.crow) this.crow.call(); }
+  perform(t: string, sec = 2.4) { this.act = t; this.trick = sec; this.spin = 0; if (this.beast) this.beast.perform(t === 'shake' ? 'shake' : t === 'roll over' ? 'roll' : t === 'play dead' ? 'dead' : ''); if (this.dog) this.dog.go(t === 'sit' ? 'sitting' : t === 'shake' ? 'shake' : t === 'roll over' ? 'rollover' : 'play_dead'); if (this.goose) this.goose.honk(sec); if (this.crow) this.crow.call(); }
   update(dt: number, o: Owner) {
     if (this.crow) { this.fly(dt, o); return; } const q = this.root.position, rx = -Math.cos(o.yaw), rz = Math.sin(o.yaw), lat = (q.x - o.x) * rx + (q.z - o.z) * rz; if (lat * this.hand < -.5) this.hand = -this.hand; /* keeps to the side it is on, so it never walks through its person */ const side = (o.foot ? 1.05 : 1.5) * this.hand, tx = o.x + rx * side - Math.sin(o.yaw) * .45, tz = o.z + rz * side - Math.cos(o.yaw) * .45; let dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz);
     // left far behind (a car, a wall, a jump to another place): it turns up at your side once you slow down
@@ -33,10 +36,11 @@ export class Companion {
     this.ray -= dt; if (this.ray <= 0 && (v > .05 || this.ray < -1)) { this.ray = .07; const y = G.player.floor(q.x, Math.max(q.y, o.y) + 1.1, q.z, 7); if (Math.abs(y - o.y) < 5) this.gy = y; } q.y += (this.gy - q.y) * damp(16, dt); void dx; void dz;
     const sit = this.trick <= 0 && this.still > 3 ? 1 : 0;
     if (this.dog) { const D = this.dog; D.speed = v; D.wag = .7; if (this.trick <= 0) { const w = sit ? 'sitting' : 'standing'; if (D.act !== w) D.go(w); } D.update(dt); }
+    if (this.beast) { const F = this.beast; F.speed = v; F.joy = this.trick > 0 ? 1 : this.kind === 'cat' ? .3 : .6; if (this.trick <= 0) { F.sit = sit; F.perform(''); } F.update(dt); }
     if (this.four) { const F = this.four; F.speed = v; F.joy = this.kind === 'cat' ? .25 : .8; if (this.trick <= 0) { F.sit = sit; F.roll = 0; } F.update(dt); }
     if (this.goose) { this.goose.walk = Math.min(1.4, v / 1.6); this.goose.open = this.trick > 0 && this.act !== 'stare into your soul' ? 1 : v > 4 ? .5 : 0; this.goose.nod = sit && Math.sin(G.t * .6) > .7 ? .9 : 0; this.goose.update(dt); }
   }
-  private tricks(dt: number) { const F = this.four; if (!F) return; F.joy = 1; F.sit = this.act === 'sit' || this.act === 'shake' ? 1 : 0; F.roll = this.act === 'roll over' || this.act === 'play dead' ? 1 : 0; if (this.act === 'spin') { this.spin += dt; this.root.rotation.y += dt * 8; } if (this.act === 'ignore you on purpose') { F.sit = 1; F.joy = 0; } }
+  private tricks(dt: number) { const F = this.four ?? this.beast; if (!F) return; F.joy = 1; F.sit = this.act === 'sit' || this.act === 'shake' ? 1 : 0; if (F instanceof Walker) F.roll = this.act === 'roll over' || this.act === 'play dead' ? 1 : 0; if (this.act === 'spin') { this.spin += dt; this.root.rotation.y += dt * 8; } if (this.act === 'ignore you on purpose') { F.sit = 1; F.joy = 0; } }
   /** Crows ride on a shoulder when their person stands still, walk about if there is none to sit on, and fly alongside otherwise. */
   private fly(dt: number, o: Owner) {
     const C = this.crow!, q = this.root.position; this.root.visible = true; this.trick -= dt; const sh = o.who?.bones.upperarm_r, perch = !!sh && o.foot && o.pace < 2.2, to = V; if (this.errand) to.copy(this.errand.to()); else if (perch) { sh.getWorldPosition(to); to.y += .055; to.x += Math.cos(o.yaw) * .035; to.z -= Math.sin(o.yaw) * .035; } else to.set(o.x - Math.cos(o.yaw) * .9 + Math.sin(G.t * .9) * .5, o.y + 2.1 + Math.sin(G.t * 1.3) * .25, o.z + Math.sin(o.yaw) * .9 + Math.cos(G.t * .7) * .5);
@@ -44,5 +48,5 @@ export class Companion {
     if (sat) { this.still += dt; q.copy(to); C.air = 0; C.speed = 0; this.root.rotation.y += angDiff(this.root.rotation.y, o.yaw) * damp(10, dt); this.root.rotation.x = 0; } else { this.still = 0; const dx = to.x - q.x, dy = to.y - q.y, dz = to.z - q.z, s = Math.min(d, v * dt); if (d > .01) { q.x += dx / d * s; q.y += dy / d * s; q.z += dz / d * s; } C.air = 1; C.speed = v; C.beat = .45 + Math.max(0, Math.min(1, dy + (v < 5 ? .5 : 0))) * .55; if (Math.hypot(dx, dz) > .25) this.root.rotation.y += angDiff(this.root.rotation.y, Math.atan2(dx, dz)) * damp(7, dt); else if (!this.errand) this.root.rotation.y += angDiff(this.root.rotation.y, o.yaw) * damp(4, dt); if (this.errand && d < .3) { const e = this.errand; this.errand = undefined; e.done(); } }
     C.update(dt);
   }
-  dispose() { this.root.removeFromParent(); this.four?.dispose(); this.crow?.dispose(); }
+  dispose() { this.root.removeFromParent(); this.four?.dispose(); this.beast?.dispose(); this.crow?.dispose(); }
 }

@@ -507,9 +507,24 @@ const SHOP = [
 		lvl: 6,
 		note: "+16% top speed"
 	},
+	...REGION.uw ? [] : [{
+		id: "pet-cat",
+		n: "Tabby cat",
+		kind: "pet",
+		price: 150,
+		lvl: 1,
+		note: "Follows you when she feels like it"
+	}, {
+		id: "pet-dog",
+		n: "Trail dog",
+		kind: "pet",
+		price: 300,
+		lvl: 2,
+		note: "Follows you and learns tricks"
+	}],
 	{
 		id: "pet-corgi",
-		n: "Corgi",
+		n: REGION.uw ? "Corgi" : "Beagle",
 		kind: "pet",
 		price: 600,
 		lvl: 6,
@@ -2382,7 +2397,8 @@ const PETS = [
 			"roll over",
 			"play dead"
 		],
-		blurb: "Good boy. Has never had a bad thought."
+		blurb: "Good boy. Has never had a bad thought.",
+		shop: REGION.uw ? void 0 : "pet-dog"
 	},
 	{
 		id: "cat",
@@ -2394,7 +2410,8 @@ const PETS = [
 			"ignore you on purpose",
 			"spin"
 		],
-		blurb: "Will love you on her own schedule."
+		blurb: "Will love you on her own schedule.",
+		shop: REGION.uw ? void 0 : "pet-cat"
 	},
 	{
 		id: "goose",
