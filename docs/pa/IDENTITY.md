@@ -101,6 +101,7 @@ The cars, pickups, vans, trucks and buses on the streets are our own (`src/pa/mo
 ## Sound
 
 - **Title:** a ship's horn, then Chill Wave, wide and unhurried, to go with the slow glide over the water.
+- **Menus, phone and rewards:** things you could pick up on the beach. A tap on driftwood for a click, cedar bars for good news, a drop of water for something found, a brass buoy bell for a message. All in the title music's scale; forward rises, back falls, and "no" is a knock without a note. A finished mission climbs five notes, one for each line of the logo. `tools/pa/make_ui_sounds.py` makes them.
 - **In town:** porch and pier music. Acoustic guitar, banjo, accordion, upright bass, brushed drums; reverb guitar for driving. 70 to 110 beats a minute, or up to 170 for surf.
 - **On the phone:** the rest of what people here play. Classic punk and hardcore next to 2000s pop-punk, post-hardcore and emo, then smaller sections of rock and hip-hop. Each kind has its own button. Garage recordings and small bands fit better than polished ones. No slurs.
 - **Up the ridge:** less and less. Single guitar or piano notes, then wind.

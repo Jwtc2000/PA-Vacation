@@ -2909,5 +2909,161 @@
    "razogrev"
   ],
   "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 155385",
+  "use": "sound ours/ui_shutter",
+  "title": "3 Analog Camera Shutters",
+  "source": "https://freesound.org/s/155385/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "jgrzinich"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 271010",
+  "use": "sound ours/ui_shutter",
+  "title": "Camera Shutter Click",
+  "source": "https://freesound.org/s/271010/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Kodack"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 390620",
+  "use": "sound ours/ui_shutter",
+  "title": "Kodak Retinette load and shutter.mp3",
+  "source": "https://freesound.org/s/390620/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Juanele96"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 351304",
+  "use": "sound ours/ui_cash",
+  "title": "Cha Ching.wav",
+  "source": "https://freesound.org/s/351304/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "guest"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 209578",
+  "use": "sound ours/ui_cash",
+  "title": "Cash Register Purchase",
+  "source": "https://freesound.org/s/209578/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Zott820"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 334937",
+  "use": "sound ours/ui_spend",
+  "title": "Coin Bounced:Dropped on Wooden Desk (Medium).mp3",
+  "source": "https://freesound.org/s/334937/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "dominictreis"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 391951",
+  "use": "sound ours/ui_spend",
+  "title": "coins dropped on wood",
+  "source": "https://freesound.org/s/391951/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "ssierra1202"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 420463",
+  "use": "sound ours/ui_eat",
+  "title": "crunch munch.WAV",
+  "source": "https://freesound.org/s/420463/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "daustin13"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 398764",
+  "use": "sound ours/ui_eat",
+  "title": "chips - crunch - short.wav",
+  "source": "https://freesound.org/s/398764/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "Anthousai"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 391948",
+  "use": "sound ours/ui_splash",
+  "title": "small splash",
+  "source": "https://freesound.org/s/391948/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "ssierra1202"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 398038",
+  "use": "sound ours/ui_splash",
+  "title": "water splash 1",
+  "source": "https://freesound.org/s/398038/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "swordofkings128"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 386440",
+  "use": "sound ours/ui_splash",
+  "title": "Water splash & drops 2",
+  "source": "https://freesound.org/s/386440/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "giddster"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 88499",
+  "use": "sound ours/ui_ball",
+  "title": "ball tap catch basketball.wav",
+  "source": "https://freesound.org/s/88499/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "shakaharu"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
  }
 ]
