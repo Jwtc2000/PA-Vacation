@@ -100,9 +100,13 @@ The cars, pickups, vans, trucks and buses on the streets are our own (`src/pa/mo
 
 The bicycle, the skateboard and the kick scooter come from `tools/pa/cars/rides.py`, the same way. A rider's hands and feet find the bars, pedals and deck by the shape, so try a changed one with somebody on it.
 
+Clam Transit's bus (`src/regions/pa/fleet/clambus.ts`) is white over navy, and the light blue line along its side is the climb from City Pier to Hurricane Ridge, front bumper to back. The Olympics are on its tail, scallop shells on its seats.
+
 ## Street furniture
 
 Lamps, benches, shelters, bins, signals and the rest are in `src/pa/props.ts`: cedar, black iron, galvanised steel and the sea green, as on the waterfront. Other code lights the lamps and sits people down on the benches, so keep the measures named at the top of that file.
+
+Trees, hedges and garden shrubs are what grows here: bigleaf maple, red alder, cherry, Douglas fir, western red cedar, salal, Oregon grape, snowberry, red-flowering currant and sword fern. They are painted and built when the game starts (`src/regions/pa/plants/`), and show flowers and berries in their months. In the chess set (`src/pa/chessmen.ts`) the rooks are lighthouses, the knights orcas, and the king wears a mariner's star.
 
 ## Sound
 
