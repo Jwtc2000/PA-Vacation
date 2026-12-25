@@ -154,13 +154,14 @@ The [privacy notice](../../public/privacy.html) makes promises that no code keep
   select data from pa_books where key = 'u:ID';
   select other, name, at from pa_friends where key = 'u:ID';
   select other, name, at from pa_blocks where key = 'u:ID';
-  select at, body - 'by' as report, outcome from pa_reports where who_key = 'u:ID';   -- never who reported them
+  select at, body - 'by' as report, outcome, codes from pa_reports where who_key = 'u:ID';   -- never who reported them
   select at, body, outcome from pa_reports where by_key = 'u:ID';
   ```
 
   Send it with the email address that **Authentication, Users** shows for them.
 - **Unused accounts** are deleted by the server after 24 months, and a closed account's progress after 12. Nothing to do.
 - **Deleting for someone who cannot do it in the game**, such as the owner of a closed account or a parent writing for a child: run `select pa_forget('ID')`, then `update pa_closed set shut = null where key = 'u:ID'`, then delete the user under **Authentication, Users**. The row in `pa_closed` stays. Nothing remembers the account they signed in with, so that person can sign in again as somebody new.
+- **Somebody reported who deletes their own account** before you have decided leaves a code with the report, so that signing in again does not get them out of it. Decide as you always do: a ban waits for them. The code goes when you dismiss the report, or 90 days after it was made. It needs `ADDRESS_KEY`: with a new key, or none, codes made before no longer match.
 - **Someone under 18.** Close the account with the report tool, or with `select pa_close('u:ID', 'underage')`. The server then deletes their sign-in as well, within five minutes. Check under **Authentication, Users** that it is gone.
 - **Something that looks like the sexual exploitation of a child.** Do not copy or forward it. Run `hold ID 365`, close the account, and report it at https://report.cybertip.org as soon as you can. Federal law (18 U.S.C. 2258A) requires the report and requires keeping what was reported for one year. Threats to someone's life go to the police: 911, or https://tips.fbi.gov.
 - **The police, a court or a lawyer asks for something.** Run `hold` on the reports concerned first. Ask for the request in writing, and do not hand anything out by phone or chat. Who somebody is needs a subpoena; what they wrote needs a warrant (18 U.S.C. 2703). Private people, parents and other players never get somebody's chat without that person's consent or a court's order (18 U.S.C. 2702). When a life is in danger you may give the police what they need at once. Write down who asked, when, and what you gave. For anything beyond that, ask a lawyer before answering.

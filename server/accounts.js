@@ -53,8 +53,10 @@ export class Accounts {
   /** Checks a token and opens the account behind it: { id, adult, closed }. Null for a guest, or for an account that was deleted. */
   async enter(token) {
     const id = await this.verify(token); if (!id) return null;
-    try { return { id, ...await this.rpc('pa_enter', { p_id: id }) }; } catch (e) { if (e.code === '23503') return null; /* the database is out of reach: they are still who they say */ console.error('account', e.message); return { id, adult: false, closed: null }; }
+    try { const { ids, ...a } = await this.rpc('pa_enter', { p_id: id }), codes = this.codes(ids); if (codes.length) a.closed = await this.rpc('pa_back', { p_id: id, p_codes: codes }); return { id, ...a }; } catch (e) { if (e.code === '23503') return null; /* the database is out of reach: they are still who they say */ console.error('account', e.message); return { id, adult: false, closed: null }; }
   }
+  /** What the accounts somebody signs in with ([['google', '1234']]) are written down as. Without the server's key nobody can tell which they were. */
+  codes(ids) { return this.code ? (ids ?? []).map(([by, n]) => this.code('account', by + '\n' + n)) : []; }
   /** Why this connection may not play online: 'closed', 'signin', or null when it may. o is what the browser sent with join. */
   gate(s, o) {
     const a = s.data.account; if (a?.closed && !(a.closed.till <= Date.now())) return 'closed'; if (!a && this.o.required) return 'signin';
@@ -66,7 +68,9 @@ export class Accounts {
   /** Remembers a connection for as long as it is open. */
   line(s) { const id = s.data.account.id; let L = this.lines.get(id); if (!L) this.lines.set(id, L = new Set()); L.add(s); s.on('disconnect', () => { L.delete(s); if (!L.size && this.lines.get(id) === L) this.lines.delete(id); }); }
   /** Deletes the account and everything kept with it. Whoever is still playing on it is put out first, or what they did next (a friend, a block, a report) would be written down again under an account that is gone. */
-  async forget(id) { for (const s of [...this.lines.get(id) ?? []]) { if (s.data.member) s.data.campus.remove(s.data.member); s.emit('bye', { why: 'gone' }); s.disconnect(true); } await this.kept?.forget('u:' + id); await this.rpc('pa_forget', { p_id: id }); await this.dropSignIn(id); }
+  async forget(id) { for (const s of [...this.lines.get(id) ?? []]) { if (s.data.member) s.data.campus.remove(s.data.member); s.emit('bye', { why: 'gone' }); s.disconnect(true); } await this.kept?.forget('u:' + id);
+    /* somebody reported whose report is still undecided: the report keeps a code, so that they cannot get out of it by starting over */ const codes = this.codes(await this.rpc('pa_leaving', { p_id: id })); if (codes.length) await this.rpc('pa_leave', { p_id: id, p_codes: codes });
+    await this.rpc('pa_forget', { p_id: id }); await this.dropSignIn(id); }
   /** Deletes the sign-in itself at Supabase: the email address, name and picture it holds. The account's row, saved games and record here go with it. */
   dropSignIn(id) { return this.ask('/auth/v1/admin/users/' + id, 'DELETE').catch(e => { if (e.status !== 404) throw e; }); }
 

@@ -13,8 +13,8 @@ const line = (v, n) => typeof v === 'string' ? cut(v.normalize('NFKC').replace(/
 
 export class Social {
   constructor(lobby, store, cfg) { this.lobby = lobby; this.store = store; this.cfg = cfg; this.asks = new Map(); this.sent = new Map(); /** Reports left to each player and each address. */ this.left = new Map(); this.shut = new Map(); /** Reports the owner has not been told of yet. */ this.news = []; this.toldAt = 0; /** The address codes of players just put out, for an hour, in case the owner shuts their address next. */ this.put = new Map(); this.secret = cfg.addressKey || crypto.randomBytes(32); }
-  /** What an address is written down as. Without the key nobody can tell which address it was, or try them all to find out. */
-  code(ip) { return crypto.createHmac('sha256', this.secret).update('address\n' + ip).digest('hex').slice(0, 32); }
+  /** What an address is written down as, or an account somebody signs in with (accounts.js). Without the key nobody can tell which it was, or try them all to find out. */
+  code(v, kind = 'address') { return crypto.createHmac('sha256', this.secret).update(kind + '\n' + v).digest('hex').slice(0, 32); }
   /** Who a member is on file. An account id comes from the accounts (member.uid) when there are any. */
   static key(m) { return m.uid ? 'u:' + m.uid : m.key ?? null; }
 
