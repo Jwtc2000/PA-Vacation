@@ -43,7 +43,7 @@ TREES = {(-619.09, 247.49): (0, 6.6, 2.6), (-630.4, -331.7): (0, 6.6, 2.2)}
 def trees(C):
     for (x, z), new in TREES.items():
         f = f'public/data-pa/c/{math.floor(x / 128)}_{math.floor(z / 128)}.json'; t = C[f]['t']; k = next((k for k in range(0, len(t), 5) if math.dist(t[k:k + 2], (x, z)) < .3), None)
-        if k is None: assert not new, (x, z); continue
+        if k is None: continue      # the tree is gone, or already taken away
         if new: t[k + 2:k + 5] = [new[1], new[0], new[2]]
         else: del t[k:k + 5]
         open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))

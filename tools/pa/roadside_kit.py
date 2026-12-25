@@ -61,5 +61,6 @@ class Plan:
     def unlawn(s, *a): s.edits.append(('unlawn', a, {}))
     def unstall(s, *a): s.edits.append(('unstall', a, {}))
     def undrive(s, *a): s.edits.append(('undrive', a, {}))
+    def cut(s, *a): s.edits.append(('cut', a, {}))
     def shape(s, colour, p): s.shapes.append((colour, [round(v, 2) for v in p]))
     def mark(s, k, x, z, yaw, w): s.marks.append([k, x, z, yaw, w])

@@ -127,6 +127,16 @@ def undrive(L, *at):
     for k in squares(L):
         c = R.chunk(*k)
         if 'a' in c: c['a'] = [q for q in c['a'] if not (q.get('dw') and any(Polygon(list(zip(q['p'][::2], q['p'][1::2]))).buffer(.5).contains(Point(*v)) for v in at))]
+def cut(L, kinds, a, b, l0, l1):
+    "Gravel or concrete on the map where the photos show grass and trees beside a line: that strip is cut out of it."
+    A, B = L.s_of(a), L.s_of(b); n = math.ceil(abs(B - A) / 12); d = [A + (B - A) * i / n for i in range(n + 1)]; S = Polygon([L.on(q, l0) for q in d] + [L.on(q, l1) for q in d[::-1]]).buffer(0); flat = lambda r: [round(v, 2) for q in r.coords[:-1] for v in q]
+    for k in squares(L):
+        c = R.chunk(*k); out = []
+        for q in c.get('a', []):
+            P = Polygon(list(zip(q['p'][::2], q['p'][1::2])), [list(zip(h[::2], h[1::2])) for h in q.get('h', [])]).buffer(0) if q['k'] in kinds and not q.get('rs') else None
+            if not P or P.intersection(S).area < .3: out.append(q); continue
+            g = P.difference(S.buffer(.02, join_style=2)); out += [{**{e: v for e, v in q.items() if e not in 'ph'}, 'p': flat(m.exterior), **({'h': [flat(h) for h in m.interiors]} if m.interiors else {})} for m in getattr(g, 'geoms', [g]) if m.geom_type == 'Polygon' and m.area > 1]
+        if len(out) != len(c.get('a', [])) or any(u is not v for u, v in zip(out, c.get('a', []))): c['a'] = out; touched.add(k)
 def unstall(L, a, b, l0, l1):
     "Painted parking places where there is only gravel."
     for k in squares(L):
@@ -160,7 +170,7 @@ for q, p in R.shapes:
 for m in R.marks:
     c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
     if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
-for n, a, k in R.edits: {'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'shoreless': shoreless}[n](*a, **k) if n != 'wide' else wide(T, *a)
+for n, a, k in R.edits: {'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless}[n](*a, **k) if n != 'wide' else wide(T, *a)
 for k, x, z, yaw in R.props:
     q = (math.floor(x / 128), math.floor(z / 128)); c = R.chunk(*q)
     if k == 'stop': c['p'] = [p for p in c.get('p', []) if p[0] != k or math.dist(p[1:3], (x, z)) > 8]                 # the one an earlier run stood here
