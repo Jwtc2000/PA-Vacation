@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, angDiff, clamp, damp } from '../core/ctx';
 import { gltf } from '../core/assets';
+import { REGION } from '../core/region';
 
 const V = THREE.Vector3;
 /** A point a hook holds on to. It is a function because giants move. */
@@ -19,7 +20,7 @@ function box(m: THREE.Material, w: number, h: number, d: number, x = 0, y = 0, z
 /** The blade: a CC0 low poly sword (see tools/models.json), cloned for each hand. Its tip points down -Z and the grip sits near z = 0.1. */
 let blade: Promise<THREE.Object3D> | null = null;
 const BLADE = .62;
-function sword() { const g = new THREE.Group(); g.matrixAutoUpdate = false; blade ??= gltf.loadAsync('assets/models/blade.glb').then(f => { f.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); f.scene.scale.setScalar(BLADE); f.scene.position.z = -.1 * BLADE; return f.scene; }); void blade.then(b => g.add(b.clone())); return g; }
+function sword() { const g = new THREE.Group(); g.matrixAutoUpdate = false; if (!REGION.uw) return g; blade ??= gltf.loadAsync('assets/models/blade.glb').then(f => { f.scene.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); f.scene.scale.setScalar(BLADE); f.scene.position.z = -.1 * BLADE; return f.scene; }); void blade.then(b => g.add(b.clone())); return g; }
 /** Hip units: a purple casing on each side with a gas canister, a grapple launcher pointing forward and spare blades, joined by a belt. Built around the pelvis bone. */
 function pack() {
   const g = new THREE.Group(), cas = new THREE.MeshStandardMaterial({ color: '#4b2e83', roughness: .45, metalness: .3 }), st = steel(), au = gold(), blk = new THREE.MeshStandardMaterial({ color: '#17131f', roughness: .7 });

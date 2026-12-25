@@ -5,6 +5,8 @@ import { G, clamp, lerp, damp, angDiff } from '../core/ctx';
 import { loadModel } from '../core/assets';
 import { CG, grp } from '../world/world';
 import { hash } from '../world/types';
+import { REGION } from '../core/region';
+import { gooseSkin } from '../regions/pa/nature/goose';
 
 /** Flocks: center x and z, how many birds, how far they wander. All on lawns. */
 export const FLOCKS: [number, number, number, number][] = [[-161, 512, 5, 9], [-118, 440, 3, 7], [-164, 122, 4, 9], [-60, 250, 3, 8], [-235, -90, 3, 8], [-330, 60, 3, 8], [-40, 585, 3, 7], [-400, 330, 3, 8], [455, 840, 5, 9], [285, 852, 4, 12]];
@@ -42,13 +44,13 @@ export interface GooseBody { root: THREE.Group; tilt: THREE.Group; neck: THREE.B
 let kit: Promise<() => GooseBody> | undefined;
 /** Loads the goose once and gives back a maker. Also used for the geese in the job shifts. */
 export const gooseMaker = () => kit ??= (async () => {
-  const m = await loadModel('goose'), g = m.parts[0].g.clone().scale(K, K, K), P = g.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), mt = new THREE.MeshStandardMaterial({ map: m.parts[0].m.map, roughness: .85, flatShading: false });
-  for (let i = 0; i < n; i++) { // bones: 0 body, 1 neck, 2 head, 3 left leg, 4 right leg
+  const own = REGION.uw ? null : gooseSkin(), m = own ? null : await loadModel('goose'), g = own ?? m!.parts[0].g.clone().scale(K, K, K), P = g.attributes.position, n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), mt = new THREE.MeshStandardMaterial({ map: m?.parts[0].m.map ?? null, vertexColors: !!own, roughness: .85, flatShading: false });
+  if (!own) for (let i = 0; i < n; i++) { // bones: 0 body, 1 neck, 2 head, 3 left leg, 4 right leg
     const x = P.getX(i), y = P.getY(i) / K, z = P.getZ(i) / K; let a = 0, b = 0, w = 0;
     if (y < 17 && z > -8) { a = x > 0 ? 3 : 4; } else if (z > 4 && y > 30) { const k = THREE.MathUtils.smoothstep(y, 32, 50), h = THREE.MathUtils.smoothstep(y, 63, 69); if (h > 0) { a = 1; b = 2; w = h; } else { a = 0; b = 1; w = k; } }
     si[i * 4] = a; si[i * 4 + 1] = b; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w;
   }
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  if (!own) { g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); }
   const [wa, wb] = wingParts(), wm = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .9 });
   return () => {
     const bone = (p: THREE.Bone | null, y: number, z: number, x = 0) => { const b = new THREE.Bone(); b.position.set(x * K, y * K, z * K); p?.add(b); return b; }, body = bone(null, 0, 0), neck = bone(body, 40, 13), head = bone(neck, 26, .5), l = bone(body, 17, 6, 6), q = bone(body, 17, 6, -6);
