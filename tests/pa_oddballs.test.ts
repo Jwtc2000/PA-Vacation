@@ -1,0 +1,11 @@
+// The joke vehicles and shop clothes of our own (src/regions/pa/fleet/oddballs.ts, src/regions/pa/gear.ts).
+import fs from 'node:fs';
+import { SEAT } from '../src/vehicles/jokes';
+const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
+/** Every seat the driver is put on has our vehicle under it, and wheels stand on the ground. */
+export async function seatsAndWheels() {
+  const g = globalThis as unknown as { document?: unknown }, had = g.document, ctx = new Proxy({}, { get: (_, k) => k === 'createLinearGradient' ? () => ({ addColorStop() { } }) : () => { }, set: () => true }); g.document = { createElement: () => ({ getContext: () => ctx }), createElementNS: () => ({ getContext: () => ctx }) };
+  try { const { oddball } = await import('../src/regions/pa/fleet/oddballs'), out: string[] = []; for (const n of ['couch', 'hotdog', 'swan'] as const) { const b = oddball(n), P = b.g.attributes.position, W = b.g.attributes.aB, box = b.g.boundingBox!, [sx, sy, sz] = SEAT[n]; ok(Math.abs(box.min.y) < .02, `${n} floats at ${box.min.y}`); ok(box.max.x - box.min.x < 2.8 && b.size.z < 5, `${n} is too large`); let near = 9, front = 0, rear = 0, bad = 0; for (let i = 0; i < P.count; i++) { if (Math.hypot(P.getX(i) - sx, P.getZ(i) - sz) < .3) near = Math.min(near, Math.abs(P.getY(i) - sy)); if (Math.abs(W.getW(i) - .35) < .01) front++; if (Math.abs(W.getW(i) - .7) < .01) rear++; if (!Number.isFinite(P.getX(i) + P.getY(i) + P.getZ(i))) bad++; } ok(near < .3, `${n}: nothing to sit on within ${near.toFixed(2)} m`); ok(front > 500 && front === rear && !bad, `${n}: wheels ${front}/${rear}, ${bad} bad points`); ok(P.count / 3 < 45000, `${n} has ${P.count / 3} triangles`); out.push(`${n} ${P.count / 3 | 0}`); } return out.join(', '); } finally { g.document = had; }
+}
+/** What the shop calls the campus's things is said on the campus only. */
+export function shopNames() { const s = fs.readFileSync('src/game/econ.data.ts', 'utf8'); for (const w of ['Hot dog car', 'Swan boat with wheels', 'Motorized couch', 'UWFM 5', 'Giant foam finger', 'Duck hat', 'Gold hoodie', 'Purple scooter paint']) { const i = s.indexOf(`'${w}'`); ok(i > 0 && s.slice(0, i).endsWith('REGION.uw ? '), `the shop still sells here: ${w}`); } return 'ok'; }
