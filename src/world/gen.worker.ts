@@ -110,7 +110,7 @@ function rollups(b: BData, g: Geo, y0: number, wall: ReturnType<typeof roomy>) {
 const pier = (x: number, z: number, nx: number, nz: number, foot: number) => R.uw ? foot : pierFoot(SIGNS, x, z, nx, nz, foot, (a, c) => T.at(a, c));
 function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   if (b.gh) return greenhouse(b, g, col, T, near); // PA-Vacation
-  const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b) + shut(b), c = rgb(b.c), trim = rgb(st.trim), rc = rgb(b.rc);
+  const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b) + shut(b), c = rgb(b.c), trim = rgb(b.tr ?? st.trim), rc = rgb(b.rc);
   const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : b.mo ? .12 : .75) : 0, foot = b.g - 1.6;
   const steps = !R.uw && b.r.t === 'g' ? rises(b) : null, wallTop = top + parapet, own: number[] = [], ov = b.bg ? undefined : b.ov ?? recess(b, own), gapsAt = openings(b);
   // underside of the storeys that bridge a passage: high enough to walk below wherever the ground rises
