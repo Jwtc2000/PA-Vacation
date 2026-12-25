@@ -25,5 +25,5 @@ export function itFacesTheStreet() {
 /** Windows keep to their wall and clear of each other, and the ground under the steps is concrete. */
 export function theWindowsFit() {
   for (const s of Object.values(LONG)) for (const row of [s.up.map(([t, w]) => [t, w + .72]), s.low.map(([t, w]) => [t, w + .74])]) for (let i = 0; i < row.length; i++) { const [t, w] = row[i]; ok(t - w / 2 > .3 && t + w / 2 < TEMPLE.deep - .3, `a window at ${t}`); if (i) ok(t - w / 2 > row[i - 1][0] + row[i - 1][1] / 2, `windows meet at ${t}`); }
-  const [x, z] = place(TEMPLE.mid, STEPS.z1 - 1); ok(inside(underSteps().p, x, z), 'grass under the steps');
+  const [x, z] = place(TEMPLE.mid, STEPS.z1 - 1); ok(underSteps().some(a => inside(a.p, x, z)), 'grass under the steps');
 }
