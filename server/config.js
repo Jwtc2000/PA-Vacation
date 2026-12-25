@@ -30,6 +30,8 @@ export const config = {
   maxSeatsPerIp: Math.max(1, int(process.env.MAX_SEATS_PER_IP, 16)),
   /** Web requests per address: a steady rate and a burst. */
   httpRate: int(process.env.HTTP_RATE, 300), httpBurst: int(process.env.HTTP_BURST, 6000),
+  /** Megabytes of files that one address can fetch in an hour, saved up for an hour. A first visit takes about 45. A server's traffic is what costs money, and without this one computer could use up a month of it in a few hours. 0: no limit. */
+  httpMb: Math.max(0, int(process.env.HTTP_MB, 1000)),
   /** Check movement on the server (server/move.js). Only tests turn it off. */
   moveCheck: process.env.MOVE_CHECK !== 'false',
   /** Friends, blocks, reports and closed accounts are kept in this file (server/store.js). Empty: only until the server stops. */

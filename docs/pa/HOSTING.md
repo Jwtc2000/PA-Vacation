@@ -8,7 +8,7 @@ One small Linux server runs the game and hands out its files. Supabase holds pla
 | Supabase Free | Sign-in, saved progress, friends, blocks, reports. 50,000 players a month, 500 MB | $0 |
 | An address | A name of its own costs about $1 a month; a free one from duckdns.org also works | $0 to $1 |
 
-`MAX_PLAYERS=60` holds the traffic down: 60 players online every hour of a month would use about 960 GB. Linode emails at 80%, 90% and 100% of the included traffic.
+`MAX_PLAYERS=60` holds the traffic down: 60 players online every hour of a month would use about 960 GB. Linode emails at 80%, 90% and 100% of the included traffic. One address can fetch 1,000 MB of the game's files an hour (`HTTP_MB`), about 20 first visits, so that nobody uses up the month from one computer.
 
 Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the server, so it adds traffic. `VOICE_MBPS=2` caps all voices together at about 650 GB a month if they never stopped, roughly 26 listeners at a time; past that, some sound is dropped. With 60 players online every hour as well, that is about 600 GB over the included traffic, or $3. Keep the setting when turning voice on: without it the game allows 20, about 6,500 GB a month, which is roughly $33 at Linode and more at hosts that charge more for traffic.
 
@@ -86,7 +86,7 @@ Supabase Free makes no backups and Pro, which does, costs $25 a month. Instead t
 
    ```sh
    /opt/pa-vacation/backup.sh
-   systemctl enable --now pa-backup.timer
+   systemctl enable --now pa-backup.timer pa-backup-check.timer
    ```
 
 4. **Copy them to your computer** now and then, so that losing the server does not lose them too:
@@ -98,7 +98,7 @@ Supabase Free makes no backups and Pro, which does, costs $25 a month. Instead t
    ```
 
    The [privacy notice](../../public/privacy.html) promises that nothing older than 30 days is kept, so do the last line on your computer too, but only when newer ones have arrived.
-5. **Is it still working?** `systemctl status pa-backup` shows the last night. Nothing tells you by itself when it stops, so look when you copy them.
+5. **Is it still working?** `systemctl status pa-backup` shows the last night. With `ALERT_WEBHOOK` set in `.env`, you get a message there on any day when no new backup came, whatever the reason. Try it once: `/opt/pa-vacation/backup-check.sh --test`. If the whole server is gone it cannot warn you either, but then the game is gone too.
 
 **Putting one back**, from your computer. This replaces what is there now, so make a fresh backup first, and stop the game (`docker compose stop game`) until it is done.
 
@@ -134,7 +134,7 @@ bash hosting/restore.sh pa-backup-key.txt ~/pa-backups/DATE-game.sql.gz.age
   Keep `shut` for the worst cases. An address can belong to a whole school, a home or thousands of phones on one mobile network, and it moves on to other people. That is why it ends by itself (90 days at most), only stops accounts made after the ban, and tells whoever is stopped where to write; answer those quickly with `open`. It takes the address the player was put out from in the last hour, and those they try to come back from. It does not stop someone who uses a VPN or their phone's network.
   It works because `OWNER_TOKEN` is in `.env`, where `setup.sh` put a random one. The same tools do not answer from the internet.
 - **A leaked owner token:** put a new one in `.env` (`openssl rand -hex 24`) and run `docker compose up -d`.
-- **Too slow or full:** `/health` shows players, people waiting and processor use. 23 players used 5% of one core and 85 MB in a test. Raise `MAX_PLAYERS` in `.env`, and `mem_limit` in `compose.yaml` on a larger server.
+- **Too slow or full:** `/health` shows players, people waiting and processor use. In a test with players who never stood still, the server and Caddy each on one core of a cloud machine: 100 players took 3% of a core and 200 MB together, 1,000 took 35% and 350 MB, 2,000 took 74% and 790 MB. At 3,000 the game's core was at 91% and began to stutter. Traffic runs out long before that: about 32 MB an hour for each player. Raise `MAX_PLAYERS` and `MAX_SERVERS` (one for every 20 players) in `.env`, and `mem_limit` in `compose.yaml` above 1,000 players.
 - **Turn it off:** `docker compose down`. **Go back a version:** put the older commit's id in place of `live` in `compose.yaml`.
 - **A leaked secret key:** make a new one in Supabase, put it in `.env`, run `docker compose up -d`, then delete the old one.
 

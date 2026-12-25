@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Baked } from '../core/assets';
-import { G, angDiff, clamp, damp, lerp } from '../core/ctx';
+import { G, angDiff, clamp, damp, emit, lerp } from '../core/ctx';
 import { REGION } from '../core/region';
 import { frame as deck } from '../net/frame';
 import { WRAP, type RideState } from '../vehicles/ride';
@@ -18,8 +18,6 @@ import { fallPose, fallen, flipBoard, placeBoard, pose, wireTrick } from './look
 import { RapierSpace, SkateMap, type Built } from './space';
 import { clear, draw } from './space/draw';
 
-/** The new skating is tried out with ?skate in the address. Without it the old board stays. */
-export const TRYING = typeof location !== 'undefined' && new URLSearchParams(location.search).has('skate');
 type Place = { id: string; x: number; z: number; r: number; make: () => Built };
 /** Metres past a hand-made spot's edge: it is built within NEAR and taken away past FAR. */
 const NEAR = 170, FAR = 260, /** Seconds over which a catch onto a rail, lip or wall is drawn, since the rider itself moves there in one step. */ CATCH = .1;
@@ -90,7 +88,7 @@ export class Play {
     }
     if (this.lost()) { this.show(r, dt, baked, mesh, x, y); return true; } this.show(r, dt, baked, mesh, x, y);
     { const c = R.combo; this.hud?.update(dt, c, this.rules.worth(c, this.b.tick), this.rules, R.balance, 'trick' in this.b && this.b.trick ? meterOf(this.b.trick) : null, this.foc, this.access.hud, P.frozen || G.ui.photoMode); }
-    { const s = Math.hypot(this.b.vel[0], this.b.vel[2]), f = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw)); if (this.b.k !== 'Bailed') G.rag.ram(P.p, f, s); G.s.stats.rolled = (G.s.stats.rolled ?? 0) + s * dt; }
+    { const s = Math.hypot(this.b.vel[0], this.b.vel[2]), f = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw)); if (this.b.k !== 'Bailed' && G.rag.ram(P.p, f, s)) emit('crime', { k: 'ram', x: P.p.x, z: P.p.z }); G.s.stats.rolled = (G.s.stats.rolled ?? 0) + s * dt; }
     return false;
   }
   /** Under the ground or in the water. The first is put right here, as Player.unsink does; the second is left to the walking code, which brings people ashore. */

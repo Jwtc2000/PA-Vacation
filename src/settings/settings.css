@@ -19,6 +19,8 @@
 
 /* what the settings turn off, over the world */
 #ui.noMap .mini,#ui.noStats .stat,#ui.noHints .prm{display:none}
+#ui.toned :is(.mini canvas,.map>canvas){filter:url(#tonesf)}
+.heard{display:flex;flex-direction:column;gap:4px;align-items:center}.heard:empty{display:none}.heard p{margin:0;background:var(--ink);color:#fff;border-radius:6px;padding:3px 12px;font-size:calc(16px*var(--k));font-weight:600}.heard p::before{content:'♪ ';opacity:.75}
 #ui.calm *{animation-duration:.01s!important;transition-duration:.01s!important}
 #ui.solid :is(.stat,.place,.cid,.spd,.way,.log p,.ban){background:var(--ink);border-radius:8px;padding:6px 10px;text-shadow:none}#ui.solid :is(.prm div,.toast,.dlg,.micb,.tag .nm){background:var(--ink)}#ui.solid .spd:empty{padding:0}
 .fps{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:6px;padding:2px 8px;font-weight:700;font-variant-numeric:tabular-nums;z-index:45}
