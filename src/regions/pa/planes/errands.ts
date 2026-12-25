@@ -32,7 +32,7 @@ class Errands implements Thing {
     const M = (c: string, o: number) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false }), mesh = (g: THREE.BufferGeometry, m: THREE.Material, y = 0) => { const q = new THREE.Mesh(g, m); q.position.y = y; return q; };
     this.beam = M('#ff5a00', .5); /* orange and blue show on snow, where yellow and white do not */ this.hoop = mesh(new THREE.TorusGeometry(HOOP, 3, 10, 56), M('#ffd34d', .85)); this.ring = new THREE.Group(); this.ring.add(mesh(new THREE.CylinderGeometry(GOOD, GOOD, 12, 56, 1, true), M('#ff5a00', .8), 4), mesh(new THREE.CylinderGeometry(3, 3, 700, 12, 1, true), this.beam, 350));
     this.spot = mesh(new THREE.RingGeometry(5, 9, 32).rotateX(-Math.PI / 2), M('#1557ff', .95)); this.box3 = parcel(); for (const o of [this.hoop, this.ring, this.spot, this.box3]) { o.visible = false; o.frustumCulled = false; G.scene.add(o); }
-    together.sides.air = { about: on => { const j = AIR.find(q => q.id === on); return j ? { n: j.n, x: j.board[0], z: j.board[1] } : null; }, bring: c => `Get into a plane at ${AIR.find(j => j.id === c.on)!.place}, or wherever you left one.`, busy: () => !!this.run };
+    together.sides.air = { about: on => { const j = AIR.find(q => q.id === on); return j ? { n: j.n, x: j.board[0], z: j.board[1] } : null; }, bring: c => `Get into a plane or a helicopter at ${AIR.find(j => j.id === c.on)!.place}, or wherever you left one.`, busy: () => !!this.run };
     planes.job = { prompts: L => this.aboard(L), down: s => { if (this.run && s > 3) this.bump('Oof. That one was hard.'); }, crash: () => { if (this.run) this.bump(this.run.j.id === 'tour' ? 'I would like to walk from here. No? All right.' : 'The rest of the load is fine. Go again.'); } };
   }
 
@@ -110,7 +110,7 @@ class Errands implements Thing {
     this.follow(); const R = this.run; if (this.crate && dt > 0) { const c = this.crate; let down = false; for (let s = dt; s > 0 && !down; s -= .05) down = fall(c, this.at, Math.min(s, .05)); this.box3.position.set(c.x, c.y, c.z); this.box3.children[1].visible = !down; if (down) this.landed(c); }
     if (!R || !this.run || G.game.scene || dt <= 0) return; const f = planes.going, up = planes.aloft, L = this.open(R); if (!R.crew) { if (up) R.off = true; if (R.off) R.t += dt; }
     if (planes.cur) {
-      if (R.j.id === 'tour') { this.dive = up && f.path < -.32 ? this.dive + dt : 0; if (this.dive > 1.2) { this.dive = -6; this.bump(pick(['Is it supposed to point down?', 'My stomach is still up there.', 'Whoa! Level, please!'])); } }
+      if (R.j.id === 'tour') { this.dive = up && f.path < -.32 && f.v > 20 /* not a helicopter coming down */ ? this.dive + dt : 0; if (this.dive > 1.2) { this.dive = -6; this.bump(pick(['Is it supposed to point down?', 'My stomach is still up there.', 'Whoa! Level, please!'])); } }
       const l = L.find(q => q.k === 'ring' ? up && Math.hypot(f.x - q.x, f.z - q.z) < WIDE && Math.abs(f.y - this.high(q)) < TALL : q.k === 'land' && !up && Math.abs(f.v) < 1.5 && field(f.x, f.z) === q.n);
       if (l?.k === 'ring') { if (l.say) G.ui.toast(l.say, 'note', 'Your passenger'); this.made(l, 'Lovely.'); } this.still = l?.k === 'land' ? this.still + dt : 0; if (l && this.still > .5) { this.still = 0; this.made(l, R.j.id === 'mail' ? 'Mail delivered.' : 'Down.'); }
     } if (this.run) { this.draw(dt); this.hud(R); }
