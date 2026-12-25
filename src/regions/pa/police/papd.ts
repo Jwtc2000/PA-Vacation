@@ -148,7 +148,7 @@ export class Papd {
         else if (!wheels) goal = { x: pp.x, y: pp.y, z: pp.z, v: 0, gap: 9 + slot * 4, clear: sees };
         else { // one star: one car behind. After that they box in: one gets in front, one stays on the bumper, one comes up beside
           const Y = G.veh.cur!.yaw, [f, q] = this.stars === 1 ? [-7.5, 0] : [[7.5, 0], [-6.5, 0], [0, 3.2]][slot % 3]; goal = { x: pp.x + Math.sin(Y) * f + Math.cos(Y) * q, y: pp.y, z: pp.z + Math.cos(Y) * f - Math.sin(Y) * q, v, gap: 0, yaw: Y, clear: sees }; } }
-      const hit = c.step(dt, goal, elastic(TIERS[this.stars].top, d) * (this.search.t > 3 ? .5 : 1), this.cars); if (hit.v > 2 && G.t > this.rolled) { this.rolled = G.t + .4; G.snd.crash(clamp(hit.v / 14, .15, 1)); P.shake = Math.max(P.shake, Math.min(.5, hit.v / 25)); if (hit.mine) this.crime(hit.v > 5 ? 'smash' : 'tap', c.x, c.z); }
+      const hit = c.step(dt, goal, elastic(TIERS[this.stars].top, d) * (this.search.t > 3 ? .5 : 1), this.cars); if (hit.v > 2 && G.t > this.rolled) { this.rolled = G.t + .4; if (hit.mine) this.crime(hit.v > 5 ? 'smash' : 'tap', c.x, c.z); }
       if (!c.home && (!loud || d < gap(loud, pp))) loud = c; if (c.crew < 2 && (d > 45 || wheels && v > 6)) { for (const q of this.cops) if (c.crew < 2 && q.p.root.visible && !q.away && gap(q, c) < 12) { q.p.root.visible = false; q.rest = 1; c.crew++; } this.lag = this.lag || G.t + 5; if (G.t > this.lag) { c.crew = 2; this.lag = 0; } } // back in, and on with it
     } if (loud) siren.at(loud.x, loud.z); else siren.at();
   }

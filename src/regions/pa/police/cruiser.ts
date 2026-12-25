@@ -5,6 +5,7 @@ import { G, angDiff, clamp, damp } from '../../../core/ctx';
 import { CG, grp } from '../../../world/world';
 import { CARS } from '../../../vehicles/models';
 import { push, type Box } from '../../../vehicles/hit';
+import { weight, type Body } from '../crash';
 import { under } from '../decks';
 import { ease, under as road } from '../slick';
 import { Way } from '../races';
@@ -55,8 +56,9 @@ export class Cruiser {
   private wall(a: number, far: number) { const h = G.phys.castRay(new G.R.Ray({ x: this.p.x, y: this.p.y + .8, z: this.p.z }, { x: Math.sin(a), y: 0, z: Math.cos(a) }), far, true, undefined, grp(CG.CHAR, CG.BUILD)); return h ? h.timeOfImpact : far; }
   /** Bodywork against the player's car: both give way. */
   private meet() {
-    const r = G.veh.cur, me = r?.kind === 'car' ? G.veh.solidOf() : null, q = me && push(this.box, me); if (!r || !q) return { v: 0, mine: false }; const nx = q.x / (q.d || 1), nz = q.z / (q.d || 1), rx = Math.sin(r.yaw) * r.speed, rz = Math.cos(r.yaw) * r.speed, cx = Math.sin(this.yaw) * this.v + this.kick.x, cz = Math.cos(this.yaw) * this.v + this.kick.z, a = rx * nx + rz * nz, b = -(cx * nx + cz * nz), v = a + b; this.p.x += q.x; this.p.z += q.z;
-    if (v > .4) { this.kick.x += nx * v * .7; this.kick.z += nz * v * .7; this.v *= .6; if (v > 3) this.spin += (Math.random() - .5) * v * .12; const f = -(Math.sin(r.yaw) * nx + Math.cos(r.yaw) * nz), s = -(Math.cos(r.yaw) * nx - Math.sin(r.yaw) * nz); r.speed += f * v * .45; if (G.veh.shove) G.veh.shove.side = clamp(G.veh.shove.side + s * v * .35, -5, 5); } return { v: Math.max(0, v), mine: a > b };
+    const r = G.veh.cur, me = r?.kind === 'car' ? G.veh.solidOf() : null, q = me && push(this.box, me); if (!r || !q) return { v: 0, mine: false }; const nx = q.x / (q.d || 1), nz = q.z / (q.d || 1), rx = Math.sin(r.yaw) * r.speed, rz = Math.cos(r.yaw) * r.speed, cx = Math.sin(this.yaw) * this.v + this.kick.x, cz = Math.cos(this.yaw) * this.v + this.kick.z, a = rx * nx + rz * nz, b = -(cx * nx + cz * nz), v = a + b;
+    if (v <= 0 || !G.veh.shove) { this.p.x += q.x; this.p.z += q.z; return { v: 0, mine: false }; } const c = CARS.police, by: Body = { ...this.box, vx: cx, vz: cz, spin: this.spin, m: weight('police', c.len, c.w) }, met = G.veh.shove.rammed(r, by); this.p.x += q.x; this.p.z += q.z; // crash.ts shares the blow out between the two, and spins the player's car when it lands on the rear quarter
+    if (met) { const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw); this.v = clamp(by.vx * fx + by.vz * fz, -6, this.v); this.kick.set(by.vx - fx * this.v, 0, by.vz - fz * this.v); this.spin = clamp(by.spin, -2, 2); } return { v: met, mine: a > b };
   }
   private draw(dt: number) {
     const f = [Math.sin(this.yaw), Math.cos(this.yaw)], y = (k: number) => under(this.p.x + f[0] * k, this.p.z + f[1] * k, this.p.y); this.g.position.copy(this.p); this.g.rotation.set(-Math.atan2(y(1.6) - y(-1.6), 3.2), this.yaw, 0, 'YXZ'); this.roll += this.v * dt * 3; this.lights.set(!this.home);
