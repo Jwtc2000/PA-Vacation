@@ -13,7 +13,7 @@ export function photosDecide() {
 }
 /** The small trees of yards and streets are mostly bare in winter, and most of the green ones are round (tools/pa/read_small_trees.py). */
 export function smallTreesAreNotAllFirs() {
-  const seen: number[][] = JSON.parse(fs.readFileSync('tools/regions/pa-small-trees.json', 'utf8')).trees, at = new Map<string, number>(), n = [0, 0, 0, 0]; for (const f of fs.readdirSync(D)) { const t: number[] = JSON.parse(fs.readFileSync(D + f, 'utf8')).t ?? []; for (let i = 0; i < t.length; i += 5) { at.set(`${t[i].toFixed(1)},${t[i + 1].toFixed(1)}`, t[i + 3]); if (t[i + 2] <= 6 && Math.round(t[i + 4] * 100) % 10 !== 1) n[t[i + 3]]++; } }
+  const seen: number[][] = JSON.parse(fs.readFileSync('tools/regions/pa-small-trees.json', 'utf8')).trees, at = new Map<string, number>(), n = [0, 0, 0, 0, 0]; for (const f of fs.readdirSync(D)) { const t: number[] = JSON.parse(fs.readFileSync(D + f, 'utf8')).t ?? []; for (let i = 0; i < t.length; i += 5) { at.set(`${t[i].toFixed(1)},${t[i + 1].toFixed(1)}`, t[i + 3]); if (t[i + 2] <= 6 && Math.round(t[i + 4] * 100) % 10 !== 1) n[t[i + 3]]++; } }
   const q = seen.map(([x, z, k]) => [k, at.get(`${x.toFixed(1)},${z.toFixed(1)}`)]).filter(([, g]) => g !== undefined), right = q.filter(([k, g]) => k === g).length, all = n.reduce((a, b) => a + b); ok(q.length > 800, `${q.length} found`); ok(right / q.length > .98, `run tools/pa/tree_kinds.py: ${right} of ${q.length}`);
   ok(n[0] / all > .5 && n[0] / all < .75 && n[1] < n[3], n.join()); return `bare ${n[0]}, conifers ${n[1]}, round ${n[3]}`;
 }
