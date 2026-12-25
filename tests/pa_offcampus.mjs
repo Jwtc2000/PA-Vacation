@@ -12,7 +12,7 @@ try {
   ok(!['race', 'mission', 'pals'].some(a => Object.keys(ACTIONS).includes(a)) && DEFAULT_KEYS.sense && !Object.values(ACTIONS).some(t => /husky|UW/i.test(t)), `keys: ${Object.values(ACTIONS)}`);
   ok(SPOTS.every(q => Math.hypot(q.x - GROUNDS.pa.chess.x, q.z - GROUNDS.pa.chess.z) < 10) && ring({ x: 0, z: 0 }) === GROUNDS.pa.ring, 'chess tables or mog ring still on the campus');
   ok(!DUCKS.length && !PHOTO_SPOTS.length && !Object.keys(CAST).length, 'campus ducks, photo spots or cast left');
-  ok(!('jobs' in APPS) && 'uber' in APPS, 'the Gigs app should go and the car service stay');
+  ok(!('jobs' in APPS) && !('ss' in APPS) && 'uber' in APPS, 'the Gigs app should go and the car service stay');
   const L0 = []; for (const C of [Jobs, Races, Gubby, Foot]) C.prototype.prompts(L0); ok(!L0.length && Races.prototype.toggle() === undefined, 'campus prompts offered');
   ok(Gubby.prototype.marks().length === 0 && Foot.prototype.mapMarks().length === 0 && await Jobs.prototype.init() === undefined, 'campus map marks or set-up left');
   const heard = [], snd = Object.create(Sound.prototype); snd.smp = k => heard.push(k); snd.bus = {}; snd.ui('bell'); snd.ui('click'); ok(heard.join() === 'ui_click', `heard ${heard}`);
@@ -27,7 +27,7 @@ try {
   ok(!SHOP.some(i => i.id === 'suit-husky') && SHOP.some(i => i.id === 'pet-corgi') && !UNLOCKS.length && !unlocksAt(9).some(n => /husky/i.test(n)), `shop or unlocks: ${unlocksAt(9)}`);
   // every other campus system campus.ts switches off: set-up resolves to nothing, prompts offer nothing, map marks are empty, per-frame work does nothing
   const mods = { '/src/mission/secret.ts': ['Secret', 'init', 'prompts'], '/src/game/trials.ts': ['Trials', 'init'], '/src/game/neighbors.ts': ['Neighbors', 'init', 'prompts'], 
-    '/src/mog/mog.ts': ['Mog', 'place'], '/src/chess/chess.ts': ['Chess', 'place'], '/src/npc/geese.ts': ['Geese', 'init'], '/src/game/thieves.ts': ['Thieves', 'prompts'], '/src/game/pizza.ts': ['PizzaRun', 'init', 'prompts', 'marks'],
+    '/src/mog/mog.ts': ['Mog', 'place'], '/src/chess/chess.ts': ['Chess', 'place'], '/src/npc/geese.ts': ['Geese', 'init'], '/src/game/thieves.ts': ['Thieves', 'init', 'update', 'prompts'], '/src/hero/ss.ts': ['SS', 'init', 'call', 'prompts', 'update'], '/src/chess/rage.ts': ['Rage', 'prep', 'play'], '/src/game/pizza.ts': ['PizzaRun', 'init', 'prompts', 'marks'],
     '/src/game/barber.ts': ['Barber', 'init'], '/src/titan/tumbling.ts': ['Tumbling', 'init', 'prompts'], '/src/mission/rainier.ts': ['Rainier', 'init', 'prompts', 'marks'], '/src/undead/undead.ts': ['Undead', 'init', 'prompts'], '/src/ragdoll/slip.ts': ['Slip', 'update'] };
   for (const [p, [name, ...fns]] of Object.entries(mods)) { const C = (await L(p))[name]; for (const f of fns) { const L3 = [], r = await C.prototype[f].call({}, L3, 0); ok(L3.length === 0 && (/marks/i.test(f) ? Array.isArray(r) && !r.length : r === undefined), `${name}.${f} still works in Port Angeles`); } }
   ok(Errands.prototype.init === LOTMOD.carLot && Errands.prototype.prompts === LOTMOD.carPrompts, 'the errands are not the car lot');

@@ -2383,6 +2383,16 @@ function along$1(p, s) {
 		uz: 1
 	};
 }
+const rests = (id, n) => {
+	const h = HIKES.find((q) => q.id === id);
+	return Array.from({ length: n }, (_, i) => {
+		const q = along$1(h.p, h.len * i / (n - 1));
+		return {
+			x: q.x,
+			z: q.z
+		};
+	});
+};
 const beside = (id, k, off) => {
 	const h = HIKES.find((q) => q.id === id), q = along$1(h.p, h.len * k);
 	return [q.x - q.uz * off, q.z + q.ux * off];
@@ -3304,24 +3314,6 @@ const RINGS = [
 		xp: 15
 	}
 ];
-// src/vehicles/vehicles.ts
-function along(e, s, o) {
-	const p = e.p;
-	for (let i = 0; i + 3 < p.length; i += 2) {
-		const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz) || 1e-6;
-		if (s <= l || i + 5 >= p.length) {
-			const t = clamp(s / l, 0, 1);
-			o.x = p[i] + dx * t;
-			o.z = p[i + 1] + dz * t;
-			o.dx = dx / l;
-			o.dz = dz / l;
-			o.y = e.y ? lerp(e.y[i / 2] ?? e.y[0], e.y[i / 2 + 1] ?? e.y[0], t) : void 0;
-			return o;
-		}
-		s -= l;
-	}
-	return o;
-}
 // server/gigs.js
 const SPOT = {
 	sail: {
@@ -3576,6 +3568,15 @@ const RACES = [
 		via: [[430, 2215], [1, 8946]],
 		cut: [150, 200],
 		top: 27
+	},
+	{
+		id: "pa-dash",
+		n: "The Spit Dash",
+		t: "On foot, down the middle of the Spit with salt water on both sides.",
+		via: [[-985, -2478], [285, -2604]],
+		cut: [120, 20],
+		top: 8,
+		foot: true
 	}
 ];
 // src/regions/pa/work.ts
@@ -3729,6 +3730,24 @@ function litter(n, high = (x, z) => G.world.T.at(x, z), lake = G.world?.meta.lak
 		});
 	}
 	return L;
+}
+// src/vehicles/vehicles.ts
+function along(e, s, o) {
+	const p = e.p;
+	for (let i = 0; i + 3 < p.length; i += 2) {
+		const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz) || 1e-6;
+		if (s <= l || i + 5 >= p.length) {
+			const t = clamp(s / l, 0, 1);
+			o.x = p[i] + dx * t;
+			o.z = p[i + 1] + dz * t;
+			o.dx = dx / l;
+			o.dz = dz / l;
+			o.y = e.y ? lerp(e.y[i / 2] ?? e.y[0], e.y[i / 2 + 1] ?? e.y[0], t) : void 0;
+			return o;
+		}
+		s -= l;
+	}
+	return o;
 }
 // src/regions/pa/life/life.ts
 function roll(a, b) {
@@ -4034,8 +4053,9 @@ const RODS = [
 		hold: .66
 	}
 ];
+const STRAY = .08;
 function chances(w, t, rod = 0) {
-	const L = FISH.filter((f) => f.at[w] && (!f.in || f.in.includes(t.month)) && (!f.night || t.night)).map((f) => [f, f.at[w] * (f.pull > .45 && f.usd ? RODS[rod].luck : 1) * RUNS.reduce((a, r) => a * r(f.id), 1)]), s = L.reduce((a, q) => a + q[1], 0);
+	const L = FISH.filter((f) => f.at[w]).map((f) => [f, f.at[w] * (f.in && !f.in.includes(t.month) ? STRAY : 1) * (f.night && !t.night ? STRAY : 1) * (f.pull > .45 && f.usd ? RODS[rod].luck : 1) * RUNS.reduce((a, r) => a * r(f.id), 1)]), s = L.reduce((a, q) => a + q[1], 0);
 	return L.map(([f, k]) => [f, k / s]);
 }
 function bite(w, t, rod = 0, r = Math.random()) {
@@ -5102,4 +5122,4 @@ const ROOSTS = {
 	grouse: [GLADES.hill, GLADES.high],
 	raven: [GLADES.raven, GLADES.top]
 };
-export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, ALL as ALL_FISH, BACK, BUYER, CARD, DYES, EACH, EGG_AT, EGG_WATER, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, FLOORS, FOREVER, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, ROOSTS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WALLS, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, earned, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, owns, potPlace, price, realClock, refund, roll, sell, shrink, pay$1 as skillPay, stars, weigh };
+export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, ALL as ALL_FISH, BACK, BUYER, CARD, DYES, EACH, EGG_AT, EGG_WATER, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, FLOORS, FOREVER, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, ROOSTS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WALLS, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, earned, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, owns, potPlace, price, realClock, refund, rests, roll, sell, shrink, pay$1 as skillPay, stars, weigh };

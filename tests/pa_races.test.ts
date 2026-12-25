@@ -11,7 +11,7 @@ const g = roads(), R = new Router(g), ways = RACES.map(r => ({ r, w: route(r, (a
 /** Every course is one unbroken way along real streets, on dry land, clear of walls, and long enough to be a race. */
 export function coursesFollowRealRoads() {
   for (const { r, w } of ways) {
-    ok(!!w && w.L > 2500 && w.L < 9000, `${r.n}: ${w?.L.toFixed()} m`); for (let i = 1; i < w.pts.length; i++) ok(w.acc[i] > w.acc[i - 1], `${r.n} stands still at ${i}`);
+    ok(!!w && w.L > (r.foot ? 1000 : 2500) && w.L < 9000, `${r.n}: ${w?.L.toFixed()} m`); for (let i = 1; i < w.pts.length; i++) ok(w.acc[i] > w.acc[i - 1], `${r.n} stands still at ${i}`);
     for (let s = 0; s <= w.L; s += 25) { const [x, z] = w.at(s); let d = 1e9; for (const e of g.e) for (let i = 0; i + 3 < e.p.length; i += 2) d = Math.min(d, seg(x, z, e.p[i], e.p[i + 1], e.p[i + 2], e.p[i + 3])); ok(d < 1, `${r.n} leaves the road at ${s} m`); if (mapped(x, z)) ok(ground(x, z) > LAKE + .2 && wall(x, z) > 1, `${r.n} is in the water or a wall at ${s} m`); }
   }
   return ways.map(({ r, w }) => `${r.n} ${(w.L / 1000).toFixed(1)} km`).join(', ');
@@ -42,7 +42,7 @@ export async function racingToTheFlag() {
   const veh = { cur: car as typeof car | undefined, hold: false, spare: () => ({ g: new THREE.Group(), free() {} }) };
   Object.assign(q, { net: undefined, player: me, s, t: 0, trials, scene: new THREE.Scene(), snd: { ui() {} }, world: { T: { at: () => 0 } }, ui: { banner: (t: string) => said.push(t), toast: (t: string) => said.push(t) }, veh, game: { gps: R, save: async () => undefined }, econ: { reward: (k: string) => { got.push(k); return { xp: 1, money: 0 }; }, money: (n: number) => { money += n; } } });
   try {
-    races.init(); ok(races.courses.length === 3, 'courses'); const c = races.courses.find(k => k.r.id === 'pa-loop')!, step = (n: number, dt = .1) => { for (let i = 0; i < n; i++) { q.t = q.t as number + dt; races.update(dt); } }, go = (d: number) => { const [x, z] = c.w.at(d); me.p.set(x, 0, z); };
+    races.init(); ok(races.courses.length === RACES.length, 'courses'); const c = races.courses.find(k => k.r.id === 'pa-loop')!, step = (n: number, dt = .1) => { for (let i = 0; i < n; i++) { q.t = q.t as number + dt; races.update(dt); } }, go = (d: number) => { const [x, z] = c.w.at(d); me.p.set(x, 0, z); };
     const L: { label: string; go: () => void }[] = []; go(0); races.prompts(L as never); ok(L[0]?.label === 'Race: Downtown Loop', `offered ${L[0]?.label}`); L[0].go(); ok(!!races.run && !!trials.run, 'not started'); go(100); step(20); ok(races.run!.s === 0, 'moved off before the flag'); step(15);
     go(2000); step(5); ok(races.run!.s < 200, `skipped to ${races.run!.s}`); for (let d = 0; d < c.w.L && races.run; d += 12) { go(d); step(5); } go(c.w.L); step(2);
     ok(!races.run && !trials.run && got.join() === 'raceWin' && money > 0 && s.trials['pa-loop:scooter']?.t > 60, `${got} $${money} ${JSON.stringify(s.trials).slice(0, 40)}`); ok(said.includes('You beat the clock!'), said.join('; '));

@@ -9,7 +9,7 @@ const some = (...k: string[]) => Object.fromEntries(k.map(q => [q, APPS.set])) a
 /** Every app is in the dock or in one folder, never in two places, and has a line that says what it is for. */
 export function everyAppHasOnePlace() {
   const all = [...DOCK, ...FOLDERS.flatMap(f => f.apps)]; ok(new Set(all).size === all.length, 'an app is in two places');
-  for (const k of [...Object.keys(APPS), 'today', 'gigs', 'guide', 'cards', 'trade']) { ok(all.includes(k), `${k} has no place`); ok(!!ABOUT[k]?.[0], `${k} says nothing`); }
+  for (const k of [...Object.keys(APPS).filter(k => k !== 'ss' /* taken away in campus.ts */), 'today', 'gigs', 'guide', 'cards', 'trade']) { ok(all.includes(k), `${k} has no place`); ok(!!ABOUT[k]?.[0], `${k} says nothing`); }
 }
 /** An app added later still shows up, one that was taken away does not, and an empty folder is left out. */
 export function foldersFollowTheApps() {

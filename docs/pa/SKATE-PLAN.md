@@ -8,7 +8,7 @@ Phase 0 settles who owns which files and what the parts of skating say to each o
 
 | Part | Today | What skating does with it |
 |---|---|---|
-| Skateboard | `src/vehicles/skate.ts`: push, brake, tuck, ollie, four flip tricks, falls | The new rider replaces it everywhere. It stays the default only until the owner has tried the new feel; its pose helpers, which draw other players, are kept while something uses them |
+| Skateboard | `src/vehicles/skate.ts`: push, brake, tuck, ollie, four flip tricks, falls | Replaced everywhere by the new rider. Its pose helpers stay, since they draw every rider |
 | Walking | `src/player/player.ts`: a Rapier kinematic capsule with wall runs, crouching and flips | Not rewritten. The off-board work in Phase 2 builds on it |
 | Input | `src/core/input.ts` and `src/controls/`: rebindable keys, controller, touch | Still the only code that listens to devices. Skating reads it once a frame |
 | Shared rules | `server/*.js` with a `.d.ts` beside each, imported by both the browser and the server | Scoring follows the same pattern |
@@ -199,11 +199,11 @@ Keys go through the existing actions, so a player's own bindings carry over and 
 
 Merge order is 2, 3, 4, 1: the rider comes last because it uses the other three. Each merges alone, with a merge commit, after its checks are green.
 
-The orchestrator then writes `src/skate/play.ts` and the Phase 1 hooks in one more pull request. The new rider starts behind `?skate` in the address, so the current board stays the default until the owner has tried the feel.
+The orchestrator then writes `src/skate/play.ts` and the Phase 1 hooks in one more pull request. The new rider started behind `?skate` in the address. The owner tried it and it is now the only board.
 
 **The gate before Phase 2**
 - The full test suite is green on the joined code.
 - A ten-minute playtest in a visible browser on the owner's Mac: push, ollie, grind, manual, spine transfer, wallride, fall and recover, with a recorded clip.
 - 60 frames a second in the park and downtown at medium quality, with 95% of frames under 18.3 ms.
-- With the owner's yes, the new rider becomes the default, `?skate` goes, and the old controls are no longer used.
+- With the owner's yes, the new rider becomes the default, `?skate` goes, and the old controls are no longer used. Done.
 - The owner says the feel is right.
