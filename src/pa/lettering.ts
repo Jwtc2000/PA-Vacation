@@ -5,4 +5,4 @@ export function letter(code: string, file: string): string {
   return /src\/pa\/(brands|lettering)\.ts$|\.css$/.test(file) ? s : s.replaceAll('Bricolage Grotesque Variable', 'National Park Variable');
 }
 /** The Vite plugin: only the game's own files. */
-export const letteringPlugin = { name: 'lettering', enforce: 'pre' as const, transform(code: string, id: string) { const f = id.split('?')[0].replace(/\\/g, '/'); return /\/src\/[^?]*\.(ts|css)$/.test(f) && !f.endsWith('lettering.ts') && /Figtree|figtree|Bricolage/.test(code) ? { code: letter(code, f), map: null } : null; } };
+export const letteringPlugin = { name: 'lettering', enforce: 'pre' as const, transform(code: string, id: string) { const f = id.split('?')[0].replace(/\\/g, '/'); return /\/src\/[^?]*\.(ts|css)$/.test(f) && !/pa\/(lettering|recolor|tint)\.ts$/.test(f) && /Figtree|figtree|Bricolage/.test(code) ? { code: letter(code, f), map: null } : null; } };
