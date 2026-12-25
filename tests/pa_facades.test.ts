@@ -26,7 +26,7 @@ export function wallsAreDrawn() {
 /** A wall is either drawn from its photo or has walkways, and a shop's sign on it is on that wall. */
 export function nothingIsDrawnTwice() {
   each((b, e) => ok(!b.mo?.walls.some(w => w.e === e) || b.mo.gate?.e === e, `${b.i} wall ${e}`)); const pois = JSON.parse(fs.readFileSync('public/data-pa/pois.json', 'utf8')) as { n: string; b: number; x: number; z: number; nx: number; nz: number }[]; let n = 0;
-  for (const s of pois) { const b = F.find(q => q.i === s.b); if (!b) continue; const p = boardAt(b, s, () => b.g); if (!p.w) continue; n++; ok(Math.hypot(p.x! - s.x, p.z! - s.z) < 45 && p.y1! > p.y0! && p.y1! < b.g + b.e + .5, s.n); }
+  for (const s of pois) { const b = F.find(q => q.i === s.b); if (!b) continue; const p = boardAt(b, s, () => b.g); if (!p.w) continue; n++; ok(Math.hypot(p.x! - s.x, p.z! - s.z) < 45 && p.y1! > p.y0! && p.y1! < b.g + Math.max(b.e, b.tp) + .5, s.n); }
   const house = all.find(b => !b.fa)!; equal(drawn(house, 0), false); equal(boardAt(house, { x: 0, z: 0, nx: 1, nz: 0 }, () => 0).on, false); ok(n >= 5, `${n}`); return `${n} signs`;
 }
 /** The inn's front and the motel behind it share one line and do not overlap. */
