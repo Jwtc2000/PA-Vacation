@@ -11,8 +11,8 @@ const OUT = process.env.OUT_DIR ?? 'dist';
 const gz: Plugin = { name: 'gz', apply: 'build', async closeBundle() {
   // PA-Vacation: the original's campus map and its news pictures stay in the source, for its tests, and out of the game.
   for (const d of ['data', 'news']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
-  // So do the original's sounds that ours take the place of (tools/pa/make_ui_sounds.py).
-  { const D = path.join(OUT, 'assets/snd'), list = path.join(D, 'sounds.json'), all = JSON.parse(fs.readFileSync(list, 'utf8')), ours = JSON.parse(fs.readFileSync(path.join(D, 'ours/sounds.json'), 'utf8')).s; for (const n of Object.keys(ours)) { for (const f of all.s[n]?.f ?? []) fs.rmSync(path.join(D, f), { force: true }); delete all.s[n]; } fs.writeFileSync(list, JSON.stringify(all)); }
+  // So do the original's sounds. Ours take their place (tools/pa/make_ui_sounds.py, make_world_sounds.py and make_sounds.py) or belong to campus things that are switched off here; a morning's birds, the snow and two drum loops stay.
+  { const D = path.join(OUT, 'assets/snd'), list = path.join(D, 'sounds.json'), all = JSON.parse(fs.readFileSync(list, 'utf8')); for (const [n, q] of Object.entries<{ f: string[] }>(all.s)) if (!['birds', 'step_snow', 'beat_mog', 'beat_dance'].includes(n)) { for (const f of q.f) fs.rmSync(path.join(D, f), { force: true }); delete all.s[n]; } fs.writeFileSync(list, JSON.stringify(all)); }
   // And its models that ours take the place of (src/pa/models.ts).
   for (const n of OWN) fs.rmSync(path.join(OUT, 'assets/models/x', n + '.glb'), { force: true });
   // Every region's map folder (src/core/region.ts). A region whose map was never built is left out.
