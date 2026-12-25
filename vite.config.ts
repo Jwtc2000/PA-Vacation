@@ -4,7 +4,7 @@ import { packGrid, readGrid } from './server/grid.js';
 import { REGIONS } from './src/core/region';
 import { recolorPlugin } from './src/pa/recolor';
 import { chartPlugin } from './src/pa/chartpic';
-import { CAMPUS, OWN } from './src/pa/models';
+import { CAMPUS, OWN, RIDES } from './src/pa/models';
 import { rewordPlugin } from './src/pa/reword';
 const OUT = process.env.OUT_DIR ?? 'dist';
 /** Packs the height grids (server/grid.js), then leaves a .br and a .gz next to every large text, map or model file, so the game server never has to compress while people play. */
@@ -16,7 +16,7 @@ const gz: Plugin = { name: 'gz', apply: 'build', async closeBundle() {
   // So do the original's sounds. Ours take their place (tools/pa/make_ui_sounds.py, make_world_sounds.py and make_sounds.py) or belong to campus things that are switched off here; a morning's birds, the snow and two drum loops stay.
   { const D = path.join(OUT, 'assets/snd'), list = path.join(D, 'sounds.json'), all = JSON.parse(fs.readFileSync(list, 'utf8')); for (const [n, q] of Object.entries<{ f: string[] }>(all.s)) if (!['birds', 'step_snow', 'beat_mog', 'beat_dance'].includes(n)) { for (const f of q.f) fs.rmSync(path.join(D, f), { force: true }); delete all.s[n]; } fs.writeFileSync(list, JSON.stringify(all)); }
   // And its models that ours take the place of (src/pa/models.ts).
-  for (const n of OWN) fs.rmSync(path.join(OUT, 'assets/models/x', n + '.glb'), { force: true });
+  for (const n of [...OWN, ...RIDES]) fs.rmSync(path.join(OUT, 'assets/models/x', n + '.glb'), { force: true });
   // And what only its campus shows.
   for (const f of CAMPUS) fs.rmSync(path.join(OUT, 'assets', f), { recursive: true, force: true });
   // Every region's map folder (src/core/region.ts). A region whose map was never built is left out.
