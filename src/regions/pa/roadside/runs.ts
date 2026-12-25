@@ -25,10 +25,11 @@ function tris(k: Kit, p: number[], o: PO) {
 export const MODELS: Record<Piece['r']['k'], (k: Kit, q: Piece, wire: Mesh4) => void> = {
   link: (k, q, wire) => { // galvanized posts gone dull, a top rail and the mesh
     const h = q.r.h ?? 2.3, c = { c: q.r.c ?? '#8a9091', m: .45, g: .6 }, A = rig(k, q), end = q.first ? .05 : .03; k.cyl(end, end, h + .3, { p: A.at(0, 0, h / 2 - .1), ...c }, 7); if (q.last) k.cyl(.05, .05, h + .3, { p: A.at(1, 0, h / 2 - .1), ...c }, 7); pole(k, A.at(0, 0, h), A.at(1, 0, h), .022, c, 5);
+    if (q.r.s === 2) for (const y of [.12, .22, .32]) pole(k, A.at(0, y * .4, h + y), A.at(1, y * .4, h + y), .008, c, 3);                       // barbed wire
     for (const [u, y] of [[0, .04], [1, .04], [1, h], [0, h]]) wire.push(...A.at(u, 0, y), q.from + u * q.l, y);
   },
   guard: (k, q) => { // a corrugated steel beam on posts, with a flared end
-    const A = rig(k, q), s = q.r.s ?? 1, h = q.r.h ?? .72; for (const [y, v] of [[-.12, .05], [-.05, 0], [.05, 0], [.12, .05]]) A.along(.03, .1, s * v, h - .02 + y, { c: '#9aa1a3', m: .6, g: .42 }, .06);
+    const A = rig(k, q), s = q.r.s ?? 1, h = q.r.h ?? .72; for (const [y, v] of [[-.12, .05], [-.05, 0], [.05, 0], [.12, .05]]) A.along(.03, .1, s * v, h - .02 + y, { c: q.r.c ?? '#9aa1a3', m: q.r.c ? .1 : .6, g: .42 }, .06);
     A.up(.15, h + .35, .1, 0, s * .16, h / 2 - .15, { c: '#6b6156', g: .9 }); if (q.last) A.up(.15, h + .35, .1, 1, s * .16, h / 2 - .15, { c: '#6b6156', g: .9 }); if (q.first || q.last) A.up(.05, .42, .5, q.first ? -.1 : 1.1, .05 * s, h - .02, { c: '#9aa1a3', m: .6, g: .42 });
   },
   timber: (k, q) => { // heavy posts outside, five boards inside
@@ -48,18 +49,24 @@ export const MODELS: Record<Piece['r']['k'], (k: Kit, q: Piece, wire: Mesh4) => 
     if (!q.r.c) for (let i = 0; i < 3; i++) k.sph(.3 + f(5 + i) * .16, { p: A.at(.18 + i * .32, (f(8 + i) - .5) * .4, H - .06), s: [1.1, .45, 1.25], c: '#35342e', g: 1 }, 7);
   },
   sheet: (k, q) => { // steel sheet piles, rusted red, with a flat cap
-    const A = rig(k, q), h = q.r.h ?? .8, n = Math.max(2, Math.round(q.l / .42)), c = (i: number) => ({ c: ['#6b3a2a', '#744232', '#5e3226'][(hash(Math.round(q.a[0] * 7), i) * 3) | 0], g: .9, m: .15 });
+    const A = rig(k, q), h = q.r.h ?? .8, n = Math.max(2, Math.round(q.l / .42)), c = (i: number) => ({ c: ['#4a2820', '#512d23', '#41231c'][(hash(Math.round(q.a[0] * 7), i) * 3) | 0], g: .9, m: .15 });
     for (let i = 0; i < n; i++) A.up(.05, h + .5, q.l / n * 1.02, (i + .5) / n, i % 2 ? .11 : -.11, h / 2 - .25, c(i)); for (let i = 0; i <= n; i++) A.up(.26, h + .5, .05, i / n, 0, h / 2 - .25, c(i + 20)); A.along(.34, .05, 0, h + .02, c(40), .02);
   },
   curb: (k, q) => { const A = rig(k, q); A.along(.16, .42, 0, .15 - .21 + (q.r.h ?? .15) - .15, { c: q.r.c ?? '#a19d92', g: .95 }, .01); },
   rope: (k, q) => { // white posts with a rope hung between them
     const A = rig(k, q), h = q.r.h ?? .8, c = { c: q.r.c ?? '#d9d8d1', g: .8 }; for (const u of q.last ? [0, 1] : [0]) { k.cyl(.075, .075, h + .3, { p: A.at(u, 0, h / 2 - .15), ...c }, 10); k.sph(.085, { p: A.at(u, 0, h), ...c }, 8); } let was = A.at(0, 0, h - .16); for (let i = 1; i <= 6; i++) { const u = i / 6, now = A.at(u, 0, h - .16 - .2 * (1 - (2 * u - 1) ** 2)); pole(k, was, now, .018, { c: '#c9c2ad', g: 1 }, 5); was = now; }
   },
-  wall: (k, q) => { const A = rig(k, q), h = q.r.h ?? .5; A.along(.3, h + .5, 0, h / 2 - .25, { c: q.r.c ?? CONC, g: .96 }, .02); A.along(.36, .07, 0, h, { c: q.r.c ?? '#aeaba2', g: .95 }, .02); },
+  wall: (k, q) => { const A = rig(k, q), h = q.r.h ?? .5; A.along(.3, h + .5, 0, h / 2 - .25, { c: q.r.c ?? CONC, g: .96 }, .02); A.along(.36, .07, 0, h, { c: q.r.c ?? '#aeaba2', g: .95 }, .02); if ((q.r.s ?? 1) < 2) return; const e = q.r.s === 2 ? -1 : 1, t = h * .56, c = { c: '#625d55', g: .97 }; tris(k, [...A.at(0, e * 1.35, -.3), ...A.at(1, e * 1.35, -.3), ...A.at(1, e * .16, t), ...A.at(0, e * 1.35, -.3), ...A.at(1, e * .16, t), ...A.at(0, e * .16, t)], c); for (const [u, a] of [[0, q.first], [1, q.last]] as const) if (a) tris(k, [...A.at(u, e * 1.35, -.3), ...A.at(u, 0, -.3), ...A.at(u, 0, t)], c); },
+  slats: (k, q) => { const A = rig(k, q), h = q.r.h ?? 2, c = { c: q.r.c ?? '#8a9092', g: .7, m: .1 }; A.along(.035, h - .06, 0, h / 2 + .05, c, .01); A.along(.05, .05, 0, h + .05, { c: '#9aa0a1', m: .4, g: .5 }, .01); for (const u of q.last ? [0, 1] : [0]) A.up(.07, h + .35, .07, u, 0, h / 2, { c: '#9aa0a1', m: .4, g: .5 }); for (const y of [.06, h * .5]) A.along(.045, .03, 0, y, { c: '#737a7c', g: .7 }); }, // chain link with slats woven in: nothing shows through
   reeds: (k, q) => { // last year's tall grass, dry and bent, with green coming up at its foot; the line is its middle, 1.6 m wide
-    const A = rig(k, q), h = q.r.h ?? 1.2, f = (i: number, j: number) => hash(Math.round(q.a[0] * 11) + i, j), blade = (n: number, tall: number, w: number, from: number) => { const p: number[] = []; for (let i = 0; i < n; i++) {
+    const A = rig(k, q), dry = !!q.r.c, h = q.r.h ?? 1.2, f = (i: number, j: number) => hash(Math.round(q.a[0] * 11) + i, j), blade = (n: number, tall: number, w: number, from: number) => { const p: number[] = []; for (let i = 0; i < n; i++) {
       const a = f(i, from) * 6.28, t = tall * (.55 + .6 * f(i, from + 1)), [x, y, z] = A.at(f(i, from + 2), (f(i, from + 3) + f(i, from + 4) - 1) * .8, -.03), dx = Math.cos(a), dz = Math.sin(a), b = t * (.12 + .4 * f(i, from + 5) ** 2), m = [x + dz * b * .3, y + t * .6, z - dx * b * .3]; p.push(x - dx * w, y, z - dz * w, x + dx * w, y, z + dz * w, ...m, x + dx * w * .6 + dz * b * .3, y + t * .6, z + dz * w * .6 - dx * b * .3, x - dx * w * .6 + dz * b * .3, y + t * .6, z - dz * w * .6 - dx * b * .3, x + dz * b, y + t, z - dx * b); } return p; };
-    const n = Math.round(q.l * 26); tris(k, blade(n, h, .009, 0), { c: q.r.c ?? '#a39263', g: 1 }); tris(k, blade(n, h * .8, .011, 20), { c: '#7f7148', g: 1 }); tris(k, blade(n * 2, h * .42, .013, 40), { c: '#4d6a28', g: 1 });
+    const n = Math.round(q.l * 26); tris(k, blade(n, h, dry ? .015 : .009, 0), { c: q.r.c ?? '#a39263', g: 1 }); tris(k, blade(n, h * .8, dry ? .02 : .011, 20), { c: dry ? '#5c5347' : '#7f7148', g: 1 }); tris(k, blade(n * 2, h * (dry ? .6 : .42), dry ? .022 : .013, 40), { c: dry ? '#675b4b' : '#4d6a28', g: 1 });
+  },
+  weeds: (k, q) => { // a rough verge: low tufts, most of them dry, in clumps
+    const A = rig(k, q), h = q.r.h ?? .3, w = q.r.s ?? 1.3, f = (i: number, j: number) => hash(Math.round(q.a[0] * 13) + i, j), p: number[][] = [[], [], []], n = Math.round(q.l * w * 9);
+    for (let i = 0; i < n; i++) { const [x, y, z] = A.at(f(i, 1), (f(i, 2) - .5) * 2 * w, -.03), t = h * (.4 + .9 * f(i, 3) ** 2), c = p[f(i, 4) < .45 ? 0 : f(i, 4) < .72 ? 1 : 2]; for (let j = 0; j < 4; j++) { const a = f(i, 5 + j) * 6.28, dx = Math.cos(a), dz = Math.sin(a), r = .05 + .12 * f(i, 9 + j), b = t * (.3 + .6 * f(i, 13 + j)); c.push(x + dx * r - dz * .02, y, z + dz * r + dx * .02, x + dx * r + dz * .02, y, z + dz * r - dx * .02, x + dx * (r + b), y + t, z + dz * (r + b)); } }
+    ['#5b5136', '#4a4629', '#3b4522'].forEach((c, i) => p[i].length && tris(k, p[i], { c, g: 1 }));
   },
   daisies: (k, q) => { // small white flowers in the lawn, a band 1.6 m wide
     const A = rig(k, q), p: number[] = [], n = Math.round(q.l * 20); for (let i = 0; i < n; i++) { const [x, y, z] = A.at(hash(Math.round(q.a[0] * 11) + i, 3), (hash(Math.round(q.a[0] * 11) + i, 7) - .5) * 1.6, .06 + .03 * hash(i, 5)), r = .019; p.push(x - r, y, z - r * .6, x, y + .004, z + r, x + r, y, z - r * .6); } tris(k, p, { c: q.r.c ?? '#eeeee6', g: .9 });

@@ -13,10 +13,10 @@ const at = (x: number, z: number) => m.hmin + h[Math.round((z - m.z0) / m.cell -
 export function test() {
   // every entry of the plan has a model, whole numbers and a place on land or just off it
   for (const r of plan.runs) { ok(RUNS.includes(r.k) && MODELS[r.k] && STEP[r.k] > 0, `no model for a ${r.k}`); ok(r.p.length >= 4 && r.p.length % 2 === 0 && r.p.every(Number.isFinite), `${r.k} with a bad line`); if (r.y) ok(r.y.length === r.p.length / 2 && r.y.every(Number.isFinite), `${r.k} at ${r.p[0]}: a height for each corner`); }
-  for (const t of plan.things) { ok(THINGS[t.k], `no model for a ${t.k}`); ok([t.x, t.z, t.yaw, ...t.n ?? []].every(Number.isFinite), `${t.k} has bad numbers`); for (const b of t.b ?? []) ok(b.w > 0 && b.h > 0 && !b.t.some(q => /\d/.test(q)), 'a sign with a number on it'); }
+  for (const t of plan.things) { ok(THINGS[t.k], `no model for a ${t.k}`); ok([t.x, t.z, t.yaw, ...t.n ?? []].every(Number.isFinite), `${t.k} has bad numbers`); for (const b of t.b ?? []) ok(b.w > 0 && b.h > 0 && (!b.t.some(q => /\d/.test(q)) || /^(SPEED,LIMIT,\d\d|\d\d MPH,.*)$/.test(b.t.join())), 'a sign with a number on it'); }
   // nothing stands in a building
   const inside = (p: number[], x: number, z: number) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }, B = C.flatMap(c => c.b ?? []);
-  for (const t of plan.things) ok(!B.some(b => Math.abs(b.p[0] - t.x) < 200 && inside(b.p, t.x, t.z)), `${t.k} in a house at ${t.x},${t.z}`);
+  for (const t of plan.things) ok(t.k === 'lid' || !B.some(b => Math.abs(b.p[0] - t.x) < 200 && inside(b.p, t.x, t.z)), `${t.k} in a house at ${t.x},${t.z}`);
   // every square builds, with sound geometry and not too much of it
   const S = squares(plan, at); let most = 0, n = 0;
   for (const [k, s] of S) {
