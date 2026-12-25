@@ -38,6 +38,7 @@ import { clad, siding, SMOOTH, STEP } from '../regions/pa/walls';
 import { around as aroundBays, boardAt, drawn, facade, footing, openBays, plain } from '../regions/pa/facades';
 import { BARE, FLATS, motelWall, REST } from '../regions/pa/motels';
 import { frontDoor, garageDoor, walkOf } from '../regions/pa/porch';
+import { entries } from '../regions/pa/indoors/entries';
 import { attic, eaveOf, rises, roofAt } from '../regions/pa/wings';
 import { cut, deck, openings, porch, recess, shut } from '../regions/pa/fronts';
 import { eaves, moss, roofing } from '../regions/pa/eaves';
@@ -443,6 +444,7 @@ async function gen(q: GenReq): Promise<GenRes> {
   if (R.id === 'pa' && Math.abs(q.cx * CH + CH / 2 - TEMPLE.x) < CH && Math.abs(q.cz * CH + CH / 2 - TEMPLE.z) < CH) (d.a ??= []).push(...underSteps());
   if (R.id === 'pa') lay(d, q.cx, q.cz, CH);
   if (R.id === 'pa') (d.a ??= []).push(...paving(q.cx * CH, q.cz * CH, CH));
+  if (!R.uw) entries(d);
   const n = q.wild && !d.r!.length ? 8 : q.near ? 768 : 192;
   const roads = d.r?.length ?? 0; if (!R.uw) for (const b of d.b ?? []) { if (q.skip.includes(b.i)) continue; const p = walkOf(b, d, q.cx * CH, q.cz * CH, CH); if (p) (d.r ??= []).push({ k: 'C', c: 'foo', w: 1.1, p } as RData); } // front walks: only painted, not part of the map
   const m = masks(q.cx, q.cz, d, n, await around?.(q.cx, q.cz), q.shade), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];
