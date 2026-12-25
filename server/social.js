@@ -2,27 +2,30 @@
 // is never told to other browsers: friends are known by a reference that means nothing to anyone else.
 import crypto from 'node:crypto';
 import { again, contacts, mild, young } from './filter.js';
-import { isObj } from './validate.js';
+import { Bucket, cut, isObj } from './validate.js';
 
 export const WHY = ['underage', 'harassment', 'hate', 'sexual', 'voice', 'cheating', 'other'];
 /** Lines of chat remembered for each player while they are here, and sent along with a report. */ const LINES = 10;
 const ASK_MS = 10 * 60000, HOUR = 3600000, hash = (...a) => crypto.createHash('sha256').update(a.join('\n')).digest('base64url');
 /** The key for a browser without an account, from the random secret it keeps. Null when it sent none. */
 export const browserKey = v => typeof v === 'string' && /^[A-Za-z0-9_-]{20,64}$/.test(v) ? 'b:' + hash('browser', v).slice(0, 32) : null;
-const line = (v, n) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').trim().slice(0, n) : '';
+const line = (v, n) => typeof v === 'string' ? cut(v.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').trim(), n) : '';
 
 export class Social {
-  constructor(lobby, store, cfg) { this.lobby = lobby; this.store = store; this.cfg = cfg; this.asks = new Map(); this.sent = new Map(); this.shut = new Map(); }
+  constructor(lobby, store, cfg) { this.lobby = lobby; this.store = store; this.cfg = cfg; this.asks = new Map(); this.sent = new Map(); /** Reports left to each player and each address. */ this.left = new Map(); this.shut = new Map(); }
   /** Who a member is on file. An account id comes from the accounts (member.uid) when there are any. */
   static key(m) { return m.uid ? 'u:' + m.uid : m.key ?? null; }
 
   /** The same for a connection without a seat. */
   static of(s) { return s.data.account ? 'u:' + s.data.account.id : s.data.key ?? null; }
 
+  /** The key a browser goes by on this line. One that sends no secret, which ours never does, gets one made up here, so that it can still be blocked, reported and closed. */
+  static name(s, bid) { return s.data.key ??= browserKey(bid) ?? browserKey(crypto.randomBytes(24).toString('base64url')); }
+
   // ---------------- the door
   /** Why this browser may not play online, or ''. d is what it sent to join. */
   async refuse(s, d) {
-    if (this.cfg.ageGate !== false && d?.adult !== true && !s.data.account?.adult) return 'age'; s.data.key ??= browserKey(d?.bid);
+    if (this.cfg.ageGate !== false && d?.adult !== true && !s.data.account?.adult) return 'age'; Social.name(s, d?.bid);
     const t = this.shut.get(s.data.ip)?.till; if (t > Date.now()) return 'closed'; if (t) this.shut.delete(s.data.ip);
     // When the store cannot be reached the door stays open, as it does for accounts: one outage should not shut everybody out.
     try { for (const k of [s.data.key, Social.of(s)]) if (k && await this.store.closed(k)) return 'closed'; } catch (e) { console.error('closed', e.message); } return '';
@@ -41,14 +44,14 @@ export class Social {
   /** Passes on a line of chat: to nobody who is apart from its sender, and without swearing to those who asked for that. */
   chat(c, m, t) {
     const now = Date.now(), said = m.said ??= []; if (again(said, t, now)) return; said.push({ t, at: now }); if (said.length > LINES) said.shift();
-    if (this.cfg.ageGate !== false && young(t) && now - (m.flagged ?? -Infinity) > 24 * HOUR) { m.flagged = now; void this.file(c, m, null, 'underage', 'They said so in chat.').catch(e => console.error('report', e)); }
+    if (this.cfg.ageGate !== false && young(t) && now - (m.flagged ?? -Infinity) > 24 * HOUR && !this.sent.has(`game>${Social.key(m)}`)) { m.flagged = now; this.sent.set(`game>${Social.key(m)}`, now); void this.file(c, m, null, 'underage', 'They said so in chat.').catch(e => console.error('report', e)); }
     const open = contacts(t); let soft = null; for (const o of c.members.values()) if (o.socket && (o === m || !this.apart(m, o))) o.socket.emit('chat', { pid: m.pid, t: o.strict ? soft ??= mild(open) : open });
   }
 
   // ---------------- requests
   async handle(s, d) {
     if (!isObj(d)) return { ok: false }; const m = s.data.member, c = s.data.campus, me = m ? Social.key(m) : Social.of(s);
-    if (d.op === 'hello') { s.data.key ??= browserKey(d.bid); const k = Social.of(s); return k ? this.list(k, d.region) : { ok: false }; }
+    if (d.op === 'hello') { Social.name(s, d.bid); const k = Social.of(s); return k ? this.list(k, d.region) : { ok: false }; }
     if (d.op === 'prefs') { if (m) m.strict = d.strict === true; return { ok: !!m }; }
     if (!me) return { ok: false, err: 'who' }; if (d.op === 'list') { const r = await this.list(me, c?.region ?? d.region); if (m) r.hide = [...c.members.values()].filter(o => o !== m && m.no?.has(Social.key(o))).map(o => o.pid); return r; }
     if (typeof d.ref === 'string') {
@@ -56,7 +59,7 @@ export class Social {
       if (d.op === 'unblock') { const b = (await this.store.blocks(me)).find(q => ref(me, q.key) === d.ref); if (!b) return { ok: false }; await this.free(me, b.key); return { ok: true }; } return { ok: false };
     }
     const o = c && typeof d.pid === 'string' ? c.members.get(d.pid) : null, you = o && Social.key(o); if (!m || !o || o === m) return { ok: false, err: 'gone' };
-    if (d.op === 'report') { if (!WHY.includes(d.why)) return { ok: false }; const id = `${me}>${you ?? o.pid}>${d.why}`, now = Date.now(); if (now - (this.sent.get(id) ?? -Infinity) < 10 * 60000) return { ok: true }; this.sent.set(id, now); await this.file(c, o, m, d.why, line(d.note, 300)); return { ok: true }; }
+    if (d.op === 'report') { if (!WHY.includes(d.why)) return { ok: false }; const id = `${me}>${you ?? o.pid}>${d.why}`, now = Date.now(); if (now - (this.sent.get(id) ?? -Infinity) < 10 * 60000) return { ok: true }; if (!this.mayFile('ip ' + s.data.ip, 20) || !this.mayFile(me, 10)) return { ok: false, err: 'slow' }; this.sent.set(id, now); await this.file(c, o, m, d.why, line(d.note, 300)); return { ok: true }; }
     if (!you || you === me) return { ok: false, err: 'who' };
     if (d.op === 'block') { if (await this.store.block(me, { key: you, name: o.name }) === false) return { ok: false, err: 'full' }; await this.store.unfriend({ key: me }, { key: you }); for (const [q, k] of this.seated()) if (Social.key(q) === me) { (q.no ??= new Set()).add(you); for (const w of k.members.values()) if (Social.key(w) === you) this.hide(k, q, w, true); } this.asks.delete(`${you}>${me}`); return { ok: true }; }
     if (d.op === 'unblock') { await this.free(me, you); return { ok: true }; }
@@ -80,6 +83,8 @@ export class Social {
   }
 
   // ---------------- for the owner
+  /** Each player can send n reports in a row, then n an hour: a flood of made-up ones would push the real ones out of the owner's list. */
+  mayFile(k, n) { let b = this.left.get(k); if (!b) this.left.set(k, b = new Bucket(n / 3600, n)); return b.take(); }
   /** Files a report: who, why, and their last lines of chat. by is null when the game noticed by itself. */
   async file(c, o, by, why, note) {
     const heard = by ? c.voice?.heard?.(o.pid, by.pid) : undefined, r = { id: crypto.randomBytes(5).toString('hex'), at: Date.now(), code: c.code, who: Social.key(o), name: o.name, by: by ? Social.key(by) : 'game', why, note, said: (o.said ?? []).map(q => ({ ...q })), ...(heard != null ? { heard } : {}) };
@@ -93,7 +98,7 @@ export class Social {
   /** Lets an account back in, and the address it was put out from. */
   async reopen(key) { await this.store.reopen(key); for (const [ip, q] of this.shut) if (q.key === key) this.shut.delete(ip); }
   /** Forgets old requests; the lobby's sweep calls it. */
-  sweep(now = Date.now()) { for (const [k, t] of this.asks) if (t < now) this.asks.delete(k); for (const [k, t] of this.sent) if (now - t > HOUR) this.sent.delete(k); for (const [k, q] of this.shut) if (q.till < now) this.shut.delete(k); }
+  sweep(now = Date.now()) { for (const [k, t] of this.asks) if (t < now) this.asks.delete(k); for (const [k, t] of this.sent) if (now - t > HOUR) this.sent.delete(k); for (const [k, q] of this.shut) if (q.till < now) this.shut.delete(k); for (const [k, b] of this.left) if (b.idle) this.left.delete(k); }
 }
 /** How one player's browser names another they have on file. Each player gets a different name for the same person, so two of them cannot compare. */
 const ref = (me, you) => hash('ref', me, you).slice(0, 16);

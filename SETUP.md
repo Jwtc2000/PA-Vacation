@@ -90,11 +90,12 @@ HOST=127.0.0.1
 PORT=3000
 MAX_PLAYERS=200
 MAX_PER_IP=500
+MAX_SEATS_PER_IP=500
 END
 ```
 
 - `MAX_PLAYERS` is the lock. Once that many are on, new players wait in line and get in as others leave.
-- `MAX_PER_IP` is high because students on the same Wi-Fi can look like one address.
+- `MAX_PER_IP` and `MAX_SEATS_PER_IP` are high because students on the same Wi-Fi can look like one address.
 
 ## 8. Keep the game running
 

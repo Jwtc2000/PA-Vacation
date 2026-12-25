@@ -43,7 +43,7 @@ class Friends {
   }
   report(m: Info) {
     const { b } = G.ui.paper('report', `Report ${m.name}`, true), g = h('div', 'pm'), note = h('input', 'fld'); note.maxLength = 300; note.placeholder = 'Anything to add? (optional)'; note.ariaLabel = 'Anything to add'; note.autocomplete = 'off';
-    const send = async (why: string) => { const r = await G.net.social({ op: 'report', pid: m.pid, why, note: note.value }); G.ui.dropTop(); if (!r.ok) { G.ui.toast('Could not send the report. They may have left.', 'warn'); return; } if (!G.others.blocked.has(m.pid) && await G.ui.choose('Thank you. The report was sent.', [`Block ${m.name} too`, 'Close']) === 0) await this.block(m, true); };
+    const send = async (why: string) => { const r = await G.net.social({ op: 'report', pid: m.pid, why, note: note.value }); G.ui.dropTop(); if (!r.ok) { G.ui.toast(r.err === 'slow' ? 'You have sent a lot of reports. Try again later.' : 'Could not send the report. They may have left.', 'warn'); return; } if (!G.others.blocked.has(m.pid) && await G.ui.choose('Thank you. The report was sent.', [`Block ${m.name} too`, 'Close']) === 0) await this.block(m, true); };
     b.append(h('p', 'sub', 'Their last lines of chat go with it. They are not told who reported them.'), note, g); for (const [k, t] of REASONS) g.append(btn(t, () => void send(k), 'btn alt'));
   }
   /** The Friends page of the People app. li is the phone's own row. */

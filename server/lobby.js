@@ -1,4 +1,5 @@
 // Decides which campus each player lands on, opens new ones when they fill up, and runs the waiting line.
+import crypto from 'node:crypto';
 import { Campus } from './campus.js';
 import { trips } from './move.js';
 import { CODE, PRIVATE_LEN } from './validate.js';
@@ -15,8 +16,13 @@ export class Lobby {
   tripsOf(who) { const M = this.trips ??= new Map(); let b = M.get(who); if (!b) M.set(who, b = trips()); return b; }
   /** How many campuses one address has made and still holds open. */
   ownedBy(owner) { let n = 0; for (const c of this.all.values()) if (c.owner === owner) n++; return n; }
+  /** Seats and places in line taken by others than socket s (and its own old seat): how many from its address, and how many in use by the same account or browser (key). */
+  seatsOf(s, back, key) {
+    let near = 0, same = 0; const ip = s.data.ip; for (const c of this.all.values()) for (const m of c.members.values()) { if (m === back || m === s.data.member) continue; if (m.from === ip) near++; if (key && m.socket && (m.uid ? 'u:' + m.uid : m.key) === key) same++; }
+    for (const { socket: q } of this.queue) if (q !== s) { if (q.data.ip === ip) near++; if (key && (q.data.account ? 'u:' + q.data.account.id : q.data.key) === key) same++; } return [near, same];
+  }
   /** owner is the address that asked for this campus, or null when the server opened it itself for automatic matching. A player's own campuses are capped per address (maxRoomsPerIp); the server's own are not. */
-  create(open = true, mode = 'hang', region = 'uw', owner = null) { if (owner != null && this.ownedBy(owner) >= this.cfg.maxRoomsPerIp) return null; if (this.all.size >= this.cfg.maxServers && !this.reclaim()) return null; let code; do code = Array.from({ length: open ? 4 : PRIVATE_LEN }, () => CODE[Math.floor(Math.random() * CODE.length)]).join(''); while (this.all.has(code)); const c = new Campus(this.io, code, this.cfg, open, mode, region); c.owner = owner; this.all.set(code, c); return c; }
+  create(open = true, mode = 'hang', region = 'uw', owner = null) { if (owner != null && this.ownedBy(owner) >= this.cfg.maxRoomsPerIp) return null; if (this.all.size >= this.cfg.maxServers && !this.reclaim()) return null; let code; do code = Array.from({ length: open ? 4 : PRIVATE_LEN }, () => CODE[crypto.randomInt(CODE.length)]).join(''); while (this.all.has(code)); const c = new Campus(this.io, code, this.cfg, open, mode, region); c.owner = owner; this.all.set(code, c); return c; }
   /** Closes an empty campus early to make room for a new one. */
   reclaim() { for (const c of this.all.values()) if (!c.size) { this.all.delete(c.code); return true; } return false; }
   /** The busiest open campus that still has automatic seats. Filling one before opening the next keeps people together. */

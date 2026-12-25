@@ -10,12 +10,14 @@
 import * as R from './rules.gen.js';
 import { ground } from './ground.js';
 import { FIRST, GOODS, KINDS, LAST, MOST, TABLES, cleanHome } from './market.js';
-import { isObj } from './validate.js';
+import { Bucket, cut, isObj } from './validate.js';
 
 /** What a browser is sent. `_`, the server's own notes on what was paid when, stays here. */
 const SHOWN = ['money', 'xp', 'wallet', 'firsts', 'owned', 'worn', 'carPaint', 'kennel', 'pet', 'bag', 'found', 'trade', 'stats'];
 /** Progress that pays, and so is only ever counted here. Must match OURS in src/net/book.ts. */
 export const OURS = /^(sk|td|bf|gt):|^(homes|shop|catch\$|fished|jigsaws)$/;
+/** Most a player's notes may come to, in bytes. Real ones stay under a few thousand, and every change is sent back whole. */
+export const NOTES = 32000;
 const NEAR = 8, MAX = 1e9, SAVE_MS = 10000, DAY_CASH = 'cash';
 
 /** The townspeople who have a name (src/regions/pa/folk/cast.ts). */
@@ -30,7 +32,7 @@ export const EARN = {
 const REWARD = { place: { day: 80 }, trick: { day: 400 }, race: { day: 30, gap: 40 }, raceWin: { day: 30, gap: 40 }, job: { day: 60, gap: 15 }, chessWin: { day: 8, gap: 60 }, chessDraw: { day: 8, gap: 60 }, chessLoss: { day: 8, gap: 30 }, mogWin: { day: 8, gap: 60 }, mogLoss: { day: 8, gap: 30 }, help: { day: 10, gap: 20 } };
 
 const no = err => ({ ok: false, err }), num = v => Number.isFinite(v), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, r1 = v => Math.round(v * 10) / 10;
-const text = (v, n = 60) => typeof v === 'string' ? v.replace(/[<>\p{C}]/gu, '').slice(0, n) : '';
+const text = (v, n = 60) => typeof v === 'string' ? cut(v.replace(/[<>\p{C}]/gu, ''), n) : '';
 const give = (o, k, n) => { const v = (o[k] ?? 0) + n; if (v > 0) o[k] = v; else delete o[k]; };
 export const fresh = () => ({ v: 1, money: R.START_MONEY, xp: 0, wallet: [], firsts: [], owned: [], worn: [], carPaint: {}, kennel: [], pet: null, bag: [], found: [], stats: {}, trade: R.mend(), _: { once: {}, day: 0, n: {}, last: {} } });
 /** Fills in whatever an older record lacks. */
@@ -176,8 +178,9 @@ const ANY = {
   },
   /** Things worth nothing by themselves. */
   note(b, m, d) {
-    let ok = true; if (isObj(d.s)) for (const [k, v] of Object.entries(d.s)) if (OURS.test(k) || !/^[^<>]{1,60}$/.test(k) || k === '__proto__' || !(v === null || num(v)) || !Object.hasOwn(b.stats, k) && Object.keys(b.stats).length >= 1200) ok = false; else if (v === null) delete b.stats[k]; else b.stats[k] = v;
-    if (Array.isArray(d.f)) for (const v of d.f) if (typeof v !== 'string' || v !== text(v, 80) || v.startsWith('s:') || b.found.length >= 3000) ok = false; else if (!b.found.includes(v)) b.found.push(v);
+    if (!(m.notes ??= new Bucket(1.5, 20)).take()) return no('slow'); let ok = true, left = NOTES - Buffer.byteLength(JSON.stringify(b.stats)) - Buffer.byteLength(JSON.stringify(b.found)); const fits = v => (left -= Buffer.byteLength(v) + 24) >= 0;
+    if (isObj(d.s)) for (const [k, v] of Object.entries(d.s)) if (OURS.test(k) || !k || k !== text(k) || k === '__proto__' || !(v === null || num(v)) || !Object.hasOwn(b.stats, k) && (Object.keys(b.stats).length >= 1200 || !fits(k))) ok = false; else if (v === null) delete b.stats[k]; else b.stats[k] = v;
+    if (Array.isArray(d.f)) for (const v of d.f) if (typeof v !== 'string' || v !== text(v, 80) || v.startsWith('s:') ) ok = false; else if (!b.found.includes(v)) { if (b.found.length < 3000 && fits(v)) b.found.push(v); else ok = false; }
     if (Array.isArray(d.worn)) if (d.worn.length < 13 && d.worn.every(w => b.owned.includes(w))) b.worn = [...new Set(d.worn)]; else ok = false; if (Array.isArray(d.bag)) if (d.bag.length < 21 && d.bag.every(w => typeof w === 'string' && /^[\w-]{1,24}$/.test(w))) b.bag = d.bag; else ok = false;
     if (d.pet !== undefined) { const k = b.kennel.find(q => q.id === d.pet); if (k || d.pet === null) b.pet = k ?? null; else ok = false; } return { ok };
   },
