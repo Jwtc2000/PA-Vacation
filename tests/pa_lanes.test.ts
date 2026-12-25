@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { BIKE, DASH, DOTS, DOUBLE, EDGE, FOURS, STRIP, TURN_L, TURN_R, WHITE_DOTS, YELLOW, cutsLines, paintLines, paintMarks } from '../src/regions/pa/lanes';
+import { BIKE, DASH, DOTS, DOUBLE, EDGE, FOURS, SKIP, STRIP, TURN_L, TURN_R, WHITE_DOTS, YELLOW, cutsLines, paintLines, paintMarks } from '../src/regions/pa/lanes';
 import type { ChunkData, RData } from '../src/world/types';
 
 const DIR = 'public/data-pa/c/', chunks = readdirSync(DIR).map(f => JSON.parse(readFileSync(DIR + f, 'utf8')) as ChunkData), roads = new Map<string, RData>(), marks = new Map<string, NonNullable<ChunkData['mk']>[number]>();
@@ -11,7 +11,7 @@ export function linesStayOnTheirStreet() {
   assert.ok(lined.length > 400); for (const r of lined) { assert.equal(r.lm!.length % 2, 0); for (const o of offs(r)) assert.ok(Math.abs(o) <= r.w / 2 + .01, `${o} on a street ${r.w} wide`); const s = offs(r).sort((a, b) => a - b); for (let i = 1; i < s.length; i++) assert.ok(s[i] - s[i - 1] > 1, `lines ${s} too close together`); }
 }
 export function streetsReadRight() {
-  for (const r of lined) { const k = kinds(r); if (r.o) assert.ok(!k.some(q => q === DOUBLE || q === DOTS || q === TURN_L || q === TURN_R), 'no centre line on a one-way street'); else { assert.ok(!k.includes(YELLOW)); assert.equal(k.filter(q => q === DOUBLE || q === TURN_L || q === DOTS || q === FOURS).length, 1, 'one middle'); } assert.equal(k.includes(TURN_L), k.includes(TURN_R)); assert.ok(k.every(q => q >= DASH && q <= STRIP)); }
+  for (const r of lined) { const k = kinds(r); if (r.o) assert.ok(!k.some(q => q === DOUBLE || q === DOTS || q === TURN_L || q === TURN_R), 'no centre line on a one-way street'); else { assert.ok(!k.includes(YELLOW)); assert.equal(k.filter(q => q === DOUBLE || q === TURN_L || q === DOTS || q === FOURS || q === SKIP).length, 1, 'one middle'); } assert.equal(k.includes(TURN_L), k.includes(TURN_R)); assert.ok(k.every(q => q >= DASH && q <= SKIP)); }
   const first = lined.find(r => r.c === 'sec' && Math.hypot(r.p[0] + 204.3, r.p[1] + 79.4) < 3)!; assert.equal(first.w, 15.5); assert.equal(kinds(first).filter(k => k === BIKE).length, 2); assert.equal(kinds(first).filter(k => k === EDGE).length, 2); assert.ok(first.o);
 }
 /** Street photos show rows of small raised markers here, not paint: tools/pa/raised_markers.py is due when this fails. */
@@ -28,7 +28,8 @@ export function carsKeepBetweenTheLines() {
 export function marksLieOnTheRoad() {
   const count = (k: string) => [...marks.values()].filter(m => m[0] === k).length; assert.ok(count('B') > 100 && count('T') > 40 && count('Z') > 30 && count('L') > 10);
   const cars = [...roads.values()].filter(r => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c));
-  for (const [k, x, z, , w = 0] of marks.values()) assert.ok(cars.some(r => { for (let i = 0; i + 3 < r.p.length; i += 2) { const [a, b, c, d] = r.p.slice(i, i + 4), dx = c - a, dz = d - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - a - dx * t, z - b - dz * t) + w / 2 < r.w / 2 + .1) return true; } return false; }), `${k} at ${x}, ${z}`);
+  const trails = [...roads.values()].filter(r => r.c === 'cyc');                                                       // a bicycle is also painted on a trail
+  for (const [k, x, z, , w = 0] of marks.values()) assert.ok((k === 'B' ? [...cars, ...trails] : cars).some(r => { for (let i = 0; i + 3 < r.p.length; i += 2) { const [a, b, c, d] = r.p.slice(i, i + 4), dx = c - a, dz = d - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - a - dx * t, z - b - dz * t) + w / 2 < r.w / 2 + .1) return true; } return false; }), `${k} at ${x}, ${z}`);
 }
 /** A canvas that notes strokes and where filled corners land. */
 function canvas() {
