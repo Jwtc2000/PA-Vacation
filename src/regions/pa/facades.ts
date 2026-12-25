@@ -10,6 +10,7 @@ import type { BData } from '../../world/types';
  *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below; windows and boxes after it stand on it until the next F or -.
  *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones.
  *  O open parking under the storeys above: how deep it goes in. The wall and what stops people are left out there (`openBays`).
+ *  A an arched opening: what fills it, how high its arch is, 1 for a pointed one, how far out.
  *  S where the shop's sign goes: how far out. */
 export type Piece = [kind: string, a: number, b: number, lo: number, hi: number, c: string, ...more: (number | string)[]];
 export const drawn = (b: BData, i: number) => !!b.fa?.[i];
@@ -50,6 +51,11 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
       g.set(P('plaster'), [150, 144, 134]); g.quad(q(a, hi, 0), q(c, hi, 0), q(c, hi, d), q(a, hi, d), [0, -1, 0], UV); g.set(P('gravelroof'), [74, 74, 76]); const n = Math.max(1, Math.round(w / 3)); for (let x = 0; x < n; x++) { const p = a + w * x / n, r = a + w * (x + 1) / n; g.quad(G(p, -.3), G(r, -.3), G(r, d), G(p, d), [0, 1, 0], [p, 0, r, 0, r, d, p, d]); }
       if (near) for (let p = a + 2.7; p < c - 1; p += 2.7) { g.set(P('plaster'), [206, 204, 196]); const A = G(p - .05, .2), B = G(p + .05, .2), C = G(p + .05, d - .8), D = G(p - .05, d - .8); for (const v of [A, B, C, D]) v[1] += .015; g.quad(A, B, C, D, [0, 1, 0], UV); }
     }
+    else if (k === 'A') {
+      const [fill, rise, sharp, o] = m as [string, number, number, number], r = (c - a) / 2, x0 = a + r, N = near ? 10 : 4, arc = (s: number): [number, number] => { const w = Math.cos(Math.PI * s); return [x0 - r * w, hi - rise + rise * (sharp ? (1 - Math.abs(w) ** 1.6) : Math.sin(Math.PI * s))]; };
+      g.set(P('plaster'), rgb(fill)); pane(a, c, lo, hi - rise, o); const M = at(x0, hi - rise, o); for (let i = 0; i < N; i++) { const [p, q] = [arc(i / N), arc((i + 1) / N)]; g.tri(M, at(q[0], q[1], o), at(p[0], p[1], o), n, [0, 0, 1, 0, 1, 1]); if (near) { g.set(P('plaster'), fc); g.beam(at(p[0], p[1], o + .03), at(q[0], q[1], o + .03), Math.min(.16, r * .28)); g.set(P('plaster'), rgb(fill)); } }
+      if (near && hi - lo > 2) { g.set(P('plaster'), fc); for (const e of [a, c]) box(e - .08, e + .08, lo, hi - rise, 0, o + .1); }
+    }
     else if (k === 'E') { g.set(P('plaster'), fc); box(a, c, top + lo, top + hi, 0, m[0] as number); }
     else if (k === 'H') { const [o0, o1] = m as [number, number], j = Math.max(1, Math.round((c - a) / .45)), s = (c - a) / j; for (let x = 0; x < j; x++) { const r = any(x), t = .8 + .4 * any(x + 50), p = a + (x + .5) * s; g.set(P('carpet'), fc.map(v => v * t) as V3); const h = (hi - lo) * (.7 + .45 * r), w = s * .68, d = (o1 - o0) * (.42 + .16 * any(x + 99)), N = near ? 7 : 4;
       const ring = (k: number, y: number) => Array.from({ length: N }, (_, q) => { const e = q / N * 6.283 + r * 6; return at(p + Math.cos(e) * w * k, lo + h * y, (o0 + o1) / 2 + Math.sin(e) * d * k); }), R = [ring(.9, -.15), ring(1.05, .5), ring(.6, .9)], m = at(p, lo + h, (o0 + o1) / 2);
@@ -79,7 +85,7 @@ export function boardAt(b: BData, s: { x: number; z: number; nx: number; nz: num
   const n = b.p.length / 2; for (const e of Object.keys(b.fa ?? {})) {
     const i = +e, [ax, az, bx, bz] = [b.p[i * 2], b.p[i * 2 + 1], b.p[(i + 1) % n * 2], b.p[(i + 1) % n * 2 + 1]], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, t = (s.x - ax) * ux + (s.z - az) * uz;
     if (Math.abs((s.x - ax) * s.nx + (s.z - az) * s.nz) > .5 || Math.abs(ux * s.nx + uz * s.nz) > .1 || t < -.5 || t > L + .5) continue;
-    const q = b.fa![i].find(k => k[0] === 'S'); if (!q) return { on: true }; const y = baseOf(ax, az, bx, bz, s.nx, s.nz, ground), a = (q[1] + q[2]) / 2, o = q[6] as number; return { on: true, x: ax + ux * a + s.nx * o, z: az + uz * a + s.nz * o, w: (q[2] - q[1]) / 2, y0: y + q[3], y1: y + q[4] };
+    const q = b.fa![i].filter(k => k[0] === 'S').sort((p, q) => Math.abs((p[1] + p[2]) / 2 - t) - Math.abs((q[1] + q[2]) / 2 - t))[0]; if (!q) return { on: true }; const y = baseOf(ax, az, bx, bz, s.nx, s.nz, ground), a = (q[1] + q[2]) / 2, o = q[6] as number; return { on: true, x: ax + ux * a + s.nx * o, z: az + uz * a + s.nz * o, w: (q[2] - q[1]) / 2, y0: y + q[3], y1: y + q[4] };
   }
   return { on: false };
 }
