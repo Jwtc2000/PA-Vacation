@@ -100,7 +100,7 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
 export function boardAt(b: BData, s: { x: number; z: number; nx: number; nz: number }, ground: (x: number, z: number) => number): { on: boolean; x?: number; z?: number; w?: number; y0?: number; y1?: number } {
   const n = b.p.length / 2; for (const e of Object.keys(b.fa ?? {})) {
     const i = +e, [ax, az, bx, bz] = [b.p[i * 2], b.p[i * 2 + 1], b.p[(i + 1) % n * 2], b.p[(i + 1) % n * 2 + 1]], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, t = (s.x - ax) * ux + (s.z - az) * uz;
-    if (Math.abs((s.x - ax) * s.nx + (s.z - az) * s.nz) > .5 || Math.abs(ux * s.nx + uz * s.nz) > .1 || t < -.5 || t > L + .5) continue;
+    if (Math.abs((s.x - ax) * s.nx + (s.z - az) * s.nz) > .5 || Math.abs(ux * s.nx + uz * s.nz) > .1 || (t < -.5 || t > L + .5) && !b.fa![i].some(k => k[0] === 'S' && t > k[1] && t < k[2])) continue; // a board can stand beyond the corner
     const q = b.fa![i].filter(k => k[0] === 'S').sort((p, q) => Math.abs((p[1] + p[2]) / 2 - t) - Math.abs((q[1] + q[2]) / 2 - t))[0]; if (!q) return { on: true }; const y = baseOf(ax, az, bx, bz, s.nx, s.nz, ground), a = (q[1] + q[2]) / 2, o = q[6] as number; return { on: true, x: ax + ux * a + s.nx * o, z: az + uz * a + s.nz * o, w: (q[2] - q[1]) / 2, y0: y + q[3], y1: y + q[4] };
   }
   return { on: false };
