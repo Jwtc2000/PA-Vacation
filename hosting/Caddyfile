@@ -1,3 +1,10 @@
 {$SITE} {
+	# The owner's tools answer only on the server itself (docs/pa/HOSTING.md, "Looking after it")
+	@owner path /owner /owner/*
+	respond @owner 404
+	# The largest thing a browser sends is a saved game, 200 KB
+	request_body {
+		max_size 300KB
+	}
 	reverse_proxy game:3000
 }

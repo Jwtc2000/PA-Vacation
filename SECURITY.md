@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Please report security problems privately, with [this form](https://github.com/TheAgencyMGE/uw-simulator/security/advisories/new), not in a public issue. Include:
+Please report security problems privately, with [this form](https://github.com/Jwtc2000/PA-Vacation/security/advisories/new), not in a public issue. Include:
 
 - what you found
 - the steps to reproduce it

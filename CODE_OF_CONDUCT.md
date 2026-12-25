@@ -19,7 +19,7 @@ This is a silly game. Making it should be pleasant too. These rules cover issues
 
 ## Reporting
 
-Report a problem privately to the maintainer with [this form](https://github.com/TheAgencyMGE/uw-simulator/security/advisories/new), and start the title with "Conduct". You can also use GitHub's own [report abuse](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam) tools. Your report will not be shared without your permission.
+Report a problem privately to the maintainer with [this form](https://github.com/Jwtc2000/PA-Vacation/security/advisories/new), and start the title with "Conduct". You can also use GitHub's own [report abuse](https://docs.github.com/en/communities/maintaining-your-safety-on-github/reporting-abuse-or-spam) tools. Your report will not be shared without your permission.
 
 ## What happens next
 

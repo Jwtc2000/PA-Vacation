@@ -108,8 +108,8 @@ export function ownerRoutes(app, social, cfg, json) {
   if (!cfg.ownerToken) return; if (cfg.ownerToken.length < 24) { console.error('OWNER_TOKEN is shorter than 24 characters, so the owner tools stay off'); return; }
   const want = crypto.createHash('sha256').update(cfg.ownerToken).digest(); let bad = 0, since = 0;
   app.use('/owner', (q, r, next) => {
-    const now = Date.now(); if (now - since > 60000) { since = now; bad = 0; } r.setHeader('Cache-Control', 'no-store'); if (bad >= 20) return r.status(429).json({ error: 'Too many wrong tokens. Wait a minute.' });
-    const got = crypto.createHash('sha256').update((q.headers.authorization ?? '').replace(/^Bearer /, '')).digest(); if (!crypto.timingSafeEqual(got, want)) { bad++; return r.status(401).json({ error: 'Wrong token' }); } next();
+    const now = Date.now(); if (now - since > 60000) { since = now; bad = 0; } r.setHeader('Cache-Control', 'no-store');
+    const got = crypto.createHash('sha256').update((q.headers.authorization ?? '').replace(/^Bearer /, '')).digest(); /* the right token always works: strangers sending wrong ones must not lock the owner out */ if (!crypto.timingSafeEqual(got, want)) { if (++bad > 20) return r.status(429).json({ error: 'Too many wrong tokens. Wait a minute.' }); return r.status(401).json({ error: 'Wrong token' }); } next();
   }, json);
   const run = f => async (q, r) => { try { const a = await f(q.body ?? {}); r.status(a ? 200 : 404).json(a || { error: 'No such report' }); } catch (e) { console.error('owner', e); r.status(500).json({ error: 'Server error' }); } };
   const one = async id => (await social.store.reports()).find(q => q.id === id);
