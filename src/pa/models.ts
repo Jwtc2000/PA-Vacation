@@ -1,6 +1,8 @@
 /** Models of our own that take the place of the original's. The files are in public/assets/models/x/ours/, drawn by tools/pa/cars/fleet.py. The build leaves the original's versions out (vite.config.ts). */
 export const OWN = ['sedan', 'sedan2', 'wagon', 'pickup', 'hatch', 'hatch2', 'van', 'compact', 'boxtruck', 'ambulance', 'police', 'bus', 'foodtruck', 'pizzatruck', ...Array.from({ length: 10 }, (_, i) => 'car' + i)];
-const own = new Set(OWN);
+/** The bicycle, the skateboard and the kick scooter: tools/pa/cars/rides.py. */
+export const RIDES = ['bikeA', 'board', 'scooter'];
+const own = new Set([...OWN, ...RIDES]);
 /** Where a baked model's file is, below assets/models/x/. */
 export const baked = (n: string, uw: boolean) => isOwn(n, uw) ? 'ours/' + n : n;
 export const isOwn = (n: string, uw: boolean) => !uw && own.has(n);

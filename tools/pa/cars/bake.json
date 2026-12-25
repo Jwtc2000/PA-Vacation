@@ -22,5 +22,8 @@
   "car6": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.61, "tris": 6500, "tex": 512, "lod": 900},
   "car7": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.61, "tris": 6500, "tex": 512, "lod": 900},
   "car8": {"ry": 180, "s": 0.96, "paint": "^paint", "wheels": 0.758, "tris": 6500, "tex": 512, "lod": 900},
-  "car9": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.66, "tris": 6500, "tex": 512, "lod": 900}
+  "car9": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.66, "tris": 6500, "tex": 512, "lod": 900},
+  "bikeA": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.87, "mid": true, "crank": "Pedal|Center-Gear", "tris": 7000, "tex": 256, "lod": 700},
+  "board": {"ry": 180, "s": 1, "tris": 3400, "tex": 512, "lod": 500},
+  "scooter": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.22, "mid": true, "tris": 4000, "tex": 256, "lod": 600}
 }

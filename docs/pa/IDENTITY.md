@@ -88,6 +88,12 @@ The cars, pickups, vans, trucks and buses on the streets are our own (`src/pa/mo
 - A new one goes into `bake.json` and the list in `src/pa/models.ts`. Keep the ids: online play counts on them.
 - Do not copy a real make's face. A round-eyed off-roader with an upright slotted grille, for one, belongs to somebody.
 
+The bicycle, the skateboard and the kick scooter come from `tools/pa/cars/rides.py`, the same way. A rider's hands and feet find the bars, pedals and deck by the shape, so try a changed one with somebody on it.
+
+## Street furniture
+
+Lamps, benches, shelters, bins, signals and the rest are in `src/pa/props.ts`: cedar, black iron, galvanised steel and the sea green, as on the waterfront. Other code lights the lamps and sits people down on the benches, so keep the measures named at the top of that file.
+
 ## Sound
 
 - **Title:** a ship's horn, then Chill Wave, wide and unhurried, to go with the slow glide over the water.
