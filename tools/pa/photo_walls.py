@@ -3,7 +3,7 @@
 stretch the photo (kx, ky) so that it fits the outline and the height of the building, since the camera's place is only good to a few metres.
 Also takes the two-storey front of building 228 off the three storeys behind it. Writes `fa` on the buildings. Run from the repository root after make_motels.py; safe to repeat.   python tools/pa/photo_walls.py"""
 import collections, glob, json, math, os
-import churches
+import churches, west_walls
 import south_fronts as south
 
 W = collections.defaultdict(dict); WHITE, DARK = '#e6e2d8', '#2f2a27'
@@ -1330,12 +1330,12 @@ def exchange():
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
-            b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
+            west_walls.fix(b); b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
             if b['i'] == 279: b['r']['u'] = []     # what the lidar took for an upper storey is the lattice tower, a model of its own
-            if b['i'] in (5000467, 9038, 2134): b['r']['u'] = []; b['tp'] = b['e']     # and here it was a big tree over the roof
+            if b['i'] in (5000467, 9038): b['r']['u'] = []; b['tp'] = b['e']     # and here it was a big tree over the roof
             b.pop('tr', None)
             if b['i'] in TRIMS: b['tr'] = TRIMS[b['i']]
             if b['i'] in ROOFS:
@@ -1347,7 +1347,7 @@ def main():
             for e, q in W[b['i']].items():
                 L = math.dist(p[e], p[(e + 1) % len(p)]); assert not turned, b['i']; out = []
                 for k, x, y, *m in q:       # nothing past the corners, but for what stands out over them
-                    if k in 'PBWDRTHOA': x, y = max(0, x), min(L, y)
+                    if k in 'PBWDRTHOAUY': x, y = max(0, x), min(L, y)
                     if y - x > .03 or k == '-': out.append([k, round(x, 2), round(y, 2), *m]); n += 1
                 b['fa'][e] = out
             if b['i'] == 624: b['mo']['walls'] = []      # plain walls without a walk or posts, as the photos show

@@ -5,6 +5,7 @@ import type { Col, Geo, V3 } from '../../world/geo';
 import { REGION } from '../../core/region';
 import { GLASS, layer, PLAIN } from '../../world/spec';
 import { hash, pts } from '../../world/types';
+import { drawn } from './facades';
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l), WHITE: V3 = [230, 227, 218], WOOD: V3 = [150, 98, 60], DARK: V3 = [62, 52, 46], CONCRETE: V3 = [168, 164, 156];
 /** A porch: edge of the outline, from and to in metres along it, how deep, 0 posts and rail, 1 thick piers and rail, 2 posts, 3 thick piers. */
@@ -60,7 +61,8 @@ export function porch(b: BData, g: Geo, col: Col | null, near: boolean, floor: n
   if (s0 < .01) rail(g, at(edge, edge), at(edge, d), floor, near); if (s1 > L - .01) rail(g, at(L - edge, edge), at(L - edge, d), floor, near);
 }
 /** Where along the edge the front door stands; behind a porch it is a place between two windows, as shared out by the wall's bays. */
-function doorAt(b: BData) { const r = b.po, n = r ? Math.max(1, r[2] - r[1] < 2.05 ? 0 : Math.round((r[2] - r[1]) / 3.1)) : 0; return !r ? null : n > 1 ? r[1] + (r[2] - r[1]) * Math.round(n / 2) / n : r[2] - .85; }
+/** Where the front door is along a porch's edge: where a photo has it, or between two bays. */
+export function doorAt(b: BData) { const r = b.po; if (r && b.en?.length && drawn(b, r[0])) { const { ax, az, ux, uz } = wall(b, r[0]), e = b.en.find(q => q[4]) ?? b.en[0]; return Math.min(r[2] - .6, Math.max(r[1] + .6, (e[0] - ax) * ux + (e[1] - az) * uz)); } const n = r ? Math.max(1, r[2] - r[1] < 2.05 ? 0 : Math.round((r[2] - r[1]) / 3.1)) : 0; return !r ? null : n > 1 ? r[1] + (r[2] - r[1]) * Math.round(n / 2) / n : r[2] - .85; }
 
 /** A little gabled roof over the front door: 1 on brackets, 2 on two posts. x, z: the door's sill; y: the floor. */
 export function hood(b: BData, g: Geo, x: number, z: number, ux: number, uz: number, nx: number, nz: number, y: number, tall: number, D: number, shingle: V3, siding: () => void) {
