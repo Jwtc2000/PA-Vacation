@@ -249,6 +249,12 @@ export class Books {
     this.bought.set(mine, had + 1); x.soon = y.soon = true; q.n--; S.sold++; S.all++; S.took += p; S.sum += p; R.line(S, now, k, 1, p, 1); cash(b, p, `${GOODS[k].n}, sold to another player`, now); give(GOODS[k].home ? a.trade.have : a.trade.store, k, 1); this.tell(x); this.tell(y); return { ok: true, k, p };
   }
 
+  /** A taxi ride ended (server/duty.js). The passenger pays as much of the fare as they have, the town the rest and the tip; past 60 rides a day, the town adds nothing. Nobody pays a driver who has left. d: the driver, p: the passenger, or undefined for somebody from town. */
+  fare(d, p, sum, tip) {
+    const x = d?.book, y = p?.book, a = x?.d, b = y?.d, now = Date.now(); if (sum <= 0 || !a || x === y) return { paid: 0, got: 0 }; const paid = b ? Math.min(b.money, sum) : 0; if (paid) { cash(b, -paid, 'Taxi ride', now); y.soon = true; this.tell(y); }
+    turn(a, now); const town = may(a, 'taxi', { day: 60 }, now), got = paid + (town ? sum - paid + tip : 0); cash(a, got, 'Taxi fare', now); if (town) xp(a, 20); x.soon = true; this.tell(x); return { paid, got };
+  }
+
   /** Once a second: time at a get-together, players who have gone, saving, and records that could not be read. */
   sweep(now = Date.now()) {
     const g = R.gathering(now), save = now - this.savedAt > SAVE_MS; if (save) this.savedAt = now;

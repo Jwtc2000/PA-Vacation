@@ -3953,5 +3953,15 @@
    "FairhavenCollection"
   ],
   "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "stone_wall",
+  "use": "texture pa_rubble",
+  "source": "https://polyhaven.com/a/stone_wall",
+  "license": "CC0 1.0",
+  "authors": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ]
  }
 ]

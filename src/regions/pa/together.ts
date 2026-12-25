@@ -15,7 +15,7 @@ export interface Side { /** Its name, and where it starts. */ about(on: string):
 
 class Together {
   list: Crew[] = []; sides: Partial<Record<Crew['k'], Side>> = {}; private sock?: Socket; private seat = ''; private told = new Set<number>(); private asking = false; /** Those the player has left, in case news of them is still on its way here. */ quits = new Set<number>();
-  get on() { return G.net?.on && !G.net.lost && G.net.mode === 'hang'; }
+  get on() { return G.net?.on && !G.net.lost && G.net.mode !== 'royale'; }
   /** Someone else is here to do things with. */
   get company() { return !!this.on && [...G.net.members.values()].some(m => m.on && m.pid !== G.net.pid && !G.others.blocked.has(m.pid)); }
   /** The one the player is in. */

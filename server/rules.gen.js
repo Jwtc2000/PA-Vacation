@@ -421,15 +421,15 @@ const SHOP = [
 	},
 	{
 		id: "paint-purple",
-		n: "Purple scooter paint",
+		n: REGION.uw ? "Purple scooter paint" : "Sockeye scooter paint",
 		kind: "scooter",
 		price: 40,
 		lvl: 1,
-		note: "Any Lemon you ride turns purple"
+		note: REGION.uw ? "Any Lemon you ride turns purple" : "Any Lemon you ride turns salmon pink"
 	},
 	{
 		id: "foam-finger",
-		n: "Giant foam finger",
+		n: REGION.uw ? "Giant foam finger" : "Giant foam crab claw",
 		kind: "silly",
 		price: 15,
 		lvl: 1,
@@ -453,11 +453,11 @@ const SHOP = [
 	},
 	{
 		id: "hoodie-gold",
-		n: "Gold hoodie",
+		n: REGION.uw ? "Gold hoodie" : "Harbor hoodie",
 		kind: "outfit",
 		price: 60,
 		lvl: 2,
-		note: "Hood down, front pocket"
+		note: REGION.uw ? "Hood down, front pocket" : "Hood down, front pocket, salmon pink cords"
 	},
 	{
 		id: "boost-1",
@@ -485,11 +485,11 @@ const SHOP = [
 	},
 	{
 		id: "hat-duck",
-		n: "Duck hat",
+		n: REGION.uw ? "Duck hat" : "Crab hat",
 		kind: "silly",
 		price: 45,
 		lvl: 4,
-		note: "A duck. On your head."
+		note: REGION.uw ? "A duck. On your head." : "A crab. On your head."
 	},
 	{
 		id: "car-hatch",
@@ -596,25 +596,25 @@ const SHOP = [
 	},
 	{
 		id: "car-couch",
-		n: "Motorized couch",
+		n: REGION.uw ? "Motorized couch" : "Hot tub on wheels",
 		kind: "car",
 		price: 5e3,
 		lvl: 10,
 		car: ["couch", 0],
-		note: "Seats three. Steers like one."
+		note: REGION.uw ? "Seats three. Steers like one." : "Seats three. The stove is still lit"
 	},
 	{
 		id: "car-hotdog",
-		n: "Hot dog car",
+		n: REGION.uw ? "Hot dog car" : "Salmon car",
 		kind: "car",
 		price: 12e3,
 		lvl: 13,
 		car: ["hotdog", 0],
-		note: "Mustard included"
+		note: REGION.uw ? "Mustard included" : "Always drives upstream"
 	},
 	{
 		id: "car-uwfm",
-		n: "UWFM 5",
+		n: REGION.uw ? "UWFM 5" : "Strait Eight",
 		kind: "car",
 		price: 0,
 		lvl: 0,
@@ -624,12 +624,12 @@ const SHOP = [
 	},
 	{
 		id: "car-swan",
-		n: "Swan boat with wheels",
+		n: REGION.uw ? "Swan boat with wheels" : "Geoduck on wheels",
 		kind: "car",
 		price: 15e3,
 		lvl: 15,
 		car: ["swan", 0],
-		note: "Never touched water"
+		note: REGION.uw ? "Never touched water" : "You say it gooey-duck"
 	}
 ];
 const UNLOCKS = [];
@@ -3332,6 +3332,423 @@ function along(e, s, o) {
 	}
 	return o;
 }
+// server/gigs.js
+const SPOT = {
+	sail: {
+		x: -1008.9,
+		z: -2517,
+		n: "Sail and Paddle Park",
+		who: [-1008.4, -2514.6]
+	},
+	hook: {
+		x: 159.1,
+		z: -2601,
+		n: "Harborview Park, Ediz Hook",
+		who: [159.1, -2598.3]
+	},
+	court: {
+		x: -216.6,
+		z: 254.5,
+		n: "Clallam County Courthouse",
+		who: [-214.2, 256]
+	},
+	veterans: {
+		x: -165.1,
+		z: 172.1,
+		n: "Veterans Memorial Park",
+		who: [-162.7, 173.6]
+	},
+	salmon: {
+		x: -279.3,
+		z: 36.9,
+		n: "Salmonberry Inn",
+		who: [-281.7, 35.4]
+	},
+	otter: {
+		x: -165,
+		z: -152.4,
+		n: "Sea Otter Hotel",
+		who: [-167.2, -153.8]
+	},
+	college: {
+		x: 1291.4,
+		z: 1956.2,
+		n: "Peninsula College",
+		who: [1292.4, 1958.8]
+	},
+	park: {
+		x: -3321.7,
+		z: 407,
+		n: "Lincoln Park",
+		who: [-3321, 404.4]
+	}
+};
+const JOBS$1 = {
+	pizza: {
+		at: [-28.6, -75],
+		each: 12,
+		km: 14,
+		most: 4
+	},
+	flowers: {
+		at: [-99.8, 40.4],
+		each: 12,
+		km: 14,
+		most: 4
+	},
+	parts: {
+		at: [-1362.2, -682.3],
+		each: 20,
+		km: 14,
+		need: "wheels",
+		most: 2
+	},
+	ride: {
+		at: [-96.3, -242.9],
+		each: 25,
+		km: 16,
+		need: "car",
+		most: 4
+	},
+	beach: {
+		at: [119, -147],
+		each: 2,
+		km: 0,
+		need: "foot",
+		most: 4
+	}
+};
+// src/regions/pa/planes/jobs.ts
+const AIR = [
+	{
+		id: "mail",
+		n: "Mail flight",
+		place: "Port Angeles airport",
+		t: "Mail for Lawson Airpark and for the Coast Guard out on the Spit, then home. Land at each and stop. Gentle landings tip better.",
+		big: "MAIL PILOT WANTED",
+		board: [
+			-4612.4,
+			144.2,
+			2.85
+		],
+		pay: 170,
+		legs: [
+			{
+				k: "land",
+				x: 2352,
+				z: 4347,
+				n: "Lawson Airpark"
+			},
+			{
+				k: "land",
+				x: 1264,
+				z: -2548,
+				n: "Ediz Hook"
+			},
+			{
+				k: "land",
+				x: -5074,
+				z: -91,
+				n: "the airport"
+			}
+		]
+	},
+	{
+		id: "tour",
+		n: "Sightseeing flight",
+		place: "Port Angeles airport",
+		t: "One passenger, one camera. Fly through the rings over the Spit, the harbor and the college, then land back at the airport. No diving.",
+		big: "TOUR PILOT WANTED",
+		board: [
+			-4609.6,
+			145,
+			2.85
+		],
+		pay: 150,
+		legs: [
+			{
+				k: "ring",
+				x: -2830,
+				z: -1881,
+				h: 190,
+				n: "the start of the Spit",
+				say: "So the whole harbor is behind this one strip of sand?"
+			},
+			{
+				k: "ring",
+				x: 1750,
+				z: -2560,
+				h: 170,
+				n: "the end of the Spit",
+				say: "Hello, Coast Guard! Can they see me waving?"
+			},
+			{
+				k: "ring",
+				x: 215,
+				z: -420,
+				h: 150,
+				n: "City Pier",
+				say: "I had lunch down there! Everything is so small!"
+			},
+			{
+				k: "ring",
+				x: 1299,
+				z: 1975,
+				h: 300,
+				n: "Peninsula College",
+				say: "Oh, look at those mountains. I need a bigger camera."
+			},
+			{
+				k: "land",
+				x: -5074,
+				z: -91,
+				n: "the airport"
+			}
+		]
+	},
+	{
+		id: "drop",
+		n: "Trail crew supply drop",
+		place: "Lawson Airpark",
+		t: "Three crates for the trail crews up in the mountains. Fly low over each orange ring and let one go. It ends with the last crate.",
+		big: "DROP PILOT WANTED",
+		board: [
+			2568.4,
+			4030,
+			.25
+		],
+		pay: 190,
+		legs: [
+			{
+				k: "drop",
+				x: 418,
+				z: 9372,
+				n: "Heart O’ the Hills"
+			},
+			{
+				k: "drop",
+				x: 4405,
+				z: 11812,
+				n: "Lookout Rock"
+			},
+			{
+				k: "drop",
+				x: -5148,
+				z: 16509,
+				n: "Hurricane Ridge",
+				say: "The last one is a mile up, behind higher peaks. Climb before you go.",
+				wait: 220
+			}
+		]
+	}
+];
+const WIDE = 70;
+const TALL = 60;
+function airKm(j) {
+	let d = 0, x = j.board[0], z = j.board[1];
+	for (const l of j.legs) {
+		d += Math.hypot(l.x - x, l.z - z);
+		x = l.x;
+		z = l.z;
+	}
+	return d / 1e3;
+}
+const shared = (j) => j.id === "drop" ? j.legs : j.legs.slice(0, -1);
+// src/regions/pa/races.ts
+const RACES = [
+	{
+		id: "pa-hook",
+		n: "The Spit Run",
+		t: "From the marina, past the mill and all the way out along Ediz Hook.",
+		via: [[-1417, -571], [314, -2600]],
+		cut: [40, 100],
+		top: 29
+	},
+	{
+		id: "pa-loop",
+		n: "Downtown Loop",
+		t: "Out on First Street, back on Front Street, the way the one-ways run.",
+		via: [
+			[-68, 5],
+			[877, 589],
+			[937, 492],
+			[-290, -267],
+			[-351, -171],
+			[-68, 5]
+		],
+		cut: [40, 12],
+		top: 24
+	},
+	{
+		id: "pa-climb",
+		n: "Mountain Road Climb",
+		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
+		via: [[430, 2215], [1, 8946]],
+		cut: [150, 200],
+		top: 27
+	},
+	{
+		id: "pa-dash",
+		n: "The Spit Dash",
+		t: "On foot, down the middle of the Spit with salt water on both sides.",
+		via: [[-985, -2478], [285, -2604]],
+		cut: [120, 20],
+		top: 8,
+		foot: true
+	}
+];
+// src/regions/pa/work.ts
+const GIGS = [
+	{
+		id: "pizza",
+		...JOBS$1.pizza,
+		n: "Pizza delivery",
+		place: shopName("Geoduck Pizza"),
+		t: "Three houses, three hot pizzas. Hot ones tip better.",
+		big: "DRIVERS WANTED",
+		board: [
+			-30.6,
+			-76.2,
+			1.04
+		],
+		hand: "Pizza delivered",
+		stops: () => houses(3, [-28.6, -75], 250, 900)
+	},
+	{
+		id: "flowers",
+		...JOBS$1.flowers,
+		n: "Flower delivery",
+		place: shopName("Puffin Flowers"),
+		t: "Three bouquets up Lincoln Street and around the corner. Short enough to walk.",
+		big: "FLOWERS TO GO",
+		board: [
+			-101.3,
+			39.6,
+			1.02
+		],
+		hand: "Flowers delivered",
+		stops: () => [
+			SPOT.veterans,
+			SPOT.court,
+			SPOT.salmon
+		]
+	},
+	{
+		id: "parts",
+		...JOBS$1.parts,
+		n: "Boat parts run",
+		place: "Cormorant Marine & RV",
+		t: "Two stranded boats out on the Spit. It is a long way around the harbor, so bring wheels.",
+		big: "PARTS RUNNER WANTED",
+		board: [
+			-1364.2,
+			-683.4,
+			1.09
+		],
+		hand: "Parts handed over",
+		stops: () => [SPOT.sail, SPOT.hook]
+	},
+	{
+		id: "ride",
+		...JOBS$1.ride,
+		n: "Ride from the ferry",
+		place: "Ferry Landing",
+		t: "Someone off the boat needs a lift. Needs a car, and every bump comes out of the tip.",
+		big: "RIDES WANTED",
+		board: [
+			-93.8,
+			-241.4,
+			-2.12
+		],
+		hand: "Dropped off",
+		stops: () => [pick([
+			SPOT.court,
+			SPOT.college,
+			SPOT.park,
+			SPOT.salmon
+		])]
+	},
+	{
+		id: "beach",
+		...JOBS$1.beach,
+		n: "Beach cleanup",
+		place: "Hollywood Beach",
+		t: "Ten bits of litter on the sand. Walk over each to bag it.",
+		big: "BEACH CLEANUP",
+		board: [
+			119,
+			-147,
+			.6
+		],
+		hand: "Bagged",
+		stops: () => litter(10)
+	}
+];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+function house(e) {
+	const o = {
+		x: 0,
+		z: 0,
+		dx: 0,
+		dz: 0
+	};
+	along(e, e.l / 2, o);
+	const w = e.w / 2, r = [-o.dz, o.dx];
+	return {
+		x: o.x + r[0] * (w - 2),
+		z: o.z + r[1] * (w - 2),
+		n: `a house on ${e.n}`,
+		who: [o.x + r[0] * (w + 1.5), o.z + r[1] * (w + 1.5)]
+	};
+}
+const quiet = ([x, z], lo, hi, E) => {
+	const o = {
+		x: 0,
+		z: 0,
+		dx: 0,
+		dz: 0
+	};
+	return E.filter((e) => {
+		if (e.c !== "res" || !e.n || e.l < 40) return false;
+		along(e, e.l / 2, o);
+		const d = Math.hypot(o.x - x, o.z - z);
+		return d > lo && d < hi;
+	});
+};
+function houses(n, [x, z], lo, hi, E = G.veh.car.e) {
+	const L = [], C = quiet([x, z], lo, hi, E);
+	for (let i = 0; i < 400 && L.length < n && C.length; i++) {
+		const s = house(pick(C));
+		if (!L.some((q) => q.n === s.n || gap(q, s) < 150)) L.push(s);
+	}
+	const out = [];
+	let at = {
+		x,
+		z
+	};
+	while (L.length) {
+		L.sort((a, b) => gap(a, at) - gap(b, at));
+		at = L[0];
+		out.push(L.shift());
+	}
+	return out;
+}
+function litter(n, high = (x, z) => G.world.T.at(x, z), lake = G.world?.meta.lake ?? .96) {
+	const L = [];
+	for (let i = 0; i < 3e3 && L.length < n; i++) {
+		const x = 112 + Math.random() * 53, z = -182 + Math.random() * 46, y = high(x, z);
+		if (y > lake + .35 && y < lake + 2.7 && !L.some((q) => gap(q, {
+			x,
+			z
+		}) < 6)) L.push({
+			x,
+			z,
+			n: "litter"
+		});
+	}
+	return L;
+}
 // src/regions/pa/life/life.ts
 function roll(a, b) {
 	let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35);
@@ -3951,423 +4368,6 @@ function slot(ms) {
 		to: from + LONG,
 		on: ms >= from
 	};
-}
-// server/gigs.js
-const SPOT = {
-	sail: {
-		x: -1008.9,
-		z: -2517,
-		n: "Sail and Paddle Park",
-		who: [-1008.4, -2514.6]
-	},
-	hook: {
-		x: 159.1,
-		z: -2601,
-		n: "Harborview Park, Ediz Hook",
-		who: [159.1, -2598.3]
-	},
-	court: {
-		x: -216.6,
-		z: 254.5,
-		n: "Clallam County Courthouse",
-		who: [-214.2, 256]
-	},
-	veterans: {
-		x: -165.1,
-		z: 172.1,
-		n: "Veterans Memorial Park",
-		who: [-162.7, 173.6]
-	},
-	salmon: {
-		x: -279.3,
-		z: 36.9,
-		n: "Salmonberry Inn",
-		who: [-281.7, 35.4]
-	},
-	otter: {
-		x: -165,
-		z: -152.4,
-		n: "Sea Otter Hotel",
-		who: [-167.2, -153.8]
-	},
-	college: {
-		x: 1291.4,
-		z: 1956.2,
-		n: "Peninsula College",
-		who: [1292.4, 1958.8]
-	},
-	park: {
-		x: -3321.7,
-		z: 407,
-		n: "Lincoln Park",
-		who: [-3321, 404.4]
-	}
-};
-const JOBS$1 = {
-	pizza: {
-		at: [-28.6, -75],
-		each: 12,
-		km: 14,
-		most: 4
-	},
-	flowers: {
-		at: [-99.8, 40.4],
-		each: 12,
-		km: 14,
-		most: 4
-	},
-	parts: {
-		at: [-1362.2, -682.3],
-		each: 20,
-		km: 14,
-		need: "wheels",
-		most: 2
-	},
-	ride: {
-		at: [-96.3, -242.9],
-		each: 25,
-		km: 16,
-		need: "car",
-		most: 4
-	},
-	beach: {
-		at: [119, -147],
-		each: 2,
-		km: 0,
-		need: "foot",
-		most: 4
-	}
-};
-// src/regions/pa/planes/jobs.ts
-const AIR = [
-	{
-		id: "mail",
-		n: "Mail flight",
-		place: "Port Angeles airport",
-		t: "Mail for Lawson Airpark and for the Coast Guard out on the Spit, then home. Land at each and stop. Gentle landings tip better.",
-		big: "MAIL PILOT WANTED",
-		board: [
-			-4612.4,
-			144.2,
-			2.85
-		],
-		pay: 170,
-		legs: [
-			{
-				k: "land",
-				x: 2352,
-				z: 4347,
-				n: "Lawson Airpark"
-			},
-			{
-				k: "land",
-				x: 1264,
-				z: -2548,
-				n: "Ediz Hook"
-			},
-			{
-				k: "land",
-				x: -5074,
-				z: -91,
-				n: "the airport"
-			}
-		]
-	},
-	{
-		id: "tour",
-		n: "Sightseeing flight",
-		place: "Port Angeles airport",
-		t: "One passenger, one camera. Fly through the rings over the Spit, the harbor and the college, then land back at the airport. No diving.",
-		big: "TOUR PILOT WANTED",
-		board: [
-			-4609.6,
-			145,
-			2.85
-		],
-		pay: 150,
-		legs: [
-			{
-				k: "ring",
-				x: -2830,
-				z: -1881,
-				h: 190,
-				n: "the start of the Spit",
-				say: "So the whole harbor is behind this one strip of sand?"
-			},
-			{
-				k: "ring",
-				x: 1750,
-				z: -2560,
-				h: 170,
-				n: "the end of the Spit",
-				say: "Hello, Coast Guard! Can they see me waving?"
-			},
-			{
-				k: "ring",
-				x: 215,
-				z: -420,
-				h: 150,
-				n: "City Pier",
-				say: "I had lunch down there! Everything is so small!"
-			},
-			{
-				k: "ring",
-				x: 1299,
-				z: 1975,
-				h: 300,
-				n: "Peninsula College",
-				say: "Oh, look at those mountains. I need a bigger camera."
-			},
-			{
-				k: "land",
-				x: -5074,
-				z: -91,
-				n: "the airport"
-			}
-		]
-	},
-	{
-		id: "drop",
-		n: "Trail crew supply drop",
-		place: "Lawson Airpark",
-		t: "Three crates for the trail crews up in the mountains. Fly low over each orange ring and let one go. It ends with the last crate.",
-		big: "DROP PILOT WANTED",
-		board: [
-			2568.4,
-			4030,
-			.25
-		],
-		pay: 190,
-		legs: [
-			{
-				k: "drop",
-				x: 418,
-				z: 9372,
-				n: "Heart O’ the Hills"
-			},
-			{
-				k: "drop",
-				x: 4405,
-				z: 11812,
-				n: "Lookout Rock"
-			},
-			{
-				k: "drop",
-				x: -5148,
-				z: 16509,
-				n: "Hurricane Ridge",
-				say: "The last one is a mile up, behind higher peaks. Climb before you go.",
-				wait: 220
-			}
-		]
-	}
-];
-const WIDE = 70;
-const TALL = 60;
-function airKm(j) {
-	let d = 0, x = j.board[0], z = j.board[1];
-	for (const l of j.legs) {
-		d += Math.hypot(l.x - x, l.z - z);
-		x = l.x;
-		z = l.z;
-	}
-	return d / 1e3;
-}
-const shared = (j) => j.id === "drop" ? j.legs : j.legs.slice(0, -1);
-// src/regions/pa/races.ts
-const RACES = [
-	{
-		id: "pa-hook",
-		n: "The Spit Run",
-		t: "From the marina, past the mill and all the way out along Ediz Hook.",
-		via: [[-1417, -571], [314, -2600]],
-		cut: [40, 100],
-		top: 29
-	},
-	{
-		id: "pa-loop",
-		n: "Downtown Loop",
-		t: "Out on First Street, back on Front Street, the way the one-ways run.",
-		via: [
-			[-68, 5],
-			[877, 589],
-			[937, 492],
-			[-290, -267],
-			[-351, -171],
-			[-68, 5]
-		],
-		cut: [40, 12],
-		top: 24
-	},
-	{
-		id: "pa-climb",
-		n: "Mountain Road Climb",
-		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
-		via: [[430, 2215], [1, 8946]],
-		cut: [150, 200],
-		top: 27
-	},
-	{
-		id: "pa-dash",
-		n: "The Spit Dash",
-		t: "On foot, down the middle of the Spit with salt water on both sides.",
-		via: [[-985, -2478], [285, -2604]],
-		cut: [120, 20],
-		top: 8,
-		foot: true
-	}
-];
-// src/regions/pa/work.ts
-const GIGS = [
-	{
-		id: "pizza",
-		...JOBS$1.pizza,
-		n: "Pizza delivery",
-		place: shopName("Geoduck Pizza"),
-		t: "Three houses, three hot pizzas. Hot ones tip better.",
-		big: "DRIVERS WANTED",
-		board: [
-			-30.6,
-			-76.2,
-			1.04
-		],
-		hand: "Pizza delivered",
-		stops: () => houses(3, [-28.6, -75], 250, 900)
-	},
-	{
-		id: "flowers",
-		...JOBS$1.flowers,
-		n: "Flower delivery",
-		place: shopName("Puffin Flowers"),
-		t: "Three bouquets up Lincoln Street and around the corner. Short enough to walk.",
-		big: "FLOWERS TO GO",
-		board: [
-			-101.3,
-			39.6,
-			1.02
-		],
-		hand: "Flowers delivered",
-		stops: () => [
-			SPOT.veterans,
-			SPOT.court,
-			SPOT.salmon
-		]
-	},
-	{
-		id: "parts",
-		...JOBS$1.parts,
-		n: "Boat parts run",
-		place: "Cormorant Marine & RV",
-		t: "Two stranded boats out on the Spit. It is a long way around the harbor, so bring wheels.",
-		big: "PARTS RUNNER WANTED",
-		board: [
-			-1364.2,
-			-683.4,
-			1.09
-		],
-		hand: "Parts handed over",
-		stops: () => [SPOT.sail, SPOT.hook]
-	},
-	{
-		id: "ride",
-		...JOBS$1.ride,
-		n: "Ride from the ferry",
-		place: "Ferry Landing",
-		t: "Someone off the boat needs a lift. Needs a car, and every bump comes out of the tip.",
-		big: "RIDES WANTED",
-		board: [
-			-93.8,
-			-241.4,
-			-2.12
-		],
-		hand: "Dropped off",
-		stops: () => [pick([
-			SPOT.court,
-			SPOT.college,
-			SPOT.park,
-			SPOT.salmon
-		])]
-	},
-	{
-		id: "beach",
-		...JOBS$1.beach,
-		n: "Beach cleanup",
-		place: "Hollywood Beach",
-		t: "Ten bits of litter on the sand. Walk over each to bag it.",
-		big: "BEACH CLEANUP",
-		board: [
-			119,
-			-147,
-			.6
-		],
-		hand: "Bagged",
-		stops: () => litter(10)
-	}
-];
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-function house(e) {
-	const o = {
-		x: 0,
-		z: 0,
-		dx: 0,
-		dz: 0
-	};
-	along(e, e.l / 2, o);
-	const w = e.w / 2, r = [-o.dz, o.dx];
-	return {
-		x: o.x + r[0] * (w - 2),
-		z: o.z + r[1] * (w - 2),
-		n: `a house on ${e.n}`,
-		who: [o.x + r[0] * (w + 1.5), o.z + r[1] * (w + 1.5)]
-	};
-}
-const quiet = ([x, z], lo, hi, E) => {
-	const o = {
-		x: 0,
-		z: 0,
-		dx: 0,
-		dz: 0
-	};
-	return E.filter((e) => {
-		if (e.c !== "res" || !e.n || e.l < 40) return false;
-		along(e, e.l / 2, o);
-		const d = Math.hypot(o.x - x, o.z - z);
-		return d > lo && d < hi;
-	});
-};
-function houses(n, [x, z], lo, hi, E = G.veh.car.e) {
-	const L = [], C = quiet([x, z], lo, hi, E);
-	for (let i = 0; i < 400 && L.length < n && C.length; i++) {
-		const s = house(pick(C));
-		if (!L.some((q) => q.n === s.n || gap(q, s) < 150)) L.push(s);
-	}
-	const out = [];
-	let at = {
-		x,
-		z
-	};
-	while (L.length) {
-		L.sort((a, b) => gap(a, at) - gap(b, at));
-		at = L[0];
-		out.push(L.shift());
-	}
-	return out;
-}
-function litter(n, high = (x, z) => G.world.T.at(x, z), lake = G.world?.meta.lake ?? .96) {
-	const L = [];
-	for (let i = 0; i < 3e3 && L.length < n; i++) {
-		const x = 112 + Math.random() * 53, z = -182 + Math.random() * 46, y = high(x, z);
-		if (y > lake + .35 && y < lake + 2.7 && !L.some((q) => gap(q, {
-			x,
-			z
-		}) < 6)) L.push({
-			x,
-			z,
-			n: "litter"
-		});
-	}
-	return L;
 }
 // src/regions/pa/life/today.ts
 const mi = (m) => {

@@ -4,6 +4,7 @@ import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { gltf } from '../core/assets'; import { gone, small } from '../core/small';
 import { flow } from './hair';
 import { wear } from './suit';
+import { HOODIE } from '../regions/pa/gear';
 import { Cutter, readCut, type Cut } from './cut';
 import { U } from '../world/materials'; import { REGION } from '../core/region';
 import { lightPerson } from '../pa/peoplelight';
@@ -111,7 +112,7 @@ export class Person {
   static async make(look: Look): Promise<Person> { const p = new Person(); small(p.root, 1.2); await p.dress(look); return p; }
   async dress(put: Look) {
     put = atHome(put, manifest);
-    const look = (put.wear ?? 0) & 8 && !((put.wear ?? 0) & 1) ? { ...put, outfit: put.shape[0] === 'm' ? 8 : 4, tint: '#e3b93a' } : put; // the gold hoodie is the sweater mesh in gold, with a hood added (suit.ts)
+    const look = (put.wear ?? 0) & 8 && !((put.wear ?? 0) & 1) ? { ...put, outfit: put.shape[0] === 'm' ? 8 : 4, tint: REGION.uw ? '#e3b93a' : HOODIE } : put; // the gold hoodie is the sweater mesh in gold, with a hood added (suit.ts)
     const set = manifest.shapes[look.shape], o = set[look.outfit % set.length], hs = manifest.hair[look.shape], bald = look.hair < 0 || hatted(look), hr = hs[Math.max(0, look.hair) % hs.length], male = look.shape[0] === 'm', skins = manifest.skins[look.shape] ?? manifest.skins[male ? 'm' : 'f'], skin = skins[look.skin % skins.length];
     const [bg, hg] = await Promise.all([glb(o.glb), glb(hr.glb)]), more = await extras(look); const prev = this.cur; for (const f of this.off.splice(0)) f(); this.cut(null); this.covered = false; this.root.clear(); this.hi = []; this.lo = []; this.act.clear(); this.look = put; this.over = undefined;
     const b = skClone(bg), h = skClone(hg); let sk!: THREE.Skeleton, bind!: THREE.Matrix4; b.traverse(q => { if ((q as THREE.Bone).isBone) this.bones[q.name] = q as THREE.Bone; });

@@ -1,6 +1,6 @@
 /** Facade styles shared by the exterior shader, exterior geometry and interior window cutting, so openings line up. */
 export interface Style{bay:number;w:number;sill:number;h:number;mx:number;my:number;inset:number;arch:number;layer:number;store:number;frame:string;trim:string}
-export const LAYERS=['brick','brickold','stone','concrete','stucco','siding','metal','panel','shingle','gravelroof','carpet','plaster','planks'] as const;
+export const LAYERS=['brick','brickold','stone','concrete','stucco','siding','metal','panel','shingle','gravelroof','carpet','plaster','planks','rubble'] as const;
 export const layer=(n:typeof LAYERS[number])=>LAYERS.indexOf(n);
 const S=(bay:number,w:number,sill:number,h:number,mx:number,my:number,inset:number,arch:number,l:typeof LAYERS[number],store=0,frame='#e8e4da',trim='#cfc6b2'):Style=>({bay,w,sill,h,mx,my,inset,arch,layer:layer(l),store,frame,trim});
 export const STYLES:Record<string,Style>={
