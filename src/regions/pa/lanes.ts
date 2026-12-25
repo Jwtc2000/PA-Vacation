@@ -31,6 +31,7 @@ export function paintMarks(p: Ctx, mk: [string, number, number, number, number?]
     else if (k === 'B') { // a bicycle under an arrow
       p.lineWidth = .1; for (const e of [-.36, .36]) { p.beginPath(); p.arc(e, .9, .25, 0, 7); p.stroke(); } p.beginPath(); p.moveTo(-.36, .9); p.lineTo(-.14, .45); p.lineTo(.24, .45); p.lineTo(0, .9); p.lineTo(-.36, .9); p.moveTo(0, .9); p.lineTo(-.18, .32); p.moveTo(.36, .9); p.lineTo(.2, .28); p.lineTo(.36, .28); p.stroke();
       p.fillRect(-.07, -1.2, .14, 1); poly([-.3, -1.1, 0, -1.75, .3, -1.1]);
+    } else if (k === 'M') { p.fillRect(-.09, .2, .18, 1.5); p.translate(0, .3); p.rotate(-.6); p.fillRect(-.09, -1.3, .18, 1.4); poly([-.38, -1.2, 0, -2.4, .38, -1.2]); // this lane ends: move over to the left
     } else { p.fillRect(-.09, -.62, .18, 2.3); if (k.includes('S')) up(); if (k.includes('L')) head(-1); if (k.includes('R')) head(1); }
     p.restore();
   }
