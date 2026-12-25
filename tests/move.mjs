@@ -51,5 +51,14 @@ await test('a body cannot be drawn across town from its player', async () => {
   const a = await join(), b = await join(); b.s.emit('m', at(950, 202)); a.s.emit('m', at(-52, -165)); await wait(80); let n = 0; b.s.on('pz', () => n++); const pose = (x, z) => { const p = Buffer.alloc(176); p.writeDoubleLE(Date.now(), 0); p.writeFloatLE(x, 8); p.writeFloatLE(5, 12); p.writeFloatLE(z, 16); return p; };
   a.s.emit('pz', pose(950, 202)); await wait(80); assert.equal(n, 0); a.s.emit('tp', { x: 940, y: G.at(940, 202), z: 202 }); a.s.emit('m', at(940, 202)); a.s.emit('pz', pose(941, 202)); await wait(120); assert.equal(n, 1);
 });
-open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); S.server.close(); console.log(`${pass} movement checks passed`); setTimeout(() => process.exit(process.exitCode ?? 0), 50);
+open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); S.server.close();
+await test('standing on the mountain road and at its lots is fine: the server has the ground the game draws there', () => {
+  assert.ok(Math.abs(G.at(-5148, 16509) - 1592) < .5, `the lot at Hurricane Ridge: ${G.at(-5148, 16509)}`); const m = G.m.ridge; let n = 0; for (const [i, [cx, cz]] of m.k.entries()) { const y = G.at(cx * 128 + 64, cz * 128 + 64), [lo, s] = m.b[i]; if (!G.tile(cx * 128 + 64, cz * 128 + 64)) continue; if (y >= lo - .1 && y <= lo + s * 65535) n++; } assert.ok(n > m.k.length * .9, `${n} of ${m.k.length} tiles`);
+});
+await test('somebody put out of a plane in the air by a slow line may fall, but not stay up there', () => {
+  const fly = () => { const c = stood(-900, 600); c.wait(1); assert.ok(c.go(-900, 600, 0, 20, { mode: 'plane', up: 390, air: true }) > .5); return c; }, x = -900;
+  const c = fly(); let ok = 0; for (let i = 0; i < 60; i++) { c.wait(1 / HZ); if (c.put(x, 600, { up: 389 - i * 4, air: true })) ok++; } assert.equal(ok, 60);
+  const d = fly(); let last = true; for (let i = 0; i < 40 * HZ; i++) { d.wait(1 / HZ); last = d.put(x, 600, { up: 389, air: true }); } assert.equal(last, false); assert.equal(fly().put(x, 600, { up: 389 }), false);
+});
+console.log(`${pass} movement checks passed`); setTimeout(() => process.exit(process.exitCode ?? 0), 50);
 

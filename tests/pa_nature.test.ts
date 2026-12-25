@@ -1,14 +1,15 @@
 // The Field Guide of Port Angeles (src/regions/pa/nature/): hikes, photo points, tide pools and the orca log.
 import fs from 'node:fs';
 import { readGrid } from '../server/grid.js';
-import { LAKE, ground, street, wall } from './pa_ground';
+import { LAKE, ground, mapped, street, wall } from './pa_ground';
 import { Patch } from '../src/regions/pa/ridge';
 import { REACH } from '../src/regions/pa/reach';
 import { Terrain, type Relief } from '../src/world/types';
 import { inside } from '../src/world/bounds';
 import { HIKES, STRAY, VIEWS, along, nearTrail, onto, paths } from '../src/regions/pa/nature/ground';
 import { CREW, NAMES, whereabouts } from '../src/regions/pa/nature/whales';
-import { ANIMALS, WIDE, aim, stars } from '../src/regions/pa/nature/photos';
+import { WILD, here, shape, spots } from '../src/regions/pa/nature/birds';
+import { ANIMALS, BIRDS, WIDE, aim, stars } from '../src/regions/pa/nature/photos';
 import { CREATURES, PER, POOLS, TIDE, left, living, pools, tideNo } from '../src/regions/pa/nature/pools';
 import { FISHING, MOUNDS, edges } from '../src/regions/pa/nature/critters';
 import { PASS, POSTS, posts, trails } from '../src/regions/pa/nature/trails';
@@ -61,3 +62,13 @@ export async function theGuideFillsUp() {
     ok(left(0).length === PER, 'a new pool'); for (let i = 0; i < 9; i++) pools.look(0); const seen = CREATURES.filter(c => stats['ng:c:' + c.id]).length; ok(seen === PER && !left(0).length, `met ${seen}`); ms += TIDE; ok(left(0).length === PER, 'the tide brought nobody');
   } finally { keys.forEach((k, i) => { g[k] = was[i]; }); }
 }
+/** Every wild bird has room at each of its places, for its whole flock, off the streets and out of the walls; and at any time of the year most of them are about. */
+export function birdsHaveSomewhereToBe() {
+  const at = (x: number, z: number) => T.at(x, z), out: string[] = []; for (const b of WILD) for (const s of b.sites) {
+    ok(allowed(s[0], s[1]) || s[2], `${b.n} at ${s[0].toFixed()}, ${s[1].toFixed()} is off the map`); const L = spots(b, s, at, LAKE); ok(L.length >= b.many, `${b.n} at ${s[0].toFixed()}, ${s[1].toFixed()}: ${L.length} spots for ${b.many}`);
+    if (b.on === 'land' && mapped(s[0], s[1])) for (const [x, z] of L.slice(0, b.many)) ok(street(x, z) > 1 && wall(x, z) > .6, `${b.n} at ${x.toFixed()}, ${z.toFixed()}: street ${street(x, z).toFixed(1)}, wall ${wall(x, z).toFixed(1)}`); out.push(`${b.id} ${L.length}`);
+  }
+  for (let m = 1; m < 13; m++) ok(WILD.filter(b => here(b, m, true)).length >= 10, `month ${m}`); ok(!here(WILD.find(b => b.id === 'owl')!, 6, false), 'an owl by day'); ok(new Set(BIRDS.map(b => b.id)).size === BIRDS.length && BIRDS.length === WILD.length + 3, 'two of one kind'); return out.join(', ');
+}
+/** Each is one solid little model of a sensible size, sitting and flying. */
+export function birdsAreBuilt() { for (const b of WILD) for (const p of ['sit', 'fly'] as const) { const g = shape(b, p); g.computeBoundingBox(); const s = g.boundingBox!, z = Math.hypot(s.max.z - s.min.z, p === 'sit' ? s.max.y : 0); ok(g.attributes.position.count < 4000 && z > b.L && z < b.L * 2.6 && Number.isFinite(s.max.y) && (p === 'fly' || b.on === 'post' || s.min.y > -b.L * .2), `${b.n} ${p}: ${z.toFixed(2)} long, feet ${s.min.y.toFixed(3)}`); } }

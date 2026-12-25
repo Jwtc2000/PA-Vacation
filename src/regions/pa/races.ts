@@ -18,7 +18,7 @@ import { GATE } from '../../../server/gigs.js';
 type P2 = [number, number];
 export interface Race { id: string; n: string; t: string; /** Junctions it passes, in order, and how much of the way is left out at the start and at the end, in metres. */ via: P2[]; cut: [number, number]; /** The rivals' top speed in m/s. */ top: number }
 export const RACES: Race[] = [
-  { id: 'pa-hook', n: 'Ediz Hook Run', t: 'From the marina, past the mill and out along the sand spit.', via: [[-1417, -571], [314, -2600]], cut: [40, 100], top: 29 },
+  { id: 'pa-hook', n: 'The Spit Run', t: 'From the marina, past the mill and all the way out along Ediz Hook.', via: [[-1417, -571], [314, -2600]], cut: [40, 100], top: 29 },
   { id: 'pa-loop', n: 'Downtown Loop', t: 'Out on First Street, back on Front Street, the way the one-ways run.', via: [[-68, 5], [877, 589], [937, 492], [-290, -267], [-351, -171], [-68, 5]], cut: [40, 12], top: 24 },
   { id: 'pa-climb', n: 'Mountain Road Climb', t: 'Five miles up Hurricane Ridge Road, all of it uphill.', via: [[430, 2215], [1, 8946]], cut: [150, 200], top: 27 },
 ];
