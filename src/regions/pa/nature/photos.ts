@@ -10,6 +10,7 @@ import { seals } from '../shore/seals';
 import type { Mark } from '../town';
 import { WILD, wild } from './birds';
 import { awake, herons, marmots } from './critters';
+import { ROOSTS } from './roosts';
 import { VIEWS, type View } from './ground';
 import { today } from '../life/life';
 import { fresh, log, put, st, whole } from './log';
@@ -48,7 +49,7 @@ export function shot() {
   let small = ''; for (const a of SHOTS) {
     let s = 0, any = false; for (const p of a.at()) { const d = seen(p); if (!d) continue; any = true; s = Math.max(s, stars(a.size, d, G.cam.fov)); } if (!any) continue; if (!s) { small ||= a.n; continue; }
     if (a.id === 'orca') for (const w of about()) if (seen(w) && stars(w.size, Math.hypot(w.x - G.cam.position.x, w.z - G.cam.position.z), G.cam.fov)) w.known();
-    const was = best(a.id); if (s > was) { put('a:' + a.id, s); if (!was) put('on:' + a.id, today()); let cash = 0; for (let i = was; i < s; i++) cash += PAY[i]; log(`${a.n} ${star(s)}`, was ? `${word[s]} photo, your best yet.` : `${a.t}\n${word[s]} photo.`, cash, was ? 12 : 30, !was); whole('animals', ANIMALS.every(b => best(b.id)), 'Every animal', ALL_ANIMALS); whole('birds', BIRDS.every(b => best(b.id)), 'Every bird', ALL_BIRDS); }
+    const was = best(a.id); if (s > was) { put('a:' + a.id, s); if (!was) put('on:' + a.id, today()); let cash = 0; for (let i = was; i < s; i++) cash += PAY[i]; log(`${a.n} ${star(s)}`, was ? `${word[s]} photo, your best yet.` : `${a.t}\n${word[s]} photo.`, cash, was ? 12 : 30, !was, !was && a.id in ROOSTS ? 'bird:' + a.id : undefined); whole('animals', ANIMALS.every(b => best(b.id)), 'Every animal', ALL_ANIMALS); whole('birds', BIRDS.every(b => best(b.id)), 'Every bird', ALL_BIRDS); }
     else if (fresh('a:' + a.id)) log(`${a.n} ${star(s)}`, `${word[s]} photo.`, 5, 5, false);
   }
   const p = G.player.p, v = VIEWS.find(q => Math.hypot(q.x - p.x, q.z - p.z) < NEAR); if (v && !took(v)) { const f = G.cam.getWorldDirection(V), off = aim(f.x, f.z, v.to[0] - G.cam.position.x, v.to[1] - G.cam.position.z); if (off < WIDE && Math.abs(f.y) < .5) { put('v:' + v.id, 1); put('on:v:' + v.id, today()); const n = VIEWS.filter(took).length; log(v.n, `${v.t}\nView ${n} of ${VIEWS.length}`, VIEW, 25, true); whole('views', n === VIEWS.length, 'Every view', ALL_VIEWS); } else if (!small) G.ui.toast('This photo point is for another direction. The arrow on the post points at it.', 'note', v.n); }

@@ -23,3 +23,4 @@ export { TARGETS as JUMPS, RINGS as JUMP_RINGS } from '../regions/pa/planes/jump
 export { RACES } from '../regions/pa/races';
 export { EGG_AT, EGG_WATER } from '../regions/pa/eggs/where';
 export { realClock } from '../regions/live';
+export { ROOSTS } from '../regions/pa/nature/roosts';

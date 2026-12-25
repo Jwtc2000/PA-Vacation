@@ -5076,4 +5076,30 @@ const EGG_AT = {
 	})))
 };
 const EGG_WATER = 60;
-export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, ALL as ALL_FISH, BACK, BUYER, CARD, DYES, EACH, EGG_AT, EGG_WATER, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, FLOORS, FOREVER, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WALLS, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, earned, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, owns, potPlace, price, realClock, refund, roll, sell, shrink, pay$1 as skillPay, stars, weigh };
+// src/regions/pa/nature/roosts.ts
+const ROOSTS = {
+	harlequin: [[240, -2643], [-1797, -2367]],
+	bufflehead: [[-525, -489], [-888, -2526]],
+	scoter: [[1932, 141], [150, -162]],
+	guillemot: [[
+		214,
+		-262,
+		1
+	], [-997, -2478]],
+	cormorant: [[-318, -418], [
+		226,
+		-250,
+		1
+	]],
+	oyster: [[240, -2643], [-1797, -2367]],
+	dunlin: [[166, -146], [-2830, -1881]],
+	goose: [[-3299, 330], [-500, -455]],
+	kingfisher: [[-525, -489], [1932, 141]],
+	jay: [GLADES.jay, [-3640, 262]],
+	thrush: [GLADES.thrush, GLADES.deep],
+	owl: [GLADES.owl, [-3650, 262]],
+	camp: [GLADES.camp, GLADES.rim],
+	grouse: [GLADES.hill, GLADES.high],
+	raven: [GLADES.raven, GLADES.top]
+};
+export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, ALL as ALL_FISH, BACK, BUYER, CARD, DYES, EACH, EGG_AT, EGG_WATER, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, FLOORS, FOREVER, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, ROOSTS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WALLS, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, earned, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, owns, potPlace, price, realClock, refund, roll, sell, shrink, pay$1 as skillPay, stars, weigh };
