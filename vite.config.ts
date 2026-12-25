@@ -5,7 +5,6 @@ import { REGIONS } from './src/core/region';
 import { recolorPlugin } from './src/pa/recolor';
 import { OWN, RIDES } from './src/pa/models';
 import { chartPlugin } from './src/pa/chartpic';
-import { OWN } from './src/pa/models';
 import { rewordPlugin } from './src/pa/reword';
 const OUT = process.env.OUT_DIR ?? 'dist';
 /** Packs the height grids (server/grid.js), then leaves a .br and a .gz next to every large text, map or model file, so the game server never has to compress while people play. */
