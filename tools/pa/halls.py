@@ -11,7 +11,7 @@ SMOKE, NIGHT = '#8a8b8d', '#4d5054'      # 3318: grey boards, dark roof
 CHALK, UMBER = '#cfd0ca', '#6b645a'      # 3745: white boards, brown-grey roof
 CLINKER, JADE, COAL = '#6e4a3d', '#4b7d75', '#53565b'      # 555: red-brown brick, teal trim
 SHELL, STAIN, TILE = '#c9bfb0', '#a39a88', '#4a413d'      # 1343: cream boards, stained stucco, dark brown tiles
-SLATS, SOOT, WALLRED = '#57544e', '#3b3a37', '#6b4439'      # 1208: brown-grey boards, black trim, brick
+SLATS, SOOT, WALLRED = '#57544e', '#3b3a37', '#57443b'      # 1208: brown-grey boards, black trim, brick
 VANILLA, ROSE = '#d6d3c8', '#a04a4a'      # 1372: white, dusty red trim
 BUTTER, OXBLOOD, KILN = '#bab59f', '#4a2a26', '#5e4238'      # 3366, 3586: cream boards, dark red trim, brick
 PLUM, STONEDUST, BRONZE = '#50433f', '#a9a79f', '#6f6a45'      # 269: purple-brown brick, concrete, olive metal
@@ -245,7 +245,7 @@ def walls(Wall, W, long, up, plain, slab, dot):
     for a, b, n in ((.4, 2.2, 1), (2.6, 4.6, 2), (5, 7, 2)): w.win(a, b, .75, 2.4, n, 1, '#d9dbd6', HAZE)
     for s in 'WE': w = W(90372, s); w.panel(0, 18.3, 0, 5, VANILLA, 'siding').win(4, 5.2, 1.2, 2.2, 2, 1, '#d9dbd6', HAZE).win(11, 12.2, 1.2, 2.2, 2, 1, '#d9dbd6', HAZE)
     w = W(1372, 'S', 392, 1080, .01545, -.0155); h = 1080 - up(1372, 'S', 6.25) / .0155; e = 1080 - up(1372, 'S', 5) / .0155; m = 392 + 4.65 / .01545; w.panel(392, 994, 1120, 700, '#cfccc0', 'siding').box(392, 398, 1120, e, ROSE, 0, .1).box(988, 994, 1120, e, ROSE, 0, .1).bar(378, m, e + 4, h + 4, ROSE, .2, .12).bar(m, 1008, h + 4, e + 4, ROSE, .2, .12)
-    w.box(512, 722, 1120, 877, ROSE, 0, .07).box(520, 715, 1080, 886, '#d9d7cc', .07, .1).box(450, 512, 1120, 945, ROSE, 0, .05).door(453, 510, 1080, 948, '#d9d7cc').box(386, 512, 943, 934, ROSE, 0, 1.1).box(386, 512, 934, 925, ROSE, 0, .75).box(386, 512, 925, 915, ROSE, 0, .4).win(817, 877, 946, 924, 2, 1, '#b9b3a8', '#6b7276').box(677, 690, 796, 786, '#9b978c', .02, .06)
+    w.box(512, 722, 1120, 877, ROSE, 0, .07).box(520, 715, 1080, 886, '#d9d7cc', .07, .1).box(450, 512, 1120, 945, ROSE, 0, .05).door(453, 510, 1080, 948, '#a9aca8').box(450, 455, 1080, 945, '#7d807d', .04, .08).box(507, 512, 1080, 945, '#7d807d', .04, .08).box(466, 497, 984, 966, '#3a4144', .06, .09).box(386, 512, 943, 934, ROSE, 0, 1.1).box(386, 512, 934, 925, ROSE, 0, .75).box(386, 512, 925, 915, ROSE, 0, .4).win(817, 877, 946, 924, 2, 1, '#b9b3a8', '#6b7276').box(677, 690, 796, 786, '#9b978c', .02, .06)
     for k in range(1, 5): w.box(520, 715, 886 + k * 39, 884.5 + k * 39, '#a9a79c', .1, .115)
     w = W(1372, 'W'); w.panel(0, 13.3, 0, 7, '#c2c4c0', 'siding')
     for k in range(26): w.box(.4 + k * .5, .44 + k * .5, 0, up(1372, 'W', 4.9), '#9fa3a1', .03, .05)
@@ -280,7 +280,7 @@ def walls(Wall, W, long, up, plain, slab, dot):
     w = cream(91586, 'N'); w.win(1.2, 3.2, 2.2, 3.5, 2, 2, '#6b3f33', '#5a4a40').win(6, 7.2, 2.2, 3.5, 2, 2, '#6b3f33', '#5a4a40').rail(0, 9.8, .3, 1.3, '#3b3a38', 1.7).box(0, 9.8, 0, .3, '#a5a49c', 1.6, 1.8, 'concrete')
     w = cream(91586, 'E')
     for a in (2, 5, 13, 16.4): w.win(a, a + 1.9, 1.7, 3, 2, 2, '#6b3f33', '#5a4a40')
-    cream(91586, 'S'); w = cream(92586, 'S'); t = up(92586, 'S', 6.5); w.panel(0, 1.85, 0, 7, KILN, 'brick', .05).box(1.85, 4.1, 0, t - .3, '#25211f', .02, .05).box(1.6, 1.85, 0, t - .3, KILN, 0, .5, 'brick').door(2.1, 2.95, .05, 2.3, '#3a302b', 1).door(3, 3.85, .05, 2.3, '#3a302b', 1).box(0, 16.9, t - .28, t + .08, OXBLOOD, 0, 1.2).sign(4.5, 7.9, 1.9, 2.5, .1)
+    cream(91586, 'S'); w = cream(92586, 'S'); t = up(92586, 'S', 6.5); w.panel(0, 1.85, 0, 7, KILN, 'brick', .05).box(1.85, 4.1, 0, t - .3, '#25211f', .02, .05).box(1.6, 1.85, 0, t - .3, KILN, 0, .5, 'brick').door(2.1, 2.95, .05, 2.3, '#3a302b', 1).door(3, 3.85, .05, 2.3, '#3a302b', 1).box(0, 16.9, t - .28, t + .08, OXBLOOD, 0, 1.2).sign(5.8, 9.2, 1.9, 2.5, .1)
     w.box(13.4, 14.2, 0, t - .3, KILN, 0, 1, 'brick').box(14.2, 16.9, 0, t - .3, '#3a302b', .02, .06).win(14.6, 16.4, .4, 2.3, 2, 1, HUSK, '#2f3638', .09)
     w = cream(92586, 'W'); w.panel(0, 6.2, 0, 7, KILN, 'brick', .05); cream(92586, 'E'); cream(92586, 'N')
 
