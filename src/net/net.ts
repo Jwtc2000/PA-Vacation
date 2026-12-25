@@ -17,20 +17,22 @@ import type { RoyaleState, Sab } from '../../server/royale.js';
 import type { FerryState } from '../../server/ferry.js';
 import { frame } from './frame';
 import { WORDS } from '../regions/words';
-import { answer, secret, setAnswer } from '../social/me';
+import { agreed, answer, place, secret, setAnswer } from '../social/me';
+import { shutText, type Shut } from '../social/penalty';
 import { friends } from '../social/friends';
 import { token } from '../account/account';
 import { book } from './book';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
 interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null; ferry?: FerryState | null }
-type No = { ok: false; err: string; pos?: number };
+type No = { ok: false; err: string; pos?: number } & Shut;
 export interface Row { code: string; n: number; max: number }
 export interface Want { code?: string; make?: 'open' | 'private'; mode?: 'royale' }
 /** Where the server lives. Empty means the same place the page came from. */
 const HOST = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? '', KEY = 'uwsim.seat';
-const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.', age: 'Online play is not available to you. You can still play alone.', signin: 'Sign in to play with others', closed: 'This account is closed', seats: 'You are already playing in two other windows.' };
-export const why = (e: string) => WHY[e] ?? WHY.server;
+const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.', age: 'Online play is not available to you. You can still play alone.', place: 'Online play is not available to you. You can still play alone.', rules: 'The player rules have changed. Reload the page to read them.', signin: 'Sign in to play with others', seats: 'You are already playing in two other windows.' };
+/** What the server last said about a closed account. */ let shut: Shut = {};
+export const why = (e: string) => e === 'closed' ? shutText(shut) : WHY[e] ?? WHY.server;
 
 export class Net {
   sock?: Socket; /** Seated on a shared campus. */ on = false; /** Seated, but the line is down. */ lost = false; pid = ''; code = ''; open = true; max = 24; name = ''; ping = 0; /** This server has voice chat. */ voice = false; members = new Map<string, Info>(); /** The barbershop chairs, as last heard. */ barber: Chair[] = []; /** 'royale' on a UW Royale campus. */ mode: 'hang' | 'royale' = 'hang'; /** The UW Royale match there, as last heard. */ roy: RoyaleState | null = null; /** The shared ferry crossing, in Edmonds (src/regions/edmonds/crossing.ts). */ ferry: FerryState | null = null; /** Somebody's hand over the jigsaw there. */ onHand: (d: { from: string; h: [number, number, number] | null }) => void = () => { }; /** Place in line, 0 when not waiting. */ queue = 0; giveUp = () => { };
@@ -51,11 +53,11 @@ export class Net {
   async servers(): Promise<{ list: Row[]; players: number } | null> { if (!await this.dial()) return null; const r = await this.ask<{ ok: true; list: Row[]; players: number }>('servers', { region: REGION.id }); return r.ok ? r : null; }
   /** Asks for a seat. Resolves to null once seated, or to the reason why not. While in line, wait(position) is called and the promise stays open until a seat comes up. */
   async join(name: string, look: Look, want: Want = {}, wait?: (pos: number) => void): Promise<string | null> {
-    if (!await this.dial()) return 'off'; const r = await this.ask<Seat>('join', { name, look, ...want, ...this.papers(), region: REGION.id, token: this.saved(want) }); if (r.ok) { this.seat(r); await book.loaded(); return null; } if (r.err !== 'queue') return r.err; if (this.on) this.drop();
+    if (!await this.dial()) return 'off'; const r = await this.ask<Seat>('join', { name, look, ...want, ...this.papers(), region: REGION.id, token: this.saved(want) }); if (r.ok) { this.seat(r); await book.loaded(); return null; } if (r.err === 'closed') shut = r; if (r.err !== 'queue') return r.err; if (this.on) this.drop();
     this.queue = r.pos ?? 1; this.onQueue = wait; wait?.(this.queue); return new Promise(ok => { this.waiting = s => { this.waiting = undefined; this.queue = 0; this.seat(s); ok(null); }; this.giveUp = () => { this.waiting = undefined; this.queue = 0; this.sock?.emit('leave'); ok('left'); }; });
   }
   /** What the server's door asks to see (server/social.js). */
-  private papers() { return { adult: answer() === 'yes', bid: secret(), strict: G.set.mild }; }
+  private papers() { return { adult: answer() === 'yes', place: place() === 'yes', rules: agreed(), bid: secret(), strict: G.set.mild }; }
   /** Friends, blocks and reports. */
   async social(d: Record<string, unknown>): Promise<{ ok: boolean; err?: string; friends?: unknown }> { return this.on ? this.ask<{ ok: boolean; err?: string }>('social', d) : { ok: false, err: 'off' }; }
   /** The friends list before a seat is taken. */
@@ -81,7 +83,7 @@ export class Net {
       if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
     });
     s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number; why?: string }) => { if (p.why === 'trips') G.ui?.toast('Too many trips in a row. Try again in a few seconds.', 'note'); if (G.veh?.cur) G.veh.leave(true); const [fx, fz] = frame.here(); G.player?.teleport(p.x + fx, p.y, p.z + fz); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
-    s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } /* put out as under 18: this browser now answers the age question that way, and like that answer it is not told why */ if (d.why === 'age') setAnswer(false); this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'closed' ? WHY.closed : d.why === 'age' ? WHY.age : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
+    s.on('bye', (d: { why: string } & Shut) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } /* put out as under 18: this browser now answers the age question that way, and like that answer it is not told why */ if (d.why === 'age') setAnswer(false); if (d.why === 'closed') shut = d; this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'closed' ? why('closed') : d.why === 'age' ? WHY.age : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
     s.on('in', (m: Info) => { const was = this.members.get(m.pid); this.members.set(m.pid, m); G.others?.sync(); if (!was) G.ui?.say(null, `${m.name} is here.`); G.ui?.netChanged(); });
     s.on('off', (d: { pid: string }) => { const m = this.members.get(d.pid); if (m) { m.on = false; G.others?.sync(); G.voice?.gone(d.pid); G.ui?.netChanged(); } });
     s.on('out', (d: { pid: string }) => { const m = this.members.get(d.pid); this.members.delete(d.pid); G.others?.sync(); G.voice?.gone(d.pid); if (m) G.ui?.say(null, `${m.name} left.`); G.ui?.netChanged(); });
