@@ -1,0 +1,13 @@
+/** Models of our own that take the place of the original's. The files are in public/assets/models/x/ours/, drawn by tools/pa/cars/fleet.py. The build leaves the original's versions out (vite.config.ts). */
+export const OWN = ['sedan', 'sedan2', 'wagon', 'pickup', 'hatch', 'hatch2', 'van', 'compact', 'boxtruck', 'ambulance', 'police', 'bus', 'foodtruck', 'pizzatruck', ...Array.from({ length: 10 }, (_, i) => 'car' + i)];
+const own = new Set(OWN);
+/** Where a baked model's file is, below assets/models/x/. */
+export const baked = (n: string, uw: boolean) => isOwn(n, uw) ? 'ours/' + n : n;
+export const isOwn = (n: string, uw: boolean) => !uw && own.has(n);
+/** Lamps after dark. The original finds them by where they are on the car; on ours they are the glassy parts with a tenth of metal (tools/pa/cars/kit.py), and shine in their own colour. Lamps for backing up stay dark. */
+export const GLOW = 'float lz=step(.1,vB.y)*step(vB.y,.2)*step(.05,vB.z)*step(vB.z,.2)*(1.-vB.x)*(vL.z>0.?1.:step(diffuseColor.g*2.,diffuseColor.r));totalEmissiveRadiance+=lz*uNight*diffuseColor.rgb*(vL.z>0.?5.5:4.5);';
+/** What our vehicles are called, where the original's name no longer fits. */
+export const CALLED: Record<string, string> = { sedan: 'family sedan', wagon: 'square old wagon', car5: 'pickup with a canopy', car6: 'patched-up sedan', car7: 'roadster', car9: 'wagon with a roof box', pizzatruck: 'salmon taco truck' };
+/** Every one of ours but these comes in any colour. */
+const FIXED = ['ambulance', 'police', 'bus', 'foodtruck', 'pizzatruck'];
+export const OWN_PAINT = OWN.filter(n => !FIXED.includes(n));
