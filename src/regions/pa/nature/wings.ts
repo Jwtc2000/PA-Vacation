@@ -9,7 +9,7 @@ import { parts } from '../shore/things';
 
 const near = (a: number, b: number, r: number, dt: number) => a + (b - a) * (1 - Math.exp(-r * dt));
 /** The crow's file is in units of about a centimetre, with the feet well below its origin. */
-const CROW = { scale: .0094, feet: 65.55, back: -20.9 };
+const CROW = { scale: .0086, feet: 65.55, back: -20.9 };
 let crow: Promise<{ scene: THREE.Group; clips: THREE.AnimationClip[] }> | undefined;
 const crowFile = () => crow ??= gltf.loadAsync('assets/models/pa/crow.glb').then(f => ({ scene: f.scene, clips: f.animations }));
 
@@ -20,7 +20,7 @@ export class Wings {
   private async black() {
     const f = await crowFile(), s = SkeletonUtils.clone(f.scene); s.scale.setScalar(CROW.scale); s.position.set(0, CROW.feet * CROW.scale, CROW.back * CROW.scale); this.body.add(s); const find = (n: string) => { let r: THREE.Object3D | undefined; s.traverse(o => { if (o.name === n) r = o; }); return r!; };
     s.traverse(o => { const m = o as THREE.SkinnedMesh; if (m.isSkinnedMesh) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; } }); this.mix = new THREE.AnimationMixer(s); for (const c of f.clips) { const a = this.act[c.name as 'stand'] = this.mix.clipAction(c); a.play(); a.setEffectiveWeight(c.name === 'stand' ? 1 : 0); }
-    this.bill = find('Bill'); this.legs = [find('LThigh'), find('RThigh')]; const head = find('Head'); this.act.stand!.time = 0; this.mix.update(0); this.root.updateMatrixWorld(true); const tip = this.root.localToWorld(new THREE.Vector3(0, .196, .18)); head.worldToLocal(tip); this.mouth.position.copy(tip); this.mouth.scale.setScalar(1 / CROW.scale); head.add(this.mouth); for (const a of Object.values(this.act)) a.time = Math.random() * a.getClip().duration;
+    this.bill = find('Bill'); this.legs = [find('LThigh'), find('RThigh')]; const head = find('Head'); this.act.stand!.time = 0; this.mix.update(0); this.root.updateMatrixWorld(true); const tip = this.root.localToWorld(new THREE.Vector3(0, .179, .165)); head.worldToLocal(tip); this.mouth.position.copy(tip); this.mouth.scale.setScalar(1 / CROW.scale); head.add(this.mouth); for (const a of Object.values(this.act)) a.time = Math.random() * a.getClip().duration;
   }
   private async white() {
     const L = await parts('gull'), m = L.get('stand')!.m, w = m.clone(), flap = this.flap; w.customProgramCacheKey = () => 'gull-wings';
