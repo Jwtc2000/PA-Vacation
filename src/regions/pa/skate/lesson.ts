@@ -61,7 +61,7 @@ class Lesson implements Thing {
     const N = this.nu; if (!N || !this.box) return; const d = this.away(); this.sign!.visible = d < 200; if (!this.at && d < NEAR && !this.busy()) this.start();
     const show = this.on && d < (this.shown ? FAR : NEAR + 8) && !this.busy(); N.quiet = show; if (!show) { this.hide(); return; } this.shown = true;
     const C = this.coach; if (!this.asking) { if (this.wait) { this.wait -= dt; if (this.wait <= 0) { this.next(); if (!this.on) return; } } else { C.see(N.now, N.rider?.combo ?? null, dt); if (C.done) { this.wait = 1.6; G.snd.ui('found'); } } }
-    this.fell = Math.max(0, this.fell - dt); this.draw(); const at = !C.done && C.step.at, a = this.arrow!; a.visible = !!at; if (at) { a.position.copy(AT[at]); a.position.y += .15 * Math.sin(G.t * 4); a.rotation.y = G.t * 1.5; }
+    this.fell = Math.max(0, this.fell - dt); this.draw(); this.box.style.visibility = G.ui.blocking ? 'hidden' : ''; const at = !C.done && C.step.at, a = this.arrow!; a.visible = !!at; if (at) { a.position.copy(AT[at]); a.position.y += .15 * Math.sin(G.t * 4); a.rotation.y = G.t * 1.5; }
   }
   private hide() { if (!this.shown) return; this.shown = false; this.seen = ''; this.box!.style.display = 'none'; this.arrow!.visible = false; }
   private draw() {
