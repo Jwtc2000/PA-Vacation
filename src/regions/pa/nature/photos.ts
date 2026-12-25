@@ -18,11 +18,11 @@ export interface Pt { x: number; y: number; z: number }
 export interface Animal { id: string; n: string; /** Its size in metres, the way it fills a picture. */ size: number; where: string; t: string; /** Where they are right now, in the world. */ at(): Pt[] }
 export const ANIMALS: Animal[] = [
   { id: 'gull', n: 'Glaucous-winged gull', size: .6, where: 'Docks, driftwood and wherever you are eating', t: 'Gray wingtips, pink legs, no manners.', at: () => gulls.stats().at.map(a => ({ x: +a[0], y: +a[1] + .2, z: +a[2] })) },
-  { id: 'seal', n: 'Harbor seal', size: 1.3, where: 'Marina floats, City Pier and the end of Ediz Hook', t: 'Sleeps in a banana shape. It keeps the head and tail warm.', at: () => seals.stats().at.filter(a => a[3] !== 'swim' || +a[4] > .6).map(a => ({ x: +a[0], y: +a[1] + .2, z: +a[2] })) },
+  { id: 'seal', n: 'Harbor seal', size: 1.3, where: 'Marina floats, City Pier and the end of the Spit', t: 'Sleeps in a banana shape. It keeps the head and tail warm.', at: () => seals.stats().at.filter(a => a[3] !== 'swim' || +a[4] > .6).map(a => ({ x: +a[0], y: +a[1] + .2, z: +a[2] })) },
   { id: 'heron', n: 'Great blue heron', size: 1.1, where: 'The estuary, Hollywood Beach and quiet edges of the harbor', t: 'Stands still for an hour, then has lunch in a tenth of a second.', at: () => { const h = herons.here(); return h ? [h] : []; } },
   { id: 'eagle', n: 'Bald eagle', size: 2, where: 'Circling overhead by day, in dry weather', t: 'Sounds nothing like it does in the movies.', at: () => eagle.here() },
   { id: 'deer', n: 'Black-tailed deer', size: 1.5, where: 'Beside the road to Hurricane Ridge', t: 'Will look right at you, and then right through you.', at: () => deer.here() },
-  { id: 'orca', n: 'Orca', size: 6, where: 'Off Ediz Hook, and sometimes in the harbor', t: 'The Orcas page says where they were last heard.', at: () => about().map(w => ({ x: w.x, y: w.y, z: w.z })) },
+  { id: 'orca', n: 'Orca', size: 6, where: 'Off the Spit, and sometimes in the harbor', t: 'The Orcas page says where they were last heard.', at: () => about().map(w => ({ x: w.x, y: w.y, z: w.z })) },
   { id: 'marmot', n: 'Olympic marmot', size: .5, where: 'Mounds in the meadows of Hurricane Ridge, May to October', t: 'Lives in these mountains and nowhere else on Earth. Whistles about it.', at: () => marmots.here() },
 ];
 export const NEAR = 14, /** Degrees off the middle of the picture that still count. */ WIDE = 22, FAIR = [.03, .09, .2], PAY = [20, 15, 25], VIEW = 25, ALL_ANIMALS = 500, ALL_VIEWS = 400;

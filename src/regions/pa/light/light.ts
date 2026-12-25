@@ -78,7 +78,7 @@ class Light implements Thing {
     switch (this.at) {
       case At.New: return this.open ? { ...NETTIE, n: 'Nettie, City Pier', t: 'Nettie’s old radio has started talking in the night.' } : { ...NETTIE, n: 'Nettie, City Pier', t: 'Opens when the Golden Crab Pot is home.' };
       case At.Listen: { const e = near(this.left); return e ? { x: e.x, z: e.z, n: `Listen: ${e.n}`, t: `Take the radio to three places on the water and find where the voice comes from. ${EARS.length - this.left.length} of ${EARS.length} done.` } : null; }
-      case At.Box: return { ...LAMP, n: 'Where the lines cross', t: 'All three bearings cross out on Ediz Hook, at Harborview Park. See what is there.' };
+      case At.Box: return { ...LAMP, n: 'Where the lines cross', t: 'All three bearings cross out on the Spit, at Harborview Park. See what is there.' };
       case At.Walt: return { x: WALT_THERE.x, z: WALT_THERE.z, n: 'Walt, Sail and Paddle Park', t: 'Ask Walt about the voice and the empty post.' };
       case At.Brass: { const q = near(this.holders()); return q ? { ...q, t: `Collect the pieces of the lamp from Gus, Opal and Dot. ${3 - this.holders().length} of 3.` } : null; }
       case At.Lens: { const w = elwha.where(); return { x: w.x, z: w.z, n: 'June: the lens', t: 'Fetch the lens from June. You will want a car to carry it.' }; }
@@ -118,7 +118,7 @@ class Light implements Thing {
   private mark() {
     const i = this.ear, e = EARS[i], lv = this.level(); if (lv < ENOUGH) { this.hush(); return; } if (Math.abs(this.off()) > TRUE) { G.ui.toast(Math.abs(this.off()) > 45 ? 'That is an echo off the hills. The real one is louder.' : 'Close. Turn a little until it is as loud as it gets.', 'note', NAME); return; }
     this.keep('ears', this.stat('ears') | 1 << i); this.hush(); G.snd.ui('found'); const n = this.left.length, deg = compass(bearing(e, LAMP)); this.go(n ? At.Listen : At.Box);
-    if (n) G.ui.toast(`${e.heard} Bearing ${deg}°, drawn on your map. ${EARS.length - n} of ${EARS.length}.`, 'note', 'The voice'); else this.part(1, `${e.heard} The three lines cross out on Ediz Hook.`);
+    if (n) G.ui.toast(`${e.heard} Bearing ${deg}°, drawn on your map. ${EARS.length - n} of ${EARS.length}.`, 'note', 'The voice'); else this.part(1, `${e.heard} The three lines cross out on the Spit.`);
   }
   private hush() { this.ear = -1; this.hud(); }
   private listen(dt: number) {
@@ -127,7 +127,7 @@ class Light implements Thing {
   }
 
   // ---------------- two and three: the box, and Walt
-  private async open_() { G.snd.kitchen('chop'); await G.ui.dialogue(SAY.box, 'Radio'); this.go(At.Walt); this.part(2, 'Find Walt at Sail and Paddle Park, back along the Hook.'); }
+  private async open_() { G.snd.kitchen('chop'); await G.ui.dialogue(SAY.box, 'Radio'); this.go(At.Walt); this.part(2, 'Find Walt at Sail and Paddle Park, back along the Spit.'); }
   private async walt() {
     const L = [...SAY.walt]; L[1] = G.s.stats.caperEnd === 1 ? SAY.waltTold : SAY.waltKept; if (await G.ui.dialogue(L, 'Walt Pruitt', ['I’ll get them', 'Give me a minute']) !== 0) return; this.keep('brass', 0); this.keep('told', 0); this.go(At.Brass); this.part(3, 'Gus, Opal and Dot each kept a piece.');
   }
@@ -180,7 +180,7 @@ class Light implements Thing {
   }
   private async shore() {
     const n = await G.ui.dialogue(SAY.shore, 'Josie Pruitt', SAY.shoreAsks); if (n < 0) return; await G.ui.dialogue([...n === 0 ? SAY.nudge : SAY.minute, ...SAY.after], 'Josie Pruitt'); this.keep('end', n + 1); this.go(At.Done);
-    const r = G.econ.reward('job', 'pa:light'); G.econ.money(PAY, 'From everyone in the harbor', 'light'); G.ui.banner('The light is on', `It burns on the Hook every night now. Look for it from downtown.\n+${r.xp} XP, +${usd(r.money + PAY)}`, true); void G.game.save();
+    const r = G.econ.reward('job', 'pa:light'); G.econ.money(PAY, 'From everyone in the harbor', 'light'); G.ui.banner('The light is on', `It burns on the Spit every night now. Look for it from downtown.\n+${r.xp} XP, +${usd(r.money + PAY)}`, true); void G.game.save();
   }
 
   update(dt: number) {
@@ -207,4 +207,4 @@ export const ring = (i: number): Spot => ({ x: LAMP.x + [-5.2, -2.4, 1.6, 3.8, 5
 const D = new THREE.Vector3();
 export const light = new Light();
 /** The story's row for the Gigs app (work.ts). */
-export const lightRow = () => { const n = light.next(); return { n: NAME, t: n ? n.t : 'Done. The lamp burns on the Hook every night.', to: n ? { x: n.x, z: n.z, n: n.n } : null }; };
+export const lightRow = () => { const n = light.next(); return { n: NAME, t: n ? n.t : 'Done. The lamp burns on the Spit every night.', to: n ? { x: n.x, z: n.z, n: n.n } : null }; };

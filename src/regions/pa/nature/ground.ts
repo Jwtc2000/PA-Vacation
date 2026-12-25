@@ -43,9 +43,9 @@ export function paths(cx: number, cz: number, CH = 128): RData[] {
 }
 export interface View { id: string; n: string; x: number; z: number; /** What to look at. */ to: [number, number]; t: string }
 export const VIEWS: View[] = [
-  { id: 'hook', n: 'The Olympics from Ediz Hook', x: 150, z: -2590, to: [-2406, 13659], t: 'The town, and the whole range standing up behind it.' },
-  { id: 'canada', n: 'The strait from Ediz Hook', x: -1035, z: -2522, to: [5004, -33752], t: 'Victoria is straight ahead, about twenty miles off. That is another country.' },
-  { id: 'harbor', n: 'The harbor and the Hook', x: 990, z: 157, to: [0, -2600], t: 'Three miles of sand spit, holding back a whole strait.' },
+  { id: 'hook', n: 'The Olympics from the Spit', x: 150, z: -2590, to: [-2406, 13659], t: 'The town, and the whole range standing up behind it.' },
+  { id: 'canada', n: 'The strait from the Spit', x: -1035, z: -2522, to: [5004, -33752], t: 'Victoria is straight ahead, about twenty miles off. That is another country.' },
+  { id: 'harbor', n: 'The harbor and the Spit', x: 990, z: 157, to: [0, -2600], t: 'Three miles of sand spit, holding back a whole strait.' },
   { id: 'lookout', n: 'Lookout Rock', x: 4405, z: 11812, to: [9000, -4000], t: 'The valley of Morse Creek, all the way down to salt water.' },
   { id: 'rim', n: 'North from Cirque Rim', x: -5035, z: 16296, to: [58, -76], t: 'Ridge after ridge, then town, then salt water.' },
   { id: 'olympus', n: 'Mount Olympus', x: -4635, z: 16286, to: [-21166, 35079], t: 'The highest of them all, under its glaciers.' },

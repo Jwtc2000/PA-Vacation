@@ -3531,7 +3531,7 @@ const AIR = [
 		id: "mail",
 		n: "Mail flight",
 		place: "Port Angeles airport",
-		t: "Mail for Lawson Airpark and for the Coast Guard on Ediz Hook, then home. Land at each and stop. Gentle landings tip better.",
+		t: "Mail for Lawson Airpark and for the Coast Guard out on the Spit, then home. Land at each and stop. Gentle landings tip better.",
 		big: "MAIL PILOT WANTED",
 		board: [
 			-4612.4,
@@ -3564,7 +3564,7 @@ const AIR = [
 		id: "tour",
 		n: "Sightseeing flight",
 		place: "Port Angeles airport",
-		t: "One passenger, one camera. Fly through the rings over the Hook, the harbor and the college, then land back at the airport. No diving.",
+		t: "One passenger, one camera. Fly through the rings over the Spit, the harbor and the college, then land back at the airport. No diving.",
 		big: "TOUR PILOT WANTED",
 		board: [
 			-4609.6,
@@ -3578,7 +3578,7 @@ const AIR = [
 				x: -2830,
 				z: -1881,
 				h: 190,
-				n: "the start of Ediz Hook",
+				n: "the start of the Spit",
 				say: "So the whole harbor is behind this one strip of sand?"
 			},
 			{
@@ -3586,7 +3586,7 @@ const AIR = [
 				x: 1750,
 				z: -2560,
 				h: 170,
-				n: "the end of Ediz Hook",
+				n: "the end of the Spit",
 				say: "Hello, Coast Guard! Can they see me waving?"
 			},
 			{
@@ -3665,8 +3665,8 @@ const shared = (j) => j.id === "drop" ? j.legs : j.legs.slice(0, -1);
 const RACES = [
 	{
 		id: "pa-hook",
-		n: "Ediz Hook Run",
-		t: "From the marina, past the mill and out along the sand spit.",
+		n: "The Spit Run",
+		t: "From the marina, past the mill and all the way out along Ediz Hook.",
 		via: [[-1417, -571], [314, -2600]],
 		cut: [40, 100],
 		top: 29
@@ -3736,7 +3736,7 @@ const GIGS = [
 		...JOBS$1.parts,
 		n: "Boat parts run",
 		place: "Cormorant Marine & RV",
-		t: "Two stranded boats out on Ediz Hook. It is a long way around the harbor, so bring wheels.",
+		t: "Two stranded boats out on the Spit. It is a long way around the harbor, so bring wheels.",
 		big: "PARTS RUNNER WANTED",
 		board: [
 			-1364.2,
@@ -4419,7 +4419,7 @@ const SIGHTS = [
 		n: "Sail and Paddle Park",
 		x: -1005,
 		z: -2500,
-		t: "Halfway out Ediz Hook. The town looks small from here, and the mountains do not.",
+		t: "Halfway out Ediz Hook, which everybody here calls the Spit. The town looks small from here, and the mountains do not.",
 		c: SEA
 	},
 	{
