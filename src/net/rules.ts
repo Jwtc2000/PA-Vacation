@@ -24,3 +24,4 @@ export { RACES } from '../regions/pa/races';
 export { EGG_AT, EGG_WATER } from '../regions/pa/eggs/where';
 export { realClock } from '../regions/live';
 export { ROOSTS } from '../regions/pa/nature/roosts';
+export { rests } from '../regions/pa/nature/ground';

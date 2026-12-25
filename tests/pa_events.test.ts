@@ -6,6 +6,9 @@ import { ARCH, GIANT, NET, POT, prize, STAGE, TANK, TENTS, under } from '../src/
 import { atHill, DOWN, GATE, GATES, lift, LONG, onHill, onRun, RAMPS, spot, TOP, WIDE } from '../src/regions/pa/events/hill';
 import { plan, Reach, siteAt, SITES, swim, worth } from '../src/regions/pa/events/salmon';
 import { slide, type Body } from '../src/regions/pa/events/sled';
+import { BODY, edge, FAST, glide, HX, HZ, lane, MID, REACH, spotAt, STARS, local, type Skate } from '../src/regions/pa/events/rink';
+import { COLD } from '../server/book.js';
+import { chill, DEEP, DIPS, FIRE, type Cold } from '../src/regions/pa/events/dip';
 import { days } from '../src/regions/pa/events';
 import { BONUS, worthNow } from '../src/regions/pa/events/common';
 import { active, bestHour, ENCORE, showFor, snowAt, visit } from '../src/regions/pa/events/visit';
@@ -95,3 +98,22 @@ export function theShowStartsWhenAsked() {
 }
 /** Out of season everything pays its normal rate; in season more. */
 export function realDatesOnlyAddABonus() { const a = worthNow('crab', moment(2027, 3, 3), 40, 30), b = worthNow('crab', moment(2027, 10, 9), 40, 30); ok(!a.on && a.cash === 40 && a.xp === 30 && b.on && b.cash === 40 * BONUS && b.xp === 30 * BONUS && BONUS > 1, JSON.stringify([a, b])); }
+
+/** The rink lies on its own flat lot, clear of buildings and the street, and nobody leaves the ice however they skate. */
+export function theRinkIsOnItsLot() {
+  const H: number[] = []; for (let x = -HX; x <= HX; x += 1) for (let z = -HZ; z <= HZ; z += 1) if (edge(x, z).d < 0) { const [X, Z] = spotAt(x, z); H.push(ground(X, Z)); ok(wall(X, Z) > .8, `a building on the ice at ${X}, ${Z}`); ok(street(X, Z, ['ser', 'all']) > 2, 'ice on the street'); const [a, b] = local(X, Z); ok(Math.hypot(a - x, b - z) < .02, 'the frame does not turn back'); }
+  ok(Math.max(...H) - Math.min(...H) < .4, `the lot slopes ${Math.max(...H) - Math.min(...H)} m`); ok(Math.hypot(MID[0] + 199, MID[1] + 253) < 12, 'not at 121 West Front Street'); ok(Math.hypot(MID[0] - COLD.ice[0], MID[1] - COLD.ice[1]) < 2 && Math.hypot(FIRE[0] - COLD.dip[0], FIRE[1] - COLD.dip[1]) < 2, 'the server looks for them elsewhere');
+  const b: Skate = { x: 0, z: 0, vx: 0, vz: 0, yaw: 0 }; let top = 0; for (let i = 0; i < 6000; i++) { const a = Math.sin(i / 90) * 5 + i / 300; glide(b, .02, Math.sin(a), Math.cos(a), i % 900 < 450); top = Math.max(top, Math.hypot(b.vx, b.vz)); ok(edge(b.x, b.z, BODY).d < .01, 'through the boards'); } ok(top > 5 && top < FAST + 1, `${top} m/s`);
+  for (let i = 0; i < 200; i++) { const q = lane(i * .37, 3, 1.3, .2), r = lane(i * .37 + .01, 3, 1.3, .2), d = Math.hypot(r.x - q.x, r.z - q.z); ok(edge(q.x, q.z, .4).d < 0 && d < .05 && Math.abs(Math.atan2(r.x - q.x, r.z - q.z) - q.yaw) % 6.2832 < .1 || Math.abs(Math.abs(Math.atan2(r.x - q.x, r.z - q.z) - q.yaw) - 6.2832) < .1, `another skater jumps at ${i}`); }
+}
+/** Someone who heads for each star gets them all in good time, and a skater glides on without pushing. */
+export function theStarsCanBeSkated() {
+  const b: Skate = { x: HX - 1.2, z: -9, vx: 0, vz: 0, yaw: -Math.PI / 2 }; let t = 0, n = 0; while (n < STARS.length && t < 60) { const [x, z] = STARS[n], dx = x - b.x - b.vx * .35, dz = z - b.z - b.vz * .35, l = Math.hypot(dx, dz) || 1; glide(b, .02, dx / l, dz / l); t += .02; if (Math.hypot(b.x - x, b.z - z) < REACH + .2) n++; } ok(n === STARS.length && t > 8 && t < 30, `${n} stars in ${t} s`);
+  for (const [x, z] of STARS) ok(edge(x, z, 1).d < 0, 'a star in the boards'); const g: Skate = { x: 0, z: -10, vx: 0, vz: 5, yaw: 0 }; for (let i = 0; i < 100; i++) glide(g, .02, 0, 0); ok(g.vz > 2.5 && g.vz < 4.5, `${g.vz} m/s left after two seconds`); for (let i = 0; i < 50; i++) glide(g, .02, 0, -1); ok(Math.hypot(g.vx, g.vz) < 2.5, 'no brakes');
+}
+/** Three dips in a row without the fire are too cold; with a moment at it between them they are not. The way to the water is open and shallow. */
+export function theColdCanBeBeaten() {
+  const round = (rest: number) => { const q: Cold = { c: 0, stiff: false, dips: 0, dry: true }; let stiff = 0; const go = (s: number, d: number, f: boolean) => { for (let i = 0; i < s * 50; i++) if (chill(q, .02, d, f) === 'stiff') stiff++; }; for (let i = 0; i < DIPS; i++) { go(2, 0, false); go(.6, DEEP * .6, false); go(.4, DEEP + .1, false); go(.6, DEEP * .6, false); go(2, 0, false); if (i < 2) go(rest, 0, true); } return { q, stiff }; };
+  ok(round(0).stiff > 0 || round(0).q.dips < DIPS, 'the cold does nothing'); const w = round(4); ok(w.stiff === 0 && w.q.dips === DIPS, `${w.q.dips} dips, ${w.stiff} times too cold`); const still: Cold = { c: 0, stiff: false, dips: 0, dry: true }; for (let i = 0; i < 40; i++) chill(still, .02, DEEP + .2, false); ok(still.dips === 1, 'standing in the water counts again');
+  let deep = 0; for (let x = FIRE[0]; x < FIRE[0] + 32; x++) { const d = LAKE - ground(x, FIRE[1]); ok(d < 1.15, `too deep at ${x}`); if (d > DEEP) deep++; } ok(deep > 2 && LAKE - ground(...FIRE) < -.3, `no way in: ${deep}, ${LAKE - ground(...FIRE)}`);
+}

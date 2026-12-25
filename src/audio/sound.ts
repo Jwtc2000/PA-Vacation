@@ -2,6 +2,7 @@
 import { G } from '../core/ctx';
 import { REGION } from '../core/region';
 import { EDM_LEN, renderEdmLoop } from './edm';
+import { heard } from '../settings/captions';
 import { BASE_RPM, renderEngineLoop } from './engine';
 import { Bag } from './variety';
 import type { PaSounds } from '../regions/pa/sounds';
@@ -33,7 +34,7 @@ export class Sound {
   /** Plays a recording with slight pitch change, going through all its takes before one comes back. False when there is none. */
   private smp(n: string, v = 1, out?: N, rate = 1, vary = .06, at = 0, dur = 0): boolean { return !!this.take(n, v, out, rate, vary, at, dur); }
   private take(n: string, v = 1, out?: N, rate = 1, vary = .06, at = 0, dur = 0): AudioBufferSourceNode | null {
-    const c = this.ctx, L = this.buf[n]; if (!c || !L) return null; const i = (this.bags[n] ??= new Bag(L.length)).next();
+    const c = this.ctx, L = this.buf[n]; heard(n, v); if (!c || !L) return null; const i = (this.bags[n] ??= new Bag(L.length)).next();
     const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + at; s.buffer = L[i]; s.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary); g.gain.value = v * this.gainOf[n]; s.connect(g); g.connect(out ?? this.bus.sfx); s.start(t); if (dur) { g.gain.setValueAtTime(v * this.gainOf[n], t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .25); s.stop(t + dur + .3); } return s;
   }
   private level(n: string, v: number, rate = 0, ease = .3) { const l = this.loops[n], t = this.ctx!.currentTime; if (!l) return; l.g.gain.setTargetAtTime(v * this.gainOf[n], t, ease); if (rate) l.s.playbackRate.setTargetAtTime(rate, t, .15); }
@@ -61,7 +62,7 @@ export class Sound {
   fall(v = 1) { this.smp('body_fall', v); this.smp('land', v * .6); }
   foot(s: string, v: number) {
     if (!this.ctx || this.ctx.currentTime - this.lastFoot < .08) return; this.lastFoot = this.ctx.currentTime; if (this.pa?.foot(s, v)) return; const wet = G.world.sky.cur.wet > .4, snow = U.uSnow.value > .3 && (s === 'grass' || s === 'dirt' || s === 'hard') /* Port Angeles, src/regions/pa/snow.ts */;
-    if (s === 'land') this.smp('land', Math.min(1.2, v)); else if (s === 'jump') this.smp('cloth', .6 * v); else { if (snow) this.smp('step_snow', v * (s === 'hard' ? .6 : 1)); if (!snow || s === 'hard') this.smp('step_' + (this.buf['step_' + s] ? s : 'concrete'), v * (.8 + Math.random() * .3) * (snow ? .5 : 1)); } if (wet && !snow) this.smp('step_wet', .6 * v);
+    if (s === 'land') this.smp('land', Math.min(1.2, v)); else if (s === 'jump') this.smp('jump', v, undefined, 1, .05); else { if (snow) this.smp('step_snow', v * (s === 'hard' ? .6 : 1)); if (!snow || s === 'hard') this.smp('step_' + (this.buf['step_' + s] ? s : 'concrete'), v * (.8 + Math.random() * .3) * (snow ? .5 : 1)); } if (wet && !snow) this.smp('step_wet', .6 * v);
   }
   ui(n: string) { if (this.pa && !this.pa.ui(n)) return; this.smp('ui_' + n, 1, this.bus.ui, 1, this.pa ? .03 : .01); }
   /** Port Angeles's events: a recording at volume v, played at rate and starting after `at` seconds. */

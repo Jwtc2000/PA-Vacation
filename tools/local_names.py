@@ -7,8 +7,9 @@ import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def table(region):
-    p = os.path.join(HERE, 'regions', region + '.names.json')
+def table(region, kind='names'):
+    """kind 'places': the names of businesses that the public map gives to grounds, yards and car parks, and what the game calls them instead (whole names only)."""
+    p = os.path.join(HERE, 'regions', f'{region}.{kind}.json')
     return json.load(open(p, encoding='utf8')) if os.path.exists(p) else {}
 
 

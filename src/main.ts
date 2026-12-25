@@ -14,6 +14,7 @@ import { Carry } from './game/carry';
 import { Security } from './game/security';
 import { Econ } from './game/econ';
 import { hideSmall, showSmall } from './core/small';
+import { setNear } from './core/near';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { G, clamp } from './core/ctx';
@@ -78,6 +79,7 @@ import { update as life } from './regions/pa/life/life';
 import { HOUR, titleCamera } from './pa/titleCam';
 import { title } from './pa/title';
 import './pa/theme';
+import { cab } from './regions/pa/duty';
 document.getElementById('slow')?.remove(); // the code arrived; index.html shows this when it never does
 
 const cv = document.querySelector<HTMLCanvasElement>('#c')!, root = document.querySelector<HTMLElement>('#ui')!;
@@ -105,17 +107,17 @@ function frame(now: number) {
       G.cam.position.set(x, (REGION.orbit ? Math.max(w.T.at(tx, tz), w.T.at(x, z)) : w.T.at(tx, tz)) + up, z); G.cam.lookAt(tx, w.T.at(tx, tz) + look, tz); }
     G.cam.updateMatrixWorld(); w.update(G.cam.position, G.cam, G.t, 2); w.sky.update(REGION.uw ? 19.1 : HOUR, dt, V.set(tx, 60, tz), G.cam.position); if (G.ui) { G.input.poll(dt); controls.update(dt); G.ui.update(dt); G.input.end(); } G.snd.menu();
   } else {
-    const I = G.input, ui = G.ui, P = G.player; I.poll(dt); I.sync(dt); controls.update(dt); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold || !!G.barber?.sit; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
+    const I = G.input, ui = G.ui, P = G.player; I.poll(dt); I.sync(dt); controls.update(dt); ui.update(dt); const hold = ui.paused && !G.net.on; P.frozen = ui.blocking || G.game.scene || G.royale.hold || !!G.barber?.sit || G.veh.hold && !G.veh.cur /* at the line of a race on foot */; if (ui.photoMode) I.enabled = false; else if (!ui.blocking) I.enabled = !G.game.scene;
     if (!hold) { const n = clamp(Math.ceil(dt / (1 / 50)), 1, 4); G.phys.timestep = dt / n; for (let i = 0; i < n; i++) { G.veh.pre(dt / n); G.phys.step(); } const sd = dt * G.mog.rate * G.chess.rage.rate; G.transit.update(dt); P.update(sd); G.undead.update(sd); G.veh.update(dt); G.crowd.update(sd); G.carry.update(sd); G.duel.update(sd); G.game.update(dt); G.ss.update(dt); G.mog.update(dt); G.sec.update(dt); G.errands.update(dt); G.secret.update(dt); G.trials.update(dt); G.hood.update(dt); G.thieves.update(dt); G.pets.update(dt); G.extras.update(dt); G.chess.update(dt); G.pals.update(sd); edge(dt); G.geese.update(dt); G.rag.update(dt); posts.update(dt); fences.update(dt); deer.update(dt); eagle.update(dt); /* Port Angeles only: deer along the road to Hurricane Ridge */ harbour.update(dt); /* and its ferry, marina and ships */ shoreLife(dt); /* driftwood, rocks, gulls and orcas */ creative.update(dt); /* flying and spawning, alone only */ }
     if (!hold) life(dt); // Port Angeles only: skills and the day's three things
     if (!hold) ridgeSigns(); // and the signs on the road to Hurricane Ridge
     G.race.update(dt); G.kart.update(dt); G.pizza.update(dt); G.barber.update(dt); G.foot.update(dt); G.jobs.update(dt); G.kitchen.update(dt); G.royale.update(dt); G.titan.update(dt); G.mission.update(dt); skids.update(G.t); trails.update();
-    G.barber.late(dt); G.net.update(dt, readState); G.others.update(dt); G.foot.late(); G.mission.late(); G.pizza.late(dt); G.carry.late(); P.person.stands(P.mode === 'foot' && P.ground && P.wr.k < .02 && !P.flip.on && !G.veh.cur && !G.ss.flying);
+    G.barber.late(dt); G.net.update(dt, readState); G.others.update(dt); G.foot.late(); G.mission.late(); G.pizza.late(dt); cab.late(dt); /* a passenger in another player's car */ G.carry.late(); P.person.stands(P.mode === 'foot' && P.ground && P.wr.k < .02 && !P.flip.on && !G.veh.cur && !G.ss.flying);
     if (G.rag.slip.camera(dt)) { /* the wet-brick fall */ } else if (G.royale.camera(dt)) { /* the bus or the winner's moment */ } else if (G.titan.camera(dt)) { /* the Tumbling */ } else if (G.secret.camera(dt)) { /* the garage on Jefferson Road */ } else if (G.mission.camera(dt)) { /* a side mission */ } else if (G.undead.camera(dt)) { /* the dance */ } else if (G.barber.camera(dt)) { /* a haircut */ } else if (G.foot.camera(dt)) { /* a football match */ } else if (G.mog.on) G.mog.camera(dt); else if (G.chess.on) G.chess.camera(dt); else G.ss.camera(dt); past.view?.(); w.update(P.p, G.cam, G.t, 1); w.sky.sunny = G.royale.on || G.titan.air || past.on; w.sky.red = Math.max(G.titan.red, G.mission.red); w.sky.update(G.royale.on ? 13 : G.titan.air ? 14 : G.mog.on ? G.mog.hour : G.s.hour, dt, G.foot.focus ?? P.p, G.cam.position); if (w.far.clear > .01) (G.scene.fog as THREE.FogExp2).density *= 1 - w.far.clear * .9; G.mog.light(); G.barber.light(); G.others.labels(dt); G.voice.update(dt); G.snd.update(dt); I.end();
   }
   const sm = G.r.shadowMap; sm.autoUpdate = false; { const p = G.playing ? G.player.p : V.set(0, 0, 0); if (shadowsDue(++tick, G.set.quality === 'low', perf.frame, p.distanceTo(was) / dt)) sm.needsUpdate = true; was.copy(p); }
   if (G.playing) hint(dt); if (stands(now)) return; // behind a menu
-  const rg = G.chess?.rage, sp = rg?.view ?? G.jobs?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp && G.set.ao; { const S = w.sky, m = S.sun; post.sun.dir.copy(S.dir); post.sun.color.copy(m.color); post.sun.k = sp || G.mog?.on ? 0 : Math.max(0, 1 - S.cur.cloud * 1.05) * THREE.MathUtils.smoothstep(S.dir.y, -.03, .08) * (1 - S.red); } post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else if (past.scene) { past.frame(); post.render(G.r, past.scene, G.cam, G.t, w.far); } else { hideSmall(G.cam); post.render(G.r, G.scene, G.cam, G.t, w.far); showSmall(); } G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
+  const rg = G.chess?.rage, sp = rg?.view ?? G.jobs?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp && G.set.ao; { const S = w.sky, m = S.sun; post.sun.dir.copy(S.dir); post.sun.color.copy(m.color); post.sun.k = sp || G.mog?.on ? 0 : Math.max(0, 1 - S.cur.cloud * 1.05) * THREE.MathUtils.smoothstep(S.dir.y, -.03, .08) * (1 - S.red); } post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else if (past.scene) { past.frame(); post.render(G.r, past.scene, G.cam, G.t, w.far); } else { setNear(G.cam, dt); hideSmall(G.cam); post.render(G.r, G.scene, G.cam, G.t, w.far); showSmall(); } G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
 }
 
 async function boot() {
