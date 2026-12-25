@@ -8,6 +8,7 @@ export const CAPS = [
   { n: 'foot', h: 20, up: 30 }, { n: 'board', h: 24, up: 30 }, { n: 'scooter', h: 26, up: 30 }, { n: 'bike', h: 26, up: 30 },
   { n: 'sit', h: 20, up: 30 }, { n: 'fly', h: 450, up: 450, air: true }, { n: 'glide', h: 90, up: 450, air: true }, { n: 'bus', h: 160, up: 450, air: true },
   { n: 'car', h: 40, up: 30 }, { n: 'transit', h: 40, up: 30 },
+  /* PA-Vacation: small planes, 95 m/s in a dive (FASTEST in src/regions/pa/planes/flight.ts) */ { n: 'plane', h: 105, up: 60, air: true },
 ];
 /** ODM gear (bit 1 of byte 25) swings far faster than running. */
 export const GEAR = { h: 90, up: 90, air: true };
@@ -77,7 +78,7 @@ export class Referee {
     if (y < this.airY - 5) { this.airAt = now; this.airY = y; return true; }
     return now - this.airAt < RULES.hoverMs;
   }
-  take(b, x, y, z, now, c, kept) { if (!kept) { this.budget = c.h * RULES.burst + RULES.slack; this.up = c.up * RULES.burst + RULES.slack; } this.last = b; this.at = now; if (c.n === 'fly') this.flewAt = now; return true; }
+  take(b, x, y, z, now, c, kept) { if (!kept) { this.budget = c.h * RULES.burst + RULES.slack; this.up = c.up * RULES.burst + RULES.slack; } this.last = b; this.at = now; if (c.n === 'fly' || c.n === 'plane') this.flewAt = now; return true; }
   strike(now) { this.bad.push(now); while (this.bad.length && now - this.bad[0] > 60000) this.bad.shift(); return false; }
   /** Too many bad updates in the last minute. */
   get out() { return this.bad.length >= RULES.strikes; }

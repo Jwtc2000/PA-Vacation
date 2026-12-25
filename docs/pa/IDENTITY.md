@@ -32,6 +32,7 @@ The menu is the logo at full size. Its line is the real climb by road from City 
 - Edmonds looks past the ferry to the Olympics, where the boat is going. Port Angeles looks over the harbour to town and the mountains.
 - Each stop up the line sounds one note higher, in the key of the title music. A ship's horn opens the screen and sees you off.
 - On a phone held upright the climb stands up, with Play by the thumb.
+- It opens with the name and "Click to start" ("Tap" on a touch screen, "Press A" with a controller). Browsers keep a page silent until the player presses something, so that press is what starts the music.
 - To add a choice, add one `bt(...)` line in `src/pa/title.ts`; the stops space themselves. `src/pa/titleCam.ts` has the views.
 
 ## Colours
@@ -76,6 +77,16 @@ The original's campus is not in this game. `src/pa/recolor.ts` turns the colours
 - **Colour comes from weather.** Wet greens, slate blues, grey light, and then a short warm evening. If a scene has no warm spot, add a lit window, a buoy or a sign, not a filter.
 - **Lines rise.** Ridge lines and water lines are the only ornament. They are under the name of every page and on the phone's first page. No badges, seals, anchors in circles or city, park, tribal or school marks. Coast Salish designs belong to the people who make them, so they are never imitated.
 - **Signs are flat:** one colour, one small white picture, one line of lettering.
+
+## Vehicles
+
+The cars, pickups, vans, trucks and buses on the streets are our own (`src/pa/models.ts` lists them). They are drawn in code, so there is nothing to download and nobody else's design or badge on them.
+
+- `tools/pa/cars/kit.py` is the drawing kit. A car is two rounded shells, and glass, lamps, door gaps and lettering are drawn on a side, front, rear or top view and cut out of the shells' skin.
+- `tools/pa/cars/fleet.py` has one short function for each vehicle. `modern(...)` makes most cars from measurements.
+- To draw or change one: `pip install bpy pillow fonttools brotli`, `python tools/pa/cars/fleet.py <cache> pickup`, then `BAKE=tools/pa/cars/bake.json node tools/bake_models.mjs <cache> public/assets/models/x/ours pickup`.
+- A new one goes into `bake.json` and the list in `src/pa/models.ts`. Keep the ids: online play counts on them.
+- Do not copy a real make's face. A round-eyed off-roader with an upright slotted grille, for one, belongs to somebody.
 
 ## Sound
 

@@ -6,7 +6,9 @@ const opts = d => ({ ...d.build(), ...englishRecommendedTransformers });
 // Names are held to a stricter standard than chat: chat only hides slurs and sexual violence.
 const strict = new RegExpMatcher(opts(englishDataset)), bad = new Set(['nigger', 'faggot', 'fag', 'retard', 'kike', 'chink', 'tranny', 'spic', 'rape', 'dyke', 'paki', 'negro', 'abo', 'coon', 'wetback', 'gook', 'incest', 'pedophile', 'beaner']);
 const slurs = new RegExpMatcher(opts(new DataSet().addAll(englishDataset).removePhrasesIf(p => !bad.has(p.metadata?.originalWord)))), censor = new TextCensor().setStrategy(asteriskCensorStrategy());
-const plain = (v, n) => typeof v === 'string' ? v.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}<>]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n) : '';
+/** The first n characters, never half of one: an emoji is two, and the database refuses a text with half an emoji in it. */
+export const cut = (s, n) => s.slice(0, n).replace(/[\uD800-\uDBFF]$/, '');
+const plain = (v, n) => cut(typeof v === 'string' ? v.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}<>]/gu, '').replace(/\s+/g, ' ').trim() : '', n);
 
 export const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 export const cleanName = v => { const s = plain(v, NAME_MAX); return s && !strict.hasMatch(s) ? s : `Dawg ${100 + Math.floor(Math.random() * 900)}`; };

@@ -110,12 +110,15 @@ export class Sound {
   play(i: number) { const n = TRACKS.length, to = pick(TRACKS, G.set.songsOff, i, way(this.track, i < 0 ? n - 1 : i, n)); this.playing = to >= 0; this.track = Math.max(0, to); G.s.howl = { track: this.track, on: this.playing }; }
   stop() { this.playing = false; G.s.howl.on = false; }
   private titleOn = false;
-  /** Starts or stops the title screen's music without touching the save. */
-  theme(on = true) { this.titleOn = on; if (!on && !this.playing) this.el?.pause(); }
-  private el?: HTMLAudioElement;
+  /** Starts or stops the title screen's music without touching the save. It starts at once, because some browsers only allow it during the press itself. */
+  theme(on = true) { this.titleOn = on; if (!on && !this.playing) this.el?.pause(); else if (on && this.ctx) this.seq(); }
+  /** Fetches the title screen's music ahead of the first press, so that it is ready to start on it. */
+  cue() { if (G.set.titleMusic) this.load(MENU); }
+  private el?: HTMLAudioElement; private wired = false;
+  private load(T: Track) { const e = this.el ??= Object.assign(new Audio(), { preload: 'auto', onended: () => this.play(this.track + 1) }), u = 'assets/snd/' + T.f; if (!e.src.endsWith(u)) e.src = u; return e; }
   private seq() {
     const t = this.titleOn && G.set.titleMusic; if (!this.playing && !t) { this.el?.pause(); return; } const c = this.ctx!, T = t ? MENU : TRACKS[this.track % TRACKS.length];
-    if (!this.el) { this.el = new Audio(); this.el.onended = () => this.play(this.track + 1); c.createMediaElementSource(this.el).connect(this.bus.music); } this.el.loop = t; const u = 'assets/snd/' + T.f; if (!this.el.src.endsWith(u)) this.el.src = u; if (this.el.paused) void this.el.play().catch(() => { });
+    const e = this.load(T); if (!this.wired) { this.wired = true; c.createMediaElementSource(e).connect(this.bus.music); } e.loop = t; if (e.paused) void e.play().catch(() => { });
   }
   /** Starts a four bar loop on the music bus. */
   private beat(n: string, len: number, from = 0): Beat | undefined { const c = this.ctx, b = this.buf[n]?.[0]; if (!c || !b) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopEnd = Math.min(len, b.duration); g.gain.value = 0; s.connect(g); g.connect(this.bus.music); s.start(0, from); return { s, g }; }

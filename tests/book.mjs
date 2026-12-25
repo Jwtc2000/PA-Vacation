@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import crypto from 'node:crypto'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
-import { dayOf, EARN, moved, OURS } from '../server/book.js';
+import { dayOf, EARN, moved, OURS, NOTES } from '../server/book.js';
 import { FileBooks } from '../server/bookstore.js';
 import { TABLES } from '../server/market.js';
 import * as R from '../server/rules.gen.js';
@@ -25,6 +25,11 @@ await test('a save edited in the browser changes nothing', {}, async ({ join }) 
   const a = await join('Ann', { money: 1e6, save: { money: 1e6 }, s: { money: 1e6 } }); assert.deepEqual([a.book.money, a.book.xp, a.book.owned], [R.START_MONEY, 0, []]); assert.equal(a.book._, undefined, 'the private notes were sent');
   for (const [t, d] of [['set', { money: 1e6 }], ['note', { s: { money: 5 }, money: 1e6, xp: 1e6, owned: ['jacket'] }], ['constructor', {}], ['__proto__', {}], ['toString', {}], [null, {}]]) await a.act(t, d); assert.equal(a.m.book.d.money, R.START_MONEY); assert.equal(a.m.book.d.xp, 0); assert.deepEqual(a.m.book.d.owned, []);
   for (const k of ['sk:fishing', 'td:done', 'td:stamps', 'bf:day', 'gt:last', 'homes', 'shop', 'catch$', 'fished']) { assert.ok(OURS.test(k), k); assert.equal((await a.act('note', { s: { [k]: 999 } })).ok, false, k); } assert.equal((await a.act('note', { f: ['s:' + R.SIGHTS[0].id] })).ok, false); assert.equal((await a.act('note', { worn: ['jacket'] })).ok, false); assert.equal((await a.act('note', { pet: 'dog' })).ok, false); assert.ok((await a.act('note', { s: { 'pa:caper': 3 }, f: ['pa:mural'] })).ok); assert.equal(a.book.stats['pa:caper'], 3);
+});
+await test('notes stay small, and hold nothing the database would refuse', {}, async ({ join }) => {
+  const a = await join('Ann'), B = a.m.book.d; for (const k of ['a\0b', 'x\ud83d', '', 'a<b']) assert.equal((await a.act('note', { s: { [k]: 1 } })).ok, false, JSON.stringify(k)); assert.equal((await a.act('note', { f: ['a\0b'] })).ok, false);
+  for (let i = 0; i < 12; i++) await a.act('note', { f: Array.from({ length: 30 }, (_, j) => `${i}-${j}-`.padEnd(78, '\u6f22')) }); assert.ok(Buffer.byteLength(JSON.stringify(B.found)) + Buffer.byteLength(JSON.stringify(B.stats)) <= NOTES + 100, 'the notes grew past their limit'); assert.ok(B.found.length > 50);
+  let slow = 0; for (let i = 0; i < 12; i++) if ((await a.act('note', { s: { 'pa:caper': i } })).err === 'slow') slow++; assert.ok(slow > 0, 'a flood of notes is slowed');
 });
 await test('things cost what they cost, and need the level', {}, async ({ join }) => {
   const a = await join('Ann'), B = a.m.book.d, one = R.SHOP.find(q => q.lvl <= 1 && q.price > 0 && q.price <= 60 && !q.secret), high = R.SHOP.find(q => q.lvl > 3 && !q.secret), car = R.SHOP.find(q => q.car && !q.secret && q.price), pet = R.SHOP.find(q => R.PETS.some(p => p.shop === q.id));

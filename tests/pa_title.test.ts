@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { PerspectiveCamera, Vector3 } from 'three';
-import { climb, layout } from '../src/pa/title';
+import { climb, layout, startWords } from '../src/pa/title';
 import { ferryPath, titlePath, type Shot } from '../src/pa/titleCam';
 import { CLIMB } from '../src/pa/climb';
 import { L2, half } from '../src/regions/edmonds/boat';
@@ -37,4 +37,8 @@ export function theMenuFitsEveryScreen() {
       const p = S[i - 1]; if (p) { ok(s.y <= p.y + (P.up ? -30 : 12), `${id}: choice ${i} is not above the last`); const [px, py, pa] = p.box; ok(P.up ? y + b <= py + 1 : x >= px + pa - 1, `${id}: choices ${i - 1} and ${i} overlap`); }
     }); if (n === 8 && k === 1) out.push(`${w}x${t} ${P.up ? 'up' : 'across'}`);
   } return out.join(', ');
+}
+/** The opening asks for the press the player can make: a click, a tap or the controller's A. */
+export function theOpeningAsksForAPress() {
+  const q = [['keys', false], ['keys', true], ['touch', false], ['pad', false], ['pad', true]].map(([m, c]) => startWords(m as string, c as boolean)[0]); ok(q.join() === 'Click to start,Tap to start,Tap to start,Press A to start,Press A to start', q.join()); return q[0];
 }

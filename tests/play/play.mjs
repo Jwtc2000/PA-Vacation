@@ -117,7 +117,7 @@ const PLAYS = {
     } catch (e) { if (n > 1 || !/stuck|only/.test(e.message)) throw e; it.say(`could not drive off: ${e.message}`); }
     await step('get out', 20, async () => { await page.keyboard.press('f'); await page.waitForFunction(() => !G.veh.cur && G.player.mode === 'foot', null); });
     await step('look around', 60, () => it.picture('drove'));
-    await step('come back later', 60, async () => { await page.evaluate(() => G.game.save()); await page.goto('about:blank'); await page.goto(SITE); await page.locator('.paTitle nav').waitFor(); });
+    await step('come back later', 60, async () => { await page.evaluate(() => G.game.save()); await page.goto('about:blank'); await page.goto(SITE); await page.locator('#ui button.open').click(); await page.locator('.paTitle:not(.still) nav').waitFor(); });
     await step('press "Port Angeles" to skip the ferry', 30, async () => { await it.press('Port Angeles'); await page.waitForURL(/region=pa/, { timeout: 0, waitUntil: 'commit' }); });
     await step('back in Port Angeles', 120, () => it.playing('region=pa'));
     if (await page.evaluate(() => G.s.stats.guide) !== 8) throw new Error('Dot has forgotten that the tour was turned down');

@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import { Server } from 'socket.io';
 import { config } from './config.js';
 import { Lobby } from './lobby.js';
-import { registerSockets, clientIp, settle } from './sockets.js';
+import { registerSockets, settle } from './sockets.js';
+import { clientIp, network } from './address.js';
 import { Social, ownerRoutes } from './social.js';
 import { Store } from './store.js';
 import { Books } from './book.js';
@@ -24,7 +25,7 @@ export function createServer(over = {}) {
   app.use((q, r, next) => { r.setHeader('Content-Security-Policy', csp); r.setHeader('X-Content-Type-Options', 'nosniff'); r.setHeader('X-Frame-Options', 'DENY'); r.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin'); r.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=(), payment=(), usb=()'); r.setHeader('Cross-Origin-Opener-Policy', 'same-origin'); r.setHeader('Cross-Origin-Resource-Policy', 'same-origin'); if (q.secure) r.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains'); next(); });
   // Requests per address. A first visit loads a few thousand small map files, so the limit is high; it only stops floods.
   const hits = new Map(), sweep = setInterval(() => { for (const [k, b] of hits) if (b.idle) hits.delete(k); }, 5 * 60000); sweep.unref();
-  app.use((q, r, next) => { let b = hits.get(q.ip); if (!b) hits.set(q.ip, b = new Bucket(cfg.httpRate, cfg.httpBurst)); if (b.take()) return next(); r.setHeader('Retry-After', '5'); r.status(429).json({ error: 'Too many requests' }); });
+  app.use((q, r, next) => { const ip = network(q.ip ?? ''); let b = hits.get(ip); if (!b) hits.set(ip, b = new Bucket(cfg.httpRate, cfg.httpBurst)); if (b.take()) return next(); r.setHeader('Retry-After', '5'); r.status(429).json({ error: 'Too many requests' }); });
   const server = http.createServer(app);
   // Open socket connections per address, counted at the transport, not only once a connection reaches the game. A raw connection that never joins is still counted, so a flood of them cannot slip past the per-address limit.
   const conns = new Map(), ipOf = req => clientIp(req.headers, req.socket?.remoteAddress ?? '', cfg.trustProxy);
@@ -33,7 +34,7 @@ export function createServer(over = {}) {
   const io = new Server(server, { maxHttpBufferSize: 8 * 1024, pingInterval: 10000, pingTimeout: 8000, cors: cfg.corsOrigins.length ? { origin: cfg.corsOrigins } : undefined,
     allowRequest: (req, cb) => { const ok = okOrigin(req) && (conns.get(ipOf(req)) ?? 0) < cfg.maxPerIp; cb(ok ? null : 'blocked', ok); } });
   io.engine.on('connection', raw => { const ip = ipOf(raw.request); conns.set(ip, (conns.get(ip) ?? 0) + 1); raw.once('close', () => { const n = (conns.get(ip) ?? 1) - 1; if (n > 0) conns.set(ip, n); else conns.delete(ip); }); });
-  const lobby = new Lobby(io, cfg), store = cfg.store ?? (accounts.on ? accounts.store() : new Store(cfg.socialFile)), social = new Social(lobby, store, cfg), books = new Books(cfg.books ?? (accounts.on ? accounts.books() : cfg.bookDir ? new FileBooks(cfg.bookDir) : new MemoryBooks())); social.books = accounts.kept = books; lobby.seated = s => settle(s, social, books); lobby.swept = t => { social.sweep(t); books.sweep(t); }; accountSockets(io, accounts); registerSockets(io, lobby, cfg, social, accounts, books); accountRoutes(app, accounts); server.on('close', watchClosed(accounts, lobby)); ownerRoutes(app, social, cfg, express.json({ limit: '4kb' }));
+  const lobby = new Lobby(io, cfg), store = cfg.store ?? (accounts.on ? accounts.store() : new Store(cfg.socialFile)), social = new Social(lobby, store, cfg), books = new Books(cfg.books ?? (accounts.on ? accounts.books() : cfg.bookDir ? new FileBooks(cfg.bookDir) : new MemoryBooks())); social.books = accounts.kept = books; lobby.seated = s => settle(s, social, books); lobby.swept = t => { social.sweep(t); books.sweep(t); }; accountSockets(io, accounts, cfg.trustProxy); registerSockets(io, lobby, cfg, social, accounts, books); accountRoutes(app, accounts); server.on('close', watchClosed(accounts, lobby)); ownerRoutes(app, social, cfg, express.json({ limit: '4kb' }));
   app.get('/health', (_q, r) => { r.setHeader('Cache-Control', 'no-store'); r.json({ status: 'ok', uptime: Math.round((Date.now() - started) / 1000), ...lobby.stats(), load: lobby.loadStats() }); });
   // Vite puts a hash in the names of scripts and styles, so those can be kept forever. Models and map data keep their names.
   // The build leaves a .br and a .gz next to large files. Sending those costs a small host nothing; Brotli is smaller, gzip is the fallback.

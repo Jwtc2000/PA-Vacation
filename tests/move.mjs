@@ -6,7 +6,7 @@ import { ground } from '../server/ground.js';
 import { Referee, TOWN } from '../server/move.js';
 import { STATE } from '../server/validate.js';
 
-const G = ground('pa'), HZ = 12, MODE = { foot: 0, board: 1, bike: 3, fly: 5, glide: 6, bus: 7, car: 8, transit: 9 }; let pass = 0;
+const G = ground('pa'), HZ = 12, MODE = { foot: 0, board: 1, bike: 3, fly: 5, glide: 6, bus: 7, car: 8, transit: 9, plane: 10 }; let pass = 0;
 const test = async (name, fn) => { try { await fn(); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } };
 const at = (x, z, o = {}) => { const b = Buffer.alloc(STATE); b.writeFloatLE(x, 0); b.writeFloatLE((G.at(x, z) ?? 0) + (o.up ?? .1), 4); b.writeFloatLE(z, 8); b[14] = o.car ?? 0; b[16] = MODE[o.mode ?? 'foot']; b[17] = o.air ? 0 : 1; b[25] = o.gear ? 2 : 0; return b; };
 // a fresh referee with somebody standing at x, z, and a clock of its own
@@ -22,6 +22,7 @@ await test('a quiet line of a minute does not count against a runner', () => { c
 await test('gear, the glider, the Royale bus and the secret car give nothing in town', () => {
   for (const o of [{ gear: true, up: 40, air: true }, { mode: 'glide', up: 40, air: true }, { mode: 'bus' }]) assert.ok(stood(-900, 600).go(-900, 600, 60, 20, o) < .4, JSON.stringify(o)); assert.ok(stood(-900, 600).go(-900, 600, 80, 20, { mode: 'car', car: 35 }) < .6);
 });
+await test('a plane may dive as fast as it can and stay up, no faster, and is no way to win a job on foot', () => { const c = stood(-900, 600), t = c.now; c.wait(1); assert.equal(c.go(-900, 600, 94, 40, { mode: 'plane', up: 100, air: true }), 1); assert.ok(!c.r.straight(t)); assert.ok(stood(-900, 600).go(-900, 600, 200, 20, { mode: 'plane', up: 150, air: true }) < .7); });
 await test('flying is held to the speed S.S. has', () => { assert.ok(stood(-900, 600).go(-900, 600, 300, 10, { mode: 'fly', up: 150, air: true }) < .6); });
 await test('hidden in a chess or mog battle is fine for as long as it takes, but not up in the sky', () => { const c = stood(); assert.equal(c.go(-52, -165, 0, 120, { mode: 'bus', air: true }), 1); assert.equal(c.put(-52, -165, { mode: 'bus', up: 25 }), true); assert.equal(c.put(-52, -165, { mode: 'bus', up: 90 }), false); });
 await test('standing on a roof or a bridge is fine, on nothing far above it is not', () => { assert.ok(new Referee(G, true).check(at(-52, -165, { up: 40 }), 1)); assert.equal(new Referee(G, true).check(at(-52, -165, { up: 90 }), 1), false); });

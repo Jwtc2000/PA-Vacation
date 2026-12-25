@@ -16,7 +16,7 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 
 - [ ] **City of Port Angeles map data.** The city's map server states no license ([NOTICE.md](../../NOTICE.md)). Ask the city, or leave those shapes out of the public game.
 - [ ] **The age check, report, block and chat filter** are merged and tried by two people.
-- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. Have someone who knows the law check it and the 18+ rule. Then fill in a private contact address and the name of the hosting company, and take off the draft box. `tests/pa_privacy.test.ts` checks its numbers against the code; change the notice whenever the game starts keeping something new.
+- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. Have someone who knows the law check it and the 18+ rule. Then fill in the name of the hosting company and take off the draft box. `tests/pa_privacy.test.ts` checks its numbers against the code; change the notice whenever the game starts keeping something new.
 - [ ] **Credits** still open from the title screen and name OpenStreetMap, the original game and its author.
 - [ ] **A backup.** Supabase Free makes none. Turn on ours ([Backups](#backups)), copy one to your computer, and put it back once into a spare project to see that it works.
 
@@ -31,8 +31,8 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 
 ## 2. The server
 
-1. At the host, make an Ubuntu 24.04 server with an SSH key, not a password. Point the game's address at the server's IP with an A record.
-2. Copy the `hosting` folder to it and run the setup. It installs Docker, a firewall and automatic security updates, and starts nothing.
+1. At the host, make an Ubuntu 24.04 server with an SSH key, not a password. Point the game's address at the server's IP with an A record only. Leave out an AAAA (IPv6) record: Docker would show the game one and the same address for everybody on IPv6, so the limits for each address, and shutting somebody out, would hit them all together.
+2. Copy the `hosting` folder to it and run the setup. It installs Docker, a firewall and automatic security updates, turns off signing in to the server with a password when it finds your SSH key, and starts nothing.
 
    ```sh
    scp -r hosting root@SERVER_IP:
@@ -53,7 +53,7 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
    ```
 
 5. Open https://YOUR-ADDRESS/health. It should say `"status":"ok"`. Then sign in and play in two browsers.
-6. To fetch new versions by itself: `systemctl enable --now pa-update.timer`. Each new version puts everyone out of their room for a moment.
+6. To fetch new versions by itself, of the game and of Caddy: `systemctl enable --now pa-update.timer`. Whatever is published then runs on your server within ten minutes, so keep two-factor sign-in on for GitHub, and on Supabase and the host too. Each new version puts everyone out of their room for a moment.
 
 ## Backups
 
@@ -92,7 +92,17 @@ bash hosting/restore.sh pa-backup-key.txt ~/pa-backups/DATE-game.sql.gz.age
 ## Looking after it
 
 - **Close an account:** in Supabase's Table Editor add a row to `pa_closed` with key `u:` and the account's id, and the reason. The player is put out within five minutes. With the reason `underage`, run `select pa_close('u:ID', 'underage')` in the SQL Editor instead, which also deletes their progress and friends. Delete the row to let someone back in.
-- **Reports** are in `pa_reports`, and are deleted after 90 days.
+- **Reports**, with or without accounts, from the server itself. They are deleted after 90 days.
+
+  ```sh
+  cd /opt/pa-vacation
+  docker compose exec game node server/moderate.js                       # open reports
+  docker compose exec game node server/moderate.js close ID harassment   # closes the account behind one and puts them out at once
+  docker compose exec game node server/moderate.js dismiss ID            # nothing wrong
+  ```
+
+  It works because `OWNER_TOKEN` is in `.env`, where `setup.sh` put a random one. The same tools do not answer from the internet.
+- **A leaked owner token:** put a new one in `.env` (`openssl rand -hex 24`) and run `docker compose up -d`.
 - **Too slow or full:** `/health` shows players, people waiting and processor use. 23 players used 5% of one core and 85 MB in a test. Raise `MAX_PLAYERS` in `.env`, and `mem_limit` in `compose.yaml` on a larger server.
 - **Turn it off:** `docker compose down`. **Go back a version:** put the older commit's id in place of `live` in `compose.yaml`.
 - **A leaked secret key:** make a new one in Supabase, put it in `.env`, run `docker compose up -d`, then delete the old one.
