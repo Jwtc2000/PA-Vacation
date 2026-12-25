@@ -1,13 +1,16 @@
 // Port Angeles's small-town economy (src/regions/pa/trade/): fishing and crabbing, the market tables and the homes for rent.
 import fs from 'fs';
 import { ground, LAKE, street, wall, within } from './pa_ground';
-import { cleanHome, FACE, GOODS, KINDS, MOST, TABLES } from '../server/market.js';
+import { cleanHome, facing, GOODS, STANDS, TABLES } from '../server/market.js';
 import { ALL, bite, chances, CRABS, FISH, haul, hooked, kind, lbs, makes, POT, price, reel, RODS, RUNS, SPOTS, wanted, weigh, type Fight } from '../src/regions/pa/trade/sea';
 import { fits, fixed, frame, hits, HOMES, into, out, PIECES, settle, TURN } from '../src/regions/pa/trade/rooms';
-import { IDS, over, rate, sell, shelve, STAY } from '../src/regions/pa/trade/shop';
+import { IDS, over, rate, sell, shelve, stars, STAY } from '../src/regions/pa/trade/shop';
 import { mend } from '../src/regions/pa/trade/save';
+import { fulfil, grow, order, refill, refund, shrink, STARS, UNDO } from '../src/regions/pa/trade/stand';
+import { SIZE } from '../src/regions/pa/trade/cart';
 import { BUYER } from '../src/regions/pa/trade/pier';
 import { drawn } from '../src/regions/pa/trade/models';
+const { kinds: KINDS, most: MOST } = STANDS[0];
 const ok = (c: unknown, m: string) => { if (!c) throw new Error(m); };
 
 /** Every fishing spot is dry open ground, off the street, with water deep enough for a cast straight ahead of it. */
@@ -43,7 +46,7 @@ export function crabPotsFill() {
 
 /** The tables and the fish buyer stand on open dry level ground, out of the street, clear of each other. */
 export function theMarketStandsOnTheGround() {
-  for (const [i, [x, z]] of TABLES.entries()) { const hs: number[] = []; for (const [a, b] of [[-1.2, -.5], [1.2, -.5], [1.2, .8], [-1.2, .8]]) { const X = x + a * Math.cos(FACE) + b * Math.sin(FACE), Z = z - a * Math.sin(FACE) + b * Math.cos(FACE); hs.push(ground(X, Z)); ok(wall(X, Z) > .5 && street(X, Z) > 1, `table ${i} is in a building or a street`); } ok(Math.min(...hs) > LAKE + .5 && Math.max(...hs) - Math.min(...hs) < .5, `table ${i} stands on ${hs.map(h => h.toFixed(1))}`); if (i) ok(Math.hypot(x - TABLES[i - 1][0], z - TABLES[i - 1][1]) > 3, 'tables touch'); ok(Math.hypot(x - BUYER[0], z - BUYER[1]) > 5, 'the buyer is in the way'); }
+  for (const [i, [x, z]] of TABLES.entries()) { const hs: number[] = []; for (const [a, b] of [[-1.2, -.5], [1.2, -.5], [1.2, .8], [-1.2, .8]]) { const F = facing(i), X = x + a * Math.cos(F) + b * Math.sin(F), Z = z - a * Math.sin(F) + b * Math.cos(F); hs.push(ground(X, Z)); ok(wall(X, Z) > .5 && street(X, Z) > 1, `table ${i} is in a building or a street`); } ok(Math.min(...hs) > LAKE + .5 && Math.max(...hs) - Math.min(...hs) < .5, `table ${i} stands on ${hs.map(h => h.toFixed(1))}`); for (const [j, q] of TABLES.entries()) ok(j === i || Math.hypot(x - q[0], z - q[1]) > 3, `tables ${i} and ${j} touch`); ok(Math.hypot(x - BUYER[0], z - BUYER[1]) > 5, 'the buyer is in the way'); }
   ok(ground(...BUYER) > LAKE + .5 && wall(...BUYER) > 1, 'the buyer has no ground');
 }
 const shop = (items: [string, number, number][]) => mend({ shop: { name: [0, 0], open: 1e9, seen: 1e9, items: items.map(([k, n, p]) => ({ k, n, p, c: 0 })) } }).shop;
@@ -81,6 +84,34 @@ export function furnitureFits() {
 /** Whatever a save holds comes out whole: nothing at all, junk, or numbers no one could have. */
 export function anySaveIsMended() {
   const e = mend(undefined); ok(!e.home && !e.pots && !e.shop.open && !Object.keys(e.fish).length, 'an empty one is not empty'); const j = mend({ fish: { coho: { n: 2, lb: 'x' }, a: null }, rod: 99, pots: -4, out: [{ at: 3 }, { at: 'pier', t: 5 }], store: { coffee: 2.7, gold: 99 }, shop: { name: [99], items: [{ k: 'coffee', n: 1e9, p: -3 }, { k: 'coffee' }, { k: 'zzz' }, null] }, home: { unit: 7 }, have: { bed: 1, x: -1 } });
-  ok(j.rod === 2 && j.pots === 0 && j.out.length === 1 && j.store.coffee === 2 && !('gold' in j.store) && j.shop.items.length === 1 && j.shop.items[0].n === MOST && j.shop.items[0].p === 1 && j.shop.name.length === 2 && j.home === null && j.have.bed === 1 && !('x' in j.have), JSON.stringify(j));
+  ok(j.rod === 2 && j.pots === 0 && j.out.length === 1 && j.store.coffee === 2 + STANDS[3].most - MOST /* what does not fit on the table is in the back room */ && !('gold' in j.store) && j.shop.items.length === 1 && j.shop.items[0].n === MOST && j.shop.items[0].p === 1 && j.shop.name.length === 2 && j.home === null && j.have.bed === 1 && !('x' in j.have), JSON.stringify(j));
   const g = mend({ home: { unit: 1, until: 5e12, wall: 1, floor: 1, open: true, items: [{ k: 'bed', x: 1, z: 1, r: 0 }] } }); ok(g.home?.until === 5e12 && g.home.items.length === 1 && g.home.open, 'a good home was lost'); ok(JSON.stringify(mend(g)) === JSON.stringify(g), 'mending twice changes it'); ok(j.shop.items.every(q => q.n <= MOST && q.p <= GOODS[q.k].f * 3), 'a mended shelf is over the limits');
+}
+
+const own = (lvl: number, o: object = {}) => mend({ shop: { name: [0, 0], lvl, ...o } }).shop, count = (s: ReturnType<typeof own>, B: Record<string, number>) => [...s.items.map(q => q.n), ...Object.values(B)].reduce((a, n) => a + n, 0);
+/** A stand of one's own never closes by itself, however long its owner is away, and takes no more than its goods are worth. */
+export function anOwnStandStaysOpen() {
+  const s = own(1, { open: 1e9, seen: 1e9, items: [{ k: 'coffee', n: 16, p: 11 }] }); sell(s, 1e9 + 400 * 864e5, 7); ok(s.open === 1e9 && !over(s, 1e9 + 400 * 864e5), 'it closed'); ok(s.items[0].n === 0 && s.took === 176 && s.sum === 176 && s.items.length === 1, `${s.sold} sold for ${s.took}`); ok(s.log.length === 1 && s.log[0].n === 16, 'the sales book is wrong');
+}
+/** Growing and shrinking keeps every single thing: what does not fit is in the back room. The price comes back whole for an hour, then three quarters. */
+export function givingAStandBackLosesNothing() {
+  const s = own(0), B: Record<string, number> = {}; for (let l = 1; l < STANDS.length; l++) { grow(s, 1e12); ok(s.lvl === l && refund(s, 1e12 + UNDO - 1) === STANDS[l].usd && refund(s, 1e12 + UNDO + 1) === Math.round(STANDS[l].usd * .75), 'refund'); ok(STANDS[l].kinds > STANDS[l - 1].kinds && STANDS[l].most > STANDS[l - 1].most, 'no bigger'); }
+  IDS.slice(0, 8).forEach(k => { B[k] = 40; ok(shelve(s, B, k, 99) === STANDS[3].most, k); }); const n = count(s, B); s.open = 5; s.all = 700; s.look = [3, 2, 1];
+  shrink(s, B); ok(count(s, B) === n && s.items.length === STANDS[2].kinds && s.open === 5, 'goods went missing'); ok(refund(s, 1e12) < STANDS[2].usd, 'a second whole refund'); shrink(s, B); shrink(s, B); ok(count(s, B) === n && !s.lvl && !s.open && refund(s, 1e12) === 0 && s.all === 700 && s.look[0] === 3, 'something else was lost');
+  const m = mend({ shop: { lvl: 0, items: IDS.slice(0, 8).map(k => ({ k, n: 24, p: 5 })) } }); ok(count(m.shop, m.store as Record<string, number>) === 8 * 24 && m.shop.items.length === KINDS, 'a save with too much on the table loses it'); ok(JSON.stringify(mend(m)) === JSON.stringify(m), 'mending twice changes it');
+}
+/** The day's order can always be filled from the supply stand at a profit, is paid once a day, and takes nothing when there is not enough. */
+export function theBigOrder() {
+  ok(!order(5, 0), 'an order for a table by the day'); for (let lvl = 1; lvl < STANDS.length; lvl++) for (let d = 20000; d < 20400; d++) { const o = order(d, lvl)!, g = GOODS[o.k]; ok(g.w && !g.home && (g.lvl ?? 0) <= lvl && o.usd > o.n * g.f && o.n >= 6 && o.n <= 23, `${d}: ${o.n} ${o.k}`); }
+  const o = order(20001, 2)!, s = own(2, { items: [{ k: o.k, n: 2, p: 5 }] }), B: Record<string, number> = { [o.k]: o.n - 3 }; ok(!fulfil(s, B, 20001) && B[o.k] === o.n - 3 && s.items[0].n === 2, 'took half an order'); B[o.k]++; ok(fulfil(s, B, 20001)?.usd === o.usd && !B[o.k] && s.items[0].n === 0, 'not handed over'); B[o.k] = 99; ok(!fulfil(s, B, 20001) && B[o.k] === 99, 'paid twice');
+}
+/** Regulars bring more buyers and only ever become more; filling up moves what fits and no more. */
+export function regularsAndRefills() {
+  let n = 0; for (let a = 0; a < 5000; a += 10) { const q = stars(own(1, { all: a })); ok(q >= n, 'a star was lost'); n = q; } ok(n === STARS.length, `${n} stars`); const go = (all: number) => { const s = own(3, { all, open: 1e9, seen: 1e9, items: [{ k: 'soap', n: 24, p: 8 }] }); sell(s, 1e9 + 90 * 6e4, 5); return s.sold; }; ok(go(4000) > go(0), 'regulars buy nothing');
+  const s = own(1, { items: [{ k: 'soap', n: 4, p: 8 }, { k: 'taffy', n: 0, p: 8 }] }), B: Record<string, number> = { soap: 100, taffy: 3 }; ok(refill(s, B) === 15 && B.soap === 88 && !('taffy' in B) && s.items[1].n === 3, JSON.stringify([s.items, B]));
+}
+/** Every stand has room beside its neighbors, and whoever serves in the row by the shelter stands on the plaza. */
+export function standsHaveRoom() {
+  for (const [i, [x, z]] of TABLES.entries()) for (const [j, [a, b]] of TABLES.entries()) if (i && j > i) ok(Math.hypot(x - a, z - b) > SIZE[3].w + .2, `stands ${i} and ${j} touch`);
+  for (const [i, [x, z]] of TABLES.entries()) for (const q of Object.values(SIZE)) { const f = facing(i), X = x + Math.sin(f) * q.back, Z = z + Math.cos(f) * q.back; ok(wall(X, Z) > .2 && ground(X, Z) > LAKE + .5, `nobody can serve at ${i}`); }
 }

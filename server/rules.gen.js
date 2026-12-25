@@ -1,5 +1,5 @@
 // Made by `npm run rules` from src/net/rules.ts. Do not edit: change the source it names and run that again.
-import { GOODS, KINDS as KINDS$1, MOST, TABLES, THINGS, UNITS, cleanHome } from "./market.js";
+import { GOODS, LOOKS, STANDS, TABLES, THINGS, UNITS, cleanHome } from "./market.js";
 // src/core/region.ts
 const UW = {
 	id: "uw",
@@ -507,9 +507,24 @@ const SHOP = [
 		lvl: 6,
 		note: "+16% top speed"
 	},
+	...REGION.uw ? [] : [{
+		id: "pet-cat",
+		n: "Tabby cat",
+		kind: "pet",
+		price: 150,
+		lvl: 1,
+		note: "Follows you when she feels like it"
+	}, {
+		id: "pet-dog",
+		n: "Trail dog",
+		kind: "pet",
+		price: 300,
+		lvl: 2,
+		note: "Follows you and learns tricks"
+	}],
 	{
 		id: "pet-corgi",
-		n: "Corgi",
+		n: REGION.uw ? "Corgi" : "Beagle",
 		kind: "pet",
 		price: 600,
 		lvl: 6,
@@ -2382,7 +2397,8 @@ const PETS = [
 			"roll over",
 			"play dead"
 		],
-		blurb: "Good boy. Has never had a bad thought."
+		blurb: "Good boy. Has never had a bad thought.",
+		shop: REGION.uw ? void 0 : "pet-dog"
 	},
 	{
 		id: "cat",
@@ -2394,7 +2410,8 @@ const PETS = [
 			"ignore you on purpose",
 			"spin"
 		],
-		blurb: "Will love you on her own schedule."
+		blurb: "Will love you on her own schedule.",
+		shop: REGION.uw ? void 0 : "pet-cat"
 	},
 	{
 		id: "goose",
@@ -2789,11 +2806,27 @@ function mend(v) {
 		};
 	}
 	for (const [k, q] of Object.entries(obj(o.best))) best[k] = num(q);
-	const items = (Array.isArray(s.items) ? s.items : []).map(obj).filter((q, i, L) => String(q.k) in GOODS && L.findIndex((e) => e.k === q.k) === i).slice(0, KINDS$1).map((q) => ({
+	const lvl = Math.floor(num(s.lvl, 0, 0, STANDS.length - 1)), { kinds, most } = STANDS[lvl], top = STANDS[STANDS.length - 1].most, store = Object.fromEntries(Object.entries(counts(o.store)).filter(([k]) => Object.hasOwn(GOODS, k)));
+	let items = (Array.isArray(s.items) ? s.items : []).map(obj).filter((q, i, L) => Object.hasOwn(GOODS, String(q.k)) && L.findIndex((e) => e.k === q.k) === i).map((q) => ({
 		k: q.k,
-		n: Math.floor(num(q.n, 0, 0, MOST)),
+		n: Math.floor(num(q.n, 0, 0, top)),
 		p: Math.round(num(q.p, GOODS[q.k].f, 1, GOODS[q.k].f * 3)),
 		c: num(q.c, 0, 0, 1)
+	}));
+	for (const [i, q] of items.entries()) {
+		const over = i < kinds ? q.n - most : q.n;
+		if (over > 0) {
+			store[q.k] = (store[q.k] ?? 0) + over;
+			q.n -= over;
+		}
+	}
+	items = items.slice(0, kinds);
+	const look = Array.isArray(s.look) ? s.look : [], log = (Array.isArray(s.log) ? s.log : []).map(obj).filter((q) => Object.hasOwn(GOODS, String(q.k))).slice(0, 12).map((q) => ({
+		t: num(q.t),
+		k: q.k,
+		n: num(q.n),
+		p: num(q.p),
+		w: Math.floor(num(q.w, 0, 0, 2))
 	}));
 	const name = (Array.isArray(s.name) ? s.name : [3, 1]).slice(0, 2).map((q) => Math.floor(num(q, 0, 0, 11)));
 	while (name.length < 2) name.push(0);
@@ -2806,7 +2839,7 @@ function mend(v) {
 			at: q.at,
 			t: num(q.t)
 		})),
-		store: Object.fromEntries(Object.entries(counts(o.store)).filter(([k]) => k in GOODS)),
+		store,
 		shop: {
 			name,
 			open: num(s.open),
@@ -2814,7 +2847,14 @@ function mend(v) {
 			items,
 			sold: num(s.sold),
 			took: num(s.took),
-			all: num(s.all)
+			all: num(s.all),
+			spot: Math.floor(num(s.spot, 0, 0, 99)),
+			lvl,
+			since: num(s.since),
+			look: LOOKS.map((n, i) => Math.floor(num(look[i], 0, 0, n - 1))),
+			sum: num(s.sum),
+			ord: num(s.ord),
+			log
 		},
 		home: clean && clean.unit < UNITS ? {
 			...clean,
@@ -3203,25 +3243,97 @@ const hooked = (f, lb, rod) => ({
 	pull: Math.min(1, f.pull * (.75 + .3 * lb / f.lb[1])),
 	hold: RODS[rod].hold
 });
+const KEEPS = .75;
+const refund = (s, now) => s.lvl ? Math.round(STANDS[s.lvl].usd * (now - s.since < 36e5 ? 1 : KEEPS)) : 0;
+function trim(s, store) {
+	const L = STANDS[s.lvl], back = (k, n) => {
+		if (n > 0) store[k] = (store[k] ?? 0) + n;
+	};
+	for (const q of s.items.splice(L.kinds)) back(q.k, q.n);
+	for (const q of s.items) if (q.n > L.most) {
+		back(q.k, q.n - L.most);
+		q.n = L.most;
+	}
+}
+function grow(s, now) {
+	s.lvl++;
+	s.since = now;
+}
+function shrink(s, store) {
+	s.lvl--;
+	s.since = 0;
+	if (!s.lvl) s.open = 0;
+	trim(s, store);
+}
+const STARS = [
+	50,
+	200,
+	600,
+	1500,
+	4e3
+];
+function order(day, lvl) {
+	if (!lvl) return null;
+	const L = IDS.filter((k) => GOODS[k].w && !GOODS[k].home && (GOODS[k].lvl ?? 0) <= lvl), k = L[Math.floor(roll(day, 860 + lvl) * L.length)], n = [
+		0,
+		6,
+		12,
+		18
+	][lvl] + Math.floor(roll(day, 870 + lvl) * 6);
+	return {
+		k,
+		n,
+		usd: Math.round(n * GOODS[k].f * 1.5)
+	};
+}
+function fulfil(s, store, day) {
+	const o = s.ord === day ? null : order(day, s.lvl), q = o && s.items.find((e) => e.k === o.k);
+	if (!o || (store[o.k] ?? 0) + (q?.n ?? 0) < o.n) return null;
+	const a = Math.min(o.n, store[o.k] ?? 0), left = (store[o.k] ?? 0) - a;
+	if (left) store[o.k] = left;
+	else delete store[o.k];
+	if (q) q.n -= o.n - a;
+	s.ord = day;
+	s.all += o.n;
+	s.sum += o.usd;
+	return o;
+}
+function book(s, now, k, n, p, who) {
+	const e = s.log.find((q) => q.k === k && q.p === p && q.w === who && now - q.t < 36e5);
+	if (e) {
+		e.n += n;
+		return;
+	}
+	s.log.unshift({
+		t: now,
+		k,
+		n,
+		p,
+		w: who
+	});
+	s.log.length = Math.min(12, s.log.length);
+}
 // src/regions/pa/trade/shop.ts
 const FEE = 20;
 const STAY$1 = 288e5;
 const RATE = .12;
 const RATE_HOME = .03;
 const TEND = 2;
+const stars = (s) => STARS.filter((n) => s.all >= n).length;
+const PULL = .04;
 const IDS = Object.keys(GOODS);
 const rate = (k, p, day) => (GOODS[k].home ? RATE_HOME : RATE) * (.7 + .6 * roll(day, 800 + IDS.indexOf(k))) * Math.min(3, (GOODS[k].f / p) ** 2.5);
 function sell(s, now, day, boost = 1) {
 	if (!s.open) return [];
 	if (s.open > now + 6e4) s.open = s.seen = now;
-	const min = Math.max(0, Math.min(now, s.open + STAY$1) - s.seen) / 6e4, out = [];
+	const min = Math.max(0, Math.min(now, s.lvl ? 1e400 : s.open + STAY$1) - s.seen) / 6e4, more = boost * (1 + PULL * stars(s)), out = [];
 	s.seen = Math.max(s.seen, now);
 	for (const q of s.items) {
 		if (!q.n) {
 			q.c = 0;
 			continue;
 		}
-		q.c += rate(q.k, q.p, day) * boost * min;
+		q.c += rate(q.k, q.p, day) * more * min;
 		const n = Math.min(q.n, Math.floor(q.c));
 		q.c -= Math.floor(q.c);
 		if (n) {
@@ -3229,6 +3341,8 @@ function sell(s, now, day, boost = 1) {
 			s.sold += n;
 			s.took += n * q.p;
 			s.all += n;
+			s.sum += n * q.p;
+			book(s, now, q.k, n, q.p, 0);
 			out.push({
 				k: q.k,
 				n,
@@ -3238,7 +3352,7 @@ function sell(s, now, day, boost = 1) {
 	}
 	return out;
 }
-const over = (s, now) => !!s.open && now >= s.open + 288e5;
+const over = (s, now) => !!s.open && !s.lvl && now >= s.open + 288e5;
 // src/regions/pa/trade/pier.ts
 const BUYER = [181, -257], [SX, SZ] = TABLES[0];
 const crate = (k) => GOODS[k].home ? 3 : 10;
@@ -4409,4 +4523,4 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };
+export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, potPlace, price, realClock, refund, roll, sell, shrink, pay$1 as skillPay, stars, weigh };
