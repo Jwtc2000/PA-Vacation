@@ -49,6 +49,8 @@ export interface Tools { ui: { close(): void }; refresh(): void; list(b: HTMLEle
 export interface Page { id: string; n: string; draw(t: Tools, b: HTMLElement): void }
 export const PAGES: Page[] = [];
 let open = '';
+/** Has the Today app open on one of its pages. */
+export const openAt = (id: string) => { open = id; };
 /** The Today app: first on the phone, one page for each part of the town's life. */
 function todayApp() {
   const rest = { ...APPS }; for (const k in APPS) delete APPS[k];

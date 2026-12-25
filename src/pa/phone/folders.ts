@@ -6,7 +6,7 @@ import type { APPS } from '../../ui/phone';
 export const DOCK = ['maps', 'chat', 'cam', 'howl'];
 export interface Folder { id: string; n: string; apps: string[] }
 export const FOLDERS: Folder[] = [
-  { id: 'do', n: 'Things to do', apps: ['today', 'gigs', 'trade', 'guide', 'cards', 'jobs'] },
+  { id: 'do', n: 'Things to do', apps: ['today', 'gigs', 'trade', 'journal', 'guide', 'cards', 'jobs'] },
   { id: 'go', n: 'Getting around', apps: ['uber', 'lemon', 'garage'] },
   { id: 'us', n: 'People', apps: ['people', 'folk', 'insta', 'emote', 'ss'] },
   { id: 'me', n: 'You', apps: ['look', 'shop', 'wallet', 'set'] },
@@ -17,6 +17,7 @@ export const ABOUT: Record<string, [string, string?]> = {
   gigs: ['Odd jobs, races and missions', 'work job money earn delivery pizza flowers parts ferry ride litter cleanup race mission story history'],
   trade: ['Fishing, your market table and your home', 'fish crab market sell rent apartment home house furniture'],
   guide: ['Hikes, animals, tide pools and orcas', 'hike trail walk wildlife animal photo tide pool orca whale nature'],
+  journal: ['Everything you have found, caught and seen', 'collection collect birds bird fish crab log checklist progress journal rank'],
   cards: ['The postcards you have found', 'collect landmarks'],
   jobs: ['Work, errands and races', 'work money race errand'],
   uber: ['A car to the main stops', 'taxi cab ride travel teleport fast'],

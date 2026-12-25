@@ -20,7 +20,7 @@ export const HERE = 45, ELSEWHERE = 60;
 /** Pieces of one kind that one player can buy from the same shop in a day, so that nobody can empty someone's shelves. */
 export const EACH = 6;
 /** Metres from which a player can buy, pieces of furniture in a home, and homes there are. */
-export const REACH = 8, THINGS = 40, UNITS = 3;
+export const REACH = 8, THINGS = 60, UNITS = 3;
 /** A table's name is one word from each list, so there is nothing to moderate. */
 export const FIRST = ['Salty', 'Foggy', 'Lucky', 'Rusty', 'Humble', 'Windy', 'Little', 'Golden', 'Sleepy', 'Merry', 'Crooked', 'Patient'], LAST = ['Gull', 'Otter', 'Crab', 'Anchor', 'Heron', 'Barnacle', 'Lantern', 'Cedar', 'Clam', 'Kettle', 'Buoy', 'Salmon'];
 
@@ -28,7 +28,7 @@ const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 /** A home: which one, its colors and what stands where. Kinds of furniture are only names here; a browser that does not know one leaves it out. */
 export function cleanHome(v) {
   if (!isObj(v) || !int(v.unit, 0, UNITS - 1) || !int(v.wall, 0, 15) || !int(v.floor, 0, 15) || !Array.isArray(v.items) || v.items.length > THINGS) return null; const items = [];
-  for (const q of v.items) { if (!isObj(q) || typeof q.k !== 'string' || !/^[a-z]{1,12}$/.test(q.k) || ![q.x, q.z, q.r].every(Number.isFinite) || Math.abs(q.x) > 20 || Math.abs(q.z) > 20 || Math.abs(q.r) > 10) return null; items.push({ k: q.k, x: q.x, z: q.z, r: q.r }); }
+  for (const q of v.items) { if (!isObj(q) || typeof q.k !== 'string' || !/^[a-z]{1,12}$/.test(q.k) || ![q.x, q.z, q.r].every(Number.isFinite) || Math.abs(q.x) > 20 || Math.abs(q.z) > 20 || Math.abs(q.r) > 10) return null; if (q.c !== undefined && !int(q.c, 0, 15)) return null; items.push({ k: q.k, x: q.x, z: q.z, r: q.r, ...q.c ? { c: q.c } : {} }); }
   return { unit: v.unit, wall: v.wall, floor: v.floor, open: v.open === true, items };
 }
 
