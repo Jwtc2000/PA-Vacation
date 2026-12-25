@@ -10,15 +10,59 @@ WALL = (-2215, -200)                                                            
 def dia(y, t, s=.75): return dict(board(s, s, y, YEL, BLK, t, 1), f='dia')
 def limit(n, y=2.5): return board(.61, .76, y, WHT, INK, ['SPEED', 'LIMIT', str(n)], 1)
 
+def mill(R, L):
+    "The road through the paper mill, from the bluff to the tanks."
+    at = L.at; W, E, N, S = lambda x: L.along(x, -1), lambda x: L.along(x, 1), lambda x: L.side(x, -1), lambda x: L.side(x, 1)
+    CREAM, GREY, WALL = '#c3b58d', '#878d8f', '#8b867a'
+    # ---- fences, guard rails and walls
+    R.run('slats', L.path(-2563, -2551, -8.5, 6), h=2.1, c='#989ea1'); R.run('slats', L.path(-2475, -2459, 6.6, 6), h=2, c=GREY); R.run('slats', L.path(-2455, -2417, 7.4, 6), h=2.2, c=GREY)
+    for a, b, l in ((-2508, -2492, -7), (-2488, -2466, -7), (-2452, -2438, -7)): R.run('guard', L.path(a, b, l, 6), h=.75, s=-1, c=CREAM)
+    R.run('wall', L.path(-2384, -2318, 8, 7), h=2.2, c=WALL); R.run('link', L.path(-2392, -2385, 8.3, 7), h=2.2)
+    R.run('wall', L.path(-2350, -2302, -7.4, 7), h=3.1, c='#97928a'); R.run('wall', L.path(-2302, -2247, -7.4, 7), h=3.7, c='#97928a', s=3); R.run('wall', L.path(-2247, -2218, -7.4, 7), h=2.9, c='#97928a')
+    R.thing('stripes', *at(-2217.5, -10.2), E(-2217), [5.4, 2.7]); R.run('guard', L.path(-2216, -2168, -5.6, 8), h=.75, s=-1)
+    for x, l in ((-2216.6, -5.4), (-2215.6, -6)): R.thing('stick', *at(x, l), E(x), [1.1, .02], c='#b3271f')
+    for x in (-2329.5, -2327.6): R.thing('stick', *at(x, -7.1), 0, [2.6, 0])
+    # ---- signs
+    R.thing('sign', *at(-2465.5, 6.2), W(-2465), [3.5], b=[dia(3, [], .82), dict(board(.42, .42, 2.94, '#a3202c', '#a3202c', []), f='round'), board(.16, .2, 3.36, YEL, BLK, ['\u25b2'])])
+    R.prop('stop', *at(-2414, 5.9), W(-2414)); R.prop('stop', *at(-2407, -5.2), E(-2407)); R.thing('cone', *at(-2407.8, -5.6))
+    R.thing('sign', *at(-2349, -7.05), E(-2349), [4.1], b=[dia(3.35, [], .85), dict(board(.44, .44, 3.3, '#a3202c', '#a3202c', []), f='round'), board(.16, .2, 3.72, YEL, BLK, ['\u25b2'])])
+    R.thing('sign', *at(-2350.2, -7.05), E(-2350), [3], b=[dia(2.55, ['DANGER', 'LOOK OUT', 'FOR', 'FORKLIFT'], .85) | dict(c='#a8332c', i='#241616')]); R.thing('mirror', *at(-2350.2, -7.3), E(-2350)); R.thing('cone', *at(-2348, -6.4)); R.thing('post', *at(-2349, -6.1), 0, [1.3, .09], c='#c4b276')
+    R.thing('sign', *at(-2496, -7.2), E(-2496), [3.2], b=[dia(2.75, ['PED', 'XING'], .82), board(.6, .3, 2.0, YEL, BLK, ['\u2199'], 1)]); R.thing('cone', *at(-2499, -6))
+    R.thing('sign', *at(-2333, -7.1), S(-2333), [0], b=[board(1.35, .24, 3.2, '#0f6a4a', '#f1f4ee', ['EDIZ HOOK RD'], 1)])
+    for x, y, w, h, c, t in ((-2341, 1.9, .5, .6, '#dcdcd6', ['NOTICE']), (-2337.5, 2.05, .95, .6, '#dcdcd6', ['ALL VISITORS', 'CHECK IN']), (-2334.5, 2.1, .95, .5, '#dcdcd6', ['NO', 'ENTRY']), (-2337.5, 1.45, .95, .35, '#dcdcd6', ['TRUCK ROUTE'])): R.thing('sign', *at(x, -7.2), S(x), [0], b=[board(w, h, y, c, '#8c2a2a' if t[0] == 'NO' else INK, t, 1)])
+    R.thing('sign', *at(-2288, -7.1), S(-2288), [0], b=[dict(board(.42, .42, 2.8, WHT, '#a3202c', ['!'], 1), f='dia')]); R.thing('sign', *at(-2226, -6.4), E(-2226), [2.6], b=[limit(15, 2.2)])
+    R.thing('sign', *at(-2449, 7.2), N(-2449), [0], b=[board(.5, .7, 1.6, WHT, INK, ['GATE'], 1)])
+    # ---- crossings, buttons, the light over the crossing
+    for x in (-2511,): R.mark('Z', *at(x, 0), E(x), 7.2)
+    for x, l in ((-2472, 1.9), (-2489, -1.9)): R.thing('buttons', *at(x, l), W(x), [3.3])
+    x, z = at(-2417, .4); R.thing('beacon', x, z, W(-2417), [9, 26], y=10.6)
+    # ---- the bridge's leg, docks and what stands about
+    R.thing('bridgeleg', *at(-2380.5, 8.8), N(-2380), [9.9]); R.thing('post', *at(-2386, 8), 0, [1.2, .13], c='#c79a22')
+    R.thing('dockstair', *at(-2356, -8.2), S(-2356)); R.thing('steelbox', *at(-2388, 10.3), N(-2388), [.8, .8, .5], c='#a3221c')
+    R.thing('beams', *at(-2527, 8.6), S(-2527), [5.4]); R.thing('beams', *at(-2520, 9.6), S(-2520), [5]); R.thing('beams', *at(-2600, -10), 0, [6])
+    R.thing('skip', *at(-2476, -17), S(-2476), [6.4, 2.4, 2.4]); R.thing('skip', *at(-2469, -18.5), S(-2469), [6.4, 2.3, 2.4], c='#24282a')
+    for i, c in enumerate(('#1f5a3c', '#1f5a3c', '#5e6a72', '#5e6a72')): R.thing('skip', *at(-2492 + i * 2.4, -16), S(-2490), [1.9, 1.25, 1.5], c=c)
+    R.thing('skip', *at(-2471, 8.4), W(-2471), [2.1, 1.9, 1.6], c='#3b2c22'); R.thing('tub', *at(-2427, -7.6)); R.thing('tub', *at(-2425.4, -8.6))
+    for i, (x, l, c) in enumerate(((-2447, -17, '#7a5a3a'), (-2444, -17.4, '#7a5a3a'), (-2440, -17.8, '#8a3b32'))): R.thing('steelbox', *at(x, l), S(x), [2.2, 1.1, 1.4], c=c, y=None)
+    R.thing('trailer', *at(-2262, 17), S(-2262), [13]); R.thing('skip', *at(-2273, 13), S(-2273), [3, 1.7, 2.2], c='#6d2a22'); R.thing('steelbox', *at(-2237, 12.5), S(-2237), [5, 2.6, 2.4], c='#2b3238'); R.prop('hydrant', *at(-2302, 6.4), N(-2302))
+    R.run('sheet', L.path(-2290, -2262, 9, 10), h=.3)
+    # ---- the way in from the bluff: orange boards, shrubs by a white sign, a row of pines on the grass, power poles in pairs
+    for x, z, w in ((-2577, -1776, 2.9), (-2569.5, -1766, 2.9)): R.thing('aframe', x, z, w)
+    for x, l in ((-2541, -8.3), (-2534, -8.2)): R.thing('aframe', *at(x, l), W(x))
+    R.thing('board', -2553.5, -1789, 3.4, [1.7, 1.3], b=[board(3, 1.2, 1.15, '#d5d8d6', '#4f6a78', ['PAPER MILL', 'VISITORS TO THE OFFICE'], 0)])
+    for x, z, h in ((-2559, -1788, 1.8), (-2549, -1791, 2), (-2546, -1788, 1.6), (-2543, -1793, 2.1), (-2538, -1791, 1.7)): R.tree(x, z, h, 3, h * .62)
+    for x, z, h in ((-2584, -1738, 6.5), (-2578, -1734, 7), (-2572, -1731, 6.2), (-2566, -1729, 7.4), (-2560, -1726, 7), (-2554, -1722, 6.6), (-2548, -1719, 7.6), (-2542, -1716, 7), (-2536, -1713, 7.2)): R.tree(x, z, h, 1, 2.5)
+    R.thing('hframe', -2619, -1731, 0); R.thing('hframe', -2622, -1610, .2)
+
 def spit(R, L):
     "R: the plan being written. L: the middle of the road, from the mill eastward."
-    at, r = L.at, random.Random(1862); W, E = lambda x: L.along(x, -1), lambda x: L.along(x, 1)            # a board that faces west is read by drivers going out
+    mill(R, L); at, r = L.at, random.Random(1862); W, E = lambda x: L.along(x, -1), lambda x: L.along(x, 1)            # a board that faces west is read by drivers going out
     # ---- the rock wall: the big ones along the top beside the road, more of them down to the water
     R.rocks(L, *WALL, -7, -9, 1.5, (1.2, 1.9)); R.rocks(L, *WALL, -8.6, -12, 1.8, (1.3, 2.1)); R.rocks(L, *WALL, -11.5, -24, 1.2, (1.2, 2.2)); R.rocks(L, *WALL, -6.4, -7.4, .6, (.4, .9)); R.rocks(L, -200, 60, -16, -26, 1.6, (1.1, 2.2))
     R.shoreless(L, -2215, 60, -30, -5); R.bush(L, ((-2217, 60, -40, -4.5), (-1740, -1600, 4, 40), (-1900, -1870, 6, 20)))
     for a, b in ((-960, -640), (-628, -255)): R.run('sheet', L.path(a, b, -5.75, 12), h=.56)
     # ---- last year's grass between the curb and the rocks, and weeds on the harbour side
-    for a, b, h in ((-2212, -1705, 1), (-1682, -1558, .95), (-1502, -1478, .8), (-1424, -1378, .8), (-1242, -1118, .9), (-1012, -978, .9), (-862, -838, .7), (-602, -538, .9)): R.run('reeds', L.path(a, b, -5.3, 12), h=h * 1.2, c='#7c6845'); R.run('reeds', L.path(a, b, -6.3, 12), h=h * 1.35, c='#7c6845')
+    for a, b, h in ((-2212, -1558, 1), (-1502, -1478, .8), (-1424, -1378, .8), (-1242, -1118, .9), (-1012, -978, .9), (-862, -838, .7), (-602, -538, .9)): R.run('reeds', L.path(a, b, -5.3, 12), h=h * 1.02, c='#74695a'); R.run('reeds', L.path(a, b, -6.3, 12), h=h * 1.15, c='#74695a')
     for a, b in ((-1558, -1502), (-1478, -1424), (-1378, -1242), (-1118, -1012), (-978, -862), (-838, -602), (-538, -262)): R.run('weeds', L.path(a, b, -5.2, 12), h=.24, s=.6)
     GAPS = ((-2142, -2108), (-2052, -2018), (-1942, -1903), (-1862, -1852), (-1742, -1612), (-1062, -1000), (-990, -984), (-906, -893), (-332, -316)); x = -2205
     while x < 40:
@@ -27,7 +71,7 @@ def spit(R, L):
         if e - x > 2:
             R.run('weeds', L.path(x, e, 8.1, 12), h=.3, s=1.3); R.run('weeds', L.path(x, e, 11, 12), h=.42, s=1.6)
         x = cut[0][1] if cut else e
-    for a, b, l, h in ((-1916, -1896, 9.6, .8), (-1874, -1856, 10.5, 1.5), (-1874, -1858, 11.8, 1.7), (-1795, -1776, 11, 1), (-1712, -1700, 15, .9), (-128, -96, 11, 1.1), (-245, -140, 11, .7)): R.run('reeds', L.path(a, b, l, 12), h=h, c='#736741')
+    for a, b, l, h in ((-1916, -1896, 9.6, .8), (-1874, -1856, 10.5, 1.5), (-1874, -1858, 11.8, 1.7), (-1795, -1776, 11, 1), (-1712, -1700, 15, .9), (-128, -96, 11, 1.1), (-245, -140, 11, .7)): R.run('reeds', L.path(a, b, l, 12), h=h, c='#6c6350')
     # ---- driftwood along the harbour side
     for a, b, n in ((-1455, -1379, 9), (-1310, -1290, 3), (-1135, -1000, 17), (-1200, -1180, 2), (-1590, -1540, 5), (-320, -250, 7), (-2095, -2060, 3)):
         for i in range(n): x = a + (b - a) * (i + r.random() * .7) / n; R.log(*at(x, 10.5 + r.random() * 2.6), (L.along(x, 1) / 6.2832 + (r.random() - .5) * .08) % 1, 3 + r.random() * 4)
@@ -60,7 +104,7 @@ def spit(R, L):
     R.thing('steelbox', *at(-327.6, 10.4), L.side(-327, -1), [1.4, 1, .8], c='#3a4a40')
     for l in (11.2, 12.6): R.thing('post', *at(-163, l), 0, [1.15, .2], c='#5a5244')
     # ---- paint and ground
-    R.paint(L, -2215, 392, 'unc', lambda a, b: [9, 0, 10, 3.7, *([10, -3.7] if a > -300 else [])])
+    R.paint(L, -2570, 392, 'unc', lambda a, b: [9, 0, 10, 3.7, *([10, -3.7] if a > -300 or b < -2190 else [])])
     for a, b, l0, l1 in ((-905, -893, 3.9, 7.4), (-1108, -1097, 3.9, 6.8), (-2050, -2039, 3.9, 6.8)):
         for i in range(8): x = a + (b - a) * (i + .2) / 8; R.shape(0, [*at(x, l0), *at(x + .65, l0), *at(x + .65 + 1.2, l1), *at(x + 1.2, l1)])
         for l in (l0 - .1, l1): R.shape(0, [*at(a, l), *at(b + 1.2, l), *at(b + 1.2, l + .16), *at(a, l + .16)])

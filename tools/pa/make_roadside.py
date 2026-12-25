@@ -152,6 +152,9 @@ roadside_spit.spit(R, H)
 for q, p in R.shapes:
     for k in WAS:
         if meets(k, p): R.chunk(*k).setdefault('pt', []).append([q, p])
+for m in R.marks:
+    c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
+    if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
 for n, a, k in R.edits: {'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'unlawn': unlawn, 'unstall': unstall, 'shoreless': shoreless}[n](*a, **k) if n != 'wide' else wide(T, *a)
 for k, x, z, yaw in R.props: q = (math.floor(x / 128), math.floor(z / 128)); R.chunk(*q).setdefault('p', []).append([k, x, z, yaw]); touched.add(q)
 for k, v in WAS.items():

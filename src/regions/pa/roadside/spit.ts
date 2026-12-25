@@ -18,7 +18,7 @@ function lid(k: Kit, x0: number, x1: number, z0: number, z1: number, y0: number,
 export const SPIT: Record<string, Model> = {
   /** The boathouse: brown ribbed boards, one slope down to the harbour, a pale roll-up door at its west end and a concrete ramp with a slatted rail. */
   boathouse: { far: true, make: k => {
-    const C = '#633c2b', R = '#533123', F = .1, S = [13, -12.4, -5.2, 1], N = [11, -12.4, 1, 5.2], top = (z: number) => 3.35 + (z + 5.2) / 10.4 * 1.05;
+    const C = '#5d4030', R = '#4e3427', F = .1, S = [13, -12.4, -5.2, 1], N = [11, -12.4, 1, 5.2], top = (z: number) => 3.35 + (z + 5.2) / 10.4 * 1.05;
     k.box(25, .5, 10.2, { p: [.3, F - .2, 0], ...CONC });
     ribbed(k, [N[0], N[3]], [N[1], N[3]], F, top(5.2), top(5.2), C, R, .3); ribbed(k, [N[1], 5.2], [N[1], -5.2], F, top(5.2), top(-5.2), C, R, .3); ribbed(k, [S[1], -5.2], [S[0], -5.2], F, top(-5.2), top(-5.2), C, R, .3);
     ribbed(k, [S[0], -5.2], [S[0], 1], F, top(-5.2), top(1), C, R, .3); ribbed(k, [S[0], 1], [N[0], 1], F, top(1), top(1), C, R, .3); ribbed(k, [N[0], 1], [N[0], 5.2], F, top(1), top(5.2), C, R, .3);
@@ -61,4 +61,34 @@ export const SPIT: Record<string, Model> = {
   bar: { make: k => { k.box(.2, .17, 2.1, { p: [0, .07, 0], c: '#a19d92', g: .95 }); k.box(.13, .03, 2.05, { p: [0, .165, 0], c: '#aeaaa0', g: .95 }); } },
   /** A white marker stick, leaning. n: height, how far. */
   stick: { make: (k, [h = 3.2, a = .2]) => pole(k, [0, 0, 0], [0, h, h * a], .045, { c: '#d3d5d2', g: .6 }, 7) },
+  /** The lattice leg under the mill's covered bridge, on two yellow concrete feet. n: height. */
+  bridgeleg: { far: true, make: (k, [h = 9]) => {
+    const c = { c: '#b1b2a9', g: .7 }, y = { c: '#c0a03c', g: .85 }, W = (t: number) => 1.55 - .75 * t, P = (sx: number, sz: number, t: number): P3 => [sx * W(t), .7 + (h - .7) * t, sz * W(t) * .8]; for (const s of [-1, 1]) k.rbox(4.4, 1.3, .95, .08, { p: [0, .25, s * 1.3], ...y });
+    const C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], n = 7; for (const [a, b] of C) { pole(k, P(a, b, 0), P(a, b, .22), .1, y, 4); pole(k, P(a, b, .22), P(a, b, 1), .1, c, 4); }
+    for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const [a, b] = C[j], [d, e] = C[(j + 1) % 4], o = i < 1 ? y : c; pole(k, P(a, b, i / n), P(d, e, i / n), .05, o, 4); pole(k, P(a, b, i / n), P(d, e, (i + 1) / n), .045, o, 4); if (j % 2) pole(k, P(d, e, i / n), P(a, b, (i + 1) / n), .045, o, 4); }
+  }, solid: ([h = 9]) => [[0, h / 2, 0, 1.8, h / 2, 1.6]] },
+  /** Grey steel beams stacked between two bright red frames. n: length. */
+  beams: { make: (k, [l = 5]) => { const S = { c: '#7b8588', g: .6, m: .3 }; for (let i = 0; i < 3; i++) for (const z of [-.6, .6]) { const y = .35 + i * .72; k.box(l, .3, .05, { p: [0, y, z], ...S }); for (const e of [-.15, .15]) k.box(l, .04, .24, { p: [0, y + e, z], ...S }); } for (const x of [-l / 2, l / 2]) { for (const z of [-.85, 0, .85]) k.box(.16, 2.2, .3, { p: [x, 1.1, z], c: '#b3271f', g: .6 }); for (const y of [.25, 1, 1.75]) k.box(.12, .22, 1.9, { p: [x, y, 0], c: '#b3271f', g: .6 }); } }, solid: ([l = 5]) => [[0, 1.1, 0, l / 2 + .1, 1.1, .95]] },
+  /** A steel waste container, wider at the top. n: width, height, depth. */
+  skip: { make: (k, [w = 6, h = 2.3, d = 2.3], t) => { const c = t.c ?? '#1d2022', o = { c, g: .7, m: .1 }; k.box(w, h, d, { p: [0, h / 2 + .12, 0], ...o }); k.box(w + .14, .14, d + .14, { p: [0, h + .1, 0], ...o }); for (let i = 0; i <= w / .75; i++) for (const s of [-1, 1]) k.box(.09, h - .1, .1, { p: [-w / 2 + .05 + i * .75, h / 2 + .1, s * (d / 2 + .03)], ...o }); k.box(w - .1, .05, d - .1, { p: [0, h + .13, 0], c: '#0f1112', g: .9 }); }, solid: ([w = 6, h = 2.3, d = 2.3]) => [[0, h / 2, 0, w / 2, h / 2, d / 2]] },
+  /** A plump yellow tub that keeps trucks off a corner. */
+  tub: { make: k => { k.lathe([[.6, 0], [.62, .1], [.55, 1], [.6, 1.06], [.6, 1.16], [0, 1.16]], { c: '#cfb01c', g: .55 }, 24); }, solid: () => [[0, .6, 0, .6, .6, .6]] },
+  /** A road cone. */
+  cone: { make: k => { k.box(.4, .04, .4, { p: [0, .02, 0], c: '#a93416', g: .7 }); k.lathe([[.15, .04], [.03, .78], [0, .78]], { c: '#c23c18', g: .6 }, 14); for (const [y, r] of [[.42, .095], [.58, .068]]) k.cyl(r - .012, r + .012, .11, { p: [0, y, 0], c: '#dfe0dc', g: .5 }, 14); } },
+  /** A folding board, orange, that stands on the road's edge. */
+  aframe: { make: (k, _, t) => { for (const s of [-1, 1]) k.box(.62, 1.1, .03, { p: [0, .53, s * .2], r: [-s * .33, 0, 0], c: t.c ?? '#c98a1c', g: .7 }); k.box(.42, .06, .02, { p: [0, .72, .16], r: [-.33, 0, 0], c: '#1c1d1e' }); k.box(.36, .06, .02, { p: [0, .56, .215], r: [-.33, 0, 0], c: '#1c1d1e' }); } },
+  /** A striped board, yellow and black, on the end of a wall. n: width, height. */
+  stripes: { make: (k, [w = 5, h = 2.4]) => { k.box(w, h, .1, { p: [0, h / 2, 0], c: '#1d1f20', g: .8 }); const n = Math.round(w / .9); for (let i = 0; i < n; i++) { const x = -w / 2 + (i + .1) * w / n, q = .42, l = Math.min(.5 * h, w / 2 - x - q); if (l < .1) continue; quad(k, [x, .05, .06], [x + q, .05, .06], [x + q + l, h - .05, .06], [x + l, h - .05, .06], { c: '#b98f1f', g: .7 }); } }, solid: ([w = 5, h = 2.4]) => [[0, h / 2, 0, w / 2, h / 2, .1]] },
+  /** Two rows of small white buttons across a lane, in place of a painted stop line. n: how long. */
+  buttons: { make: (k, [l = 3.4]) => { for (let i = 0; i < l / .22; i++) for (const z of [-.13, .13]) k.cyl(.045, .055, .025, { p: [-l / 2 + i * .22 + (z > 0 ? .11 : 0), .02, z], c: '#dcdcd6', g: .4 }, 8); } },
+  /** A round mirror and two flashing yellow lamps beside the signs at the loading door. */
+  mirror: { make: k => { k.cyl(.05, .05, 3.6, { p: [0, 1.8, -.1], ...STEEL }, 7); k.cyl(.52, .52, .06, { p: [-.35, 3.55, .1], r: [Math.PI / 2, 0, 0], c: '#c3cdd2', g: .1, m: .6 }, 28); k.tor(.52, .035, { p: [-.35, 3.55, .13], c: '#8c9396', g: .5 }); for (const [x, on] of [[.85, 1], [-1.05, 0]]) { k.rbox(.34, .34, .26, .04, { p: [x, 2.35, 0], c: '#c08a12', g: .6 }); k.cyl(.12, .12, .04, { p: [x, 2.35, .15], r: [Math.PI / 2, 0, 0], c: on ? '#ffd76a' : '#6a5520', ...(on ? { e: 5 } : {}) }, 16); } k.box(2, .05, .05, { p: [-.1, 2.35, -.1], ...STEEL }); } },
+  /** The yellow four-way light that hangs over the crossing, on its cable. n: how far the cable runs to either side. */
+  beacon: { make: (k, [a = 10, b = 12]) => { pole(k, [-a, .9, 0], [0, .35, 0], .012, DARK, 4); pole(k, [0, .35, 0], [b, .9, 0], .012, DARK, 4); k.box(.3, .34, .3, { p: [0, 0, 0], c: '#b98412', g: .6 }); k.box(.1, .3, .1, { p: [0, .28, 0], c: '#8c8f8f' }); for (let i = 0; i < 4; i++) { const r = i * Math.PI / 2, x = Math.sin(r), z = Math.cos(r); k.cyl(.11, .11, .03, { p: [x * .17, 0, z * .17], r: [Math.PI / 2, 0, r], c: '#b3221c', e: i % 2 ? 0 : 3 }, 14); k.box(.28, .03, .26, { p: [x * .28, .15, z * .28], r: [0, r, 0], c: '#b98412', g: .6 }); } } },
+  /** Two timber poles with cross-braces and a beam that carry the mill's own power lines. n: height, half the distance between them. */
+  hframe: { far: true, make: (k, [h = 17, w = 2.3]) => { const c = { c: '#5c564d', g: .95 }; for (const s of [-1, 1]) k.cyl(.15, .22, h, { p: [s * w, h / 2, 0], ...c }, 9); k.box(w * 2 + 3.2, .28, .16, { p: [0, h - 1.6, .16], ...c }); pole(k, [-w, h - 4, 0], [w, h - 8.5, 0], .07, c, 5); pole(k, [w, h - 4, 0], [-w, h - 8.5, 0], .07, c, 5); for (const x of [-w - 1.4, 0, w + 1.4]) k.cyl(.07, .07, .9, { p: [x, h - 2.2, .16], c: '#7c5a45', g: .4 }, 7); }, solid: ([h = 17, w = 2.3]) => [[-w, h / 2, 0, .22, h / 2, .22], [w, h / 2, 0, .22, h / 2, .22]] },
+  /** A plain white semi-trailer standing on its legs. n: length. */
+  trailer: { make: (k, [l = 13], t) => { k.box(l, 2.75, 2.5, { p: [0, 2.55, 0], c: t.c ?? '#cfd1ce', g: .5 }); for (let i = 1; i < l / 1.2; i++) for (const s of [-1, 1]) k.box(.04, 2.6, .02, { p: [-l / 2 + i * 1.2, 2.55, s * 1.26], c: '#b4b7b5', g: .5 }); k.box(l, .18, 1, { p: [0, 1.08, 0], c: '#33373a', g: .7 }); for (const x of [l / 2 - 1.6, l / 2 - 2.9]) for (const z of [-1.05, 1.05]) k.cyl(.5, .5, .3, { p: [x, .5, z], r: [Math.PI / 2, 0, 0], c: '#191a1b', g: .9 }, 16); for (const z of [-.7, .7]) k.box(.12, 1.1, .12, { p: [-l / 2 + 2.6, .55, z], c: '#4a4f52' }); }, solid: ([l = 13]) => [[0, 2, 0, l / 2, 2, 1.25]] },
+  /** Yellow steel steps with rails up to a dock. */
+  dockstair: { make: k => { const Y = { c: '#c2a224', g: .6 }; for (let i = 0; i < 5; i++) k.box(1.1, .05, .28, { p: [0, .22 + i * .24, .6 - i * .28], ...Y }); for (const s of [-1, 1]) { pole(k, [s * .55, .1, .75], [s * .55, 1.25, -.65], .035, Y, 4); for (const [y0, z] of [[.1, .75], [1.2, -.6]]) pole(k, [s * .55, y0, z], [s * .55, y0 + 1, z], .03, Y, 4); for (const h of [.5, 1]) pole(k, [s * .55, .1 + h, .75], [s * .55, 1.2 + h, -.6], .03, Y, 4); } } },
 };
