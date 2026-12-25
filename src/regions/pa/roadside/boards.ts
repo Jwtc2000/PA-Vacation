@@ -14,7 +14,8 @@ function paint(x: CanvasRenderingContext2D, p: Plate, [X, Y, W, H]: Spot) {
   x.save(); x.translate(X, Y); const m = Math.min(W, H);
   if (p.f === 'dots') { x.fillStyle = p.c; x.fillRect(0, 0, W, H); x.fillStyle = p.i; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(W * (i + .5) / 3, H / 2, m * .3, 0, 7); x.fill(); } x.restore(); return; }
   x.fillStyle = p.c; if (p.f === 'round') { x.beginPath(); x.arc(W / 2, H / 2, m / 2, 0, 7); x.fill(); } else x.fillRect(0, 0, W, H); if (p.b) { x.strokeStyle = p.i; x.lineWidth = Math.max(2, m * .03); const e = m * .05; x.strokeRect(e, e, W - e * 2, H - e * 2); }
-  x.fillStyle = p.i; x.textAlign = 'center'; x.textBaseline = 'middle'; const n = p.t.length; let size = H * (p.f === 'dia' ? .5 : .8) / Math.max(1, n); for (const s of p.t) { x.font = `700 ${size}px sans-serif`; const w = x.measureText(s).width, max = W * (p.f === 'dia' ? .62 : .88); if (w > max) size *= max / w; } x.font = `700 ${size}px sans-serif`; const step = Math.min(size * 1.12, H * .86 / Math.max(1, n)); p.t.forEach((s, i) => x.fillText(s, W / 2, H / 2 + (i - (n - 1) / 2) * step)); x.restore();
+  x.fillStyle = p.i; x.textAlign = 'center'; x.textBaseline = 'middle'; const n = p.t.length; let size = H * (p.f === 'dia' ? .5 : .8) / Math.max(1, n); for (const s of p.t) { x.font = `700 ${size}px sans-serif`; const w = x.measureText(s).width, max = W * (p.f === 'dia' ? .62 : .88); if (w > max) size *= max / w; } x.font = `700 ${size}px sans-serif`; const step = Math.min(size * 1.12, H * .86 / Math.max(1, n)); if (n === 3 && /^\d\d$/.test(p.t[2])) { /* a speed */ [[.2, .2], [.4, .2], [.72, .46]].forEach(([y, h], i) => { x.font = `700 ${H * h}px sans-serif`; x.fillText(p.t[i], W / 2, H * y, W * .84); }); x.restore(); return; }
+  p.t.forEach((s, i) => x.fillText(s, W / 2, H / 2 + (i - (n - 1) / 2) * step)); x.restore();
 }
 export class Boards {
   readonly mat: THREE.MeshStandardMaterial; private at: Map<string, Spot>;

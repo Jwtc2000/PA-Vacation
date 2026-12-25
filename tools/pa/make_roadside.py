@@ -7,8 +7,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from shapely.geometry import LineString, Point
 from roadside_kit import Line, Plan
-import roadside_trail
-D = 'public/data-pa'; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
+import roadside_spit, roadside_trail
+D = 'public/data-pa'; GONE = (3333706, 2015, 2016, 3363999); FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
 R = Plan(D); touched = set()
 def trail():
     "The middle of the waterfront trail from the hotel to the east edge of the map, out of the map squares."
@@ -18,10 +18,18 @@ def trail():
             for r in (R.chunk(i, j) or {}).get('r', []):
                 if r['c'] == 'cyc': p = r['p']; P |= {(p[k], p[k + 1]) for k in range(0, len(p), 2) if i * 128 <= p[k] <= i * 128 + 128 and j * 128 <= p[k + 1] <= j * 128 + 128}
     P = sorted(q for q in P if q[0] > 306 and not (1016 < q[0] < 1036 and q[1] > 169)); return Line([(101, -152), (128, -135), (156, -117), (184, -100), (211, -83), (238, -65), (266, -48), (293, -32), *P])
-def own(L):
+def hook():
+    "The middle of Ediz Hook Road from the bluff to the gate of the Coast Guard station."
+    P = set()
+    for i in range(-21, 4):
+        for j in range(-21, -14):
+            for r in (R.chunk(i, j) or {}).get('r', []):
+                if r['c'] == 'unc': p = r['p']; P |= {(p[k], p[k + 1]) for k in range(0, len(p), 2) if i * 128 <= p[k] <= i * 128 + 128 and j * 128 <= p[k + 1] <= j * 128 + 128}
+    return Line(sorted({*roadside_spit.MIDDLE, *(q for q in P if q[0] < 393 and q[1] < -1828)}))
+def own(L, old=OLD, reach=11):
     "Clears the made-up furniture along a line: what the photos show takes its place."
     for (i, j), c in ((k, R.chunk(*k)) for k in squares(L)):
-        keep = [q for q in c.get('p', []) if q[0] not in FURN and not (q[0] in OLD and abs(L.where(q[1], q[2])[1]) < 11 and L.p[0][0] < q[1] < L.p[-1][0])]
+        keep = [q for q in c.get('p', []) if q[0] not in FURN and not (q[0] in old and abs(L.where(q[1], q[2])[1]) < reach and L.p[0][0] < q[1] < L.p[-1][0])]
         if len(keep) != len(c.get('p', [])): c['p'] = keep; touched.add((i, j))
 def squares(L): return sorted({(math.floor((x + a) / 128), math.floor((z + b) / 128)) for x, z in ((L.l.interpolate(d).x, L.l.interpolate(d).y) for d in range(0, int(L.l.length), 20)) for a in (-40, 40) for b in (-40, 40) if R.chunk(math.floor((x + a) / 128), math.floor((z + b) / 128))})
 def leafy(L, a, b, l0, l1, but=()):
@@ -91,6 +99,36 @@ def bush(L, spans):
             while r > 0: c = min(r, m); r -= c; c -= 1; out += bytes((h << 4 | c,)) if h else bytes((c >> 8, c & 255))
         open(f'{D}/brush.bin', 'wb').write(b[:8] + bytes(out))
     print(n, 'squares of brush taken out')
+def box(p): return min(p[::2]), max(p[::2]), min(p[1::2]), max(p[1::2])
+def meets(k, p): a, b, c, d = box(p); return a < k[0] * 128 + 132 and b > k[0] * 128 - 4 and c < k[1] * 128 + 132 and d > k[1] * 128 - 4
+def paint(L, a, b, kind, lines):
+    "Painted lines of a road's pieces, by where each piece lies."
+    for k in squares(L):
+        for r in R.chunk(*k).get('r', []):
+            p = r['p']
+            if r['c'] == kind and min(p[0], p[-2]) > a - 60 and max(p[0], p[-2]) < b + 60 and all(abs(L.where(*q)[1]) < 1 for q in (p[:2], p[-2:])):
+                m = lines(*sorted((p[0], p[-2])))
+                if p[0] > p[-2]: m = [v * (-1 if i % 2 else 1) for i, v in enumerate(m)]
+                if r.get('lm') != m: r['lm'] = m; touched.add(k)
+def ground(L, kind, a, b, l0, l1, top=False, rs=1):
+    "What the ground is beside a line; `rs` marks it as this tool's. It lies under what the map knows, or with `top` over it."
+    A, B = L.s_of(a), L.s_of(b); n = math.ceil(abs(B - A) / 48)
+    for i in range(n):
+        d = [A + (B - A) * (i + j / 4) / n for j in range(5)]; p = [v for q in d for v in L.on(q, l0)] + [v for q in d[::-1] for v in L.on(q, l1)]
+        for k in squares(L):
+            if meets(k, p): c = R.chunk(*k).setdefault('a', []); q = dict(k=kind, rs=rs, p=p); c.append(q) if top else c.insert(0, q)
+def unlawn(L, a, b, l0, l1):
+    "Lawns on the map where the photos show gravel and weeds."
+    for k in squares(L):
+        c = R.chunk(*k)
+        if 'a' in c: c['a'] = [q for q in c['a'] if q['k'] != 'L' or not (a < sum(q['p'][::2]) / len(q['p'][::2]) < b and l0 < L.where(sum(q['p'][::2]) / len(q['p'][::2]), sum(q['p'][1::2]) / len(q['p'][1::2]))[1] < l1)]
+def unstall(L, a, b, l0, l1):
+    "Painted parking places where there is only gravel."
+    for k in squares(L):
+        c = R.chunk(*k)
+        if 'l' in c: c['l'] = [q for q in c['l'] if not (a < q[0] < b and l0 < L.where(q[0], q[1])[1] < l1)]
+BARE = []
+def shoreless(L, a, b, l0, l1): BARE.append((L, a, b, l0, l1))
 def bare(L, *spans):
     "Bridges whose railings are in the plan."
     for k in squares(L):
@@ -105,11 +143,25 @@ def unfence(L, k0, h, reach):
         if len(keep) != len(w): c['w'] = keep; touched.add(k)
 
 T = trail(); own(T); roadside_trail.trail(R, T); bare(T, (300, 330), (1830, 1880), (3150, 3172)); unfence(T, 'fence', 0, 9)
-for n, a, k in R.edits: {'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp}[n](*a, **k) if n != 'wide' else wide(T, *a)
+H = hook(); own(H, ('bench', 'bin', 'picnic', 'hydrant', 'mailbox', 'maillock'), 34); WAS = {k: json.dumps(R.chunk(*k)) for k in squares(H)}
+for k in WAS:                                                                                                        # what an earlier run laid on the ground goes first
+    c = R.chunk(*k)
+    if 'a' in c: c['a'] = [q for q in c['a'] if not q.get('rs')]
+    if 'pt' in c: c['pt'] = [q for q in c['pt'] if not H.p[0][0] < q[1][0] < H.p[-1][0] or abs(H.where(*q[1][:2])[1]) > 9]
+roadside_spit.spit(R, H)
+for q, p in R.shapes:
+    for k in WAS:
+        if meets(k, p): R.chunk(*k).setdefault('pt', []).append([q, p])
+for n, a, k in R.edits: {'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'unlawn': unlawn, 'unstall': unstall, 'shoreless': shoreless}[n](*a, **k) if n != 'wide' else wide(T, *a)
 for k, x, z, yaw in R.props: q = (math.floor(x / 128), math.floor(z / 128)); R.chunk(*q).setdefault('p', []).append([k, x, z, yaw]); touched.add(q)
+for k, v in WAS.items():
+    c = R.chunk(*k)
+    for e in ('a', 'pt', 'l'):
+        if e in c and not c[e]: del c[e]
+    if json.dumps(c) != v: touched.add(k)
 PAVED = [(LineString(list(zip(r['p'][::2], r['p'][1::2]))), r['w'] / 2) for c in R.C.values() if c for r in c.get('r', []) if r['c'] == 'cyc']                       # no rock rolls onto the trail
 R.stones = [q for q in R.stones if all(l.distance(Point(q[0], q[1])) > w + min(.5, q[4] * .3) for l, w in PAVED)]
-AREA = {(i, j) for L in (T,) for i, j in squares(L)}; mark = lambda x, z: (round(x, 2), round(z, 2)); made = {mark(t[0], t[1]) for t in R.trees}
+AREA = {(i, j) for L in (T, H) for i, j in squares(L)}; mark = lambda x, z: (round(x, 2), round(z, 2)); made = {mark(t[0], t[1]) for t in R.trees}
 for k in AREA:                                                                                                       # trees: what an earlier run planted goes first
     c = R.chunk(*k); t = c.get('t', []); keep = [v for q in range(0, len(t), 5) if mark(*t[q:q + 2]) not in made for v in t[q:q + 5]]
     if len(keep) != len(t): c['t'] = keep; touched.add(k)
@@ -124,7 +176,7 @@ for x, z, h, kind, crown, room in R.trees:
                 if len(keep) != len(t): c['t'] = keep; touched.add((q[0] + i, q[1] + j))
     R.chunk(*q).setdefault('t', []).extend([x, z, h, kind, crown]); touched.add(q)
 for k in AREA:                                                                                                       # the open lookout at Francis Street was a closed shed on the map (also in `gone` of pa-outlines.json)
-    c = R.chunk(*k); n = len(c.get('b', [])); c['b'] = [b for b in c.get('b', []) if b['i'] != 3333706]; touched |= {k} if len(c['b']) != n else set()
+    c = R.chunk(*k); n = len(c.get('b', [])); c['b'] = [b for b in c.get('b', []) if b['i'] not in GONE]; touched |= {k} if len(c['b']) != n else set()
 for i, j in sorted(touched): open(f'{D}/c/{i}_{j}.json', 'w', encoding='utf8').write(json.dumps(R.C[f'{i}_{j}'], separators=(',', ':'), ensure_ascii=False))
 S = json.load(open(f'{D}/signs.json', encoding='utf8')); up = {tuple(p[:3]) for i, j in AREA for p in R.chunk(i, j).get('p', [])}; put = [q for q in S['put'] if (math.floor(q[1] / 128), math.floor(q[2] / 128)) not in AREA or tuple(q[:3]) in up]
 if len(put) != len(S['put']): S['put'] = put; json.dump(S, open(f'{D}/signs.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)                  # benches the trail's own replace
@@ -135,5 +187,7 @@ for a, e, most in ((500, 900, 1), (900, 1010, .7), (2600, 2760, .8)):
     A, B = T.at(a, 0), T.at(e, 0)
     for r in q:
         if r[2] >> 8 > 2 and A[0] - 5 < r[0] / 8 < B[0] + 5 and -30 < T.where(r[0] / 8, r[1] / 8)[1] < 0 and r[3] > most * 50: r[3] = round(most * 50 * (.55 + .45 * (r[3] % 7) / 6))
+for L, a, e, l0, l1 in BARE:
+    n = len(q); q = [r for r in q if not a < r[0] / 8 < e or not l0 < L.where(r[0] / 8, r[1] / 8)[1] < l1]; print(n - len(q), 'guessed rocks and logs taken out')
 open(f'{D}/shore.bin', 'wb').write(b''.join(struct.pack('<4h', *r) for r in q))
 print(len(R.runs), 'runs,', len(R.things), 'things,', len(R.stones), 'rocks,', len(R.props), 'lamps and seats,', len(R.trees), 'trees;', len(touched), 'squares changed')
