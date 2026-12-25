@@ -32,7 +32,7 @@ export function everybodyIsSomebody() {
 }
 /** Every spot is dry, open and out of the traffic; every bench is there; every door is by a wall. */
 export function theSpotsAreOpenGround() {
-  const bad: string[] = [], seats: number[][] = []; for (const f of fs.readdirSync('public/data-pa/c')) for (const p of J('public/data-pa/c/' + f).p ?? []) if (p[0] === 'bench') seats.push([p[1], p[2]]);
+  const bad: string[] = [], seats: number[][] = []; for (const f of fs.readdirSync('public/data-pa/c')) for (const p of J('public/data-pa/c/' + f).p ?? []) if (['bench', 'trailbench', 'picnic'].includes(p[0])) seats.push([p[1], p[2]]);
   for (const [k, q] of Object.entries(PLACES) as [string, Place][]) {
     q.at.forEach(([x, z], i) => { if (!(ground(x, z) > LAKE + .5 && wall(x, z) > .8 && street(x, z) > .4)) bad.push(`${k} ${i}: ${(ground(x, z) - LAKE).toFixed(1)} m up, ${wall(x, z).toFixed(1)} m from a wall, ${street(x, z).toFixed(1)} m from a street`); });
     q.seat?.forEach(([x, z], i) => { if (!seats.some(s => Math.hypot(s[0] - x, s[1] - z) < .3)) bad.push(`${k}: bench ${i} is gone`); }); if (q.door && !(wall(...q.door) > -.3)) bad.push(`${k}: the door is inside`);

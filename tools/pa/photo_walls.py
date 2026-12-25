@@ -1320,8 +1320,21 @@ def exchange():
     w = Wall(415, 2); w.t = (0, 0, 1, 1); w.panel(0, 3.35, 0, 5, BROWN).box(.3, 3.05, 3.4, 4.6, FIELD, 0, .06, 'stucco').box(0, 3.35, 4.58, 4.8, '#6b5e5c', -.3, .08, 'stucco').box(0, 3.35, 3.12, 3.42, '#4e4543', 0, .08, 'stucco').box(0, 3.35, 0, 3.14, WHITE, 0, .06, 'stucco').win(.55, 1.75, 2.35, 3, frame=WHITE, glass='#6f706a', o=.08).door(.6, 1.7, .1, 2.3, '#c9cdd0', 1).win(1.95, 2.9, .6, 3, frame=WHITE, glass='#31373a', o=.08)
 
 
+def seaside():
+    """The waterfront hotel's side toward the trail, from the trail's photos of April 2026: slate blue fins from the ground to the eaves between the rooms, white behind them, a glass door in the half
+    of each room nearer the ferry, black rails over a grey edge, a lantern on every second fin."""
+    SLATE, L = '#333b4b', 186.8; w = Wall(11520, 4); w.panel(0, L, 0, 7.2, '#dcdddb').panel(0, L, 0, .5, SLATE, o=.05).eave(0, L, .34, '#2b303a', 1.75); k = 31; d = L / k
+    for y in (.45, 3.5): w.box(0, L, y - .3, y, '#7f828a', 0, 1.45)
+    for j in range(k + 1):
+        x = min(L - .3, max(0, j * d - .15)); w.box(x, x + .3, 0, 7.2, SLATE, 0, 1.6)
+        if j % 2 and j < k: w.box(x + .02, x + .28, 5.05, 5.5, '#8d8672', 1.6, 1.85).box(x + .02, x + .28, 1.95, 2.4, '#8d8672', 1.6, 1.85)
+    for j in range(k):
+        a, b = j * d + .15, (j + 1) * d - .15
+        for y in (.45, 3.5): w.win(b - 2.75, b - .75, y + .05, y + 2.15, 2, frame='#23262c', glass='#4d585f').rail(a, b, y, y + 1.05, '#1f2227', 1.5)
+
+
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); seaside(); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))

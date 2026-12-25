@@ -17,11 +17,13 @@ const GRID = 32 * Math.PI / 180, TURN = `mat2(${Math.cos(GRID).toFixed(4)},${(-M
 /** Tints of the ground layers, as GLSL. They depend on each texture's own average colour. */
 export interface Ground { asphalt: string; concrete: string; soil: string; gravel: string; turf: string; grass: string; /** Sports courts. */ court: string; /** More GLSL, after the layers are mixed: `c` is the colour, `a.g` the share of concrete, `p.b` a painted court. */ after: string }
 const LAWN = lawn();
+/** Trails (surfaces V and E in gen.worker.ts): chip seal gone brown, and packed earth. No other ground mixes pavement or gravel with a little turf. */
+const TRAIL = 'float tb=smoothstep(.07,.15,b.r)*(1.-smoothstep(.3,.42,b.r))*smoothstep(.45,.65,a.r+b.g);if(tb>0.)c=mix(c,dot(c,vec3(.34,.4,.26))*mix(vec3(1.17,.98,.92),vec3(1.34,1.,.78)*.9,step(a.r,b.g))*(.86+.28*mic),tb);';
 const PA: Ground = {
   asphalt: 'vec3(.34)', concrete: 'vec3(.94,1.24,1.72)', soil: 'vec3(.23,.27,.20)', gravel: 'vec3(.66,.65,.80)', turf: 'vec3(.9,1.5,1.6)',
   grass: `mix(vec3(.80,.90,1.35),vec3(1.14,1.10,1.95),mac*.9)*${LAWN}`, court: 'vec3(.035,.10,.07)',
   // Sidewalks and plazas are poured slabs, 1.5 m square with a tooled joint. The joints fade before they get thinner than a pixel.
-  after: `if(a.g>.01&&p.b<.5){vec2 jp=${TURN}*vWP.xz/1.5;vec2 jd=(.5-abs(fract(jp)-.5))*1.5;float jw=max(length(gx.xy),length(gy.xy));float jl=1.-smoothstep(.006,.012+jw,min(jd.x,jd.y));c*=1.-a.g*.38*jl*(1.-smoothstep(.02,.12,jw));c*=1.+a.g*.09*(h21(floor(jp))-.5);}` + WEAR(TURN) + WASH,
+  after: TRAIL + `if(a.g>.01&&p.b<.5){vec2 jp=${TURN}*vWP.xz/1.5;vec2 jd=(.5-abs(fract(jp)-.5))*1.5;float jw=max(length(gx.xy),length(gy.xy));float jl=1.-smoothstep(.006,.012+jw,min(jd.x,jd.y));c*=1.-a.g*.38*jl*(1.-smoothstep(.02,.12,jw));c*=1.+a.g*.09*(h21(floor(jp))-.5);}` + WEAR(TURN) + WASH,
 };
 export const ground = (campus: Ground, uw = REGION.uw): Ground => uw ? campus : PA;
 
