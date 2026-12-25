@@ -999,6 +999,15 @@ def shops():
     for a, b in ((1.3, 3.5), (5.2, 7.3), (22.8, 24.8), (27.3, 28.7)): w.win(a, b, 2.35, 3.3, 2 if b - a > 1.8 else 1, frame='#6e6253', glass='#4a5560', o=.06)
     w.door(25.6, 26.5, 0, 2.05, '#4f6f62')
     PAINT[1052] = TANB
+    # ---- 78: the cream laundry on Lincoln Street: a taller middle with a gable and a dark louvre, shop windows either side between end piers with dark slots; drawn a little lower than the photo, to the outline's height
+    CREAM78, SLOT = '#d6cfbd', '#3d3b39'
+    w = Wall(78, 1, 2.4, 0, 1.297, 1.16); w.panel(2.4, 18.9, 0, 4.4, CREAM78).box(2.4, 3.4, 0, 4.4, CREAM78, 0, .15, 'stucco').box(17.9, 18.9, 0, 4.4, CREAM78, 0, .15, 'stucco').box(7.1, 14.1, 0, 5.6, CREAM78, 0, .25, 'stucco').gable(7.1, 14.1, 5.6, 6.6, CREAM78, 10.6, 1, '#3a3a3c', SLOT)
+    w.box(2.75, 2.92, 1.6, 3.9, SLOT, .15, .18).box(18.38, 18.55, 1.6, 3.9, SLOT, .15, .18).box(3.7, 6.7, 3.2, 3.35, SLOT, .03, .06).box(14.5, 17.5, 3.2, 3.35, SLOT, .03, .06).box(9.8, 11.8, 3.3, 3.45, SLOT, .25, .28).box(8.8, 12.4, 5.2, 5.5, SLOT, .25, .28).box(9.4, 11.8, 5.5, 5.85, SLOT, .25, .28)
+    w.win(3.5, 7, 1.4, 2.9, 4, frame='#4a4a48', glass='#3f4a50', o=.06).win(14.2, 17.8, 1.4, 2.9, 4, frame='#4a4a48', glass='#3f4a50', o=.06).win(7.9, 8.8, 1.4, 2.9, frame='#4a4a48', glass='#3f4a50', o=.3).win(12.5, 13.4, 1.4, 2.9, frame='#4a4a48', glass='#3f4a50', o=.3).win(9.5, 10.1, 1.4, 2.9, frame='#e6e2d8', glass='#3f4a50', o=.3).win(11.1, 11.7, 1.4, 2.9, frame='#e6e2d8', glass='#3f4a50', o=.3)
+    w.win(7.9, 8.7, 3.85, 4.7, frame='#e6e2d8', glass='#9aa4a6', o=.3).win(9.9, 11.7, 3.85, 4.7, 2, frame='#e6e2d8', glass='#9aa4a6', o=.3).win(12.5, 13.3, 3.85, 4.7, frame='#e6e2d8', glass='#9aa4a6', o=.3).box(10.1, 11.05, 0, .9, '#8f8b82', .25, .9, 'concrete').panel(10.15, 11, .9, 2.9, '#a9a79f', 'panel', .3)
+    PAINT[78] = CREAM78
+    # ---- 1272: the thrift store's long white side wall with a blue stripe, a dark top edge and the shingle roof of its front corner
+    w = Wall(1272, 7, 4, 0, 1.28, 1.13); w.panel(4, 36.5, 0, 5.7, '#dcdcda').box(4, 32, 4, 4.25, '#2f5f9e', .03, .06).box(4, 32, 5.5, 5.7, '#3d4f66', 0, .12).box(31.8, 36.5, 4.2, 5.7, '#3a3d42', 0, .5, 'shingle')
 
 
 def split(C):
