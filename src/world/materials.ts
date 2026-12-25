@@ -63,7 +63,7 @@ float fbm(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}`;
 export class Materials {
   arch!: THREE.MeshStandardMaterial; depth!: THREE.MeshDepthMaterial;
   private g!: { d: THREE.DataArrayTexture; n: THREE.DataArrayTexture }; private blank!: THREE.DataTexture;
-  signs!: THREE.CanvasTexture; signCols = REGION.uw ? 10 : 12; signRows = REGION.uw ? 59 : 70;
+  signs!: THREE.CanvasTexture; signCols = REGION.uw ? 10 : 12; signRows = REGION.uw ? 59 : 71;
 
   async load(aniso: number, signText: { n: string; f: number; look?: Shop }[]) {
     const [gd, gn, wd, wn] = await Promise.all([arr(GROUND, 1024, '', true, aniso), arr(GROUND, 512, '_n', false, 4), arr(LAYERS, 512, '', true, aniso), arr(LAYERS, 256, '_n', false, 4)]);

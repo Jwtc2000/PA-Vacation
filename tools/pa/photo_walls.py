@@ -1433,7 +1433,7 @@ def main():
     for f, c in C.items():
         P0 = c.get('p', []); P1 = [q for q in P0 if q[0] != 'polelamp' or all(math.dist(q[1:3], v) > .1 for v in churches.halls.LAMPS)]
         if len(P1) < len(P0): c['p'] = P1; open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
-    for i, q in churches.front.PAVED:
+    for i, q in churches.front.PAVED + churches.old_corner.PAVED:
         q = [v for t in q for v in churches.world(i, *t)]; f = next(f for f in C if os.path.basename(f) == f'{math.floor(q[0] / 128)}_{math.floor(q[1] / 128)}.json'); a = C[f].setdefault('a', [])
         if not any(o['p'] == q for o in a): a.append({'k': 'P', 'p': q}); open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
     for f, c in C.items():

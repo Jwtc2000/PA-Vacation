@@ -5,7 +5,7 @@ measured from the left for somebody who faces them; their heights are from the g
 import json, math
 import numpy as np
 from shapely.geometry import Polygon
-import halls, front
+import halls, front, old_corner
 
 FRAMES = {117: (-719, 493, .8519, .5238), 1257: (-526, 351, .8505, .526), 11523: (-540, 539, .8558, .5174), 113: (-823, 1159, .8574, .5146)}
 SIDE = {'W': 0, 'S': 1, 'E': 2, 'N': 3}
@@ -23,7 +23,7 @@ PARTS = {
             (93523, -12.2, 1.2, -2, 17, 7.5, 10.2, 'v', SAND, PATINA, 'stucco', '#37524b'), (94523, -25, 1, 17, 26.4, 7.8, 10.7, 'u', SAND, PATINA, 'stucco', '#37524b'), (95523, 7.6, 23.4, -10.4, 24, 6.1, None, '', SAND, '#8d8c88', 'stucco', '#4b4a45'), (96523, 1, 7.6, 15.6, 24, 6.1, None, '', SAND, '#8d8c88', 'stucco', '#4b4a45'), (97523, 1.2, 7.6, -5.4, 3, 3.6, None, '', SAND, '#8d8c88', 'stucco', '#4b4a45'), (98523, -24.7, -22, 1.4, 17, 4.1, None, 'posts', GREEN, PATINA, None, '#5d9c84')],
     113: [(113, -19.2, 10.6, -12.4, 0, 5.8, 13.2, 'u', GREY, STEEL, 'stucco', '#3d4347'), (90113, 3.4, 9.4, 0, 12.7, 5.8, 9.2, 'v', GREY, STEEL, 'stucco', '#3d4347'), (91113, -1, 3.4, 6.4, 11.6, 5.5, 8, 'u', GREY, STEEL, 'stucco', '#3d4347'), (92113, -20.4, -10.4, 0, 5.4, 4.8, None, '', GREY, '#8f9290', 'stucco', '#4a4f52'), (93113, 10.6, 14.9, -7.4, 2.8, 5.4, None, 'posts', '#565f64', '#8f9290', None, '#8fa6ac')],
 }
-FRAMES.update({**halls.FRAMES, **front.FRAMES}); PARTS.update({**halls.PARTS, **front.PARTS})
+FRAMES.update({**halls.FRAMES, **front.FRAMES, **old_corner.FRAMES}); PARTS.update({**halls.PARTS, **front.PARTS, **old_corner.PARTS})
 OWN = {p[0] for P in PARTS.values() for p in P} | set(PARTS); EXTRA = OWN - set(PARTS); BOX, LOW = {}, {}
 
 
@@ -216,11 +216,11 @@ def walls(Wall):
     w = W(90113, 'E'); w.panel(0, 12.7, 0, 7, GREY).door(1.6, 2.6, .1, 2.3, '#4d6a80'); plain(90113, 'W', GREY, 'stucco')
     w = W(91113, 'S'); w.panel(0, 4.4, 0, 7, GREY).win(1.6, 2.8, 1.5, 2.7, 1, 1, '#c9ccc6', '#b7b296').sign(.2, 1.5, 1.75, 2.15, .08); plain(91113, 'WN', GREY, 'stucco')
     w = W(92113, 'S'); w.panel(0, 10, 0, 7, GREY).win(6.9, 7.7, 1.2, 2.4, 1, 2, FR).win(8, 8.8, 1.2, 2.4, 1, 2, FR); t = up(92113, 'S', 5.5); w.box(0, 10, t - .3, t + .1, '#3d4347', -.3, .5); w = W(92113, 'W'); w.panel(0, 5.4, 0, 7, GREY); w = W(92113, 'E'); w.panel(0, 5.4, 0, 7, GREY).door(1.5, 2.5, .1, 2.3, '#d8dad8')
-    halls.walls(Wall, W, long, up, plain, slab, dot); front.walls(Wall, W, long, up, plain, slab, dot)
+    halls.walls(Wall, W, long, up, plain, slab, dot); front.walls(Wall, W, long, up, plain, slab, dot); old_corner.walls(Wall, W, long, up, plain, slab, dot)
 
 
 # where the made-up names hang: building, wall. The place is the wall's sign piece.
-SIGNS = {'Geoduck Church': (95117, 'S'), 'Anchor Church': (90257, 'E'), 'Fern Church': (11523, 'W'), 'Lantern Church': (113, 'E'), 'Community Center': (95523, 'N'), 'Hemlock Preschool': (91113, 'S'), 'Elementary School': (93257, 'S'), **halls.SIGNS, **front.SIGNS}
+SIGNS = {'Geoduck Church': (95117, 'S'), 'Anchor Church': (90257, 'E'), 'Fern Church': (11523, 'W'), 'Lantern Church': (113, 'E'), 'Community Center': (95523, 'N'), 'Hemlock Preschool': (91113, 'S'), 'Elementary School': (93257, 'S'), **halls.SIGNS, **front.SIGNS, **old_corner.SIGNS}
 
 
 SHRUBS = {(117, 0): [(x, 1.3, h, .85) for x, h in ((-.3, 1.9), (1, 1.1), (2.4, 1), (3.9, 1.6), (5.2, 1.1), (6.5, 1.2), (8, 1.1), (9.5, 2), (10.8, 1.3), (12.2, 1.3), (13.6, 1.2), (15, 2.1), (16.4, 1.2), (17.8, 1.1), (19.2, 2.2))], (90117, 1): [(-.9, 1, 2.4, .8)],

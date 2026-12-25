@@ -9,7 +9,7 @@ import { hash, pts } from '../../world/types';
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
 /** The theater's building, and what its marquee says, in the last cells of the sign sheet. */
-export const THEATER = 246, BOARD = ['TIDE FLATS AT DUSK', 'THE LAST FERRY HOME', 'FRI SAT SUN  7 PM'], BOARD_AT = 12 * 70 - BOARD.length;
+export const THEATER = 246, BOARD = ['TIDE FLATS AT DUSK', 'THE LAST FERRY HOME', 'FRI SAT SUN  7 PM'], BOARD_AT = 12 * 71 - BOARD.length;
 /** The sheet's texts with the marquee's lines in its last cells. */
 export const withBoard = <T extends { n: string; f: number }>(shops: T[]): (T | { n: string; f: number })[] => [...shops, ...Array.from({ length: Math.max(0, BOARD_AT - shops.length) }, () => ({ n: '', f: -1 })), ...BOARD.map(n => ({ n, f: 0 }))];
 /** The blocks between the harbor and the bluff, Cherry to Lincoln Street. */
