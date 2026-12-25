@@ -56,3 +56,11 @@ export function gearboxDrivesLikePeople() {
   const hard = go(6, 1, 36), soft = go(2, .3, 26.8); ok(hard.top > 3400 && hard.top < 4600, `flat out to ${hard.top}`); ok(soft.top < 3100, `gently to ${soft.top}`); ok(soft.b.rpm > 1500 && soft.b.rpm < 2300, `60 mph at ${soft.b.rpm}`); ok(hard.n <= 5 && soft.n <= 5, `hunting: ${hard.n}, ${soft.n} changes`);
   for (let i = 0; i < 600; i++) soft.b.step(0, 0, 1 / 60); ok(soft.b.gear === 0 && Math.abs(soft.b.rpm - 800) < 30, `idle ${soft.b.rpm}`); return `${Math.round(hard.top)} flat out, ${Math.round(soft.top)} gently`;
 }
+/** The menus, the phone and the rewards sound like this game: every sound the interface asks for is ours, files and list agree, and the clips are public domain and credited. */
+export function theInterfaceIsOurs() {
+  const O = JSON.parse(fs.readFileSync('public/assets/snd/ours/sounds.json', 'utf8')).s as Record<string, { f: string[]; v: number }>, theirs = JSON.parse(fs.readFileSync('public/assets/snd/sounds.json', 'utf8')).s as Record<string, unknown>, have = fs.readdirSync('public/assets/snd/ours').filter(f => f.endsWith('.mp3')).map(f => 'ours/' + f), listed = Object.values(O).flatMap(m => m.f);
+  ok(have.length === listed.length && listed.every(f => have.includes(f)), `${have.length} files, ${listed.length} listed`); const left = Object.keys(theirs).filter(n => /^(ui|voice)_|^roy_(note|ping|buzz|pop|fanfare)$/.test(n) && !O[n]); ok(!left.length, `still the original's: ${left}`);
+  for (const [n, least] of Object.entries({ ui_click: 4, ui_type: 5, ui_found: 2, voice_m: 5, voice_f: 5 })) ok(O[n].f.length >= least, `${n} has ${O[n].f.length} takes`); // what is heard most must not be one file over and over
+  const L = (JSON.parse(fs.readFileSync('docs/sounds.json', 'utf8')) as { license: string; page: string; used: string[] }[]).filter(r => r.used.some(u => u.startsWith('ours/'))), c = new Set((JSON.parse(fs.readFileSync('public/assets/credits.json', 'utf8')).sounds as { source: string }[]).map(s => s.source)); ok(L.length > 9 && L.every(r => r.license === 'CC0 1.0' && c.has(r.page)), 'a clip without a credit');
+  const kb = have.reduce((a, f) => a + fs.statSync('public/assets/snd/' + f).size, 0) / 1024; ok(kb < 500, `${kb | 0} KB`); return `${listed.length} takes, ${kb | 0} KB`;
+}

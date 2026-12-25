@@ -9,6 +9,8 @@ const OUT = process.env.OUT_DIR ?? 'dist';
 const gz: Plugin = { name: 'gz', apply: 'build', async closeBundle() {
   // PA-Vacation: the original's campus map and its news pictures stay in the source, for its tests, and out of the game.
   for (const d of ['data', 'news']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
+  // So do the original's sounds that ours take the place of (tools/pa/make_ui_sounds.py).
+  { const D = path.join(OUT, 'assets/snd'), list = path.join(D, 'sounds.json'), all = JSON.parse(fs.readFileSync(list, 'utf8')), ours = JSON.parse(fs.readFileSync(path.join(D, 'ours/sounds.json'), 'utf8')).s; for (const n of Object.keys(ours)) { for (const f of all.s[n]?.f ?? []) fs.rmSync(path.join(D, f), { force: true }); delete all.s[n]; } fs.writeFileSync(list, JSON.stringify(all)); }
   // Every region's map folder (src/core/region.ts). A region whose map was never built is left out.
   const sharp = (await import('sharp')).default; for (const R of REGIONS) { const D = path.join(OUT, R.data); if (!fs.existsSync(path.join(D, 'world.json'))) continue;
   // Aerial photographs: WebP is a third smaller than the JPEG sources. photo_a2 is a half size copy for medium and low quality. Only for a region that loads WebP (Region.webp); the others keep their JPEGs.

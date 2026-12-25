@@ -1437,5 +1437,135 @@
   "used": [
    "pa/drive_truck"
   ]
+ },
+ {
+  "file": "3 Analog Camera Shutters",
+  "author": "jgrzinich",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/155385/",
+  "used": [
+   "ours/ui_shutter"
+  ]
+ },
+ {
+  "file": "Camera Shutter Click",
+  "author": "Kodack",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/271010/",
+  "used": [
+   "ours/ui_shutter"
+  ]
+ },
+ {
+  "file": "Kodak Retinette load and shutter.mp3",
+  "author": "Juanele96",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/390620/",
+  "used": [
+   "ours/ui_shutter"
+  ]
+ },
+ {
+  "file": "Cha Ching.wav",
+  "author": "guest",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/351304/",
+  "used": [
+   "ours/ui_cash"
+  ]
+ },
+ {
+  "file": "Cash Register Purchase",
+  "author": "Zott820",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/209578/",
+  "used": [
+   "ours/ui_cash"
+  ]
+ },
+ {
+  "file": "Coin Bounced:Dropped on Wooden Desk (Medium).mp3",
+  "author": "dominictreis",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/334937/",
+  "used": [
+   "ours/ui_spend"
+  ]
+ },
+ {
+  "file": "coins dropped on wood",
+  "author": "ssierra1202",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/391951/",
+  "used": [
+   "ours/ui_spend"
+  ]
+ },
+ {
+  "file": "crunch munch.WAV",
+  "author": "daustin13",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/420463/",
+  "used": [
+   "ours/ui_eat"
+  ]
+ },
+ {
+  "file": "chips - crunch - short.wav",
+  "author": "Anthousai",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/398764/",
+  "used": [
+   "ours/ui_eat"
+  ]
+ },
+ {
+  "file": "small splash",
+  "author": "ssierra1202",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/391948/",
+  "used": [
+   "ours/ui_splash"
+  ]
+ },
+ {
+  "file": "water splash 1",
+  "author": "swordofkings128",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/398038/",
+  "used": [
+   "ours/ui_splash"
+  ]
+ },
+ {
+  "file": "Water splash & drops 2",
+  "author": "giddster",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/386440/",
+  "used": [
+   "ours/ui_splash"
+  ]
+ },
+ {
+  "file": "ball tap catch basketball.wav",
+  "author": "shakaharu",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/88499/",
+  "used": [
+   "ours/ui_ball"
+  ]
  }
 ]
