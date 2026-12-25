@@ -64,5 +64,6 @@ class Plan:
     def aside(s, *a): s.edits.append(('aside', a, {}))
     def clear(s, *a): s.edits.append(('clear', a, {}))
     def unmark(s, *a): s.edits.append(('unmark', a, {}))
+    def cut(s, *a): s.edits.append(('cut', a, {}))
     def shape(s, colour, p): s.shapes.append((colour, [round(v, 2) for v in p]))
     def mark(s, k, x, z, yaw, w): s.marks.append([k, x, z, yaw, w])

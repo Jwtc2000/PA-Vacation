@@ -61,5 +61,6 @@ def marine(R, L, D):
     R.thing('kiosk', *at(-1688, -4.6), S(-1688))
     for x, l, s in ((-1686.5, -5.4, 1), (-1689, -6.2, .9), (-1675.5, -5.6, 1.05), (-1673, -6.4, .95)): R.rock(*at(x, l), s)                                # boulders by the foot of the pier
     # ---- trees: every one north of the trail is in a photo, so the map's guesses there go
+    R.cut(L, 'D', -2322, -2088, -1.5, -9.6); R.ground(L, 'L', -2322, -2088, -1.75, -9.6)                                                  # the port's lawn: the map had the log yard's gravel run up to the trail
     R.only(L, [(-2322, -1500)], -15, 1.9)
     for x, l, h, k, c in TREES: R.tree(*at(x, l), h, k, c)

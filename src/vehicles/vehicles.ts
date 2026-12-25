@@ -24,6 +24,7 @@ import { JOKES, SEAT } from './jokes';
 import { trails } from './trail';
 import { Shove, type Loose, type Parked } from '../regions/pa/shove';
 import { ease, under } from '../regions/pa/slick';
+import { climbs, heavy, specOf } from '../regions/pa/power';
 import { Mix, kindOf } from '../regions/pa/traffic';
 import { deadEnds } from '../regions/pa/deadends';
 import { hauls } from '../regions/pa/fleet/mix';
@@ -213,6 +214,8 @@ export class Vehicles {
     w.n.lerp(h.n, damp(14, dt)).normalize(); w.d = h.d; r.yaw += angDiff(r.yaw, along(w.side, w.n)) * damp(14, dt);
     if (G.input.consume('jump')) { out(.65, 4.8); this.jumped = true; G.snd.foot('jump', 1); return false; } return true;
   }
+  /** PA-Vacation: trucks and buses in traffic lose speed on a climb, little by little (src/regions/pa/power.ts). */
+  private climb(c: Car, dt: number) { const s = specOf(c.type, CARS[c.type].len); return heavy(s) ? Math.max(climbs(s, -Math.tan(c.pitch), 1), c.v - 1.2 * dt) : Infinity; }
   private small(r: Ride, dt: number) {
     if (r.kind === 'board') { if (this.nu.step(r, dt, this.RB.board, this.ride, this.hold)) this.leave(); return; }
     if (r.kind === 'boat') { boats.step(r, dt, this.hold); return; }
@@ -329,7 +332,7 @@ export class Vehicles {
       const node = c.d > 0 ? E.b : E.a, rem = E.l - c.s; if (rem < 90) { const hold = this.sig!.hold(c.e, c.d, rem); if (hold > 0) gap = Math.min(gap, rem - hold - len - .6); } if (this.rules) gap = Math.min(gap, this.halt(c, len)); if (this.car.adj[node].length > 2 && rem < 19 && !(this.sig!.has(c.e, c.d) && c.next && !this.sharp(c)) && !(this.rules && (c.halt || this.rules.first(c.e, c.d) && c.next && !this.sharp(c)))) { const hd = this.lockN.get(node), id = c.lock; void id; const me = i + 1; if (hd === undefined || !this.traffic.some(k => k.lock === node && k !== c)) { c.lock = node; this.lockN.set(node, me); } else if (c.lock !== node) { c.wait += dt; if (c.wait < 5) gap = Math.min(gap, Math.max(rem - 9 - len, rem < 9 ? 3 : 0) + 1.1); else c.lock = node; } }
       // city buses pull over at every shelter on their side: front door at the shelter, a few seconds, then off again
       let pull = 0, kerb = 0; if (c.type === 'bus') for (const b of this.stopsOn(c.e, c.d)) { const at = Math.max(6, b.s - 2), m = at - c.s, id = c.e + ':' + c.d + ':' + b.s; if (m < -9 || m > 45) continue; const k = m > 0 ? 1 - clamp((m - 2) / 11, 0, 1) : 1 - clamp(-m / 9, 0, 1); if (k > pull) { pull = k; kerb = b.lat - 2.75; } if (c.served === id || m < -2) continue; gap = Math.min(gap, m + 1.2); if (m < .6 && c.v < .6) { gap = 0; if ((c.rest = (c.rest ?? 0) + dt) > 8) { c.served = id; c.rest = 0; } } }
-      const tv = gap < 1.2 ? 0 : Math.min(this.rules ? this.rules.pace(c, dt) : c.max, this.steer.pace(c), Math.sqrt(Math.max(0, gap - 1.2) * 5.2)); c.v = tv > c.v ? Math.min(tv, c.v + 2.4 * dt) : Math.max(tv, c.v - 9 * dt); if (c.v < .3 && gap < 5 && Math.hypot(P.x - c.p.x - fx * 5, P.z - c.p.z - fz * 5) < 4) { c.honk += dt; if (c.honk > 3.2) { c.honk = -4 - Math.random() * 4; G.snd.hornAt(c.p.x, c.p.y, c.p.z); this.blocked++; } } c.roll += c.v * dt / (CARS[c.type].b.ax?.[2] ?? .32);
+      const tv = gap < 1.2 ? 0 : Math.min(this.rules ? this.rules.pace(c, dt) : c.max, this.steer.pace(c), Math.sqrt(Math.max(0, gap - 1.2) * 5.2), this.taking ? this.climb(c, dt) : Infinity); c.v = tv > c.v ? Math.min(tv, c.v + 2.4 * dt) : Math.max(tv, c.v - 9 * dt); if (c.v < .3 && gap < 5 && Math.hypot(P.x - c.p.x - fx * 5, P.z - c.p.z - fz * 5) < 4) { c.honk += dt; if (c.honk > 3.2) { c.honk = -4 - Math.random() * 4; G.snd.hornAt(c.p.x, c.p.y, c.p.z); this.blocked++; } } c.roll += c.v * dt / (CARS[c.type].b.ax?.[2] ?? .32);
       { const l = this.steer.offset(c.e, c.d, 99); c.aside = Math.max(0, kerb - l) * pull * pull * (3 - 2 * pull); } this.steer.mind(c, (right, middle) => this.clear(c, right, middle));
       if (this.steer.go(c, c.v * dt, dt)) { if (c.lock !== undefined) { const L = c.lock; setTimeout(() => { this.lockN.delete(L); }, 700); c.lock = undefined; c.wait = 0; } } c.next = this.steer.next(c);
       const e2 = this.car.e[c.e]; along(e2, c.d > 0 ? c.s : e2.l - c.s, o); const y = road(c.p.x, c.p.z, o.y), ya = road(c.p.x + fx * 1.6, c.p.z + fz * 1.6, o.y, y), yb = road(c.p.x - fx * 1.6, c.p.z - fz * 1.6, o.y, y); /* PA-Vacation: bridges (src/regions/pa/decks.ts) */ c.p.y = lerp(c.p.y, Math.max(y, (ya + yb) / 2) + .03, damp(12, dt)); c.pitch = lerp(c.pitch, Math.atan2(yb - ya, 3.2), damp(8, dt));
