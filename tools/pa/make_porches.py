@@ -1,7 +1,7 @@
 """Gives the houses of Port Angeles what their fronts have in the street photos: porches under the main roof, little roofs over the front door, upstairs decks and shutters.
 tools/regions/pa-porches.json holds what was read by eye from straightened photos (Mapillary contributors, CC BY-SA 4.0) and which houses were looked at. The others draw from the shares seen there,
-always the same ones. Front doors move to where the photos show them. Run from the repository root after make_dormers.py; safe to repeat.   python tools/pa/make_porches.py"""
-import collections, glob, json, math, random
+always the same ones. Front doors move to where the photos show them. Run from the repository root after make_dormers.py; safe to repeat. With names, only the buildings in tools/regions/openings/<area>.json.   python tools/pa/make_porches.py [area ...]"""
+import collections, glob, json, math, random, sys
 from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
 
@@ -80,14 +80,14 @@ def gable(b, e, W, d):
 
 
 def main():
-    D = json.load(open('tools/regions/pa-porches.json', encoding='utf8')); R = collections.defaultdict(list); n = collections.Counter(); seen = set(D['seen'])
+    D = json.load(open('tools/regions/pa-porches.json', encoding='utf8')); R = collections.defaultdict(list); n = collections.Counter(); seen = set(D['seen']); only = {int(k.split(':')[0]) for a in sys.argv[1:] for k in json.load(open(f'tools/regions/openings/{a}.json', encoding='utf8'))['walls']}
     for q in D['found']: R[q[0]].append(q[1:])
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; pairs = lambda p: list(zip(p[::2], p[1::2])); every = {b['i']: b for c in C.values() for b in c.get('b', [])}
     streets = [STRtree([LineString(q) for q in {tuple(pairs(r['p'])) for c in C.values() for r in c.get('r', []) if r['c'] in ('res', 'ter', 'sec', 'pri', 'unc', 'liv')}])]; walls = STRtree([Polygon(pairs(b['p'])) for b in every.values() if len(b['p']) > 5])
     for f, c in C.items():
         had = False
         for b in c.get('b', []):
-            if b['s'] != 'house' or b.get('bg') or b.get('mo'): continue
+            if b['s'] != 'house' or b.get('bg') or b.get('mo') or only and b['i'] not in only: continue
             had = True
             for k in ('po', 'hd', 'dk', 'sh'): b.pop(k, None)
             if (g := b.pop('jr', None)) and b['r'].get('r') and b['r']['r'][-1] == g: b['r']['r'].pop()
@@ -119,7 +119,7 @@ def main():
                 elif (p := porch(b, *q[1:])): b['po'] = p; door(b, p[0], (p[1] + p[2]) / 2)
                 else: n['porches with no room'] += 1; continue
                 n[{'S': 'shutters', 'H': 'roofs over the door', 'D': 'decks', 'P': 'porches'}[q[0]] + (' from photos' if real else '')] += 1
-        if had: s = json.dumps(c, separators=(',', ':'), ensure_ascii=False); open(f, 'w', encoding='utf8').write(s)
+        if had and c != json.load(open(f, encoding='utf8')): s = json.dumps(c, separators=(',', ':'), ensure_ascii=False); open(f, 'w', encoding='utf8').write(s)
     print(dict(n))
 
 

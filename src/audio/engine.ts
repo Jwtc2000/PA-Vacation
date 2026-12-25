@@ -9,7 +9,7 @@ export const IDLE = 800, REDLINE = 6200;
 /** rpm per metre a second in each gear, first to sixth. Sixth turns about 3600 rpm at 88 mph. */
 export const GEARS = [400, 280, 200, 155, 125, 92];
 const UP = 4800, DOWN = 2100;
-/** 88 mph in metres a second: the top speed of a standard car. */
+/** 88 mph in metres a second, which sixth gear is made for. Top speeds are in src/regions/pa/power.ts. */
 export const TOP_88 = 88 * 0.44704;
 
 /** Follows the car's speed (m/s, negative in reverse) and throttle (0 to 1) and says how fast the engine turns, in which gear, and how hard it is working (0 to 1). */
