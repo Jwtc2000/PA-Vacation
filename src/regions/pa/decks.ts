@@ -4,6 +4,7 @@ import { G } from '../../core/ctx';
 import { REGION } from '../../core/region';
 import type { ChunkData } from '../../world/types';
 import { isRamp } from './fleet/ramps';
+import { garageTop } from './parkade';
 import { topAt } from './wharfdeck';
 import { terminalAt } from './works/yardplan';
 
@@ -32,7 +33,7 @@ function around() {
   for (const c of G.world.chunks.values()) for (const b of c.data.d ?? []) { if (isRamp(b)) continue; const m = b.w / 2 + SIDE, X = b.p.filter((_, i) => i % 3 === 0), Z = b.p.filter((_, i) => i % 3 === 2); list.push({ b, x0: Math.min(...X) - m, z0: Math.min(...Z) - m, x1: Math.max(...X) + m, z1: Math.max(...Z) + m }); }
   return list;
 }
-function find(x: number, z: number, ok: (q: { y: number; dx: number; dz: number }) => boolean) { let y: number | undefined; for (const n of around()) { if (x < n.x0 || x > n.x1 || z < n.z0 || z > n.z1) continue; const q = onDeck(n.b, x, z); if (q && ok(q) && (y === undefined || q.y > y)) y = q.y; } const w = REGION.id === 'pa' ? topAt(x, z) ?? terminalAt(x, z) : undefined; /* the parking deck at The Wharf and its ramps, and Terminal 1 */ if (w !== undefined && ok({ y: w, dx: 0, dz: 0 }) && (y === undefined || w > y)) y = w; return y; }
+function find(x: number, z: number, ok: (q: { y: number; dx: number; dz: number }) => boolean) { let y: number | undefined; for (const n of around()) { if (x < n.x0 || x > n.x1 || z < n.z0 || z > n.z1) continue; const q = onDeck(n.b, x, z); if (q && ok(q) && (y === undefined || q.y > y)) y = q.y; } const w = REGION.id === 'pa' ? topAt(x, z) ?? garageTop(x, z) ?? terminalAt(x, z) : undefined; /* the parking decks at The Wharf and on Front Street, and Terminal 1 */ if (w !== undefined && ok({ y: w, dx: 0, dz: 0 }) && (y === undefined || w > y)) y = w; return y; }
 
 /** The height under a wheel at (x, z) of something that stands at height y: the bridge it is on, or the ground. */
 export function under(x: number, z: number, y: number, tol = STOREY) { const g = G.world.T.at(x, z), d = find(x, z, q => Math.abs(q.y - y) < tol); return d === undefined ? g : Math.max(g, d); }

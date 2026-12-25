@@ -8,15 +8,15 @@ import { hash, type BData } from '../../world/types';
 export const STEP = 16, BOARD = 20, UPRIGHT = 1, SMOOTH = 2;
 /** Siding for houses in no photo, drawn in the shares measured on 331 houses: stucco, upright boards, and boards and shakes from 6 to 35 cm. */
 export const SIDINGS = [2, 2, 1, 1, 6, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 30, 35];
-/** The siding of a house, 0 for any other building. */
-export const siding = (b: BData, uw = REGION.uw) => uw || b.s !== 'house' || b.mt ? 0 : b.sd ?? SIDINGS[Math.floor(hash(b.i, 83) * SIDINGS.length)];
+/** The siding of a house, or of another building whose boards were read off a photo (`sd`), 0 for the rest. */
+export const siding = (b: BData, uw = REGION.uw) => uw || b.mt ? 0 : b.sd ?? (b.s === 'house' ? SIDINGS[Math.floor(hash(b.i, 83) * SIDINGS.length)] : 0);
 /** What to add to a wall's flag. */
 export const clad = (b: BData, uw = REGION.uw) => { const k = b.mt ? LAYERS.indexOf(b.mt as typeof LAYERS[number]) : -1, s = siding(b, uw); return k >= 0 ? STEP * (k + 1) : s ? STEP * (BOARD + s) : 0; };
 /** The same for a wall whose windows are known one by one: the building's own siding and nothing else on it. */
 export const ownWall = (b: BData) => clad(b) || STEP * (STYLES[b.s].layer + 1);
 const ON = !REGION.uw, SIDE = layer('siding');
 /** For the wall shader: takes the material over, and gives siding the white window frames such buildings have. `brd` is a house's siding. */
-export const CLAD = ON ? `if(brd>.5){if(brd==${SMOOTH}.)lay=${layer('stucco')};else if(plainW){lay=${SIDE};texAmt=1.;}}else if(vMt>.5){lay=int(vMt-.5);if(plainW)texAmt=1.;if(lay==${SIDE}&&st<.5){frame=vec3(.78);trim=vec3(.62,.6,.55);}}` : '';
+export const CLAD = ON ? `if(brd>.5){lay=brd==${SMOOTH}.?${layer('stucco')}:${SIDE};if(plainW&&lay==${SIDE})texAmt=1.;}else if(vMt>.5){lay=int(vMt-.5);if(plainW)texAmt=1.;if(lay==${SIDE}&&st<.5){frame=vec3(.78);trim=vec3(.62,.6,.55);}}` : '';
 /** Before the shader's branches. */
 export const CLAD_KIND = ON ? `float brd=max(0.,vMt-${BOARD}.);` : '';
 /** Once `tuv` is set: the picture of siding has 13 boards to its 2.4 m, stretched here to the height the house's boards have. The shadow under each board is drawn as well, since the picture's own is
