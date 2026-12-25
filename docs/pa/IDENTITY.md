@@ -78,6 +78,16 @@ The original's campus is not in this game. `src/pa/recolor.ts` turns the colours
 - **Lines rise.** Ridge lines and water lines are the only ornament. They are under the name of every page and on the phone's first page. No badges, seals, anchors in circles or city, park, tribal or school marks. Coast Salish designs belong to the people who make them, so they are never imitated.
 - **Signs are flat:** one colour, one small white picture, one line of lettering.
 
+## Vehicles
+
+The cars, pickups, vans, trucks and buses on the streets are our own (`src/pa/models.ts` lists them). They are drawn in code, so there is nothing to download and nobody else's design or badge on them.
+
+- `tools/pa/cars/kit.py` is the drawing kit. A car is two rounded shells, and glass, lamps, door gaps and lettering are drawn on a side, front, rear or top view and cut out of the shells' skin.
+- `tools/pa/cars/fleet.py` has one short function for each vehicle. `modern(...)` makes most cars from measurements.
+- To draw or change one: `pip install bpy pillow fonttools brotli`, `python tools/pa/cars/fleet.py <cache> pickup`, then `BAKE=tools/pa/cars/bake.json node tools/bake_models.mjs <cache> public/assets/models/x/ours pickup`.
+- A new one goes into `bake.json` and the list in `src/pa/models.ts`. Keep the ids: online play counts on them.
+- Do not copy a real make's face. A round-eyed off-roader with an upright slotted grille, for one, belongs to somebody.
+
 ## Sound
 
 - **Title:** a ship's horn, then Chill Wave, wide and unhurried, to go with the slow glide over the water.
