@@ -1383,7 +1383,7 @@ def main():
     for q in pois:      # the inn's sign is by its own office door, not on the motel next to it
         if q['n'] == 'Gull Inn' and q['b'] in (174, 228, 90228):
             b = next(b for c in C.values() for b in c.get('b', []) if b['i'] == 90228); a, d = b['p'][6:8], b['p'][8:10]; L = math.dist(a, d); q.update(b=90228, x=round(a[0] + (d[0] - a[0]) * 1.7 / L, 3), z=round(a[1] + (d[1] - a[1]) * 1.7 / L, 3), nx=round((d[1] - a[1]) / L, 3), nz=round(-(d[0] - a[0]) / L, 3))
-        if q['n'] == 'Chaste Bank' and q['b'] == 71: q['b'] = 90071
+        if q['n'] == 'Deep Pockets Bank' and q['b'] == 71: q['b'] = 90071
         if q['n'] == 'Ridge Chicken' and q['b'] == 437: q['b'] = 90437
     at = {b['i']: b for c in C.values() for b in c.get('b', [])}
     moved = set()
