@@ -33,6 +33,7 @@ export const PLANS: Plan[] = [
   { id: 'cafe', b: 498, wall: [-244.03, -90.26, -283.85, -114.65], at: 40.4, left: 6, right: 5.4, deep: 11, door: 3.6, high: 3.7, paint: '#33475c', ink: '#f2e3c2', was: 'Cormorant Espresso' },
   { id: 'diner', b: 423, wall: [-37.68, -96.85, -50.24, -104.46], at: 7.3, left: 6.9, right: 6.9, deep: 16, door: 3.6, high: 3.6, paint: '#1f6c7a', ink: '#ffe9b8', was: 'Rain Barrel Diner', clear: 5.5 },
   { id: 'theater', b: 246, wall: [-97.15, .63, -108.81, -6.68], at: 6.88, left: 6.4, right: 6.4, deep: 37, door: 3.6, high: 5.6, paint: '#2e487a', ink: '#ffffff', out: [[4.1, 6.4, 9.4, 37]], bare: true, head: 2.35, reach: 2.8 },
+  { id: 'grocery2', b: 9000197, wall: [3759.71, 1418.07, 3773.19, 1418.37], at: 6.74, left: 23, right: 12.2, deep: 42, door: 6, high: 5, paint: '#1f6a54', ink: '#ffffff', was: 'Probablysafe', out: [[-23, -6.5, 0, 3.6], [6.5, 12.2, 0, .9]] },
   // the bars. The night club's room is the size its owners gave a newspaper, 2,900 square feet with the pool room at the back; the other two are as wide as their fronts on Lincoln Street
   { id: 'nightbar', b: 247, wall: [-457.84, -250.92, -444.95, -242.73], at: 2.95, left: 2.46, right: 11.8, deep: 19.5, door: 1.9, high: 3.5, paint: '#1f4157', ink: '#ffb3e6', was: 'Tidewater Diner', bare: true, head: 2.3, reach: 2.8, blade: [1.35, 2.55, 1.1, .7, .08] },
   { id: 'tavern', b: 231, wall: [-47.22, -52.66, -24.96, -89.13], at: 23.03, left: 4.4, right: 3.3, deep: 12.8, door: 1.9, high: 3.2, paint: '#23453c', ink: '#ffe08a', was: "Sou'wester Pub", bare: true, head: 2.3, reach: 2.8, blade: [-1.76, 3.42, 1.08, 2.16, .16] },
@@ -66,9 +67,10 @@ export const doorH = (ceil: number, p?: Plan) => p?.head ?? Math.min(2.9, ceil -
 /** Levels the ground under every store to the height of its doorstep, in the height grid itself, so the drawn ground, the ground people stand on and the crowd all agree.
  *  Ground outside the building is only ever lowered, and only right beside the room. Notes the floor heights in the map's details, which the workers get. */
 export function levelStores(T: Terrain, feet: Map<number, number[]>) {
-  const m = T.m, c = m.cell, step = PLANS.map(p => { const f = frame(p); return Math.round((T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2) - m.hmin) / m.hs); }), floors = step.map(h => m.hmin + m.hs * h);
+  const m = T.m, c = m.cell, tiled = PLANS.map(p => { const { x, z } = frame(p); return Math.min(x - m.x0, m.x0 + m.w * c - x, z - m.z0, m.z0 + m.h * c - z) < 90; }), step = PLANS.map((p, k) => { const f = frame(p), y = T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2); return tiled[k] ? (y - m.hmin) / m.hs : Math.round((y - m.hmin) / m.hs); }), floors = step.map(h => m.hmin + m.hs * h);
   PLANS.forEach((p, k) => {
     const f = frame(p), foot = p.shell ?? feet.get(p.b), REACH = p.reach ?? 4.3, h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
+    if (tiled[k]) return T.p?.level([Math.min(...xs) - 6, Math.min(...zs) - 6, Math.max(...xs) + 6, Math.max(...zs) + 6], (x, z, y) => { const [u, v] = toLocal(f, x, z); return within(p, u, v) >= -REACH && (y > floors[k] || !foot || inRing(x, z, foot)) ? floors[k] : y; }); // outside the town's own grid, in one of the outlying districts
     const i0 = Math.floor((Math.min(...xs) - 6 - m.x0) / c), i1 = Math.ceil((Math.max(...xs) + 6 - m.x0) / c), j0 = Math.floor((Math.min(...zs) - 6 - m.z0) / c), j1 = Math.ceil((Math.max(...zs) + 6 - m.z0) / c);
     const next = PLANS.map((q, i) => [q, frame(q), step[i] < h] as const).filter(([q]) => q.b !== p.b).filter(([, g]) => Math.hypot(g.x - f.x, g.z - f.z) < 60); // a neighbor's floor is its own, and between two the lower one wins
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {

@@ -62,7 +62,7 @@ float fbm(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}`;
 export class Materials {
   arch!: THREE.MeshStandardMaterial; depth!: THREE.MeshDepthMaterial;
   private g!: { d: THREE.DataArrayTexture; n: THREE.DataArrayTexture }; private blank!: THREE.DataTexture;
-  signs!: THREE.CanvasTexture; signCols = REGION.uw ? 10 : 12; signRows = REGION.uw ? 59 : 70;
+  signs!: THREE.CanvasTexture; signCols = REGION.uw ? 10 : 12; signRows = REGION.uw ? 59 : REGION.id === 'pa' ? 80 : 70;
 
   async load(aniso: number, signText: { n: string; f: number; look?: Shop }[]) {
     const [gd, gn, wd, wn] = await Promise.all([arr(GROUND, 1024, '', true, aniso), arr(GROUND, 512, '_n', false, 4), arr(LAYERS, 512, '', true, aniso), arr(LAYERS, 256, '_n', false, 4)]);
@@ -77,8 +77,8 @@ export class Materials {
   }
   private makeSigns(txt: { n: string; f: number; look?: Shop }[]) {
     if (txt.length > this.signCols * this.signRows) console.warn('More signs than the sheet holds', txt.length);
-    const c = document.createElement('canvas'); c.width = c.height = 4096; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 4096, 4096); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const cw = 4096 / this.signCols, ch = 4096 / this.signRows, F = ['900 42px "Arial Black",Impact', 'italic 700 46px Georgia', '700 44px "Trebuchet MS"', '600 44px "Segoe UI"', '700 42px "Courier New"', '800 46px Verdana'];
+    const c = document.createElement('canvas'); const H = REGION.id === 'pa' ? Math.round(4096 / 70 * this.signRows) : 4096; /* Port Angeles has more shops: the same cells, on a longer sheet */ c.width = 4096; c.height = H; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 4096, H); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const cw = 4096 / this.signCols, ch = H / this.signRows, F = ['900 42px "Arial Black",Impact', 'italic 700 46px Georgia', '700 44px "Trebuchet MS"', '600 44px "Segoe UI"', '700 42px "Courier New"', '800 46px Verdana'];
     txt.forEach(({ n: t, f, look }, i) => { if (look) { x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); paintSign(x, look, cw, ch); x.restore(); return; } let h = 0; for (const q of t) h = (h * 31 + q.charCodeAt(0)) >>> 0; x.font = F[f >= 0 ? f : h % F.length]; const s = Math.min(1, (cw - 30) / x.measureText(t).width); x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); x.scale(s, Math.min(1, s * 1.25)); x.fillText(f >= 0 || h % 3 ? t : t.toUpperCase(), 0, 3, (cw - 30) / s); x.restore(); });
     this.signs = new THREE.CanvasTexture(c); this.signs.format = THREE.RedFormat; this.signs.anisotropy = 8; this.signs.onUpdate = () => { c.width = c.height = 1; };
   }

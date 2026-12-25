@@ -5,6 +5,13 @@ const CH = 128, id = (cx: number, cz: number) => (cx + 32768) * 65536 + cz + 327
 export class Patch {
   private ix = new Map<number, number>();
   constructor(public j: PatchInfo, public d: Uint16Array) { j.k.forEach(([cx, cz], i) => this.ix.set(id(cx, cz), i)); }
+  /** Changes the ground in the box x0, z0, x1, z1: `to` gets a place and its height and gives the new height. */
+  level([x0, z0, x1, z1]: [number, number, number, number], to: (x: number, z: number, y: number) => number) {
+    const { n, cell } = this.j; this.j.k.forEach(([cx, cz], t) => {
+      if (cx * CH > x1 || cx * CH + CH < x0 || cz * CH > z1 || cz * CH + CH < z0) return; const [hmin, hs] = this.j.b[t];
+      for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const x = cx * CH + i * cell, z = cz * CH + k * cell; if (x < x0 || x > x1 || z < z0 || z > z1) continue; const o = (t * n + k) * n + i, y = hmin + hs * this.d[o], q = to(x, z, y); if (q !== y) this.d[o] = Math.max(0, Math.min(65535, Math.round((q - hmin) / hs))); }
+    });
+  }
   /** Ground height, or undefined where there is no tile. */
   at(x: number, z: number): number | undefined {
     const cx = Math.floor(x / CH), cz = Math.floor(z / CH), t = this.ix.get(id(cx, cz)); if (t === undefined) return undefined;

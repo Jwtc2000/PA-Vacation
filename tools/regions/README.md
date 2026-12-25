@@ -219,10 +219,12 @@ The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the US
 `pa-west.json` (the streets round Fairchild airport) and `pa-south.json` (Monroe Road and Lawson Airpark) are districts: built like a region of their own, in the frame of the region that `joins`
 names, and then added to its map. From `data/raw-pa-west`, with `REGION=pa-west`, run `fetch_gis.py`, `fetch_imagery.py`, `osm_from_overture.py` (or `fetch_osm.py`), `fetch_lidar.py`, `process.py`,
 `fetch_overture.py`, `fetch_city.py`, `place_city.py` and `refine_buildings.py`, then from the root, with `REGION_ANY_DIR=1` too, `clear_streets.py`, `clear_paths.py` and `grade_roads.py`. The same for
-`pa-south`, which lies outside the city and has no `city` layers. The result is kept in `data/cache`. Then, from the root and after the town's own tools:
+`pa-south`, which lies outside the city and has no `city` layers. `pa-east.json` (US 101 and the shops east of town, up to the second grocery store and past it) was
+made the same way, and then `place_business.py` was run in `data/raw-pa-east` with `REGION=pa-east`, for its gas stations, parking lots and shop signs. The result is kept in `data/cache`. Then, from the root and after the town's own tools:
 
 ```sh
-python tools/pa/join_districts.py    # chunks, ground (ridge.bin), streets (nav.json), building types and where players may go (reach.ts)
+python tools/pa/join_districts.py    # chunks, ground (ridge.bin), streets (nav.json), shop signs, building types and where players may go (reach.ts)
+                                     # with `pa-east` behind it, only that district is joined again and the others stay as they are; make_airports.py is not needed then
 python tools/pa/make_airports.py     # runways, taxiways, paint, lights, hangars, planes and the hospital's helipad
 python tools/pa/make_wires.py
 python tools/pa/road_rules.py
@@ -233,7 +235,7 @@ python tools/pa/far_woods.py
 
 All are safe to repeat. Run them again after taking another copy of `public/data-pa`, after setting `src/regions/pa/reach.ts` back too. `tools/pa/read_airports.py` makes `tools/regions/pa-airports.json`:
 the pavement, read from the echo strength of the 2017 lidar, the taxiways and hangars of OpenStreetMap, and a list of every airfield in the county by the FAA's airport records, with a 1 for those on the
-game's land. The others (Sequim Valley, Diamond Point, Forks, Quillayute, Sekiu and the private strips near them) need districts of their own. Building ids of a district start at 5,000,000 and 6,000,000.
+game's land. The others (Sequim Valley, Diamond Point, Forks, Quillayute, Sekiu and the private strips near them) need districts of their own. Building ids of a district start at 5,000,000, 6,000,000 and 9,000,000.
 
 ## Edmonds
 

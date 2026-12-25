@@ -257,6 +257,7 @@ def mkgraph(recs):
         while par[a] != a: par[a] = par[par[a]]; a = par[a]
         return a
     for e in E: par[f(e[0])] = f(e[1])
+    if not E: return {'n': [], 'e': []}      # a district may have no footpaths
     big = collections.Counter(f(e[0]) for e in E).most_common(1)[0][0]; E = [e for e in E if f(e[0]) == big]
     us = sorted({n for e in E for n in e[:2]}); mp = {o: i for i, o in enumerate(us)}; res = []
     for a, b, pts, q, L_ in E:

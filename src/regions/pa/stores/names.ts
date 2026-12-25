@@ -1,9 +1,10 @@
 /** What the stores you can walk into are called. This is the one place to rename them: the signs outside, the signs inside, the map and the menus all read it.
  *  All of them are made up. Keep it that way: no real store's name, logo or slogan (CONTRIBUTING-PA.md rule 14). */
 import { SHOPS } from '../../../pa/brands';
-export type StoreId = 'grocery' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife' | 'nightbar' | 'tavern' | 'taproom';
+export type StoreId = 'grocery' | 'grocery2' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife' | 'nightbar' | 'tavern' | 'taproom';
 export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ name: string; /** Under it. */ line: string }> = {
   grocery: { name: 'Probablysafe', line: 'Food. Almost certainly.' },
+  grocery2: { name: 'Probablysafer', line: 'The other one. More parking.' },
   natural: { name: 'Granola Acres', line: 'Natural foods & strong opinions' },
   general: { name: 'Everything & Bait', line: 'General store. Mostly bait.' },
   hardware: { name: 'Righty Tighty', line: 'Hardware & lumber' },
@@ -19,7 +20,7 @@ export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ na
   taproom: { name: 'The Barking Seal', line: 'Twenty-three taps & a small stage' },
   sealife: { name: 'Marine Life Center', line: 'Touch gently. They were here first.' },
 };
-/** The coffee counter inside the grocery store. */
+/** The coffee counter inside the grocery stores. */
 export const KIOSK = 'Bean There';
-/** The counters inside the grocery store that have a till of their own. */
+/** The counters inside the grocery stores that have a till of their own. */
 export const COUNTERS = { kiosk: KIOSK, deli: 'The Deli Counter', bakery: 'Rise & Whine Bakery', floral: 'Sorry Flowers', rx: 'Pharmacy, Probably', cellar: 'The Grown-Up Aisle' } as const;

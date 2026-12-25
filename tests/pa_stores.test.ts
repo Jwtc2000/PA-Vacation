@@ -7,12 +7,13 @@ import { library } from '../src/regions/pa/landmarks/library';
 import { sealife } from '../src/regions/pa/landmarks/sealife';
 import { LOTS } from '../src/regions/pa/landmarks/lots';
 import { Geo, Col } from '../src/world/geo';
+import { Patch } from '../src/regions/pa/ridge';
 import { Terrain, inPoly, type BData, type WorldMeta } from '../src/world/types';
 import { readGrid } from '../server/grid.js';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const J = (f: string) => JSON.parse(fs.readFileSync('public/data-pa/' + f, 'utf8'));
 const B = new Map<number, BData>(); for (const f of fs.readdirSync('public/data-pa/c')) for (const b of (J('c/' + f).b ?? []) as BData[]) if (PLANS.some(p => p.b === b.i)) B.set(b.i, b);
-const land = () => { const m = J('world.json') as WorldMeta; return new Terrain(m, readGrid(fs.readFileSync('public/data-pa/terrain.bin')), new Uint16Array(0), null as never); };
+const land = () => { const m = J('world.json') as WorldMeta; return new Terrain(m, readGrid(fs.readFileSync('public/data-pa/terrain.bin')), new Uint16Array(0), null as never, new Patch(m.ridge!, readGrid(fs.readFileSync('public/data-pa/ridge.bin')))); };
 const seg = (x: number, z: number, p: number[]) => { let d = 1e9; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], t = Math.max(0, Math.min(1, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); d = Math.min(d, Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t)); } return d; };
 
 /** Every room lies inside its real building, behind a wall the building really has, under its roof. */
@@ -48,11 +49,12 @@ export function storeAislesAreWalkable() {
 
 /** The ground is level under every floor and never above it, untouched away from the stores, and never raised outside a building. */
 export function groundIsLevelUnderStores() {
-  const T = land(), was = T.d.slice(), feet = new Map([...B].map(([i, b]) => [i, b.p])); levelStores(T, feet); const S = T.m.stores!; let n = 0;
+  const T = land(), was = T.d.slice(), tiles = T.p!.d.slice(), feet = new Map([...B].map(([i, b]) => [i, b.p])); levelStores(T, feet); const S = T.m.stores!; let n = 0;
   PLANS.forEach((p, k) => { const f = frame(p); for (let u = -p.left; u <= p.right; u += .5) for (let v = 0; v <= p.deep; v += .5) { if (within(p, u, v) < -.001) continue; const y = T.at(...toWorld(f, u, v)); ok(y < S[k] + .002 && y > S[k] - (within(p, u, v) < 2 ? 1.5 : .06), `${p.id}: ground ${(y - S[k]).toFixed(2)} from the floor at ${u}, ${v}`); }
     for (let v = -6; v < 0; v += .25) { const a = T.at(...toWorld(f, 0, v)), b = T.at(...toWorld(f, 0, v + .25)); ok(Math.abs(a - b) < .2, `${p.id}: a ${(b - a).toFixed(2)} m step at the door`); } });
   const m = T.m; for (let i = 0; i < was.length; i++) if (was[i] !== T.d[i]) { n++; const x = m.x0 + (i % m.w + .5) * m.cell, z = m.z0 + ((i / m.w | 0) + .5) * m.cell; ok(PLANS.some(p => { const [u, v] = toLocal(frame(p), x, z); return within(p, u, v) >= -(p.reach ?? 4.3) - .1; }), 'ground changed far from a store'); if (T.d[i] > was[i]) ok([...feet.values(), ...PLANS.flatMap(p => p.shell ? [p.shell] : [])].some(q => inPoly(x, z, q)), 'ground raised outside'); }
-  return `${n} of ${was.length} points`;
+  const { n: N, cell, k: K } = m.ridge!; let t = 0; for (let i = 0; i < tiles.length; i++) if (tiles[i] !== T.p!.d[i]) { t++; const q = i % (N * N), [cx, cz] = K[(i / N / N) | 0], x = cx * m.chunk + q % N * cell, z = cz * m.chunk + (q / N | 0) * cell; ok(PLANS.some(p => { const [u, v] = toLocal(frame(p), x, z); return within(p, u, v) >= -(p.reach ?? 4.3) - .1; }), 'an outlying tile changed far from a store'); if (T.p!.d[i] > tiles[i]) ok([...feet.values()].some(q => inPoly(x, z, q)), 'an outlying tile raised outside'); }
+  ok(t > 300, `${t} points of the outlying tiles levelled`); return `${n} of ${was.length} points, ${t} in outlying tiles`;
 }
 
 /** The front wall is open exactly where the door is, in the picture and to walk through, and whole in every other wall and on the campus. */
