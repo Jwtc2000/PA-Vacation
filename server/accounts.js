@@ -1,4 +1,4 @@
-// PA-Vacation: player accounts. Supabase signs people in (Google or Discord, so the game never sees a password) and keeps
+// PA-Vacation: player accounts. Supabase signs people in (through Google, Discord and others, so the game never sees a password) and keeps
 // what a signed-in player should find again on another computer. With no SUPABASE_ settings none of this runs: everyone is a guest.
 //
 // A browser sends its sign-in token when it opens the line; the server checks the token's signature itself and puts the
@@ -8,13 +8,15 @@ import express from 'express';
 import { clientIp, network } from './address.js';
 import { Bucket, isObj } from './validate.js';
 import { REGIONS } from './regions.js';
-import { RULES } from './rules.js';
+import { RULES, SIGN_IN } from './rules.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, SAVE_MAX = 200 * 1024;
 /** Sign-in services the game has buttons for. */
-export const PROVIDERS = ['google', 'discord'];
+export const PROVIDERS = Object.keys(SIGN_IN);
+/** Whether a sign-in came through one of them. Supabase also offers accounts with only an email address and a password, and has that switched on in a new project: with it anybody could make themselves new accounts by the hundred. */
+const through = d => Array.isArray(d.app_metadata?.providers) && d.app_metadata.providers.some(p => PROVIDERS.includes(p));
 export function accountSettings(env = process.env) {
-  const list = (env.ACCOUNT_PROVIDERS || PROVIDERS.join(',')).split(',').map(s => s.trim()).filter(p => PROVIDERS.includes(p));
+  const list = (env.ACCOUNT_PROVIDERS || 'google,discord').split(',').map(s => s.trim()).filter(p => PROVIDERS.includes(p));
   return { url: (env.SUPABASE_URL || '').replace(/\/+$/, ''), key: env.SUPABASE_PUBLISHABLE_KEY || '', secret: env.SUPABASE_SECRET_KEY || '', providers: list, required: env.ACCOUNTS_REQUIRED === 'true' };
 }
 
@@ -46,7 +48,7 @@ export class Accounts {
     let head, d; try { [head, d] = p.slice(0, 2).map(s => JSON.parse(Buffer.from(s, 'base64url').toString())); } catch { return null; }
     if (!isObj(head) || !isObj(d) || typeof head.kid !== 'string') return null; const k = await this.signer(head.kid); if (!k || head.alg !== k.alg) return null;
     if (!crypto.verify('sha256', Buffer.from(p[0] + '.' + p[1]), k.alg === 'ES256' ? { key: k.key, dsaEncoding: 'ieee-p1363' } : k.key, Buffer.from(p[2], 'base64url'))) return null;
-    return d.iss === this.o.url + '/auth/v1' && d.aud === 'authenticated' && d.role === 'authenticated' && !d.is_anonymous && Number.isFinite(d.exp) && d.exp * 1000 > Date.now() && UUID.test(d.sub) ? d.sub : null;
+    return d.iss === this.o.url + '/auth/v1' && d.aud === 'authenticated' && d.role === 'authenticated' && !d.is_anonymous && through(d) && Number.isFinite(d.exp) && d.exp * 1000 > Date.now() && UUID.test(d.sub) ? d.sub : null;
   }
   /** Checks a token and opens the account behind it: { id, adult, closed }. Null for a guest, or for an account that was deleted. */
   async enter(token) {
@@ -80,6 +82,7 @@ export class Accounts {
       // Someone found to be under 18 keeps nothing here, so their sign-in goes too. When Supabase does not answer, the watch below tries again.
       close: async (k, why, till) => { await q('pa_close', { p_key: k, p_why: why, p_till: till ?? null }); if (why === 'underage' && k.startsWith('u:')) await this.dropSignIn(k.slice(2)).catch(e => console.error('account', e.message)); },
       closed: k => q('pa_closed_of', { p_key: k }), reopen: k => q('pa_reopen', { p_key: k }),
+      shutFor: (k, till) => q('pa_shut_for', { p_key: k, p_till: till }), shutAt: (k, code) => q('pa_shut_at', { p_key: k, p_code: code }), shutOf: code => q('pa_shut_of', { p_code: code }), unshut: n => q('pa_unshut', { p_ref: n }),
       mark: (k, kind, why, till) => q('pa_mark', { p_key: k, p_kind: kind, p_why: why, p_till: till ?? null }), unmark: (k, kind) => q('pa_unmark', { p_key: k, p_kind: kind }), marks: k => q('pa_marks_of', { p_key: k }),
       note: o => q('pa_note', { p_key: o.who ?? null, p_op: o.op, p_why: o.why ?? null, p_report: o.report ?? null, p_till: o.till ?? null }), log: k => q('pa_log_of', { p_key: k ?? null }),
     };
@@ -100,6 +103,7 @@ export function watchClosed(accounts, lobby, every = 5 * 60000) {
     try { for (const { key, why, till } of await accounts.rpc('pa_closed_since', { p_seconds: Math.ceil(every / 1000) + 120 })) for (const c of lobby.all.values()) for (const m of [...c.members.values()]) if (m.uid && 'u:' + m.uid === key) { const s = m.socket; if (s?.data.account) s.data.account.closed = { why, till }; c.remove(m); s?.emit('bye', why === 'underage' ? { why: 'age' } : { why: 'closed', for: why, till }); s?.disconnect(true); } } catch (e) { console.error('account', e.message); }
     // Accounts closed as underage whose sign-in is still at Supabase: closed by hand in the dashboard, or Supabase did not answer at the time.
     try { for (const id of await accounts.rpc('pa_underage_left')) await accounts.dropSignIn(id); } catch (e) { console.error('account', e.message); }
+    try { await accounts.rpc('pa_shut_tidy'); } catch (e) { console.error('account', e.message); }
     // Accounts nobody has used for 24 months.
     try { for (const id of await accounts.rpc('pa_unused')) await accounts.forget(id); } catch (e) { console.error('account', e.message); }
   };

@@ -43,7 +43,7 @@ export function registerSockets(io, lobby, cfg, social, accounts, books) {
       if (me()) lobby.leave(s); lobby.dequeue(s); if (back) back.campus.remove(back.member); if (!c) { c = lobby.queue.length ? null : lobby.auto(region); if (!c) return { ok: false, err: 'queue', pos: lobby.enqueue(s, name, look, region) }; } return lobby.welcome(c, c.add(s, name, look));
     };
     // The door: the age question and closed accounts (server/social.js), then a seat.
-    on('join', 'join', async d => { const no = await social.refuse(s, isObj(d) ? d : {}); if (no) return { ok: false, err: no, ...(no === 'closed' ? s.data.out : {}) }; if (!s.connected) return { ok: false, err: 'off' }; s.data.adult = d?.adult === true; const r = seat(d); s.data.strict = d?.strict === true; if (r.ok) settle(s, social, books); return r; });
+    on('join', 'join', async d => { const no = await social.refuse(s, isObj(d) ? d : {}); if (no) return { ok: false, err: no, ...(no === 'closed' || no === 'address' ? s.data.out : {}) }; if (!s.connected) return { ok: false, err: 'off' }; s.data.adult = d?.adult === true; const r = seat(d); s.data.strict = d?.strict === true; if (r.ok) settle(s, social, books); return r; });
     on('social', 'social', d => social.handle(s, d));
     on('leave', 'join', () => { lobby.dequeue(s); lobby.leave(s); });
     // Movement goes past the referee first (server/move.js). A bad update is dropped and the browser is told where to go back to.

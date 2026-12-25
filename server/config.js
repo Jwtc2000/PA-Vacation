@@ -38,6 +38,8 @@ export const config = {
   bookDir: process.env.BOOK_DIR || '',
   /** Opens the owner's tools (server/moderate.js) to whoever has this. At least 24 characters. Empty: closed. */
   ownerToken: process.env.OWNER_TOKEN || '',
+  /** What turns the address of a banned player into a code (server/social.js). Empty: a new one at each start, which ends all of those bans. */
+  addressKey: process.env.ADDRESS_KEY || '',
   /** A web address told of new reports, such as a Discord channel's webhook: how many and what for, nothing about anybody. Empty: nobody is told. */
   alertUrl: /^https:\/\//.test(process.env.ALERT_WEBHOOK || '') ? process.env.ALERT_WEBHOOK : '',
   /** Online play needs the answers from src/social/gate.ts: the age, the place, and the rules agreed to. 'false' only for tests. */

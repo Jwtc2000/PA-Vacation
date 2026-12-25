@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto'; import fs from 'node:fs'; import http from 'node:http'; import os from 'node:os'; import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { io } from 'socket.io-client';
+import { PROVIDERS } from '../server/accounts.js';
 import { createServer } from '../server/index.js';
 import { PAPERS } from './papers.mjs';
 
@@ -32,7 +33,7 @@ try {
     try { if (fn) { const o = sql(`select to_json(public.${fn}(${Object.entries(JSON.parse(b)).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}));`, 'service_role'); return send(200, o || 'null'); } if (gone && q.method === 'DELETE') { sql(`delete from auth.users where id = '${gone}'`); return send(200, {}); } send(404, {}); } catch (e) { const code = /ERROR:\s+(\w{5}):/.exec(e.stderr ?? '')?.[1]; send(400, { code, message: e.stderr }); }
   }); }); await new Promise(r => web.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${web.address().port}`;
   const user = () => { const id = crypto.randomUUID(); sql(`insert into auth.users values ('${id}')`); return id; }, b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const jwt = (sub, o = {}, key = privateKey, head = {}) => { const s = `${b64({ alg: 'ES256', kid: 'k1', typ: 'JWT', ...head })}.${b64({ sub, iss: url + '/auth/v1', aud: 'authenticated', role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600, ...o })}`; return `${s}.${crypto.sign('sha256', Buffer.from(s), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
+  const jwt = (sub, o = {}, key = privateKey, head = {}) => { const s = `${b64({ alg: 'ES256', kid: 'k1', typ: 'JWT', ...head })}.${b64({ sub, iss: url + '/auth/v1', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'google', providers: ['google'] }, exp: Math.floor(Date.now() / 1000) + 3600, ...o })}`; return `${s}.${crypto.sign('sha256', Buffer.from(s), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
 
   const ask = (s, ev, d) => new Promise((ok, no) => s.timeout(4000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, quiet = console.error;
   const test = async (name, over, fn) => {
@@ -112,6 +113,20 @@ try {
     const id = user(), d = JSON.stringify({ sub: '1', email: 'a@example.com', email_verified: true, name: 'Ann', full_name: 'Ann Lee', avatar_url: 'x', picture: 'x', custom_claims: { global_name: 'ann' } }); sql(`update auth.users set raw_user_meta_data = '${d}' where id = '${id}'; insert into auth.identities (user_id, identity_data) values ('${id}', '${d}')`);
     await join(jwt(id)); const kept = { sub: '1', email: 'a@example.com', email_verified: true }; assert.deepEqual(JSON.parse(sql(`select raw_user_meta_data from auth.users where id = '${id}'`)), kept); assert.deepEqual(JSON.parse(sql(`select identity_data from auth.identities where user_id = '${id}'`)), kept);
     await new Promise(r => setTimeout(r, 250)); assert.equal((await S.accounts.enter(jwt(id))).rules, PAPERS.rules); assert.equal(sql(`select rules_at is not null from pa_accounts where id = '${id}'`), 't');
+  });
+  await test('nothing else a company sends along is kept', {}, async ({ join }) => {
+    const id = user(), d = JSON.stringify({ iss: 'https://x', sub: '1', provider_id: '1', email: 'a@example.com', email_verified: true, phone_verified: false, gender: 'f', birthdate: '1990-01-01', locale: 'en', profile: 'https://x/ann', slug: 'ann', website: 'x', custom_claims: { email: 'b@example.com' }, whatever: 1 }); sql(`update auth.users set raw_user_meta_data = '${d}' where id = '${id}'; insert into auth.identities (user_id, identity_data) values ('${id}', '${d}')`); await join(jwt(id));
+    for (const q of [`select raw_user_meta_data from auth.users where id = '${id}'`, `select identity_data from auth.identities where user_id = '${id}'`]) assert.deepEqual(Object.keys(JSON.parse(sql(q))).sort(), ['email', 'email_verified', 'iss', 'phone_verified', 'provider_id', 'sub']);
+  });
+  await test('only a sign-in through one of the companies counts', { required: true }, async ({ S, join }) => { for (const app_metadata of [undefined, {}, { provider: 'email', providers: ['email'] }, { providers: 'google' }, { providers: ['somebody'] }]) assert.equal(await S.accounts.verify(jwt(user(), { app_metadata })), null); assert.equal((await join(jwt(user(), { app_metadata: { providers: ['email'] } }))).r.err, 'signin'); for (const p of PROVIDERS) assert.ok(await S.accounts.verify(jwt(user(), { app_metadata: { providers: ['email', p] } })), p); });
+  await test('a banned player cannot come back from the same address with a new account, and nobody else is put out', {}, async ({ S, join }) => {
+    const [bad, old, fresh, kid] = [user(), user(), user(), user()], T = S.accounts.store(), shut = id => JSON.parse(sql(`select coalesce(shut, 'null') from pa_closed where key = 'u:${id}'`)); await S.accounts.enter(jwt(old)); await S.accounts.enter(jwt(bad)); await new Promise(r => setTimeout(r, 20));
+    await S.social.close('u:' + bad, 'hate'); assert.ok((await join(jwt(fresh))).r.ok, 'a ban alone shuts no address'); const late = user(); await S.social.shutAddress('u:' + bad); assert.deepEqual(shut(bad).codes, [], 'nothing is known of an address yet'); assert.ok((await join(jwt(user()))).r.ok);
+    assert.equal((await join(jwt(bad))).r.err, 'closed'); assert.equal(shut(bad).codes.length, 1); assert.ok(!JSON.stringify(shut(bad)).includes('127.0.0.1')); assert.ok(Math.abs(shut(bad).till - Date.now() - 30 * 864e5) < 5000);
+    const no = (await join(jwt(late))).r; assert.equal(no.err, 'address'); assert.match(no.ref, /^[0-9a-f]{8}$/); assert.equal(no.for, undefined, 'not told what for'); assert.ok((await join(jwt(old))).r.ok, 'an account from before the ban');
+    assert.equal(await T.unshut('00000000'), 0); assert.equal(await T.unshut(no.ref), 1); assert.ok((await join(jwt(late))).r.ok);
+    await S.social.shutAddress('u:' + bad, 400 * 864e5); await join(jwt(bad)); assert.ok(shut(bad).till - Date.now() < 90.1 * 864e5, '90 days at most'); sql(`update pa_closed set shut = jsonb_set(shut, '{till}', '5') where key = 'u:${bad}'`); assert.ok((await join(jwt(user()))).r.ok, 'it ends by itself'); await S.accounts.rpc('pa_shut_tidy'); assert.equal(shut(bad), null);
+    await S.social.shutAddress('u:' + bad); await join(jwt(bad)); await T.close('u:' + bad, 'underage'); assert.equal(shut(bad), null, 'found to be under 18: the address goes'); await T.close('u:' + kid, 'underage'); assert.equal(await S.social.shutAddress('u:' + kid), 0); await T.shutFor('u:' + kid, Date.now() + 1e6); assert.equal(shut(kid), null);
   });
   await test('whoever deletes their account while playing is put out, and leaves nothing behind', {}, async ({ S, join, api }) => {
     const id = user(), a = await join(jwt(id)), b = await join(jwt(user())), bye = new Promise(r => a.s.once('bye', r)); assert.equal((await api('', jwt(id), { method: 'DELETE' })).status, 200); assert.equal((await bye).why, 'gone'); assert.equal(S.lobby.players, 1); assert.ok(b.s.connected);
