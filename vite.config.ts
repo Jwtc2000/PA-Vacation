@@ -20,7 +20,7 @@ const gz: Plugin = { name: 'gz', apply: 'build', async closeBundle() {
   // And what only its campus shows.
   for (const f of CAMPUS) fs.rmSync(path.join(OUT, 'assets', f), { recursive: true, force: true });
   // And its people and their clothes: ours are listed in pa_people.json. Of the originals only the eyes, the movements and a cape's cloth are used.
-  { const D = path.join(OUT, 'assets/chars'), used = new Set<string>(['anims', 'chars', 'pa_people', 's_eye', 'c_bob']); JSON.parse(fs.readFileSync(path.join(D, 'pa_people.json'), 'utf8'), (_, v) => { if (typeof v === 'string') for (const k of ['', 's_', 'c_']) used.add(k + v); return v; }); for (const f of fs.readdirSync(D)) if (!f.startsWith('pa_') && !used.has(f.replace(/\.\w+$/, ''))) fs.rmSync(path.join(D, f)); }
+  { const D = path.join(OUT, 'assets/chars'), used = new Set<string>(['chars', 'pa_people', 's_eye', 'c_bob']); JSON.parse(fs.readFileSync(path.join(D, 'pa_people.json'), 'utf8'), (_, v) => { if (typeof v === 'string') for (const k of ['', 's_', 'c_']) used.add(k + v); return v; }); for (const f of fs.readdirSync(D)) if (!f.startsWith('pa_') && !used.has(f.replace(/\.\w+$/, ''))) fs.rmSync(path.join(D, f)); }
   // Every region's map folder (src/core/region.ts). A region whose map was never built is left out.
   const sharp = (await import('sharp')).default; for (const R of REGIONS) { const D = path.join(OUT, R.data); if (!fs.existsSync(path.join(D, 'world.json'))) continue;
   // Aerial photographs: WebP is a third smaller than the JPEG sources. photo_a2 is a half size copy for medium and low quality. Only for a region that loads WebP (Region.webp); the others keep their JPEGs.

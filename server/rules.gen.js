@@ -2831,7 +2831,8 @@ function mend(v) {
 			items,
 			sold: num(s.sold),
 			took: num(s.took),
-			all: num(s.all)
+			all: num(s.all),
+			spot: Math.floor(num(s.spot, 0, 0, 99))
 		},
 		home: clean && clean.unit < UNITS ? {
 			...clean,
