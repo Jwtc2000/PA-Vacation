@@ -26,12 +26,14 @@ const NEAR = 8, MAX = 1e9, SAVE_MS = 10000, DAY_CASH = 'cash';
 const FOLK = ['hazel', 'bram', 'mabel', 'desmond', 'ines', 'winslow', 'greta', 'rufus', 'yolanda', 'clement', 'bea', 'otto', 'priscilla', 'hollis', 'vera', 'teo', 'simone', 'percy', 'noreen', 'jasper'];
 /** The odd things hidden around town (src/regions/pa/eggs/list.ts). */
 const ODD = ['duck', 'knock', 'troll', 'phone', 'gnome', 'serpent', 'tall', 'mail', 'chair', 'bell', 'gull', 'snowman'];
+/** Where the ice rink and the New Year's dip are (src/regions/pa/events/), and how near someone has to be to be paid for them. */
+export const COLD = { ice: [-191.3, -247.5, 60], dip: [151, -173, 60] };
 /** The most that one report of something only the browser saw may bring. cash, xp: each time. day: times a day. cashDay: the same for money alone. gap: seconds between two. once: only ever once. in: the source has a name after the colon, one of these. at: the player has to be there. */
 export const EARN = {
   caper: { cash: 250, once: true }, dot: { cash: 50, once: true }, hush: { cash: 60, once: true }, light: { cash: 500, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
   egg: { cash: 40, once: true, in: ODD, at: (m, id) => id === 'gull' ? byWater(m) : R.EGG_AT[id].some(q => near(m, ...q)) }, eggs: { cash: 600, once: true, if: b => ODD.every(id => b._.once['egg:' + id]) },
   whole: { cash: 600, once: true, in: ['hikes', 'animals', 'views', 'orcas', 'pools', 'birds', 'fish'], if: (b, id) => id === 'fish' ? R.ALL_FISH.every(f => b.trade.best[f.id]) : id !== 'birds' || Object.keys(R.ROOSTS).every(k => b._.once['bird:' + k]) },
-  bird: { cash: 60, once: true, in: Object.keys(R.ROOSTS), at: (m, id) => R.ROOSTS[id].some(q => near(m, q[0], q[1], 170)) }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow', 'ice', 'dip'] }, crow: { cash: 1, day: 60, gap: 40 },
+  bird: { cash: 60, once: true, in: Object.keys(R.ROOSTS), at: (m, id) => R.ROOSTS[id].some(q => near(m, q[0], q[1], 170)) }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, cold: { cash: 60, xp: 75, day: 6, cashDay: 3, gap: 5, in: Object.keys(COLD), at: (m, id) => near(m, ...COLD[id]) }, crow: { cash: 1, day: 60, gap: 40 },
   guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK, if: (b, id) => (b._.folk?.[id] ?? 0) >= 4 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
 };
 /** The same for things paid from the tables of first and later times (XP and PAY in econ.data.ts). What is not here belongs to the campus and pays nothing. */
