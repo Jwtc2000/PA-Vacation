@@ -12,7 +12,7 @@ export function spot(b: Spot, t: Pick<TouchPrefs, 'size' | 'lefty'>, by: readonl
   const w = b.w * t.size, q = b.h * t.size, right = (W - b.x - b.w) * t.size + (by?.[0] ?? 0), up = (H - b.y - b.h) * t.size + (by?.[1] ?? 0);
   return { x: clamp(t.lefty ? right : W - right - w, 0, Math.max(0, W - w)), y: clamp(H - up - q, 0, Math.max(0, H - q)), w, h: q };
 }
-export const layoutOf = (kind?: string, skate = false): Layout => !kind ? 'foot' : skate && kind === 'board' ? 'skate' : kind === 'car' ? 'car' : 'ride';
+export const layoutOf = (kind?: string, skate = false): Layout => !kind ? 'foot' : skate && kind === 'board' ? 'skate' : kind === 'car' || kind === 'plane' ? 'car' : 'ride';
 const usual = (t: TouchPrefs, L: Layout) => t.size === 1 && !t.lefty && !Object.keys(t.at[L] ?? {}).length;
 const STYLE = ['left', 'top', 'right', 'bottom', 'width', 'height', 'fontSize'] as const;
 const done = new WeakMap<HTMLElement, string>();

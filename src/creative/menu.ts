@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { G } from '../core/ctx';
 import { CARS, PAINT, rideMesh } from '../vehicles/models';
 import { isBoat } from '../regions/pa/boats/float';
+import { isPlane } from '../regions/pa/planes/flight';
 import { btn, h, paged } from '../ui/dom';
 import type { UI } from '../ui/ui';
 import { alone } from './alone';
@@ -26,7 +27,7 @@ function shot(t: Tab, id: string) {
 }
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** Every vehicle in the game: cars and trucks first, the odd ones, then two wheels. */
-export const vehicles = () => [...Object.keys(CARS).filter(k => !isBoat(k)), 'scooter', 'bike'];
+export const vehicles = () => [...Object.keys(CARS).filter(k => !isBoat(k) && !isPlane(k)), 'scooter', 'bike'];
 
 export function creativeMenu(ui: UI) {
   if (!alone()) { ui.toast('Creative mode is for playing alone, outside races and missions.', 'note'); return; }

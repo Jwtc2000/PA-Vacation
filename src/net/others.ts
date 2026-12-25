@@ -2,6 +2,8 @@
 import { helm } from '../vehicles/racer';
 import { CARS, SECRET, WIRE, PAINT } from '../vehicles/models';
 import { theirCrew } from '../regions/pa/boats/crew';
+import { FLEET, WIRE_BANK } from '../regions/pa/planes/flight';
+import { spin } from '../regions/pa/planes/models';
 import { SEAT } from '../vehicles/jokes';
 import { sitOn } from '../vehicles/drive';
 import { trails } from '../vehicles/trail';
@@ -31,7 +33,7 @@ export class Other {
   get pace() { return this.sp; }
   async dress(l: Look) { const p = this.person; if (p) { this.puppet.stop(); this.unpose(); await p.dress(l); return; } const q = await Person.make(l); if (this.dead) { q.dispose(); return; } q.root.rotation.order = 'YXZ'; q.root.visible = false; this.person = q; G.scene.add(q.root); }
   /** Someone who jumps far in one update was moved, not walking, so the old path is dropped. */
-  feed(s: State) { const l = this.buf.at(-1); if (l && s.t <= l.t) return; if (l && Math.hypot(s.x - l.x, s.z - l.z) > 14) this.buf.length = 0; this.buf.push(s); if (this.buf.length > 24) this.buf.shift(); }
+  feed(s: State) { const l = this.buf.at(-1); if (l && s.t <= l.t) return; if (l && Math.hypot(s.x - l.x, s.z - l.z) > (s.mode === 'plane' ? 60 : 14)) this.buf.length = 0; this.buf.push(s); if (this.buf.length > 24) this.buf.shift(); }
   bubble(t: string) { this.say.textContent = t; this.sayT = 4 + t.length * .06; }
   /** Where they were DELAY ms ago, between the two updates around that moment. */
   private sample(now: number): State | undefined {
@@ -54,16 +56,17 @@ export class Other {
   private wheels(kind: string) { if ((this.veh?.kind ?? '') === kind) return; this.veh?.free(); this.veh = undefined; this.unpose(); if (this.person) helm(this.person, false); if (kind) { const [k, type, pc] = kind.split(':'); this.veh = { kind, ...(k === 'car' ? G.veh.spare(type, CARS[type]?.paint ? PAINT[+pc] ?? PAINT[0] : '#ffffff') : G.veh.spare(kind.split('!')[0], kind === 'bike' ? '#3f6f8f' : kind === 'scooter!' ? PURPLE_PAINT : kind === 'scooter' ? LEMON_PAINT : '#7a3b2e')) }; G.scene.add(this.veh.g); } }
   /** How far the boat they are aboard has carried them (frame.ts). */ private fx = 0; private fz = 0;
   update(dt: number, now: number) {
-    const [fx, fz] = frame.of(this.info.pid), px = this.x + fx - this.fx, py = this.y, pz = this.z + fz - this.fz, raw = this.sample(now), s = this.s = raw && (fx || fz) ? { ...raw, x: raw.x + fx, z: raw.z + fz } : raw, p = this.person; this.fx = fx; this.fz = fz; if (!s) { if (p) p.root.visible = false; return; } const far = Math.hypot(s.x - px, s.z - pz) > 14, c = G.cam.position; this.x = s.x; this.y = s.y; this.z = s.z; this.yaw = s.yaw; this.dist = Math.hypot(s.x - c.x, s.y - c.y, s.z - c.z);
+    const [fx, fz] = frame.of(this.info.pid), px = this.x + fx - this.fx, py = this.y, pz = this.z + fz - this.fz, raw = this.sample(now), s = this.s = raw && (fx || fz) ? { ...raw, x: raw.x + fx, z: raw.z + fz } : raw, p = this.person; this.fx = fx; this.fz = fz; if (!s) { if (p) p.root.visible = false; return; } const air = s.mode === 'plane', far = Math.hypot(s.x - px, s.z - pz) > (air ? 60 : 14), c = G.cam.position; this.x = s.x; this.y = s.y; this.z = s.z; this.yaw = s.yaw; this.dist = Math.hypot(s.x - c.x, s.y - c.y, s.z - c.z);
     this.sp = far ? 0 : lerp(this.sp, Math.hypot(s.x - px, s.z - pz) / dt, damp(10, dt)); this.vy = far ? 0 : lerp(this.vy, (s.y - py) / dt, damp(14, dt)); this.talk = s.talk ? .35 : this.talk - dt;
     if (this.taken) return; this.rayT -= dt; if (this.rayT < 0) { this.rayT = .3; const d = this.dist, ty = s.y + 1.5 - (crouched(s.clip) ? DIP : 0) - c.y, l = Math.hypot(s.x - c.x, ty, s.z - c.z); this.hid = d > 1.5 && d < 90 && !!G.phys.castRay(new G.R.Ray(c, { x: (s.x - c.x) / l, y: ty / l, z: (s.z - c.z) / l }), l - .6, true, undefined, grp(CG.CHAR, CG.TERRAIN | CG.BUILD)); }
-    if (!p) return; p.stands(s.mode === 'foot' && s.ground && !s.wall && !s.flip); const R = p.root, ride = s.mode === 'board' || s.mode === 'scooter' || s.mode === 'bike', f = G.cam.getWorldDirection(N), back = (s.x - c.x) * f.x + (s.z - c.z) * f.z < -3; this.seen = R.visible = s.mode !== 'bus' && this.dist < 260 && !(back && this.dist > 12); p.setLod(this.dist < 14 ? 0 : this.dist < 45 ? 1 : 2);
+    if (!p) return; p.stands(s.mode === 'foot' && s.ground && !s.wall && !s.flip); const R = p.root, ride = s.mode === 'board' || s.mode === 'scooter' || s.mode === 'bike', f = G.cam.getWorldDirection(N), back = (s.x - c.x) * f.x + (s.z - c.z) * f.z < -3; this.seen = R.visible = s.mode !== 'bus' && this.dist < (air ? 1400 : 260) && !(back && this.dist > 12); p.setLod(this.dist < 14 ? 0 : this.dist < 45 ? 1 : 2);
     if (ride && s.drift && this.dist < 90) skids.wheels(this.info.pid, s.x, s.y, s.z, s.yaw); else skids.lift(this.info.pid);
     this.extras(dt, s);
-    if ((s.mode === 'sit') !== this.sitting) { this.sitting = !this.sitting; if (this.sitting) G.crowd.vacate(s.x, s.z); } this.wheels(ride ? s.mode + (s.mode === 'scooter' && (this.info.look.wear ?? 0) & WEAR.paint ? '!' : '') : s.mode === 'car' ? `car:${WIRE[s.car ?? 0] ?? 'hatch'}:${s.paint ?? 0}` : ''); if (this.veh) this.veh.g.visible = this.seen;
+    if ((s.mode === 'sit') !== this.sitting) { this.sitting = !this.sitting; if (this.sitting) G.crowd.vacate(s.x, s.z); } this.wheels(ride ? s.mode + (s.mode === 'scooter' && (this.info.look.wear ?? 0) & WEAR.paint ? '!' : '') : s.mode === 'car' ? `car:${WIRE[s.car ?? 0] ?? 'hatch'}:${s.paint ?? 0}` : air ? `car:${FLEET[s.car ?? 0] ?? FLEET[0]}:0` : ''); if (this.veh) this.veh.g.visible = this.seen;
     // in a car only the car shows, at the shared position
     if (s.mode === 'transit' && s.car === 255) { const w = G.pizza.seat(this.info.pid); R.visible = this.seen; if (w) { R.position.copy(w.p); this.x = w.p.x; this.y = w.p.y; this.z = w.p.z; } else R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play('Idle_Loop', .2); p.update(dt); p.stands(false); return; }
     if (s.mode === 'transit') { R.visible = this.seen; const w = G.transit.remote(s.car ?? 0, s.x, s.y, s.z, s.yaw, now / 1000, s); R.position.copy(w.p); R.rotation.set(0, w.yaw, 0); p.play(s.paint !== undefined && s.paint < 255 ? 'Sitting_Idle_Loop' : 'Idle_Loop', .2); p.update(dt); return; }
+    if (air && this.veh) { R.visible = false; const g = this.veh.g; g.position.set(s.x, s.y, s.z); g.rotation.set(s.pitch, s.yaw, -s.lean / WIRE_BANK, 'YXZ'); spin(FLEET[s.car ?? 0] ?? FLEET[0], g, .15 + s.push * .85, dt); return; }
     if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); if (theirCrew(p, WIRE[s.car ?? 0], this.veh.g, this.sp, dt)) { this.pose = 'boat'; return; } sitOn(p, this.veh.g, seat, G.t, this.sp, WIRE[s.car ?? 0] === SECRET); p.update(dt); } return; }
     if (this.puppet.has(now - DELAY, s.body)) { if (!this.puppet.on) this.unpose(); this.puppet.show(p, now - DELAY); R.position.x += fx; R.position.z += fz; p.stands(false); this.hold = 0; return; } this.puppet.stop();
     this.hold += dt; if (!this.seen) return; const slow = this.dist > 60 ? 3 : this.dist > 20 && !ride && s.mode !== 'fly' && !s.wall && !s.flip ? 2 : 1; if (++this.tick % slow) { if (!ride && s.mode !== 'fly') { R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); } return; } const step = Math.min(.2, this.hold); this.hold = 0;

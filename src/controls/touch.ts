@@ -20,6 +20,7 @@ export function buttons(n: Now): Partial<Record<Action | Pedal, string>> {
   if (n.photo) return { use: 'Shoot', photo: 'Done' };
   if (n.mode === 'sit') return { jump: 'Stand' };
   if (n.mode === 'vehicle' && n.kind === 'car') return { gas: 'Gas', brake: 'Brake', jump: 'Hand­brake', sprint: 'Fast', horn: 'Horn', ride: 'Exit' };
+  if (n.mode === 'vehicle' && n.kind === 'plane') return { gas: 'Gas', brake: 'Brake', jump: 'Up', crouch: 'Down', ...n.ride ? { ride: 'Exit' } : {} };
   if (n.mode === 'vehicle' && n.kind === 'boat') return { sprint: 'Fast', ...n.use ? { use: 'Use' } : {}, ...n.ride ? { ride: 'Ashore' } : {} };
   if (n.mode === 'vehicle' && n.kind === 'board' && n.skate) return touchButtons();
   if (n.mode === 'vehicle' && n.kind === 'board') return { jump: 'Ollie', use: 'Trick', flip: 'Flip', sprint: 'Push', ride: 'Exit' };
@@ -57,7 +58,7 @@ export class Touch {
   private free(a: Action | Pedal) { if (this.on.delete(a)) this.press(a, false); }
   private sprint() { const w = this.running || this.on.has('sprint'); if (w !== this.fast) { this.fast = w; G.input.hold('sprint', w); } }
   private steer(dx: number, dy: number) {
-    const car = G.veh.cur?.kind === 'car', q = tilt(dx, dy), l = Math.hypot(dx, dy) || 1, s = Math.min(1, REACH / l), I = G.input; I.stick.x = q.x; I.stick.y = car ? 0 : q.y; /* the pedals drive a car, so steering never brakes it */
+    const k = G.veh.cur?.kind, car = k === 'car' || k === 'plane', q = tilt(dx, dy), l = Math.hypot(dx, dy) || 1, s = Math.min(1, REACH / l), I = G.input; I.stick.x = q.x; I.stick.y = car ? 0 : q.y; /* the pedals drive a car or a plane, so steering never brakes it */
     this.running = q.run && !G.veh.cur; this.base.classList.toggle('run', this.running); this.sprint(); this.knob.style.transform = `translate(${dx * s}px,${dy * s}px)`;
   }
   private rest() { this.move = null; G.input.stick.x = G.input.stick.y = 0; this.running = false; this.sprint(); this.base.classList.remove('on', 'run'); this.base.style.left = this.base.style.top = this.knob.style.transform = ''; }
@@ -67,6 +68,6 @@ export class Touch {
     const I = G.input, touch = I.mode === 'touch', ui = this.ui, on = touch && G.playing && !ui.window && !ui.hidden && !G.game?.scene && !G.chess?.on && !G.mog?.on && !G.foot?.on;
     if (on !== this.shown) { this.shown = on; this.el.hidden = !on; if (!on) this.drop(); } this.turn.hidden = !(touch && G.playing && innerHeight > innerWidth && innerWidth < 600); if (!on) return;
     const P = G.player, pr = G.game.prompts, W = buttons({ mode: P.mode, kind: G.veh.cur?.kind, skate: !!G.veh.nu, use: pr.some(p => p.key !== 'ride'), ride: pr.some(p => p.key === 'ride'), sab: G.carry.prompt(), held: !!G.carry.kind, low: P.crouch?.want, fly: fly.on, photo: ui.photoMode });
-    this.el.classList.toggle('skate', !!G.veh.nu && G.veh.cur?.kind === 'board'); for (const [a, k] of this.b) { const t = W[a]; if (k.hidden !== !t) { k.hidden = !t; if (!t) this.free(a); } if (t && k.textContent !== t) k.textContent = t; } this.base.hidden = ui.photoMode; arrange(this.el, this.b, W, G.veh.cur?.kind, !!G.veh.nu);
+    this.el.classList.toggle('skate', !!G.veh.nu && G.veh.cur?.kind === 'board'); this.el.classList.toggle('plane', G.veh.cur?.kind === 'plane'); for (const [a, k] of this.b) { const t = W[a]; if (k.hidden !== !t) { k.hidden = !t; if (!t) this.free(a); } if (t && k.textContent !== t) k.textContent = t; } this.base.hidden = ui.photoMode; arrange(this.el, this.b, W, G.veh.cur?.kind, !!G.veh.nu);
   }
 }
