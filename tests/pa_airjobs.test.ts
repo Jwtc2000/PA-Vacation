@@ -4,6 +4,7 @@ import { ground as land } from '../server/ground.js';
 import { AIR, ASK, TALL, aim, airKm, airTime, fall, type Crate } from '../src/regions/pa/planes/jobs';
 import { CEILING, STANDS, field, past } from '../src/regions/pa/planes/flight';
 import { errands } from '../src/regions/pa/planes/errands';
+import { together } from '../src/regions/pa/together';
 import { planes } from '../src/regions/pa/planes/flying';
 
 const ground = (x: number, z: number) => land('pa').at(x, z) as number, LAKE = .96, ok = (c: unknown, m: string) => { if (!c) throw new Error(m); };
@@ -57,5 +58,14 @@ export async function each_job_pays_once_at_the_end() {
       ok(!errands.run && paid === 1 && money >= j.pay && money <= Math.round(j.pay * 1.6), `${j.id} paid $${money} in ${paid}`); ok(s.stats['gig:air:' + j.id] === 1, 'not counted'); step(); ok(paid === 1, 'paid twice');
     }
     veh.cur = undefined; me.p.set(AIR[0].board[0], 0, AIR[0].board[1]); asks()[0].go(); planes.job!.crash(); ok(errands.run?.bumps === 1, 'a crash costs nothing'); errands.stop(); ok(!errands.run && paid === 1, 'a dropped job paid');
+    // with a friend: they fly one ring, the player the rest, and the share is what the server says
+    const tour = AIR[1], T = together as unknown as { list: unknown[]; hand: unknown; bump: unknown; left: unknown }, had = { hand: T.hand, bump: T.bump, left: T.left }, stops = tour.legs.slice(0, 4).map(l => ({ ...l, done: '', by: '' })), crew = { id: 5, k: 'air', on: 'tour', kind: '', host: 'a', phase: 'run', startAt: 0, n: 2, T: 300, res: null as unknown, who: [{ pid: 'b', slot: 0, done: 0 }, { pid: 'a', slot: 1, done: 0 }], stops }, news = () => { T.list = [{ ...crew, stops: stops.map(q => ({ ...q })), who: crew.who.map(q => ({ ...q })) }]; };
+    Object.assign(g, { net: { pid: 'a', members: new Map([['b', { name: 'Bob' }]]), on: true, mode: 'hang', code: 'x', now: () => 0 }, others: { map: new Map(), blocked: new Set() } }); T.left = () => -5; T.bump = () => undefined;
+    T.hand = (i: number) => { stops[i].done = 'a'; crew.who[1].done++; if (stops.every(q => q.done)) { crew.phase = 'over'; crew.res = { base: 94, tip: 40, n: 2, late: false }; } news(); return Promise.resolve(true); };
+    try {
+      money = paid = 0; veh.cur = { kind: 'plane' }; go({ x: tour.board[0], z: tour.board[1], ground: false, v: 50, path: 0 }); news(); step(1); const R = errands.run!; ok(R?.crew === 5 && R.L.length === 4, 'the shared job did not begin'); const first = R.L[R.i], near = [...stops].sort((p, q) => Math.hypot(p.x - me.p.x, p.z - me.p.z) - Math.hypot(q.x - me.p.x, q.z - me.p.z)); ok(first.n === near[1].n, `both begin with ${first.n}`);
+      near[0].done = 'b'; crew.who[0].done = 1; news(); step(1); ok(said.some(t => t === `Bob: ${near[0].n}, done.`), 'nobody said so'); ok(errands.marks().length === 3, 'a done stop is still on the map'); for (const l of [near[3], near[1], near[2]]) { go({ x: l.x, z: l.z, y: LAKE + l.h! }); step(3); await new Promise(r => setTimeout(r, 5)); step(1); }
+      ok(!errands.run && paid === 1 && money === 134, `the share: $${money} in ${paid}`);
+    } finally { Object.assign(T, had, { list: [] }); g.net = g.others = undefined; }
   } finally { errands.stop(); keys.forEach((k, i) => { g[k] = was[i]; }); gd.document = doc; (REGION as { id: string }).id = id; }
 }

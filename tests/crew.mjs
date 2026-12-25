@@ -4,6 +4,7 @@ import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
 import { AGAIN_MS, Crews, LINGER_MS, SHOW_MS, TOWN, stops } from '../server/crew.js';
 import { COUNT_MS, FIELD, JOBS, OPEN_MS } from '../server/gigs.js';
+import { AIR, airStops } from '../server/rules.gen.js';
 import { ground } from '../server/ground.js';
 import { STATE } from '../server/validate.js';
 let pass = 0; const t = async (name, fn) => { try { await fn(); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } };
@@ -45,6 +46,21 @@ await t('a job shared by two: split up, paid the same, and no share without a st
 await t('a ride each: only your own passenger, and theirs goes with whoever leaves', () => {
   const w = town('a', 'b', 'c'), [x, z] = JOBS.ride.at; for (const p of 'abc') w.P[p] = at(x, z); const r = w.open('a', 'job', 'ride'); w.join('b', r.id); w.c.go('a', w.now); w.tick(1); const g = w.me('a'), mine = g.stops.findIndex(s => s.by === 'a'), other = 1 - mine; assert.equal(g.stops.length, 2); assert.equal(w.join('c', r.id).err, 'gone'); assert.equal(visit(w, 'a', other), false); assert.ok(visit(w, 'a', mine)); assert.equal(w.me('a').phase, 'run'); w.c.leave('b', w.now); assert.equal(w.me('a').phase, 'over'); assert.equal(w.me('a').res.n, 1);
 });
+/** Someone in a plane at a spot, up in the air or on the ground, getting there in ms. */
+const fly = (w, p, x, z, y, ms = 400000, ground = false) => { w.now += ms; w.P[p] = { x, y, z, ground, kind: 'plane' }; w.c.move(p, w.P[p], w.now); }, flight = (on, ...ids) => { const w = town(...ids), [x, z] = AIR.find(j => j.id === on).board; for (const p of ids) w.P[p] = { x, y: 88, z, ground: true, kind: 'foot' }; const r = w.open(ids[0], 'air', on); assert.ok(r.ok, r.err); for (const p of ids.slice(1)) assert.ok(w.join(p, r.id).ok); w.c.go(ids[0], w.now); w.tick(1); assert.equal(w.me(ids[0]).phase, 'run'); return w; };
+await t('a sightseeing flight shared: rings only count in a plane, in the air and at their height', () => {
+  const w = flight('tour', 'a', 'b'), S = w.me('a').stops, up = s => .96 + s.h; assert.deepEqual(S.map(s => s.k), ['ring', 'ring', 'ring', 'ring']); assert.ok(w.me('a').T > 200 && w.me('a').T < 900, `limit ${w.me('a').T}`);
+  fly(w, 'a', S[0].x, S[0].z, up(S[0]) + 200); assert.equal(w.hand('a', 0), false, 'far above'); fly(w, 'a', S[0].x, S[0].z, up(S[0]), 5000, true); assert.equal(w.hand('a', 0), false, 'on the ground'); w.to('a', S[0].x, S[0].z, 5000, 'car'); assert.equal(w.hand('a', 0), false, 'in a car');
+  fly(w, 'a', S[0].x + 60, S[0].z, up(S[0]) + 20, 5000); assert.ok(w.hand('a', 0)); assert.equal(w.hand('a', 0), false, 'twice'); fly(w, 'a', S[1].x, S[1].z, up(S[1]), 3000); assert.equal(w.hand('a', 1), false, 'faster than a plane'); fly(w, 'b', S[1].x, S[1].z, up(S[1])); assert.ok(w.hand('b', 1)); for (const i of [2, 3]) { fly(w, 'a', S[i].x, S[i].z, up(S[i])); assert.ok(w.hand('a', i)); }
+  const g = w.me('b'), pay = AIR.find(j => j.id === 'tour').pay; assert.equal(g.phase, 'over'); assert.equal(g.res.n, 2); assert.equal(g.res.base, Math.round(pay * 1.25 / 2)); assert.equal(w.c.wage('b', 'tour'), g.res.base + g.res.tip); assert.equal(w.c.wage('b', 'tour'), 0, 'paid twice');
+});
+await t('a mail flight shared: down on the field and standing still', () => {
+  const w = flight('mail', 'a', 'b'), S = w.me('a').stops; assert.equal(S.length, 2); fly(w, 'a', S[0].x, S[0].z, 90); assert.equal(w.hand('a', 0), false, 'flew over'); fly(w, 'a', S[0].x + 20, S[0].z, 80, 500, true); assert.equal(w.hand('a', 0), false, 'still rolling'); fly(w, 'a', S[0].x + 20, S[0].z, 80, 2000, true); assert.ok(w.hand('a', 0)); fly(w, 'b', S[1].x, S[1].z, 3, 400000, true); fly(w, 'b', S[1].x, S[1].z, 3, 500, true); assert.ok(w.hand('b', 1)); assert.equal(w.me('a').phase, 'over');
+});
+await t('a supply drop shared: a crate counts after flying over the spot, for a while; opening one needs the board and room', () => {
+  const w = flight('drop', 'a', 'b', 'c'), S = w.me('a').stops; fly(w, 'a', S[0].x + 1000, S[0].z, 900); assert.equal(w.hand('a', 0), false, 'never over it'); fly(w, 'a', S[0].x + 100, S[0].z, 900, 20000); fly(w, 'a', S[0].x + 2500, S[0].z, 900, 40000); assert.ok(w.hand('a', 0), 'landed after the plane had gone on'); fly(w, 'b', S[1].x, S[1].z, 1500); w.now += 200000; assert.equal(w.hand('b', 1), false, 'long ago');
+  const q = town('a', 'b', 'c', 'd'), [x, z] = AIR[0].board; q.P.a = { x: x + 200, y: 88, z, ground: true, kind: 'plane' }; assert.equal(q.open('a', 'air', 'mail').err, 'far'); q.P.a = { x, y: 88, z, ground: true, kind: 'car' }; assert.equal(q.open('a', 'air', 'mail').err, 'kind'); assert.equal(q.open('a', 'air', 'constructor').err, 'bad'); q.P.a = { x: x + 30, y: 88, z, ground: true, kind: 'plane' }; const r = q.open('a', 'air', 'mail'); assert.ok(r.ok, r.err); assert.ok(q.join('b', r.id).ok); assert.equal(q.join('c', r.id).err, 'full'); assert.equal(airStops(AIR[0]).length, 2);
+});
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, d) => new Promise((ok, no) => s.timeout(3000).emit('crew', d, (e, r) => e ? no(e) : ok(r))), look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 };
 async function live(name, fn) {
@@ -58,6 +74,9 @@ await Promise.all([
 live('over the line: everybody hears of a race, joins it and starts together', async ({ join }) => {
   const a = await join('Ann'), b = await join('Bob'); a.stand(SX, SZ); b.stand(SX, SZ); await wait(60); const r = await a.op({ op: 'open', k: 'race', on: 'pa-loop' }); assert.ok(r.ok, r.err); await wait(60); assert.equal(b.got.list[0].host, a.pid); assert.ok((await b.op({ op: 'join', id: r.id })).ok); assert.ok((await a.op({ op: 'go' })).ok); await wait(250); assert.deepEqual([a.got.list[0].phase, b.got.list[0].phase], ['count', 'count']); assert.equal(a.got.list[0].startAt, b.got.list[0].startAt);
   await wait(COUNT_MS + 200); assert.equal(b.got.list[0].phase, 'run'); const c = await join('Cid'); assert.equal((await c.op({ op: 'state' })).list[0].phase, 'run'); assert.equal((await c.op({ op: 'join', id: r.id })).err, 'gone'); b.s.disconnect(); await wait(400); assert.equal(a.got.list[0].who.length, 2, 'the seat is kept for a while'); await a.op({ op: 'quit' }); await wait(60); assert.equal(a.got.list[0].who.length, 1);
+}),
+live('over the line: a flying job begins for a player in a plane', async ({ join }) => {
+  const a = await join('Ann'), [x, z] = AIR[0].board; a.stand(x + 20, z, 10); await wait(60); assert.equal((await a.op({ op: 'open', k: 'race', on: 'pa-loop' })).ok, false); const r = await a.op({ op: 'open', k: 'air', on: 'mail' }); assert.ok(r.ok, r.err); assert.ok((await a.op({ op: 'go' })).ok); await wait(250); assert.deepEqual([a.got.list[0].phase, a.got.list[0].stops.map(s => s.k).join()], ['run', 'land,land']);
 }),
 live('someone blocked neither hears of it nor gets in', async ({ join }) => {
   const a = await join('Ann'), b = await join('Bob'), c = await join('Cid'); const k = await new Promise(ok => a.s.emit('social', { op: 'block', pid: b.pid }, ok)); assert.ok(k.ok, JSON.stringify(k)); a.stand(SX, SZ); await wait(60); const r = await a.op({ op: 'open', k: 'race', on: 'pa-loop' }); assert.ok(r.ok, r.err); await wait(60); assert.equal(c.got.list.length, 1); assert.deepEqual(b.got.list, []); assert.deepEqual((await b.op({ op: 'state' })).list, []); assert.equal((await b.op({ op: 'join', id: r.id })).err, 'gone');

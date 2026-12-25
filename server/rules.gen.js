@@ -3472,40 +3472,6 @@ const JOBS$1 = {
 		most: 4
 	}
 };
-// src/regions/pa/races.ts
-const RACES = [
-	{
-		id: "pa-hook",
-		n: "Ediz Hook Run",
-		t: "From the marina, past the mill and out along the sand spit.",
-		via: [[-1417, -571], [314, -2600]],
-		cut: [40, 100],
-		top: 29
-	},
-	{
-		id: "pa-loop",
-		n: "Downtown Loop",
-		t: "Out on First Street, back on Front Street, the way the one-ways run.",
-		via: [
-			[-68, 5],
-			[877, 589],
-			[937, 492],
-			[-290, -267],
-			[-351, -171],
-			[-68, 5]
-		],
-		cut: [40, 12],
-		top: 24
-	},
-	{
-		id: "pa-climb",
-		n: "Mountain Road Climb",
-		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
-		via: [[430, 2215], [1, 8946]],
-		cut: [150, 200],
-		top: 27
-	}
-];
 // src/regions/pa/planes/jobs.ts
 const AIR = [
 	{
@@ -3630,6 +3596,8 @@ const AIR = [
 		]
 	}
 ];
+const WIDE = 70;
+const TALL = 60;
 function airKm(j) {
 	let d = 0, x = j.board[0], z = j.board[1];
 	for (const l of j.legs) {
@@ -3639,6 +3607,41 @@ function airKm(j) {
 	}
 	return d / 1e3;
 }
+const shared = (j) => j.id === "drop" ? j.legs : j.legs.slice(0, -1);
+// src/regions/pa/races.ts
+const RACES = [
+	{
+		id: "pa-hook",
+		n: "Ediz Hook Run",
+		t: "From the marina, past the mill and out along the sand spit.",
+		via: [[-1417, -571], [314, -2600]],
+		cut: [40, 100],
+		top: 29
+	},
+	{
+		id: "pa-loop",
+		n: "Downtown Loop",
+		t: "Out on First Street, back on Front Street, the way the one-ways run.",
+		via: [
+			[-68, 5],
+			[877, 589],
+			[937, 492],
+			[-290, -267],
+			[-351, -171],
+			[-68, 5]
+		],
+		cut: [40, 12],
+		top: 24
+	},
+	{
+		id: "pa-climb",
+		n: "Mountain Road Climb",
+		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
+		via: [[430, 2215], [1, 8946]],
+		cut: [150, 200],
+		top: 27
+	}
+];
 // src/regions/pa/work.ts
 const GIGS = [
 	{
@@ -4406,4 +4409,4 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-export { AIR, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };
+export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };

@@ -21,6 +21,8 @@ export const HOOP = 45, WIDE = 70, TALL = 60, GOOD = 45, LOST = 130;
 export const ASK = 3, ASK_PLANE = 60;
 /** Kilometres from the board through every leg. */
 export function airKm(j: AirJob) { let d = 0, x = j.board[0], z = j.board[1]; for (const l of j.legs) { d += Math.hypot(l.x - x, l.z - z); x = l.x; z = l.z; } return d / 1000; }
+/** The stops that players share when they do one together: all but the way home. One each at most. */
+export const shared = (j: AirJob) => j.id === 'drop' ? j.legs : j.legs.slice(0, -1);
 /** Seconds that still count as on time: an easy cruise, and time to come round, land and take off again. */
 export const airTime = (j: AirJob) => Math.round(airKm(j) * 1000 / 48 + 50 + j.legs.reduce((a, l) => a + (l.k === 'land' ? 60 : 12) + (l.wait ?? 0), 0));
 
