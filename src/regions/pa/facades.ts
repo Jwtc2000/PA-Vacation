@@ -11,12 +11,17 @@ import type { BData } from '../../world/types';
  *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones.
  *  O open parking under the storeys above: how deep it goes in. The wall and what stops people are left out there (`openBays`).
  *  A an arched opening: what fills it, how high its arch is, 1 for a pointed one, how far out.
- *  S where the shop's sign goes: how far out. */
+ *  S where the shop's sign goes: how far out. U a roll-up garage door: panels across, panels up, 1 for a row of small windows in it, how far out.
+ *  N pieces after it are on a wall this far behind the front (a porch under the roof), until the next N, F or -. */
 export type Piece = [kind: string, a: number, b: number, lo: number, hi: number, c: string, ...more: (number | string)[]];
-export const drawn = (b: BData, i: number) => !!b.fa?.[i];
+/** The pieces of a wall: measured by hand, or else found by tools/pa/read_openings.py (BData.op: windows and doors on the house's own siding). */
+export const piecesOf = (b: BData, i: number): Piece[] | undefined => b.fa?.[i] ?? b.op?.[i];
+/** Whether its windows and doors stand on the house's own siding. */
+export const plain = (b: BData, i: number) => !b.fa?.[i] && !!b.op?.[i];
+export const drawn = (b: BData, i: number) => !!piecesOf(b, i);
 
 /** The stretches of a wall with open parking behind them: from, to, up to which height, how deep. */
-export const openBays = (b: BData, i: number): [number, number, number, number][] => (b.fa?.[i] ?? []).filter(k => k[0] === 'O').map(k => [k[1], k[2], k[4], k[6] as number]);
+export const openBays = (b: BData, i: number): [number, number, number, number][] => (piecesOf(b, i) ?? []).filter(k => k[0] === 'O').map(k => [k[1], k[2], k[4], k[6] as number]);
 /** A wall with those stretches left out, as from, to, foot and top. */
 export function around(b: BData, i: number, L: number, low: number, hi: number, base: number): [number, number, number, number][] {
   const O = openBays(b, i), up = base + Math.max(...O.map(o => o[2])), out: [number, number, number, number][] = [[0, L, up, hi]]; let a = 0; for (const o of [...O].sort((p, q) => p[0] - q[0])) { if (o[0] - a > .01) out.push([a, o[0], low, up]); a = o[1]; } if (L - a > .01) out.push([a, L, low, up]); return out;
@@ -38,8 +43,9 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
   const at = (a: number, h: number, o: number): V3 => { const q = o + lean(a); return [ax + ux * a + nx * q, h <= -9 ? low : base + h, az + uz * a + nz * q]; };
   /** Outward of a face that goes w along the wall and d away from it. */
   const normal = (w: number, d: number): V3 => { const l = Math.hypot(w, d); return [(nx * w - ux * d) / l, 0, (nz * w - uz * d) / l]; };
-  for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(b.fa![i], ways.map(q => [q.s - .1, q.e + .1, q.hi - base + .1])) : b.fa![i]) {
+  for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(piecesOf(b, i)!, ways.map(q => [q.s - .1, q.e + .1, q.hi - base + .1])) : piecesOf(b, i)!) {
     if (k === '-') { f = null; continue; }
+    if (k === 'N') { const d = -(m[0] as number); f = d ? [a, d, c, d] : null; continue; }
     if (!near && (k === 'L' || k === 'B' && Math.min(c - a, hi - lo) < .12)) continue; // ribs, bars and thin edges are not seen from afar
     if (k === 'F') { f = null; const [o0, o1, cap, mat = 'stucco'] = m as [number, number, string, string?], w = c - a; f = [a, o0, c, o1]; const n = normal(w, o1 - o0); g.set(P(mat), rgb(tone)); const [p, q, r, s] = [at(a, lo, 0), at(c, lo, 0), at(c, hi, 0), at(a, hi, 0)]; g.quad(p, q, r, s, n, [0, 0, w, 0, w, hi - lo, 0, hi - lo]); col?.quad(p, q, r, s); f = null; const wl = (h: number) => [at(a, h, 0), at(c, h, 0)]; g.set(P('plaster'), rgb(cap)); { const [x, y] = wl(lo); g.quad(p, q, y, x, [0, -1, 0], UV); } { const [x, y] = wl(hi); g.quad(s, r, y, x, [0, 1, 0], UV); } f = [a, o0, c, o1]; continue; }
     const n = f ? normal(f[2] - f[0], f[3] - f[1]) : [nx, 0, nz] as V3, fc = rgb(tone);
@@ -64,6 +70,11 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
       const [fill, rise, sharp, o] = m as [string, number, number, number], r = (c - a) / 2, x0 = a + r, N = near ? 10 : 4, arc = (s: number): [number, number] => { const w = Math.cos(Math.PI * s); return [x0 - r * w, hi - rise + rise * (sharp ? (1 - Math.abs(w) ** 1.6) : Math.sin(Math.PI * s))]; };
       g.set(P('plaster'), rgb(fill)); pane(a, c, lo, hi - rise, o); const M = at(x0, hi - rise, o); for (let i = 0; i < N; i++) { const [p, q] = [arc(i / N), arc((i + 1) / N)]; g.tri(M, at(q[0], q[1], o), at(p[0], p[1], o), n, [0, 0, 1, 0, 1, 1]); if (near) { g.set(P('plaster'), fc); g.beam(at(p[0], p[1], o + .03), at(q[0], q[1], o + .03), Math.min(.16, r * .28)); g.set(P('plaster'), rgb(fill)); } }
       if (near && hi - lo > 2) { g.set(P('plaster'), fc); for (const e of [a, c]) box(e - .08, e + .08, lo, hi - rise, 0, o + .1); }
+    }
+    else if (k === 'U') {
+      const [nx0 = 1, nh = 4, lit = 0, o = .06] = m as number[], w = (c - a) / nx0, h = (hi - lo) / nh; g.set(P('plaster'), [222, 218, 208]); box(a - .1, c + .1, lo, hi + .1, 0, o - .01); g.set(P('plaster'), fc.map(v => v * .62) as V3); box(a, c, lo <= .1 ? -9 : lo, hi, .01, o + .01);
+      if (!near) { g.set(P('plaster'), fc); pane(a, c, lo, hi, o + .03); continue; }
+      for (let y = 0; y < nh; y++) for (let x = 0; x < nx0; x++) { const p = a + x * w, q = lo + y * h, glass = lit && y === nh - 1; g.set(P('plaster'), fc); box(p + .012, p + w - .012, q + .012, q + h - .012, o, o + .04); if (glass) { g.set(P('plaster'), [44, 48, 52]); box(p + w * .14, p + w * .86, q + h * .24, q + h * .76, o + .04, o + .05); } }
     }
     else if (k === 'E') { g.set(P('plaster'), fc); box(a, c, top + lo, top + hi, 0, m[0] as number); }
     else if (k === 'H') { const [o0, o1] = m as [number, number], j = Math.max(1, Math.round((c - a) / .45)), s = (c - a) / j; for (let x = 0; x < j; x++) { const r = any(x), t = .8 + .4 * any(x + 50), p = a + (x + .5) * s; g.set(P('carpet'), fc.map(v => v * t) as V3); const h = (hi - lo) * (.7 + .45 * r), w = s * .68, d = (o1 - o0) * (.42 + .16 * any(x + 99)), N = near ? 7 : 4;
