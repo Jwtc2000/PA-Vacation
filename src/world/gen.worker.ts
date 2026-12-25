@@ -7,7 +7,7 @@ import { greenhouse } from '../regions/pa/greenhouse';
 import { ramps } from '../regions/pa/ramps';
 import { bedCurbs } from '../regions/pa/beds';
 import { crumbs, divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
-import { cutsLines, paintLines, paintMarks } from '../regions/pa/lanes';
+import { cutsLines, onRoad, paintLines, paintMarks } from '../regions/pa/lanes';
 import { paintShapes } from '../regions/pa/airfield';
 import { dormers } from '../regions/pa/dormers';
 import { lampsAround } from '../regions/pa/lamps';
@@ -34,10 +34,11 @@ import { atDoor, doorSigns, gaps, openCol, openWall, PLANS } from '../regions/pa
 import { townRails } from '../regions/pa/rails';
 import { inTunnel, plan, ridgeRoad, type Plan } from '../regions/pa/ridgeroad';
 import { onHill } from '../regions/pa/events/hill';
-import { clad, siding, SMOOTH, STEP } from '../regions/pa/walls';
-import { around as aroundBays, boardAt, drawn, facade, footing, openBays, plain } from '../regions/pa/facades';
+import { clad, ownWall, siding, SMOOTH, STEP } from '../regions/pa/walls';
+import { around as aroundBays, boardAt, drawn, facade, footing, openBays, known, plain } from '../regions/pa/facades';
 import { BARE, FLATS, motelWall, REST } from '../regions/pa/motels';
 import { frontDoor, garageDoor, walkOf } from '../regions/pa/porch';
+import { entries } from '../regions/pa/indoors/entries';
 import { attic, eaveOf, rises, roofAt } from '../regions/pa/wings';
 import { cut, deck, openings, porch, recess, shut } from '../regions/pa/fronts';
 import { eaves, moss, roofing } from '../regions/pa/eaves';
@@ -111,7 +112,7 @@ const pier = (x: number, z: number, nx: number, nz: number, foot: number) => R.u
 function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   if (b.gh) return greenhouse(b, g, col, T, near); // PA-Vacation
   const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b) + shut(b), c = rgb(b.c), trim = rgb(b.tr ?? st.trim), rc = rgb(b.rc);
-  const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : b.mo ? .12 : .75) : 0, foot = b.g - 1.6;
+  const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : b.ph ?? (b.mo ? .12 : .75)) : 0, foot = b.g - 1.6;
   const steps = !R.uw && b.r.t === 'g' ? rises(b) : null, wallTop = top + parapet, own: number[] = [], ov = b.bg ? undefined : b.ov ?? recess(b, own), gapsAt = openings(b);
   // underside of the storeys that bridge a passage: high enough to walk below wherever the ground rises
   let under = 0; if (ov) { let hiG = -99; for (const o of ov.o) for (const [x, z] of pts(o.p)) hiG = Math.max(hiG, T.at(x, z)); under = b.po ? Math.min(y0 + 2.42, top - .3) : Math.min(Math.max(y0 + ov.n * fh - .3, hiG + 2.9), top - 1); } const high = new Set(ov?.hi);
@@ -119,14 +120,14 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     const q = pts(p), s = (areaOf(p) > 0 ? 1 : -1) * (hole ? -1 : 1);
     for (let i = 0; i < q.length; i++) {
       const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < .05 || p === b.p && steps?.whole.has(i) || b.po && p === ov?.p && steps?.whole.has(own[i])) continue;
-      const ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz * s, nz = -ux * s, up = !!lift?.has(i), lo = up ? under : low;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz * s, nz = -ux * s, edge = p === b.p ? i : b.po && p === ov?.p ? own[i] : -1, up = !!lift?.has(i), lo = up ? under : low;
       const alt = R.uw && p === b.p ? sideOf(b.i, i) : undefined, bs = alt?.[1] ?? b.s, sw = STYLES[bs];
       if (bs === 'finhall') { // Art Building, Stevens Way side: brick between concrete columns, two floors of concrete fins above
         const m = y + fh * Math.ceil(floors / 2); g.set(SID.indexOf('brickmod'), rgb(alt![2]), L, fh, seed, floors); g.wall(ax, az, bx, bz, lo, m, nx, nz, y); g.set(SID.indexOf(bs), [184, 178, 164], L, fh, seed, floors); g.wall(ax + nx * .7, az + nz * .7, bx + nx * .7, bz + nz * .7, m, hi, nx, nz, y);
         g.set(P('concrete'), [184, 178, 164]); g.box((ax + bx) / 2 + nx * .35, m - .3, (az + bz) / 2 + nz * .35, L, .3, .9, ux, uz, true); g.box((ax + bx) / 2 + nx * .5, hi - .5, (az + bz) / 2 + nz * .5, L, .6, 1.4, ux, uz, true);
         if (near) { const k = Math.round(L / 5.8); for (let j = 0; j <= k; j++) { const t = j / k, x = ax + (bx - ax) * t + nx * .45, z = az + (bz - az) * t + nz * .45; g.box(x, foot, z, .55, m - foot, .6, ux, uz); g.box(x, m - 1, z, 1.5, .7, .6, ux, uz, true); } const f = Math.round(L / 1.45); for (let j = 0; j <= f; j++) { const t = j / f; g.box(ax + (bx - ax) * t + nx * .95, m, az + (bz - az) * t + nz * .95, .14, hi - m - .4, .5, ux, uz); } } continue;
       }
-      const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : p === b.p && b.mo?.cs?.[i] ? rgb(b.mo.cs[i]) : c, L, fh, seed + t, floors, b.r.t === 'f' && b.r.u.some(u => u.q && u.p === p) ? BARE : !hole && p === b.p && drawn(b, i) ? plain(b, i) ? BARE + mt : BARE : !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
+      const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : p === b.p && b.mo?.cs?.[i] ? rgb(b.mo.cs[i]) : c, L, fh, seed + t, floors, b.r.t === 'f' && b.r.u.some(u => u.q && u.p === p) ? BARE : !hole && edge >= 0 && drawn(b, edge) ? siding(b) || plain(b, edge) ? BARE + ownWall(b) : BARE : !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
       if (!hole && p === b.p && openBays(b, i).length) { for (const [p0, p1, h0, h1] of aroundBays(b, i, L, lo, hi, footing(ax, az, bx, bz, nx, nz, (x, z) => T.at(x, z)))) g.wall(ax + ux * p0, az + uz * p0, ax + ux * p1, az + uz * p1, h0, h1, nx, nz, y); }
       else if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else if (shops.length < 2) g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
       else for (const [p0, p1, t] of shops) { const P = (d: number, h: number): V3 => [ax + ux * d, h, az + uz * d]; face(t); g.quad(P(p0, lo), P(p1, lo), P(p1, hi), P(p0, hi), [nx, 0, nz], [p0, lo - y, p1, lo - y, p1, hi - y, p0, hi - y]); }
@@ -180,12 +181,15 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       }
     }
   };
+  const done = new Set<number>(), wallOf = (e: number) => { // the windows and doors of a wall known piece by piece, once for the whole of it
+    if (done.has(e) || !drawn(b, e)) return; done.add(e); const q = pts(b.p), [ax, az] = q[e], [bx, bz] = q[(e + 1) % q.length], L = Math.hypot(bx - ax, bz - az), s = areaOf(b.p) > 0 ? 1 : -1; facade(b, e, g, col, near, ax, az, bx, bz, (bz - az) / L * s, (ax - bx) / L * s, foot, (x, z) => T.at(x, z), gaps(W, b, ax, az, bx, bz));
+  };
   if (b.s === 'canopy') canopy(b, g, col, top, near);
   else if (ov) {
     ring(ov.p, foot, wallTop, y0, false, top, nf, near, high);
-    for (const [k, [ax, az, bx, bz, nx, nz]] of ov.w.entries()) { const L = Math.hypot(bx - ax, bz - az); g.set(sid, c, L, fh, seed, nf, b.po ? !k && drawn(b, b.po[0]) ? BARE + mt : mt : 0); g.wall(ax, az, bx, bz, foot, under, nx, nz, y0); col?.wall(ax, az, bx, bz, foot, under); }
+    for (const [k, [ax, az, bx, bz, nx, nz]] of ov.w.entries()) { const L = Math.hypot(bx - ax, bz - az); g.set(sid, c, L, fh, seed, nf, b.po ? !k && drawn(b, b.po[0]) ? BARE + ownWall(b) : mt : 0); g.wall(ax, az, bx, bz, foot, under, nx, nz, y0); col?.wall(ax, az, bx, bz, foot, under); }
     for (const o of ov.o) { g.set(P('plaster'), [222, 217, 206]); g.flat(o.p, o.h, under, -1); col?.flat(o.p, o.h, under); if (near) { const q = pts(o.p), xs = q.map(p => p[0]), zs = q.map(p => p[1]); g.set(P('plaster'), [255, 246, 222], 1, 3, 0, 1, 1); for (let x = Math.min(...xs) + 1.5; x < Math.max(...xs); x += 4) for (let z = Math.min(...zs) + 1.5; z < Math.max(...zs); z += 4) if (inPoly(x, z, o.p) && !o.h?.some(h => inPoly(x, z, h))) g.box(x, under - .05, z, .5, .05, .5, 1, 0, true); } }
-    if (b.po) porch(b, g, col, near, y0, under, (x, z) => T.at(x, z));
+    if (b.po) { porch(b, g, col, near, y0, under, (x, z) => T.at(x, z)); for (const e of new Set(own)) wallOf(e); }
   } else ring(b.p, foot, wallTop, y0, false, top, nf, near);
   if (b.dk && !b.bg) deck(b, g, col, near, y0, top, (x, z) => T.at(x, z));
   const way = b.en?.find(e => e[4]) ?? b.en?.[0], door = way ? T.at(way[0] + way[2], way[1] + way[3]) + .06 : b.g + .1;
@@ -193,8 +197,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az), ux = (w.bx - w.ax) / L, uz = (w.bz - w.az) / L, s0 = w.edge < 0 ? 0 : Math.hypot(w.ax - b.p[w.edge * 2], w.az - b.p[w.edge * 2 + 1]);
     for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) {
       const p = (d: number, h: number): V3 => [w.ax + ux * (s - s0 + d), h, w.az + uz * (s - s0 + d)], [ax, , az] = p(0, 0), [bx, , bz] = p(t - s, 0), lo = open ? under : low;
-      for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && drawn(b, w.edge) ? plain(b, w.edge) ? BARE + mt : BARE : w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
-    } if (w.edge >= 0 && drawn(b, w.edge) && !own.includes(w.edge)) { own.push(w.edge); const q = pts(b.p), [ax, az] = q[w.edge], [bx, bz] = q[(w.edge + 1) % q.length]; facade(b, w.edge, g, col, near, ax, az, bx, bz, w.nx, w.nz, foot, (x, z) => T.at(x, z), gaps(W, b, ax, az, bx, bz)); }
+      for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && drawn(b, w.edge) ? siding(b) || plain(b, w.edge) ? BARE + ownWall(b) : BARE : w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : w.edge < 0 && b.op && known(b, (w.ax + w.bx) / 2, (w.az + w.bz) / 2, w.nx, w.nz) ? BARE + ownWall(b) : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
+    } if (w.edge >= 0) wallOf(w.edge);
     if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
     if (near && b.s === 'store' && w.edge >= 0 && L > 5 && !isBack(b, w.edge) && !drawn(b, w.edge) && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L, muralSpan(b, w.edge, L));
     if (near && w.edge >= 0 && dressed(b, w.edge) && !drawn(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
@@ -243,7 +247,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       if (b.sm && near && !hip) { g.set(P('stucco'), shade(roofing(rc), .78)); for (let u = -hw - e + .1, m = Math.round((2 * hw + 2 * e) / .48), k = 0; k <= m; k++) { const x = u + (2 * hw + 2 * e - .2) * k / m; g.beam(p(x, s * hl, ey + .02), p(x, 0, ry + .02), .045); } roofed(); }
       if (hip) { const run = hw + e - rw, sn = Math.hypot(run, ry - ey); g.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry), [ux * s * (ry - ey) / sn, run / sn, uz * s * (ry - ey) / sn], [-hl, 0, hl, 0, 0, sn]); }
       else {
-        if (!R.uw && b.s === 'house') clad(); else g.set(mt ? PLAIN + mt / STEP - 1 : P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
+        if (!R.uw && (b.s === 'house' || siding(b))) clad(); else g.set(mt ? PLAIN + mt / STEP - 1 : P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
         if (near) { g.set(P('concrete'), b.s === 'house' ? [226, 222, 212] : trim); for (const t of [1, -1]) { const A = p(s * (hw + e + .02), t * hl, ey - .12), B = p(s * (hw + e + .02), 0, ry - .12); g.quad(A, B, [B[0], B[1] + .2, B[2]], [A[0], A[1] + .2, A[2]], [ux * s, 0, uz * s], [0, 0, slen, 0, slen, .2, 0, .2]); }
           // the underside of the roof where it reaches past the end wall: without it the sky shows through from below
           if (!R.uw) { g.set(P('siding'), [206, 202, 192]); for (const t of [1, -1]) g.quad(p(s * hw, t * hl, ey - .03), p(s * (hw + e), t * hl, ey - .03), p(s * (hw + e), 0, ry - .03), p(s * hw, 0, ry - .03), [-vx * t * nh, -ny, -vz * t * nh], [0, 0, e, 0, e, slen, 0, slen]); } }
@@ -262,14 +266,14 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
 
 // ---------- surface masks
 type Ctx = OffscreenCanvasRenderingContext2D;
-const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0', V: '#c00' /* PA-Vacation: a trail's old chip seal, browned by leaves; E (below) its packed earth: a little sports turf in either marks it for TRAIL in src/regions/pa/surfaces.ts */, I: '#004' /* PA-Vacation: the dirt of a ball field's infield, gravel warmed with a little red */ }, K2: Record<string, string> = { S: '#f00', W: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { V: '#030', E: '#03c', I: '#00b', D: '#00f' /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
+const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0', V: '#c00' /* PA-Vacation: a trail's old chip seal, browned by leaves; E (below) its packed earth: a little sports turf in either marks it for TRAIL in src/regions/pa/surfaces.ts */, X: '#b00', Y: '#500', I: '#004' /* PA-Vacation: the dirt of a ball field's infield, gravel warmed with a little red */ }, K2: Record<string, string> = { S: '#f00', W: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { V: '#030', E: '#03c', I: '#00b', D: '#00f', Y: '#802', X: '#004' /* Y: a rough verge of soil, gravel and grass; X: a gravel shoulder, half worn asphalt */ /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
 function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<ChunkData['p']> = [], shade: number[] = []) {
   const x0 = cx * CH, z0 = cz * CH, mk = () => { const c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!; c.fillStyle = '#000'; c.fillRect(0, 0, n, n); const s = (n - 2) / CH; c.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s); c.lineJoin = 'round'; return c; };
   const a = mk(), b = mk(), p = mk(), path = (c: Ctx, q: number[], close: boolean) => { c.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); if (close) c.closePath(); };
   const both = (k: string, f: (c: Ctx) => void) => { a.fillStyle = a.strokeStyle = K1[k] ?? '#000'; b.fillStyle = b.strokeStyle = (!R.uw && PA_K2[k]) || (K2[k] ?? '#000'); f(a); f(b); };
   if (!R.uw) for (const r of d.r ?? []) if (!r.sv && r.k === 'A' && !['ser', 'foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) { both('D', c => { c.lineWidth = r.w + .3; c.lineCap = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); }); } // PA-Vacation: grass grows up to the curb, as street photos show, and none shows through the joint
   for (const r of d.r ?? []) if (r.tn) both('D', c => { c.lineWidth = 11.6; c.lineCap = 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); }); // bare ground in a tunnel
-  for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
+  for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && !q.gr && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
   for (const q of d.b ?? []) { const ov = q.ov ?? recess(q); if (ov) both('C', c => { for (const o of ov.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } }); }
   for (const q of d.a ?? []) {
     both(q.k, c => { c.beginPath(); path(c, q.p, true); q.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); });
@@ -284,6 +288,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   }
   if (shade.length) { b.fillStyle = K2.S; b.beginPath(); for (let i = 0; i < shade.length; i += 3) b.rect(shade[i] - .3, shade[i + 1] - .3, shade[i + 2] + .6, 2.6); b.fill(); } // PA-Vacation: dead leaves and soil under the brambles, no lawn
   if (d.kp) { const q = crumbs(d.kp); for (let i = 0; i < q.length; i += 3) both('S', c => { c.beginPath(); c.arc(q[i], q[i + 1], q[i + 2], 0, 7); c.fill(); }); } // PA-Vacation: soil where a street has no curb
+  for (const q of d.a ?? []) if (q.rs === 2) both(q.k, c => { c.beginPath(); path(c, q.p, true); c.fill(); }); // and over it the shoulders of make_roadside.py
   const road = (r: RData) => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c), rs = (d.r ?? []).slice().sort((u, v) => (road(u) ? 1 : 0) - (road(v) ? 1 : 0) || u.w - v.w);
   // U District shopping streets are paved from the kerb to the shop fronts, with no planting strip
   if (R.uw) for (const r of rs) if (['sec', 'ter', 'pri'].includes(r.c) && r.p[0] < -520 && r.p[1] < 330 && r.p[1] > -760) both('C', c => { c.lineWidth = r.w + 9; c.lineCap = 'butt'; c.lineJoin = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); });
@@ -297,7 +302,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   const off = (q: number[], o: number) => { const u = pts(q); return u.flatMap(([x, z], i) => { const A = u[Math.max(0, i - 1)], B = u[Math.min(u.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; return [x - (B[1] - A[1]) / l * o, z + (B[0] - A[0]) / l * o]; }); };
   const ln = (q: number[], c: string, w: number, dash: number[] = []) => { p.strokeStyle = c; p.lineWidth = w; p.setLineDash(dash); p.beginPath(); path(p, q, false); p.stroke(); p.setLineDash([]); };
   for (const r of rs) if (road(r) && !r.sv && r.k === 'A' && r.w > 6) {
-    const big = ['pri', 'sec', 'ter', 'mot'].includes(r.c), la = r.la ?? 2; if (r.lm) { paintLines(p, r.p, r.lm, off); continue; } if (!big) continue;
+    const big = ['pri', 'sec', 'ter', 'mot'].includes(r.c), la = r.la ?? 2; if (r.lm) { paintLines(p, r.p, r.lm, off, n > 700); continue; } if (!big) continue;
     if (!r.o) { p.globalCompositeOperation = 'lighter'; for (let i = 1; i <= 15; i++) ln(r.p, '#001100', i / 15 * 1.2); p.globalCompositeOperation = 'source-over'; } // a ramp of distance from the centre line; the ground shader cuts two crisp lines from it
     const m = r.o ? la : Math.max(1, Math.floor(la / 2)), pk = r.pk ?? 0, half = r.o ? r.w - pk * 2 : r.w / 2 - pk; for (let i = 1; i < m; i++) for (const s of r.o ? [1] : [1, -1]) ln(off(r.p, r.o ? -half / 2 + half * i / m : s * half * i / m), '#f00', .13, [3, 6]);
     if (pk) for (const s of [1, -1]) ln(off(r.p, s * (r.w / 2 - pk)), '#f00', .1);
@@ -408,6 +413,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
       }
     }
   });
+  if (!R.uw && near) for (const r of d.r ?? []) if (r.lm?.some((k, i) => i % 2 === 0 && k > 8)) onRoad(r.p, r.lm, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH, (q, c) => { g.set(P('plaster'), c); g.quad(q[0], q[1], q[2], q[3], [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1]); }); // PA-Vacation: crisp edge lines and raised markers
   if (d.kp) divide(d, g, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH);
   if (near && d.ck) bedCurbs(d.ck, g, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH);
   if (near && (d.cr || d.ti)) ramps(d, g, (x, z) => T.at(x, z));
@@ -440,9 +446,10 @@ async function open(cx: number, cz: number): Promise<ChunkData> {
 async function gen(q: GenReq): Promise<GenRes> {
   const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); dress(d, q.cx, q.cz); }
   for (const r of d.r ?? []) if (r.k === 'C' && !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) r.k = 'A';
-  if (R.id === 'pa' && d.b?.some(b => b.i === TEMPLE.id)) (d.a ??= []).push(underSteps());
+  if (R.id === 'pa' && Math.abs(q.cx * CH + CH / 2 - TEMPLE.x) < CH && Math.abs(q.cz * CH + CH / 2 - TEMPLE.z) < CH) (d.a ??= []).push(...underSteps());
   if (R.id === 'pa') lay(d, q.cx, q.cz, CH);
   if (R.id === 'pa') (d.a ??= []).push(...paving(q.cx * CH, q.cz * CH, CH));
+  if (!R.uw) entries(d);
   const n = q.wild && !d.r!.length ? 8 : q.near ? 768 : 192;
   const roads = d.r?.length ?? 0; if (!R.uw) for (const b of d.b ?? []) { if (q.skip.includes(b.i)) continue; const p = walkOf(b, d, q.cx * CH, q.cz * CH, CH); if (p) (d.r ??= []).push({ k: 'C', c: 'foo', w: 1.1, p } as RData); } // front walks: only painted, not part of the map
   const m = masks(q.cx, q.cz, d, n, await around?.(q.cx, q.cz), q.shade), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];

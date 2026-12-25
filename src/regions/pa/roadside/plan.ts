@@ -2,12 +2,12 @@
  *  tools/pa/make_roadside.py writes it to roadside.json. Plain numbers with no scene, so they can be tested. Metres: x east, z south; heights are above the ground unless `y` gives them. */
 export type XZ = [number, number];
 /** Things that run along a line. k: what it is. p: corners (x, z, x, z, …). h: how high. y: a height above sea level for each corner, where it stands on a bridge. c: its colour.
- *  s: which side of the line its posts or its curb are on (1 is right of the way it runs). */
+ *  s: which side of the line its posts or its curb are on (1 is right of the way it runs); 2 for chain link puts barbed wire on top; for weeds it is half the width of the band; for a wall 2 gives it a dark sloping foot on the left, 3 on the right. */
 export interface Run { k: RunKind; p: number[]; h?: number; y?: number[]; c?: string; s?: number }
-export const RUNS = ['link', 'guard', 'timber', 'lattice', 'pipe', 'blocks', 'sheet', 'curb', 'rope', 'wall', 'reeds', 'daisies'] as const;
+export const RUNS = ['link', 'guard', 'timber', 'lattice', 'pipe', 'blocks', 'sheet', 'curb', 'rope', 'wall', 'reeds', 'daisies', 'weeds', 'slats'] as const;
 export type RunKind = typeof RUNS[number];
 /** One board of a sign: width, height, height of its middle, its colour, the colour of the letters, the words (a line each), and a border. */
-export interface Plate { w: number; h: number; y: number; c: string; i: string; t: string[]; b?: 1; /** 'dia' stands on its corner, 'round' is a disc, 'dots' are three orange discs. */ f?: 'dia' | 'round' | 'dots' }
+export interface Plate { w: number; h: number; y: number; c: string; i: string; t: string[]; b?: 1; /** 'dia' stands on its corner, 'round' is a disc, 'dots' are three orange discs, 'walk' is a diamond with a person walking. */ f?: 'dia' | 'round' | 'dots' | 'walk' }
 /** One thing. yaw: it faces (sin yaw, cos yaw). n: its measures, as its model in things.ts takes them. */
 export interface Thing { k: string; x: number; z: number; yaw: number; n?: number[]; c?: string; b?: Plate[]; y?: number }
 export interface Plan { runs: Run[]; things: Thing[] }
@@ -26,7 +26,7 @@ export function pieces(r: Run, ground: (x: number, z: number) => number, most: n
   return o;
 }
 /** How long the pieces of each kind are: from one post to the next, one block to the next, or as long as the ground stays straight enough. */
-export const STEP: Record<RunKind, number> = { link: 3, guard: 1.9, timber: 2.3, lattice: 2.4, pipe: 5, blocks: 1.9, sheet: 3, curb: 4, rope: 2.4, wall: 3, reeds: 3, daisies: 4 };
+export const STEP: Record<RunKind, number> = { link: 3, guard: 1.9, timber: 2.3, lattice: 2.4, pipe: 5, blocks: 1.9, sheet: 3, curb: 4, rope: 2.4, wall: 3, reeds: 3, daisies: 4, weeds: 4, slats: 2.8 };
 export const key = (x: number, z: number) => Math.floor(x / CELL) + ',' + Math.floor(z / CELL);
 export interface Square { x: number; z: number; pieces: Piece[]; things: Thing[] }
 export function squares(p: Plan, ground: (x: number, z: number) => number): Map<string, Square> {

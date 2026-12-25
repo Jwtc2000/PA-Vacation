@@ -11,6 +11,8 @@ import * as R from './rules.gen.js';
 import { ground } from './ground.js';
 import { EACH, ELSEWHERE, FIRST, GOODS, HERE, LAST, LOOKS, STANDS, TABLES, cleanHome } from './market.js';
 import { Bucket, cut, isObj } from './validate.js';
+import { FIELD as PAINT } from './paint.js';
+import { BOUNTY, TICKET, TICKETS } from './fares.js';
 
 /** What a browser is sent. `_`, the server's own notes on what was paid when, stays here. */
 const SHOWN = ['money', 'xp', 'wallet', 'firsts', 'owned', 'worn', 'carPaint', 'kennel', 'pet', 'bag', 'found', 'trade', 'stats'];
@@ -33,7 +35,7 @@ export const EARN = {
   caper: { cash: 250, once: true }, dot: { cash: 50, once: true }, hush: { cash: 60, once: true }, light: { cash: 500, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
   egg: { cash: 40, once: true, in: ODD, at: (m, id) => id === 'gull' ? byWater(m) : R.EGG_AT[id].some(q => near(m, ...q)) }, eggs: { cash: 600, once: true, if: b => ODD.every(id => b._.once['egg:' + id]) },
   whole: { cash: 600, once: true, in: ['hikes', 'animals', 'views', 'orcas', 'pools', 'birds', 'fish'], if: (b, id) => id === 'fish' ? R.ALL_FISH.every(f => b.trade.best[f.id]) : id !== 'birds' || Object.keys(R.ROOSTS).every(k => b._.once['bird:' + k]) },
-  bird: { cash: 60, once: true, in: Object.keys(R.ROOSTS), at: (m, id) => R.ROOSTS[id].some(q => near(m, q[0], q[1], 170)) }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, cold: { cash: 60, xp: 75, day: 6, cashDay: 3, gap: 5, in: Object.keys(COLD), at: (m, id) => near(m, ...COLD[id]) }, crow: { cash: 1, day: 60, gap: 40 },
+  bird: { cash: 60, once: true, in: Object.keys(R.ROOSTS), at: (m, id) => R.ROOSTS[id].some(q => near(m, q[0], q[1], 170)) }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, cold: { cash: 60, xp: 75, day: 6, cashDay: 3, gap: 5, in: Object.keys(COLD), at: (m, id) => near(m, ...COLD[id]) }, crow: { cash: 1, day: 60, gap: 40 }, paint: { cash: 60, xp: 60, day: 12, gap: 100, at: m => near(m, PAINT.x, PAINT.z, 90) },
   guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK, if: (b, id) => (b._.folk?.[id] ?? 0) >= 4 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
 };
 /** The same for things paid from the tables of first and later times (XP and PAY in econ.data.ts). What is not here belongs to the campus and pays nothing. */
@@ -242,6 +244,11 @@ export class Books {
     const r = m.book, b = r?.d; if (!b || !isObj(d) || typeof d.t !== 'string') return no(b ? 'bad' : 'off'); const f = Object.hasOwn(ANY, d.t) ? ANY[d.t] : c.region === 'pa' && Object.hasOwn(PA, d.t) ? PA[d.t] : null; if (!f) return no('no'); const now = Date.now(); m.activeAt = now;
     turn(b, now); const S = b.trade.shop, was = !!S.open, slot = S.open && c.market?.tables.get(m.pid)?.slot; const got = sold(b, now, slot && near(m, ...TABLES[slot], 7) ? R.TEND : 1); const a = f(b, m, d, now, c) ?? { ok: true }; if (a.ok && SOON.has(d.t)) r.soon = true; if (d.t === 'tick') a.r = { ...got, over: was && !S.open };
     if (c.region === 'pa') { const h = b.trade.home; let ch = this.table(m, c, b); if (a.ok && (d.t === 'home' || d.t === 'rent') && h) ch = c.market.home(m.pid, h) || ch; if (ch) c.sendMarket(); } this.tell(r); return a;
+  }
+  /** An officer caught a speeder (server/duty.js). The speeder pays the ticket, or what they have, for the first few of a day; after that it is a warning. The money goes to nobody. The town pays the officer the same for every stop, a warning too, up to 40 a day, so nothing is gained by ticketing a friend. */
+  fine(o, p) {
+    const x = o?.book, y = p?.book, a = x?.d, b = y?.d, now = Date.now(); let paid = 0, got = 0; if (!b || x === y) return { paid, got }; turn(b, now); if (may(b, 'ticket', { day: TICKETS }, now)) { paid = Math.min(b.money, TICKET); if (paid) { cash(b, -paid, 'Speeding ticket', now); y.soon = true; this.tell(y); } }
+    if (a) { turn(a, now); if (may(a, 'police', { day: 40 }, now)) { got = BOUNTY; cash(a, got, 'PAPD pay', now); xp(a, 20); x.soon = true; this.tell(x); } } return { paid, got };
   }
   /** m buys one piece from o's table: the money and the thing change hands together or not at all. */
   deal(m, o, k, p) {

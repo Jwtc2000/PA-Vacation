@@ -1,4 +1,5 @@
 /** Ground and architecture materials. One uber-shader each keeps the whole city at about two draw calls per chunk. */
+import { HOME_DAY, HOME_GLSL, HOME_ROOM } from '../regions/pa/indoors/window';
 import type { Shop } from '../pa/brands';
 import { paintSign } from '../pa/signs';
 import { RINGS, SEA } from '../regions/pa/sea';
@@ -106,7 +107,7 @@ vec3 room(vec2 p,vec3 d,float bw,float fh,float id){ // interior mapping
  float h=h21(vec2(id,3.7));vec3 w=mix(vec3(.72,.68,.6),mix(vec3(.5,.56,.6),vec3(.62,.45,.36),h),.55);
  vec3 c=k==t.z?w*(.75+.25*step(.45,fract(q.x*.7+h))*step(q.y,1.9)):k==t.x?w*.8:(d.y>0.?vec3(.85)*(1.+2.*step(.35,fract(q.x*.5))*step(abs(fract(q.z*.45)-.5),.12)):vec3(.3,.25,.2));
  if(k==t.z&&q.y<1.1+h*.5&&h21(vec2(floor(q.x*1.1),id))>.45)c*=.35;return c*(1.-.1*q.z);}
-${SHOP}${GOODS}${MURAL_GLSL}`).replace('#include <map_fragment>', `
+${SHOP}${GOODS}${MURAL_GLSL}${HOME_GLSL}`).replace('#include <map_fragment>', `
 {
  vec3 N=normalize(vWN);vec3 dpx=dFdx(vWP),dpy=dFdy(vWP);vec2 dux=dFdx(vU),duy=dFdy(vU);float det=dux.x*duy.y-duy.x*dux.y;det=abs(det)<1e-12?1e-12:det;
  vec3 Tg=normalize((dpx*duy.y-dpy*dux.y)/det+vec3(1e-9)),Bg=normalize((dpy*dux.x-dpx*duy.x)/det+vec3(1e-9));
@@ -141,8 +142,8 @@ ${SHOP}${GOODS}${MURAL_GLSL}`).replace('#include <map_fragment>', `
     else{
      vec2 m=vec2((q.x/w+.5)*b.x,(q.y-sill)/h*b.y);vec2 e=abs(fract(m+.5)-.5)*vec2(w/b.x,h/b.y);float fr=min(min(e.x,e.y),-dq);float th=.035;float fm=(1.-smoothstep(th,th+aa,fr))*(1.-farK);
      float lit=step(1.-mix(.04,.5,uNight),h21(vec2(id*13.,vA.w*7.)));float blind=step(.62,h21(vec2(id,8.)))*step(sill+h*(1.-h21(vec2(id,5.))*.8),q.y);
-     vec3 r=room(q,vt,bw,fh,id*97.);vec3 tone=mix(vec3(1.,.76,.46),vec3(.86,.93,1.),step(.6,h21(vec2(vA.w,id))));r=mix(r,vec3(.62,.6,.55)*(.8+.2*step(.5,fract(q.y*14.))),blind);${SHOP_ROOM}
-     we=r*mix(vec3(.05)*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),frame,fm);wr=mix(.07,.6,fm);glass=fm<.5;${SHOP_PANE}}
+     float dayK=.05;vec3 r=room(q,vt,bw,fh,id*97.);vec3 tone=mix(vec3(1.,.76,.46),vec3(.86,.93,1.),step(.6,h21(vec2(vA.w,id))));r=mix(r,vec3(.62,.6,.55)*(.8+.2*step(.5,fract(q.y*14.))),blind);${SHOP_ROOM}${HOME_ROOM}
+     we=r*mix(vec3(${HOME_DAY})*(1.-uNight*.93),tone*(.25+.75*uNight)*1.15,lit)*(1.-fm);wc=mix(vec3(.014,.019,.022),frame,fm);wr=mix(.07,.6,fm);glass=fm<.5;${SHOP_PANE}}
     base=mix(base,wc,inw);gEmis+=we*inw;gRough=mix(gRough,wr,inw);texAmt*=1.-inw;bump*=1.-inw;
    }else{ao*=mix(1.,.82+.18*smoothstep(0.,.35,d),b.z*2.);}
   }

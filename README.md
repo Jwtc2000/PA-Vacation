@@ -52,6 +52,7 @@ UW Simulator did this for the University of Washington campus. Strait Up keeps t
 - **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. Get on where one is waiting, find a seat, and get off at any stop. In a hurry, nap to a later one. Or use any stop to go straight to any other, day or night.
 - **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. Borrow a skiff or a kayak at the marina, City Pier or a beach, drop crab pots in deep water, and go slowly near the orcas or they dive.
 - **Fly a small plane.** Two wait at Fairchild airport and one at Lawson Airpark. Take off, look at the town from above, and land on any runway, Ediz Hook's included, or in a flat field. A bad landing only costs you the walk back to the plane. Boards beside the planes offer paid work: a mail round, a sightseeing flight, and crates to drop to trail crews in the mountains.
+- **Take a helicopter.** One waits on the hospital's helipad and one at the airport. It stops and hangs in the air when you let go, lands on flat roofs and in clearings, and has room for three friends.
 - **Walk the beach.** Driftwood piles up on Hollywood Beach and along Ediz Hook, and the gulls on it lift off when you get close.
 - **Look for orcas.** A family of five patrols the strait side of Ediz Hook, and a pair comes into the harbor now and then. Watch for their breath over the water.
 - **Meet the harbor seals.** They sleep on the docks at City Pier and Boat Haven and on the tip of Ediz Hook. Walk up and they slip into the water, then watch you from there.
@@ -60,6 +61,7 @@ UW Simulator did this for the University of Washington campus. Strait Up keeps t
 - **Look out of the window.** Port Angeles keeps real time, with the real sunrise and sunset. Play alone and you get the current weather too. When it snows there, it snows here, and on Christmas Day it always does.
 - **Buy a car** at Strait Deal Auto on East First Street, or take someone else's and meet the PAPD.
 - **Commandeer a vehicle.** Step in front of traffic, walk to the car, truck or bus that stops, and press F. The driver will have something to say.
+- **Feel the hills.** Every vehicle has its own top speed, power and weight. A pickup slows on the steep streets, a loaded log truck crawls up them, and both pick up speed on the way down.
 - **Get around** by skateboard, scooter, bike, car, wall run or backflip.
 - **Get creative when you play alone.** `Z` flies, `K` opens a menu of every vehicle and 19 props to spawn, stack, throw and crash into, and `U` takes the last one back.
 - **Bring friends.** Port Angeles has its own online servers. Race each other or share an odd job and its pay.

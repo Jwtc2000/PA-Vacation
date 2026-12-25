@@ -10,7 +10,7 @@ import { skids } from '../../vehicles/skid';
 import { push, type Box } from '../../vehicles/hit';
 import type { Ride } from '../../vehicles/vehicles';
 import { loose, under } from './slick';
-import { collide, slide, strike, weight, type Body } from './crash';
+import { HOLD, collide, slide, strike, weight, type Body } from './crash';
 
 export interface Parked { x: number; y: number; z: number; rot: number; type: string; color: number; gone?: boolean; own?: string; col?: RAPIER.Collider; /** Drawn by the bus models (commandeer.ts), not with the parked cars. */ seen?: boolean }
 export interface Moving { type: string; color: number; p: THREE.Vector3; yaw: number; pitch: number; tilt?: number; v: number; s: number; roll: number; col?: RAPIER.Collider; loose?: Loose }
@@ -21,25 +21,27 @@ export interface Host {
   spare(type: string, color: string): { g: THREE.Group; free: () => void }; /** Lets go of a junction it was crossing. */ unlock(c: Moving): void;
   /** Puts the car at the nearest place along its street, and says where the lane is m metres further on. */ nearest(c: Moving): void; lane(c: Moving, m: number): { x: number; z: number; yaw: number };
 }
-export interface Loose extends Body { id: string; type: string; car?: Moving; park?: Parked; /** The model of a parked car on the move. */ show?: { g: THREE.Group; free: () => void }; col?: RAPIER.Collider; pitch: number; tilt: number; lean: number; roll: number; /** Seconds at rest, then seconds spent getting back to the lane. */ still: number; back: number; go: number; /** Seconds left of reversing out of a tight spot. */ rev: number }
+export interface Loose extends Body { id: string; type: string; car?: Moving; park?: Parked; /** The model of a parked car on the move. */ show?: { g: THREE.Group; free: () => void }; col?: RAPIER.Collider; pitch: number; tilt: number; lean: number; roll: number; /** Seconds at rest, then seconds spent getting back to the lane. */ still: number; back: number; go: number; /** Seconds left of reversing out of a tight spot. */ rev: number; /** Seconds since the last real blow: a driver needs a moment to find the brake. */ since: number }
 interface Moved { c: Parked; x: number; y: number; z: number; rot: number; key: string; t: number }
 
 /** The player's car is a little heavier than it looks, so that it is the one doing the pushing. */ const HEFT = 1.35;
 /** A car that cannot find its way back in this many seconds stands where it is, like a breakdown, until nobody is looking. */ const GIVE_UP = 14;
+/** Seconds before a driver who was hit brakes, and how a car slows until then, m/s². */ const REACT = .6, ROLL = .6; /** A blow that leaves the player's car turning (rad/s) or going sideways (m/s) this much has thrown it: from then on it slides on its tyres until they hold again. */ const THROWN = [1.5, 6]; /** Somebody at the wheel catches a slide better than a car left to itself. */ const KEEN = 1.3; /** Never longer than this, in seconds. */ const LONGEST = 3.5;
 const MOST = 14, PAUSE = 1.6, KEEP = 30, FAR = 60, keyOf = (x: number, z: number) => Math.floor(x / 128) + '_' + Math.floor(z / 128);
 
 export class Shove {
-  private loose: Loose[] = []; private moved: Moved[] = []; private n = 0; private quiet = 0; private ride?: Ride; /** How fast the player's car goes sideways: thrown by a blow, or sliding on a slick road (slick.ts, which also lets the tyres catch it). */ side = 0; private spin = 0;
+  private loose: Loose[] = []; private moved: Moved[] = []; private n = 0; private quiet = 0; private ride?: Ride; /** How fast the player's car goes sideways: thrown by a blow, or sliding on a slick road (slick.ts, which also lets the tyres catch it). */ side = 0; private spin = 0; /** Seconds the player's car has been out of control after a blow, 0 when it drives as usual. */ private out = 0; private had = 0; private was = 0;
   constructor(private h: Host) {}
   /** Cars pushed out of their spaces, for traffic to stop behind. */
   get strewn(): readonly { x: number; z: number }[] { return [...this.loose.filter(b => b.park), ...this.moved.filter(m => !m.c.gone).map(m => m.c)]; }
+  /** Is the player's car out of control after a blow? */ get thrown() { return this.out > 0; }
   /** Settles every car at once: the secret car is about to send them flying. */
   settle() { for (const b of [...this.loose]) if (b.park) this.rest(b); }
 
   // ---------------- the player's car
   /** Drives the player's car into whatever is in its way. Takes the cars that can be pushed out of near, changes the ride's speed and heading, and returns how far it goes along its nose and how far it is thrown sideways. */
   ram(r: Ride, me: Box, f: THREE.Vector3, go: number, turn: number, near: Solid[], dt: number) {
-    if (this.ride !== r) { this.ride = r; this.side = this.spin = 0; }
+    if (this.ride !== r) { this.ride = r; this.side = this.spin = this.out = 0; } if (this.out) { turn = this.whirl(r, turn, f, dt); me.yaw = r.yaw; }
     const own: Body = { ...me, vx: f.x * r.speed + f.z * this.side, vz: f.z * r.speed - f.x * this.side, spin: turn + this.spin, m: weight(r.type, me.l * 2, me.w * 2) * HEFT }, L: { o: Solid; b?: Loose }[] = [];
     for (let i = near.length - 1; i >= 0; i--) { const o = near[i]; if (o.car || o.park) { L.push({ o, b: o.car?.loose }); near.splice(i, 1); } } for (const b of this.loose) if (b.park && Math.abs(b.x - me.x) < 16 && Math.abs(b.z - me.z) < 16) L.push({ o: b, b });
     const n = Math.max(1, Math.ceil(Math.abs(go) / .25)), room = Math.abs(go), out = { x: 0, z: 0 }; let at = 0, hard = 0, hx = 0, hz = 0, hit = false;
@@ -49,10 +51,29 @@ export class Shove {
     }
     // whatever still overlaps is moved out: the pushed car if it has room, otherwise the player's
     for (const q of L) { const p = push(q.b ?? q.o, own); if (!p) continue; const k = q.b ? this.nudge(q.b, p.x, p.z) : 0; out.x -= p.x * (1 - k); out.z -= p.z * (1 - k); }
-    if (hit) { r.speed = own.vx * f.x + own.vz * f.z; this.side = clamp(own.vx * f.z - own.vz * f.x, -9, 9); this.spin = clamp(own.spin - turn, -2.6, 2.6); }
-    r.yaw += this.spin * dt; out.x += f.z * this.side * dt; out.z -= f.x * this.side * dt; this.spin *= 1 - damp(4.5, dt);
+    if (hit) this.struck(r, own, f, turn);
+    out.x += f.z * this.side * dt; out.z -= f.x * this.side * dt; if (!this.out) { this.swing(r, this.spin * dt); this.spin *= 1 - damp(4.5, dt); } this.had = r.speed; this.was = this.side;
     if (hard > 1.5) { this.bang(hx, me.y, hz, hard, true); G.player.shake = Math.max(G.player.shake, Math.min(.6, hard / 25)); }
     return { go: at, out, slip: Math.hypot(out.x, out.z) };
+  }
+  /** What a blow leaves the player's car with. */
+  private struck(r: Ride, own: Body, f: { x: number; z: number }, turn: number) {
+    r.speed = own.vx * f.x + own.vz * f.z; const side = own.vx * f.z - own.vz * f.x, spin = own.spin - turn, most = this.out ? 30 : 9; this.side = clamp(side, -most, most); this.spin = clamp(spin, -4.5, 4.5);
+    if (!this.out && Math.hypot(r.speed, side) > 4 && (Math.abs(spin) > THROWN[0] || Math.abs(side) > THROWN[1])) this.out = 1e-3; else if (!this.out) this.spin = clamp(spin, -2.6, 2.6);
+  }
+  /** Turns the nose without turning the way the car is going. */
+  private swing(r: Ride, a: number) { const c = Math.cos(a), s = Math.sin(a), v = r.speed; r.yaw += a; r.speed = v * c + this.side * s; this.side = this.side * c - v * s; }
+  /** The player's car while it is thrown: its tyres, and the front wheels where the player holds them, bring it back. The pedals do nothing but brake. Returns how fast it turns by its wheels alone: not at all. */
+  private whirl(r: Ride, turn: number, f: THREE.Vector3, dt: number) {
+    const c = CARS[r.type], wall = Math.abs(this.had) > 3 && Math.abs(r.speed) < Math.abs(this.had) * .5; this.out += dt; if (wall || !G.player.ground || this.out > LONGEST) { this.out = 0; return turn; }
+    const v = Math.abs(r.speed), braked = Math.abs(this.had) - v > 9 * dt, wheel = v > 1 ? clamp(Math.atan(turn * Math.max(2, c.len * .6) / r.speed), -.5, .5) : 0, b: Body = { x: 0, y: 0, z: 0, yaw: r.yaw - turn * dt, l: c.len / 2, w: c.w / 2, vx: f.x * this.had + f.z * this.was, vz: f.z * this.had - f.x * this.was, spin: this.spin, m: weight(r.type, c.len, c.w) };
+    const n = Math.max(1, Math.ceil(dt * 60)), k = loose(under(r.pos.x, r.pos.z)); for (let i = 0; i < n; i++) slide(b, dt / n, k * KEEN, braked ? HOLD.brake * 1.5 : 1.2, wheel);
+    r.yaw = b.yaw; f.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)); r.speed = b.vx * f.x + b.vz * f.z; this.side = b.vx * f.z - b.vz * f.x; this.spin = b.spin; if (Math.abs(this.spin) < .45 && Math.abs(this.side) < 1.2) { this.out = 0; this.spin = 0; } return 0;
+  }
+  /** Another car that moves by its own rules, a patrol car in a chase, runs into the player's car. Changes both and returns how fast they met, 0 when they do not touch or part already. */
+  rammed(r: Ride, by: Body): number {
+    const c = CARS[r.type]; if (this.ride !== r) { this.ride = r; this.side = this.spin = this.out = 0; } const f = { x: Math.sin(r.yaw), z: Math.cos(r.yaw) }, own: Body = { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, l: c.len / 2, w: c.w / 2, vx: f.x * r.speed + f.z * this.side, vz: f.z * r.speed - f.x * this.side, spin: this.spin, m: weight(r.type, c.len, c.w) }, k = collide(own, by); if (!k || !k.v) return 0;
+    this.struck(r, own, f, 0); this.had = r.speed; this.was = this.side; if (k.v > 1.5) { this.bang(k.at[0], r.pos.y, k.at[1], k.v, true); G.player.shake = Math.max(G.player.shake, Math.min(.6, k.v / 25)); } return k.v;
   }
   /** The player's car slid sideways into a wall that pushed it back by this much. */
   scrape(back: number) { const v = Math.abs(this.side); if (v < 1 || back * this.side >= 0) return; this.side *= -.2; if (v > 1.5) { this.bang(G.player.p.x, G.player.p.y, G.player.p.z, v, true); G.player.shake = Math.max(G.player.shake, Math.min(.4, v / 25)); } }
@@ -66,13 +87,13 @@ export class Shove {
   /** Takes a struck car out of its lane or its space. */
   private wake(o: Solid, b: Body): Loose | undefined {
     if (this.loose.length >= MOST) { const i = this.loose.findIndex(q => q.park); if (i < 0) return undefined; this.rest(this.loose[i]); }
-    const c = o.car, p = o.park, q: Loose = { ...b, id: 'shove' + this.n++, type: c?.type ?? p!.type, car: c, park: p, pitch: c?.pitch ?? 0, tilt: 0, lean: 0, roll: c?.roll ?? 0, still: 0, back: 0, go: 0, rev: 0 };
+    const c = o.car, p = o.park, q: Loose = { ...b, id: 'shove' + this.n++, type: c?.type ?? p!.type, car: c, park: p, pitch: c?.pitch ?? 0, tilt: 0, lean: 0, roll: c?.roll ?? 0, still: 0, back: 0, go: 0, rev: 0, since: 0 };
     if (c) { c.loose = q; c.v = 0; this.h.unlock(c); if (Math.random() < .5) G.snd.hornAt(c.p.x, c.p.y, c.p.z); }
     else if (p) { if (!this.moved.some(m => m.c === p)) this.moved.push({ c: p, x: p.x, y: p.y, z: p.z, rot: p.rot, key: this.home(p) ?? keyOf(p.x, p.z), t: 0 }); p.gone = true; q.col = p.col; p.col = undefined; const k = this.home(p); if (k) this.h.sync(k); q.show = this.h.spare(p.type, CARS[p.type].paint ? PAINT[p.color] ?? PAINT[0] : '#ffffff'); G.scene.add(q.show.g); }
     this.loose.push(q); return q;
   }
   /** Rocks the body on its springs, away from the blow. */
-  private jolt(b: Loose, x: number, z: number) { b.still = b.back = b.go = b.rev = 0; b.lean = clamp(b.lean + (x * Math.cos(b.yaw) - z * Math.sin(b.yaw)) * .12, -1.6, 1.6); }
+  private jolt(b: Loose, x: number, z: number) { b.still = b.back = b.go = b.rev = 0; if (Math.hypot(x, z) > 1) b.since = 0; b.lean = clamp(b.lean + (x * Math.cos(b.yaw) - z * Math.sin(b.yaw)) * .12, -1.6, 1.6); }
   private home(p: Parked) { for (const [k, l] of this.h.parked) if (l.includes(p)) return k; return undefined; }
   private ray(x: number, y: number, z: number, dx: number, dz: number, far: number) { return G.phys.castRayAndGetNormal(new G.R.Ray({ x, y, z }, { x: dx, y: 0, z: dz }), far, true, undefined, grp(CG.CHAR, CG.BUILD | CG.PROP), G.player.col); }
   /** How far a box reaches in a direction. */
@@ -100,7 +121,7 @@ export class Shove {
     this.quiet -= dt;
     for (const b of [...this.loose]) {
       if (!this.loose.includes(b)) continue; const n = Math.max(1, Math.ceil(dt * 60)); let done = false; const k = loose(under(b.x, b.z)) /* knocked cars slide further on snow */, speed = Math.hypot(b.vx, b.vz);
-      if (b.back) this.drive(b, dt); else { for (let i = 0; i < n; i++) { this.walls(b, dt / n); done = slide(b, dt / n, k); if (!done) this.others(b); } if (b.car) { b.still = done ? b.still + dt : 0; if (b.still > PAUSE) { b.back = 1e-3; this.h.nearest(b.car); } } }
+      if (b.back) this.drive(b, dt); else { for (let i = 0; i < n; i++) { this.walls(b, dt / n); b.since += dt / n; done = slide(b, dt / n, k, b.car && b.since < REACT ? ROLL : HOLD.brake); if (!done) this.others(b); } if (b.car) { b.still = done ? b.still + dt : 0; if (b.still > PAUSE) { b.back = 1e-3; this.h.nearest(b.car); } } }
       if (!this.loose.includes(b)) continue; const across = Math.abs(b.vx * Math.cos(b.yaw) - b.vz * Math.sin(b.yaw));
       for (const e of [1, -1]) if (across > 1.2 || !b.back && speed > 5) skids.wheels(b.id + e, b.x + Math.sin(b.yaw) * b.l * .62 * e, b.y, b.z + Math.cos(b.yaw) * b.l * .62 * e, b.yaw + Math.PI / 2); else skids.lift(b.id + e);
       this.place(b, dt); if (done && b.park && Math.abs(b.tilt) + Math.abs(b.lean) < .03) this.rest(b);

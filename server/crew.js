@@ -25,11 +25,11 @@ export const WIDE = 40, FLAG = 12, LINE = 60;
 /** After the first finisher the others have this long; the longest a race or a job can last; how long the result stays; how soon one player can open another; and how many can be going at once. */
 export const LINGER_MS = 90000, RACE_MS = 20 * 60000, JOB_MS = 30 * 60000, SHOW_MS = 12000, AGAIN_MS = 8000, MOST = 12;
 /** Nobody gets anywhere faster than this on wheels, in m/s: a little over the referee's own limit for a car. Going further than that at once was a teleport. */
-const FASTEST = 45, JUMP = 60;
+const FASTEST = 72, JUMP = 60;
 
 const pick = a => a[Math.floor(Math.random() * a.length)], gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /** Where a member is and on what, from their last update, or null when that isn't known. y and ground: how high, and whether it stands on something. kind is '' for anything that is neither on foot, nor on one of the four kinds of wheels, nor in a small plane: flying, a bus, swinging on gear, the secret car. */
-export function where(m) { const s = m.state; if (!s) return null; const k = s[16]; return { x: s.readFloatLE(0), y: s.readFloatLE(4), z: s.readFloatLE(8), ground: !!(s[17] & 1), kind: s[25] & 2 || k === 8 && s[14] === SECRET ? '' : k === 0 ? 'foot' : KIND[k] ?? '' }; }
+export function where(m) { const s = m.state; if (!s) return null; const k = s[16]; return { x: s.readFloatLE(0), y: s.readFloatLE(4), z: s.readFloatLE(8), ground: !!(s[17] & 1), car: k === 8 ? s[14] : -1, kind: s[25] & 2 || k === 8 && s[14] === SECRET ? '' : k === 0 ? 'foot' : KIND[k] ?? '' }; }
 const fits = (need, kind) => need === 'car' ? kind === 'car' : need === 'foot' ? kind === 'foot' : need === 'plane' ? kind === 'plane' : need === 'wheels' ? !!kind && kind !== 'foot' && kind !== 'plane' : !!kind && kind !== 'plane';
 
 /** The stops of a job for n people. ground: something with at(x, z). */
