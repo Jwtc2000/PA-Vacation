@@ -1,6 +1,6 @@
 /** Street furniture modelled in metres, base at y = 0, front facing +z. */
 import { REGION } from '../core/region';
-import { Kit } from './kit';
+import { Kit } from './kit'; import { ownProps } from '../pa/props';
 import { trailers } from '../regions/pa/trailers';
 import { SAURUS } from '../regions/pa/saurus'; import { LAMPS } from '../regions/pa/lotlamps';
 import { AIRFIELD } from '../regions/pa/airfield'; import { PLANES } from '../regions/pa/planes';
@@ -73,5 +73,6 @@ export function propKits(): Record<string, { k: Kit; dist: number; max: number; 
   add('rock', 120, 20, k => { k.sph(.7, { p: [0, .25, 0], s: [1.2, .75, .9], c: '#6f6c66', g: .95 }, 9); k.sph(.4, { p: [.7, .12, .3], s: [1, .7, 1], c: '#7b776f', g: .95 }, 7); });
   add('plaque', 70, 15, k => { k.box(.08, .9, .08, { p: [0, .45, 0], ...BLK }); k.box(.7, .03, .45, { p: [0, .95, 0], r: [.5, 0, 0], c: '#5c4a2c', m: .7, g: .4 }); });
   add('bookcase', 90, 15, k => { k.box(.1, 1, .1, { p: [0, .5, 0], c: '#6c4a30' }); k.rbox(.6, .6, .36, .02, { p: [0, 1.3, 0], c: '#3e7c74' }); k.box(.46, .44, .02, { p: [0, 1.3, .18], c: '#a8c4c9', g: .1 }); for (let i = 0; i < 7; i++) k.box(.05, .28 + (i % 3) * .04, .02, { p: [-.18 + i * .06, 1.26, .193], c: ['#b33', '#c90', '#369', '#573', '#849', '#ddd', '#a52'][i] }); k.box(.72, .04, .5, { p: [0, 1.64, 0], r: [.12, 0, 0], c: '#4a3626' }); });
+  if (!REGION.uw) ownProps((n, f) => { const k = new Kit(); f(k); o[n].k = k; }); // PA-Vacation: our own shapes for the original's things
   return o;
 }
