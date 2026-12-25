@@ -19,7 +19,7 @@ export function nothingFromTheCampus() {
 }
 /** Every body has every outfit. Other code gives outfits by number: 8 for men and 4 for women has to be a sweater (the gold hoodie), 2 the rain shell (the police). */
 export function outfitsKeepTheirNumbers() {
-  const p = json('pa_people.json'); for (const s of SHAPES) { const n = p.shapes[s].map(o => o.name); ok(n.length === 9 && new Set(n).size === 9, `${s}: ${n}`); ok(n[s[0] === 'm' ? 8 : 4] === 'Cable Sweater' && n[2] === 'Rain Shell', `${s}: ${n}`); ok(p.hair[s].length === 11 && p.own![s] < 11, `${s} hair`); for (const x of [...HATS, ...GLASSES, ...s[0] === 'm' ? FACE : [], ...p.hair[s].map(h => 'u_' + h.name)]) ok(!!p.extra![s][x], `${s} has no ${x}`); }
+  const p = json('pa_people.json'); for (const s of SHAPES) { const n = p.shapes[s].map(o => o.name); ok(n.length === 12 && new Set(n).size === 12, `${s}: ${n}`); ok(n[s[0] === 'm' ? 8 : 4] === 'Cable Sweater' && n[2] === 'Rain Shell', `${s}: ${n}`); ok(p.hair[s].length === 11 && p.own![s] < 11, `${s} hair`); for (const x of [...HATS, ...GLASSES, ...s[0] === 'm' ? FACE : [], ...p.hair[s].map(h => 'u_' + h.name)]) ok(!!p.extra![s][x], `${s} has no ${x}`); }
 }
 /** Whatever takes a colour is one that chars.ts knows how to dye, so the colour buttons do something for every outfit. */
 export function everyOutfitTakesColour() { for (const [s, l] of Object.entries(json('pa_people.json').shapes)) for (const o of l) for (const q of o.parts) if (/^cloth[01]$/.test(q.r)) ok(!!dyes[q.f!.slice(2)], `${s} ${o.name}: ${q.f} cannot be dyed`); }
@@ -31,7 +31,7 @@ export function everyLocalIsDressed() {
 }
 /** A new player's first look only uses what their body has. */
 export function newPlayersAreDressed() {
-  const m = json('pa_people.json'); let s = 1; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647; }, seen = new Set<string>(); for (let i = 0; i < 600; i++) { const l = freshLook(m, r); ok(!!m.shapes[l.shape]?.[l.outfit] && !!m.hair[l.shape][l.hair] && l.skin < 6, JSON.stringify(l)); for (const x of l.x ?? []) ok(!!m.extra![l.shape][x], `${l.shape} has no ${x}`); ok(LEGWEAR.includes(l.pant!) && CLOTH.includes(l.tint!), `${l.tint} ${l.pant}`); seen.add(`${l.shape}${l.outfit}`); } ok(seen.size > 45, `only ${seen.size} of 54 body and outfit pairs`);
+  const m = json('pa_people.json'); let s = 1; const r = () => { s = s * 16807 % 2147483647; return s / 2147483647; }, seen = new Set<string>(); for (let i = 0; i < 600; i++) { const l = freshLook(m, r); ok(!!m.shapes[l.shape]?.[l.outfit] && !!m.hair[l.shape][l.hair] && l.skin < 6, JSON.stringify(l)); for (const x of l.x ?? []) ok(!!m.extra![l.shape][x], `${l.shape} has no ${x}`); ok(LEGWEAR.includes(l.pant!) && CLOTH.includes(l.tint!), `${l.tint} ${l.pant}`); seen.add(`${l.shape}${l.outfit}`); } ok(seen.size > 60, `only ${seen.size} of 72 body and outfit pairs`);
 }
 /** On a map without these bodies and hats, a Port Angeles character falls back to a body the map has and keeps its hair. */
 export function campusShowsThemToo() {
