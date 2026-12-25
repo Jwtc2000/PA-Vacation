@@ -204,7 +204,7 @@ def porches(path, W, WW, tints):
 def read(name, area, photos, moves):
     """All notes of an area as the two lists the map tools take."""
     B, T, I, MV, WW = load(name, area, photos, moves); S = f'{o.D}/{name}'; Z = json.load(open(S + '/boxes.json')); R = {(x['b'], x['e'], x['r']): x for x in json.load(open(S + '/cuts.json'))}; tint = collections.defaultdict(lambda: dict(c=[], f=[])); walls, things, n = {}, [], collections.Counter()
-    yard = open('src/regions/pa/yard.ts', encoding='utf8').read(); TINT = {m[1]: m[3] for m in re.finditer(r"^  (\w+): \{( (?:s: (?:\[[^\]]*\]|undefined), )?d: \d+, (t: 1, )?)", yard, re.M)}; bare = dict(bike='#5a6470', rowboat='#d8d6cd', statue='#b9b5aa', potflowers='#8a5a44', arbor='#e6e3da', gardentable='#6a5340', gardenbench='#7a5a3e', gnome='#a33a34', storagebox='#8d8578', trellis='#e6e3da', grillcover='#26282b', birdbath='#a9a59a', whirligig='#c0504a', parasol='#8c2f2c', raisedbed=None)
+    yard = open('src/regions/pa/yard.ts', encoding='utf8').read(); TINT = {m[1]: m[3] for m in re.finditer(r"^  (\w+): \{( (?:s: (?:\[[^\]]*\]|undefined), )?d: \d+, (t: 1, )?)", yard, re.M)}; bare = dict(bike='#5a6470', rowboat='#d8d6cd', statue='#b9b5aa', potflowers='#8a5a44', arbor='#e6e3da', gardentable='#6a5340', gardenbench='#7a5a3e', gnome='#a33a34', deckbox='#8d8578', trellis='#e6e3da', grillcover='#26282b', birdbath='#a9a59a', whirligig='#c0504a', parasol='#8c2f2c', raisedbed=None)
     for f in sorted(glob.glob(S + '/notes/*.txt')):
         for line in open(f, encoding='utf8'):
             if not line.strip(): continue
