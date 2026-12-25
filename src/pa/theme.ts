@@ -1,6 +1,7 @@
 /** Dresses the game as Strait Up: Port Angeles everywhere but the campus: colours, headings, phone and maps. Imported once, by main.ts, before any of the interface is drawn. */
 import '@fontsource-variable/national-park/wght.css';
 import './theme.css';
+import './screens.css';
 import { TRACKS } from '../audio/sound';
 import { APPS, FEED } from '../ui/phone';
 import { FEED_PA, OURS as NAMES } from './brands';
