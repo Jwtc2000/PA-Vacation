@@ -273,6 +273,8 @@ export class Vehicles {
   private closed: ((x: number, z: number) => boolean) | null = null;
   private close() { const R = G.trials.run, c = R ? R.c.c : G.race.mine && G.race.s.phase !== 'over' ? G.race.c : null; this.closed = c ? (x, z) => c.near(x, z).d < 11 : null; }
   private shelters = new Map<string, [number, number, number][]>(); private stopAt = new Map<number, { s: number; lat: number }[]>();
+  /** The bus shelter within r metres of a point, or undefined. */
+  shelterNear(x: number, z: number, r: number) { for (const l of this.shelters.values()) for (const [a, b] of l) if (Math.hypot(a - x, b - z) < r) return { x: a, z: b }; }
   /** Bus shelters on the right of a lane: metres along it, and how far they stand from the middle of the street. One round the corner faces another street and does not count. */
   stopsOn(e: number, d: 1 | -1) {
     const key = e * 2 + (d > 0 ? 1 : 0), had = this.stopAt.get(key); if (had) return had; const E = this.car.e[e], L: { s: number; lat: number }[] = [], o = { x: 0, z: 0, dx: 0, dz: 0 };
