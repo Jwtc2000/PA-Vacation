@@ -988,6 +988,11 @@ def shops():
     w.box(25.2, 32.3, 8.7, 9.9, BRICK, 0, .12, 'brick').box(25.2, 32.3, 9.75, 9.95, '#6e4a3a', 0, .25, 'brick').win(26.3, 31, 6, 8.6, 5, 3, frame='#d9dcdc', glass=GLASS, o=.08).win(26.5, 31, 2.9, 4.6, 3, frame='#5d6a66', glass=GLASS, o=.08).skirt(26, 32.6, 5, 5.8, GREEN, 1.2, 26, 32.6)
     w.hedge(-4, 24, 0, 1, '#2f3a26', .3, 1.3)
     PAINT[1001] = BRICK
+    # ---- 1124: a charcoal pizza restaurant: four tall windows over a brick planter with a hedge, shop glass at the east end under a taller near-black part
+    w = Wall(1124, 2, 1.4, 0, 1.04); w.panel(1.4, 18.3, 0, 4.4, '#5b5e63').box(1.4, 13.4, 4.3, 4.9, '#3c3e42', 0, .15, 'stucco').box(13.4, 18.3, 0, 5.1, '#44464b', 0, .12, 'stucco')
+    for a in (2.7, 5.1, 7.3, 9.6): w.win(a, a + 1.3, 1.5, 3.6, 1, 2, frame='#d9dcdc', glass='#8fa4b5', o=.08)
+    w.win(12.4, 17.2, 1, 3, 5, frame='#c9cccc', glass='#6f828e', o=.15).box(2, 12, 0, .9, '#4a3a34', 0, .9, 'brick').hedge(2.2, 11.8, .9, 1.35, '#2f3a26', .15, .75)
+    PAINT[1124] = '#5b5e63'
 
 
 def split(C):
