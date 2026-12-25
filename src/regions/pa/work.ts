@@ -13,6 +13,8 @@ import { along, type NavEdge } from '../../vehicles/vehicles';
 import { caperRow } from './caper';
 import { guide } from './guide';
 import { lightRow } from './light/light';
+import { errands } from './planes/errands';
+import { AIR } from './planes/jobs';
 import { raceRows } from './races';
 import { taleRows } from './tales/tales';
 import type { Crew } from '../../../server/crew.js';
@@ -67,8 +69,8 @@ class Work implements Thing {
   prompts(L: Prompt[]) {
     const p = G.player.p, M = together.busy; for (const g of GIGS) {
       if (this.run?.g.at === g.at || Math.min(Math.hypot(p.x - g.at[0], p.z - g.at[1]), Math.hypot(p.x - g.board[0], p.z - g.board[1])) > (G.veh.cur ? RING : 3.5)) continue; if (M?.k === 'job' && M.on === g.id && M.phase === 'open') { L.push({ label: `${M.host === G.net.pid ? 'Start the job' : 'Waiting to start'}: ${g.n} (${M.who.length} of you)`, go: () => void together.wait(M), d: .5 }); continue; }
-      const O = this.run || M ? undefined : together.list.find(q => q.k === 'job' && q.on === g.id && together.free(q)); if (O) L.push({ label: `Help ${together.name(O.host)}: ${g.n}`, go: () => void together.join(O), d: .5 });
-      const no = this.run || M ? 'finish the job you have first' : this.lacks(g);
+      const O = this.run || M || errands.run ? undefined : together.list.find(q => q.k === 'job' && q.on === g.id && together.free(q)); if (O) L.push({ label: `Help ${together.name(O.host)}: ${g.n}`, go: () => void together.join(O), d: .5 });
+      const no = this.run || M || errands.run ? 'finish the job you have first' : this.lacks(g);
       L.push({ label: `${g.n} · ${g.place}${no ? `: ${no}` : ''}`, go: () => no ? G.ui.toast(`${no[0].toUpperCase()}${no.slice(1)}.`, 'note') : void this.offer(g), d: .6 });
     }
   }
@@ -158,7 +160,7 @@ export const work = new Work();
 
 const someone = (): Look => { const f = Math.random() < .5; return { shape: (f ? 'f' : 'm') + Math.floor(Math.random() * 2), outfit: Math.floor(Math.random() * 4), hair: Math.floor(Math.random() * 4), skin: Math.floor(Math.random() * 5), tint: pick(['#7a5b3a', '#35506b', '#8a3b3b', '#3f6b4a']), pant: pick(['#2f3a4a', '#4a4436']) }; };
 /** A folding sidewalk board with the job on both sides. */
-function board(g: Gig) {
+export function board(g: Pick<Gig, 'big' | 'place' | 'board'> & { id: string }) {
   const c = document.createElement('canvas'), W = c.width = 256, H = c.height = 384, x = c.getContext('2d')!; x.fillStyle = '#6b4a2b'; x.fillRect(0, 0, W, H); x.fillStyle = '#1e2a2a'; x.fillRect(14, 14, W - 28, H - 28); x.textAlign = 'center'; x.fillStyle = '#ffd34d'; const w = g.big.split(' '); x.font = '900 46px system-ui'; w.forEach((q, i) => x.fillText(q, W / 2, 80 + i * 52, W - 44));
   x.fillStyle = '#f4f1e8'; x.font = '700 26px system-ui'; x.fillText(g.place, W / 2, 290, W - 44); x.font = '22px system-ui'; x.fillText('Ask here', W / 2, 330, W - 44); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const f = new THREE.MeshStandardMaterial({ map: t, roughness: .8 }), e = new THREE.MeshStandardMaterial({ color: '#6b4a2b' }), b = new THREE.Group(), [bx, bz, yaw] = g.board; for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.72, 1.08, .03), [e, e, e, e, f, e]); m.rotation.set(-.2, s > 0 ? 0 : Math.PI, 0, 'YXZ'); m.position.set(0, .53, s * .13); m.castShadow = true; b.add(m); }
@@ -171,7 +173,7 @@ function rubbish() {
 
 /** The Gigs app: the job you have, then all of them, nearest first, with a Map button for each. li is the phone's own row. */
 export function gigsApp(b: HTMLElement, list: (rows: HTMLElement[]) => void, li: (icon: null, t: string, sub: string, act?: [string, () => void]) => HTMLElement, close: () => void) {
-  const p = G.player.p, R = work.run, far = (g: Gig) => Math.hypot(g.at[0] - p.x, g.at[1] - p.z), did = (g: Gig) => G.s.stats['gig:' + g.id] ?? 0, Ms = [caperRow(), lightRow(), ...taleRows()]; b.append(h('p', 'pt', 'Odd jobs around town. Go to the board on the sidewalk to start one. Be quick for a tip. Races start at the arches. With others online, you can share a job or race each other.'));
+  const p = G.player.p, R = work.run, far = (g: { at: readonly number[] }) => Math.hypot(g.at[0] - p.x, g.at[1] - p.z), did = (g: { id: string }) => G.s.stats['gig:' + g.id] ?? 0, Ms = [caperRow(), lightRow(), ...taleRows()]; b.append(h('p', 'pt', 'Odd jobs around town. Go to the board on the sidewalk to start one. Be quick for a tip. Races start at the arches. With others online, you can share a job or race each other.'));
   const M = together.busy, crews: HTMLElement[] = M && !R ? [li(null, `Waiting: ${together.about(M)?.n ?? ''}`, together.names(M), ['Leave', () => { together.quit(); close(); }])] : R ? [] : together.list.filter(c => together.free(c)).map(c => li(null, `${together.name(c.host)}: ${together.about(c)?.n ?? ''}`, `${c.k === 'race' ? 'A race' : 'A job to share'}. ${together.sides[c.k]!.bring(c)}`, ['Join', () => { void together.join(c); close(); }]));
-  const D = guide.on && guide.next(); list([...D ? [li(null, 'Your first day, with Dot', D.t, ['Skip', () => { close(); guide.skip(); }])] : [], ...crews, ...R ? [li(null, `Now: ${R.g.n}`, R.g.id === 'beach' ? `${work.made(R)} of ${R.L.length} bagged` : R.L[R.i] ? `Next: ${R.L[R.i].n}` : 'Waiting for the others', ['Quit', () => { work.stop(); close(); G.ui.toast('Job dropped. No pay for that one.', 'note'); }])] : [], ...Ms.map(M => li(null, `Mission: ${M.n}`, M.t, M.to ? ['Map', () => { G.game.mark(M.to!.x, M.to!.z, M.to!.n); close(); G.ui.toast(`Marked ${M.to!.n}`, 'note'); }] : undefined)), ...[...GIGS].sort((a, c) => far(a) - far(c)).map(g => li(null, `${g.n} · ${g.place}`, `${g.t} ${miles(far(g))} away${did(g) ? ` · done ${did(g)}×` : ''}`, ['Map', () => { G.game.mark(g.at[0], g.at[1], g.place); close(); G.ui.toast(`Marked ${g.place}`, 'note'); }])), ...raceRows().map(r => li(null, r.n, r.t, ['Map', () => { G.game.mark(r.x, r.z, r.n); close(); G.ui.toast(`Marked ${r.n}`, 'note'); }]))]);
+  const D = guide.on && guide.next(); list([...D ? [li(null, 'Your first day, with Dot', D.t, ['Skip', () => { close(); guide.skip(); }])] : [], ...crews, ...R ? [li(null, `Now: ${R.g.n}`, R.g.id === 'beach' ? `${work.made(R)} of ${R.L.length} bagged` : R.L[R.i] ? `Next: ${R.L[R.i].n}` : 'Waiting for the others', ['Quit', () => { work.stop(); close(); G.ui.toast('Job dropped. No pay for that one.', 'note'); }])] : [], ...errands.run ? [li(null, `Now: ${errands.run.j.n}`, `Next: ${errands.run.j.legs[errands.run.i]?.n ?? 'done'}`, ['Quit', () => { errands.stop(); close(); G.ui.toast('Job dropped. No pay for that one.', 'note'); }])] : [], ...Ms.map(M => li(null, `Mission: ${M.n}`, M.t, M.to ? ['Map', () => { G.game.mark(M.to!.x, M.to!.z, M.to!.n); close(); G.ui.toast(`Marked ${M.to!.n}`, 'note'); }] : undefined)), ...[...GIGS, ...AIR.map(j => ({ id: 'air:' + j.id, n: j.n, place: j.place, t: j.t, at: j.board }))].sort((a, c) => far(a) - far(c)).map(g => li(null, `${g.n} · ${g.place}`, `${g.t} ${miles(far(g))} away${did(g) ? ` · done ${did(g)}×` : ''}`, ['Map', () => { G.game.mark(g.at[0], g.at[1], g.place); close(); G.ui.toast(`Marked ${g.place}`, 'note'); }])), ...raceRows().map(r => li(null, r.n, r.t, ['Map', () => { G.game.mark(r.x, r.z, r.n); close(); G.ui.toast(`Marked ${r.n}`, 'note'); }]))]);
 }

@@ -1211,6 +1211,28 @@
   "changes": "levelled, converted to an 88 kbps MP3"
  },
  {
+  "id": "Porch Blues",
+  "use": "sound music",
+  "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100108",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kevin MacLeod (incompetech.com)"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
+  "id": "Dreamy Flashback",
+  "use": "sound music",
+  "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100532",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "authors": [
+   "Kevin MacLeod (incompetech.com)"
+  ],
+  "changes": "levelled, converted to an 88 kbps MP3"
+ },
+ {
   "id": "One Eyed Ghost",
   "use": "sound music",
   "source": "https://freemusicarchive.org/music/The_Crypts_1935/Its_A_Gosh_Darn_Crypts_Party/The_Crypts_-_01_-_One_Eyed_Ghostmp3",
@@ -3806,5 +3828,53 @@
   "authors": [
    "Rob Tuytel"
   ]
+ },
+ {
+  "id": "freesound 392635",
+  "use": "sound ours/birds",
+  "title": "birds.wav",
+  "source": "https://freesound.org/s/392635/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "romabelenya"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 184870",
+  "use": "sound ours/birds",
+  "title": "bird chirps5.wav",
+  "source": "https://freesound.org/s/184870/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "keweldog"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 182529",
+  "use": "sound ours/birds",
+  "title": "bird chirps2.wav",
+  "source": "https://freesound.org/s/182529/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "keweldog"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
+ },
+ {
+  "id": "freesound 372897",
+  "use": "sound ours/birds",
+  "title": "Bellingham Bird Call #1",
+  "source": "https://freesound.org/s/372897/",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authors": [
+   "FairhavenCollection"
+  ],
+  "changes": "cut, filtered, levelled and converted to MP3"
  }
 ]

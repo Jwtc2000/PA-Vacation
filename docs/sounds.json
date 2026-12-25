@@ -604,6 +604,26 @@
   ]
  },
  {
+  "file": "Porch Blues",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100108",
+  "used": [
+   "music"
+  ]
+ },
+ {
+  "file": "Dreamy Flashback",
+  "author": "Kevin MacLeod (incompetech.com)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100532",
+  "used": [
+   "music"
+  ]
+ },
+ {
   "file": "One Eyed Ghost",
   "author": "The Crypts!",
   "license": "CC BY 4.0",
@@ -2071,6 +2091,46 @@
   "page": "https://freesound.org/s/178889/",
   "used": [
    "ours/skid"
+  ]
+ },
+ {
+  "file": "birds.wav",
+  "author": "romabelenya",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/392635/",
+  "used": [
+   "ours/birds"
+  ]
+ },
+ {
+  "file": "bird chirps5.wav",
+  "author": "keweldog",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/184870/",
+  "used": [
+   "ours/birds"
+  ]
+ },
+ {
+  "file": "bird chirps2.wav",
+  "author": "keweldog",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/182529/",
+  "used": [
+   "ours/birds"
+  ]
+ },
+ {
+  "file": "Bellingham Bird Call #1",
+  "author": "FairhavenCollection",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/372897/",
+  "used": [
+   "ours/birds"
   ]
  }
 ]

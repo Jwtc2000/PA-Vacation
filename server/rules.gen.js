@@ -3506,6 +3506,139 @@ const RACES = [
 		top: 27
 	}
 ];
+// src/regions/pa/planes/jobs.ts
+const AIR = [
+	{
+		id: "mail",
+		n: "Mail flight",
+		place: "Port Angeles airport",
+		t: "Mail for Lawson Airpark and for the Coast Guard on Ediz Hook, then home. Land at each and stop. Gentle landings tip better.",
+		big: "MAIL PILOT WANTED",
+		board: [
+			-4612.4,
+			144.2,
+			2.85
+		],
+		pay: 170,
+		legs: [
+			{
+				k: "land",
+				x: 2352,
+				z: 4347,
+				n: "Lawson Airpark"
+			},
+			{
+				k: "land",
+				x: 1264,
+				z: -2548,
+				n: "Ediz Hook"
+			},
+			{
+				k: "land",
+				x: -5074,
+				z: -91,
+				n: "the airport"
+			}
+		]
+	},
+	{
+		id: "tour",
+		n: "Sightseeing flight",
+		place: "Port Angeles airport",
+		t: "One passenger, one camera. Fly through the rings over the Hook, the harbor and the college, then land back at the airport. No diving.",
+		big: "TOUR PILOT WANTED",
+		board: [
+			-4609.6,
+			145,
+			2.85
+		],
+		pay: 150,
+		legs: [
+			{
+				k: "ring",
+				x: -2830,
+				z: -1881,
+				h: 190,
+				n: "the start of Ediz Hook",
+				say: "So the whole harbor is behind this one strip of sand?"
+			},
+			{
+				k: "ring",
+				x: 1750,
+				z: -2560,
+				h: 170,
+				n: "the end of Ediz Hook",
+				say: "Hello, Coast Guard! Can they see me waving?"
+			},
+			{
+				k: "ring",
+				x: 215,
+				z: -420,
+				h: 150,
+				n: "City Pier",
+				say: "I had lunch down there! Everything is so small!"
+			},
+			{
+				k: "ring",
+				x: 1299,
+				z: 1975,
+				h: 300,
+				n: "Peninsula College",
+				say: "Oh, look at those mountains. I need a bigger camera."
+			},
+			{
+				k: "land",
+				x: -5074,
+				z: -91,
+				n: "the airport"
+			}
+		]
+	},
+	{
+		id: "drop",
+		n: "Trail crew supply drop",
+		place: "Lawson Airpark",
+		t: "Three crates for the trail crews up in the mountains. Fly low over each orange ring and let one go. It ends with the last crate.",
+		big: "DROP PILOT WANTED",
+		board: [
+			2568.4,
+			4030,
+			.25
+		],
+		pay: 190,
+		legs: [
+			{
+				k: "drop",
+				x: 418,
+				z: 9372,
+				n: "Heart O’ the Hills"
+			},
+			{
+				k: "drop",
+				x: 4405,
+				z: 11812,
+				n: "Lookout Rock"
+			},
+			{
+				k: "drop",
+				x: -5148,
+				z: 16509,
+				n: "Hurricane Ridge",
+				say: "The last one is a mile up, behind higher peaks. Climb before you go.",
+				wait: 220
+			}
+		]
+	}
+];
+function airKm(j) {
+	let d = 0, x = j.board[0], z = j.board[1];
+	for (const l of j.legs) {
+		d += Math.hypot(l.x - x, l.z - z);
+		x = l.x;
+		z = l.z;
+	}
+	return d / 1e3;
+}
 // src/regions/pa/work.ts
 const GIGS = [
 	{
@@ -4273,4 +4406,4 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-export { BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };
+export { AIR, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };

@@ -1,10 +1,12 @@
-/** What plays on the phone's music app outside the campus: porch and pier music first, then bands by kind, then the two songs the original game came with. `g` is the button a song is under. docs/pa/IDENTITY.md says what belongs here.
+/** What plays on the phone's music app outside the campus: porch and pier music first, then bands by kind. The two songs the original game came with are not in it. `g` is the button a song is under. docs/pa/IDENTITY.md says what belongs here.
  *  To add one: put it in tools/pa/make_music.py, list it here, and record its author and license. */
 export const EASY = 'Easygoing';
 export const SONGS = [
   { g: EASY, n: 'Cattails', a: 'Kevin MacLeod', f: 'pa/cattails.mp3' },
   { g: EASY, n: 'Clear Air', a: 'Kevin MacLeod', f: 'pa/clear_air.mp3' },
   { g: EASY, n: 'Surf Shimmy', a: 'Kevin MacLeod', f: 'pa/surf_shimmy.mp3' },
+  { g: EASY, n: 'Porch Blues', a: 'Kevin MacLeod', f: 'pa/porch_blues.mp3' },
+  { g: EASY, n: 'Dreamy Flashback', a: 'Kevin MacLeod', f: 'pa/dreamy_flashback.mp3' },
   { g: 'Punk', n: 'One Eyed Ghost', a: 'The Crypts!', f: 'pa/one_eyed_ghost.mp3' },
   { g: 'Punk', n: 'Salish Sea (electric)', a: 'Legally Blind', f: 'pa/salish_sea.mp3' },
   { g: 'Punk', n: 'Killer Rabbit', a: 'The Zombie Dandies', f: 'pa/killer_rabbit.mp3' },
