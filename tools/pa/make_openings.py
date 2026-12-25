@@ -68,13 +68,14 @@ def main():
     for j in J:
         K.update(j['colours'])
         for k, v in j['walls'].items(): b, e = map(int, k.split(':')); W[b][e] = v
+    PW = 'tools/regions/pa-walls.json'; PAINT = json.load(open(PW, encoding='utf8'))      # and the list wall_colors.py goes by
     HW = 'tools/regions/pa-house-walls.json'; head = open(HW, encoding='utf8').read().split('"walls"')[0]; CLAD = json.load(open(HW, encoding='utf8'))['walls']      # the list make_walls.py goes by: kept in step
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; road = lambda c: [LineString(list(zip(q['p'][::2], q['p'][1::2]))) for q in c.get('r', []) if len(q['p']) > 3]
     for f, c in C.items():
         R = None
         for b in c.get('b', []):
             i = b['i']
-            if str(i) in K and not b.get('fa') and not b.get('mo'): t = K[str(i)]; b['c'] = calm(t['c']) if 'c' in t else b['c']; b.update({'tr': t['f']} if t.get('f') else {}); m = {'brick': {'mt': 'brick'}, 'stucco': {'sd': 2}, 'up': {'sd': 1}}.get(t.get('m'), {}); b.update(m); b.pop('mt', None) if 'sd' in m else None; CLAD[str(i)] = [b['mt'], b['c']] if b.get('mt') else b['sd'] if 'sd' in m or str(i) in CLAD else None; n['buildings in their colour'] += 1
+            if str(i) in K and not b.get('fa') and not b.get('mo'): t = K[str(i)]; b['c'] = calm(t['c']) if 'c' in t else b['c']; PAINT.update({str(i): b['c']} if 'c' in t else {}); b.update({'tr': t['f']} if t.get('f') else {}); m = {'brick': {'mt': 'brick'}, 'stucco': {'sd': 2}, 'up': {'sd': 1}}.get(t.get('m'), {}); b.update(m); b.pop('mt', None) if 'sd' in m else None; CLAD[str(i)] = [b['mt'], b['c']] if b.get('mt') else b['sd'] if 'sd' in m or str(i) in CLAD else None; n['buildings in their colour'] += 1
             if i not in W or b.get('fa') or b.get('mo') or b.get('gh') or b['s'] not in ('house', 'shed'): b.pop('op', None) if i in W else None; continue
             for q in ('dc', 'op'): b.pop(q, None)
             m = len(b['p']) // 2; frame = K.get(str(i), {}).get('f', WHITE); home = b['s'] == 'house'; V = {e: v for e, v in W[i].items() if e < m and wall(b, e)[3] >= .9}; en = b.get('en') or []; main_ = next((q for q in en if q[4]), en[0] if en else None)
@@ -153,6 +154,7 @@ def main():
         s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
         if s != open(f, encoding='utf8').read(): open(f, 'w', encoding='utf8').write(s); n['chunks written'] += 1
     open(HW, 'w', encoding='utf8').write(head + '"walls":{\n' + ',\n'.join(f'"{k}":{json.dumps(v)}' for k, v in sorted(CLAD.items(), key=lambda q: int(q[0])) if v is not None) + '\n}}\n')
+    json.dump({int(k): v for k, v in PAINT.items()}, open(PW, 'w'), separators=(',', ':'), sort_keys=True)
     if '-v' in sys.argv: [print(*q) for q in LOST]
     print(', '.join(f'{v} {k}' for k, v in n.items()))
 
