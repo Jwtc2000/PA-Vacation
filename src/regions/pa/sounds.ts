@@ -85,7 +85,7 @@ export class PaSounds {
   /** The player's engine: silent until the door has shut and the starter has turned, then quieter the longer it runs at one speed. */
   engine(load: number, loud: number) {
     const type = this.in?.type ?? '', k = kindOf(type, CARS[type]?.len ?? 4.5); if (this.mine && this.mineOf !== type) { this.mine.stop(); this.mine = undefined; } if (!this.mine) { this.mine = this.motor(k, this.d.bus('sfx'), this.pitch(type)); this.mineOf = type; this.box = new Auto(); }
-    const B = this.box.step(G.veh.cur?.speed ?? 0, load, this.dt), v = loud * this.eased(B.rpm, B.load); this.mineT = this.t; this.mine?.set(turns[k](B.rpm), v * EVEN[k] * (.42 + B.load * .5 + B.rpm / 6000 * .3), 1800 + B.load * 6000 + B.rpm * .5);
+    const cur = G.veh.cur, B = cur?.kind === 'plane' ? { rpm: 1500 + load * 2400 + cur.speed * 9, load } /* no gears */ : this.box.step(cur?.speed ?? 0, load, this.dt), v = loud * this.eased(B.rpm, B.load); this.mineT = this.t; this.mine?.set(turns[k](B.rpm), v * EVEN[k] * (.42 + B.load * .5 + B.rpm / 6000 * .3), 1800 + B.load * 6000 + B.rpm * .5);
   }
   private eased(rpm: number, load: number) { const dt = this.dt; this.steady = Math.abs(rpm - this.rpm) > 160 || load > .92 && this.steady < 2 ? Math.max(0, this.steady - dt * 6) : this.steady + dt; this.rpm += (rpm - this.rpm) * Math.min(1, dt * 1.2); return .75 * cruise(this.steady) * clamp((this.t - this.inAt - .7) / .5, 0, 1); }
   /** The tire squeal is one short loop, so its pitch wanders. */

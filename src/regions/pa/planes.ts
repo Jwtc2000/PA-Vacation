@@ -25,20 +25,24 @@ const fin = (k: Kit, z: number, y: number, h: number, c: string) => k.ext([[z + 
 const prop = (k: Kit, x: number, y: number, z: number, r: number, blades: number, c: string) => { k.lathe([[.15, 0], [.13, .14], [.06, .27], [0, .3]], { p: [x, y, z], r: [Math.PI / 2, 0, 0], c, g: .3 }, 12); for (let i = 0; i < blades; i++) { const a = .5 + i * Math.PI * 2 / blades; k.box(.13, r, .03, { p: [x - Math.sin(a) * r / 2, y + Math.cos(a) * r / 2, z + .06], r: [0, 0, a], c: '#26282a', g: .5 }); } };
 
 /** A four-seater with its wing on top, held by struts. */
-function highWing(k: Kit, base: string, stripe: string) {
+function highWing(k: Kit, base: string, stripe: string, still = true) {
   hull(k, [[2.55, 1.25, .3, .3], [2.2, 1.25, .48, .42], [1.15, 1.3, .54, .5], [.55, 1.5, .56, .72], [-.95, 1.52, .55, .68], [-2, 1.5, .36, .42], [-5.1, 1.62, .1, .16]], [1.05, .5, .35, -.35, -.45, -1.2, -1.7, -3.4],
     (z, u) => u > .35 && u < .93 && z < 1 && z > -1.7 && !(z < .5 && z > .35) && !(z < -.35 && z > -.45) ? GLASS : u > -.3 && u < .12 ? stripe : base);
-  wing(k, 5.5, 1.63, 1.1, 1.05, 2.28, .16, base, stripe); wing(k, 1.75, 1.05, .75, -4.15, 1.62, .07, base); fin(k, -4.2, 1.65, 1.15, stripe); prop(k, 0, 1.25, 2.55, .95, 2, stripe);
+  wing(k, 5.5, 1.63, 1.1, 1.05, 2.28, .16, base, stripe); wing(k, 1.75, 1.05, .75, -4.15, 1.62, .07, base); fin(k, -4.2, 1.65, 1.15, stripe); if (still) prop(k, 0, 1.25, 2.55, .95, 2, stripe);
   for (const e of [-1, 1]) { k.cyl(.035, .035, 2.35, { p: [e * 1.55, 1.6, .25], r: [0, 0, -e * 1.02], c: base, g: .4 }, 8); k.cyl(.03, .04, 1.1, { p: [e * .82, .62, -.35], r: [0, 0, e * .75], ...METAL }, 8); wheel(k, e * 1.25, -.35, .22, base); }
   k.cyl(.035, .035, .7, { p: [0, .6, 1.75], ...METAL }, 8); wheel(k, 0, 1.75, .18, base);
 }
 /** A four-seater with its wing below. */
-function lowWing(k: Kit) {
+function lowWing(k: Kit, still = true) {
   const base = '#ece9e0', stripe = '#1f3d63';
   hull(k, [[2.5, 1.12, .3, .28], [2.1, 1.12, .5, .42], [.9, 1.15, .56, .5], [.2, 1.35, .57, .7], [-1, 1.36, .54, .68], [-2, 1.26, .36, .46], [-4.6, 1.35, .09, .15]], [.8, -.25, -.35, -1.3, -1.6, -3.2], (z, u) => u > .3 && u < .94 && z < .85 && z > -1.6 && !(z < -.25 && z > -.35) ? GLASS : u > -.25 && u < .1 ? stripe : base);
-  wing(k, 4.9, 1.75, 1.15, 1, .78, .17, base, stripe); wing(k, 1.7, .85, .7, -3.8, 1.36, .07, base); fin(k, -3.75, 1.4, 1.1, stripe); prop(k, 0, 1.12, 2.5, .92, 2, stripe);
+  wing(k, 4.9, 1.75, 1.15, 1, .78, .17, base, stripe); wing(k, 1.7, .85, .7, -3.8, 1.36, .07, base); fin(k, -3.75, 1.4, 1.1, stripe); if (still) prop(k, 0, 1.12, 2.5, .92, 2, stripe);
   for (const e of [-1, 1]) { k.cyl(.04, .04, .5, { p: [e * 1.5, .5, 0], ...METAL }, 8); wheel(k, e * 1.5, 0, .21, base); } k.cyl(.035, .035, .6, { p: [0, .5, 1.7], ...METAL }, 8); wheel(k, 0, 1.7, .18, base);
 }
+/** The same planes for players to fly (planes/): the body without its propeller, and the propeller around its own middle, which stands at HUB. */
+export const flyer = (k: Kit, id: 'redtail' | 'bluetail' | 'lowwing') => id === 'lowwing' ? lowWing(k, false) : id === 'redtail' ? highWing(k, '#efede6', '#a8322a', false) : highWing(k, '#e7dfc8', '#2d5a86', false);
+export const airscrew = (k: Kit, id: 'redtail' | 'bluetail' | 'lowwing') => prop(k, 0, 0, 0, id === 'lowwing' ? .92 : .95, 2, { redtail: '#a8322a', bluetail: '#2d5a86', lowwing: '#1f3d63' }[id]);
+export const HUB = { redtail: [0, 1.25, 2.55], bluetail: [0, 1.25, 2.55], lowwing: [0, 1.12, 2.5] } as Record<string, [number, number, number]>;
 /** A single-engine turboprop that carries freight: tall, long, with a pod under its belly. */
 function freight(k: Kit) {
   const base = '#e8e8e4', stripe = '#2f6b62';
@@ -50,7 +54,7 @@ function freight(k: Kit) {
 const post = (k: Kit, h: number) => k.cyl(.035, .05, h, { p: [0, h / 2, 0], c: '#d9732a', g: .7 }, 8);
 /** Model by prop name: how far away it is still drawn, and how to build it. */
 export const PLANES: Record<string, [number, (k: Kit) => void]> = {
-  plane: [900, k => highWing(k, '#efede6', '#a8322a')], planeb: [900, k => highWing(k, '#e7dfc8', '#2d5a86')], planec: [900, lowWing], planed: [1100, freight],
+  plane: [900, k => highWing(k, '#efede6', '#a8322a')], planeb: [900, k => highWing(k, '#e7dfc8', '#2d5a86')], planec: [900, k => lowWing(k)], planed: [1100, freight],
   rwyred: [700, k => { k.cyl(.05, .07, .3, { p: [0, .15, 0], c: '#c9a227', g: .7 }, 8); k.sph(.1, { p: [0, .36, 0], c: '#ff3a26', e: 8 }, 8); }],
   papi: [900, k => { for (const x of [-.45, .45]) k.cyl(.03, .03, .4, { p: [x, .2, 0], ...METAL }, 6); k.rbox(1.2, .35, .8, .05, { p: [0, .55, 0], c: '#d9732a', g: .6 }); for (const x of [-.35, 0, .35]) k.cyl(.1, .1, .03, { p: [x, .56, .41], r: [Math.PI / 2, 0, 0], c: '#fff3dc', e: 9 }, 10); }],
   approach: [900, k => { post(k, .9); k.cyl(.12, .09, .2, { p: [0, .98, .04], r: [1.3, 0, 0], c: '#c9a227', g: .6 }, 10); k.cyl(.1, .1, .03, { p: [0, 1, .15], r: [1.3, 0, 0], c: '#fff1d6', e: 9 }, 10); }],

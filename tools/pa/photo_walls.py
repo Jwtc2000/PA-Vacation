@@ -285,7 +285,182 @@ def laurel():
 
 
 # Which shop has which sign, from the left, where the order along the wall in the map data is not the photo's
-ORDER = {(302, 3): ('Sea Otter Clothing', 'Sandpiper Gallery', 'Sandpiper Salon', 'Hemlock Bakery'), (231, 3): ('Geoduck Pizza', 'Geoduck Scoops', 'Orca Chicken', "Sou'wester Pub")}
+ORDER = {(302, 3): ('Sea Otter Clothing', 'Sandpiper Gallery', 'Sandpiper Salon', 'Hemlock Bakery'), (498, 7): ('Gull Sweets', 'Foghorn Sports Center', 'Sitka Books', 'Cormorant Espresso', 'Harbor Boutique'), (231, 3): ('Geoduck Pizza', 'Geoduck Scoops', 'Orca Chicken', "Sou'wester Pub")}
+
+
+def corner():
+    """More of Front and First Street, west of Lincoln Street. Here x and h are picture dots of a view square to the wall, not metres."""
+    PANE, SILVER = '#33393b', '#9da09c'
+    # ---- 433: a green pressed-metal front with rust-red trim, two shop windows under small panes; its long side by the parking lot is red boards
+    GREEN, RUST = '#48685b', '#7d4a40'
+    w = Wall(433, 2, 232, 398, .0243, -.0264); w.panel(232, 825, 398, 130, GREEN, 'siding').box(232, 825, 152, 142, RUST, 0, .12).box(232, 825, 140, 129, RUST, 0, .22)
+    for a, b, p, q in ((248, 533, 355, 433), (551, 806, 655, 678)):
+        w.box(a - 4, b + 3, 225, 212, RUST, 0, .1).win(a, b, 266, 226, 7 if a < 300 else 6, frame=RUST, glass=PANE, o=.08).box(a - 4, b + 3, 270, 264, RUST, 0, .1).win(a, b, 284, 270, 7 if a < 300 else 6, frame='#5a4a42', glass='#59646a', o=.07).box(a - 2, b + 2, 398, 368, GREEN, 0, .12)
+        w.panel(p, q, 398, 288, '#241f1c', 'plaster', .07).win(a, p, 368, 288, 2, frame=RUST, glass=PANE, o=.13).win(q, b, 368, 288, 2, frame=RUST, glass=PANE, o=.13)
+    w.door(380, 420, 394, 296, '#8c2f2a', 1).door(657, 677, 394, 296, '#8c2f2a', 1).sign(355, 682, 196, 168, .07)
+    w = Wall(433, 3); w.panel(0, 25.8, 0, 7.1, '#843b35', 'siding').box(0, 25.8, 6.95, 7.2, '#5d2f2b', 0, .08)
+
+    # ---- 447: white plaster with a moulded cornice, yellow and black boards along the top of two dark shop windows on brick feet, a brown fin between them
+    WHITE1, YELLOW, BLACK = '#a9acae', '#c5b62c', '#1d1e1f'
+    w = Wall(447, 2, 297, 405, .0226, -.0236); w.panel(297, 974, 405, 150, WHITE1).box(297, 974, 176, 138, WHITE1, -.3, .03).box(297, 974, 150, 143, '#8d9091', 0, .18).box(297, 974, 143, 136, WHITE1, -.3, .3).box(297, 974, 136, 130, '#6d7072', -.3, .42).box(297, 974, 240, 235, '#94979a', 0, .06)
+    for a in (302, 944): w.box(a, a + 9, 164, 150, '#8d9091', 0, .3).box(a + 14, a + 23, 164, 150, '#8d9091', 0, .3)
+    for a, b, (p, q), m in ((335, 580, (390, 523), (452, 487)), (622, 932, (703, 843), (703, 737))):
+        w.panel(a, b, 400, 243, '#231f1e', 'plaster', .04).box(a, p, 286, 247, YELLOW, 0, .1).box(p, q, 286, 243, BLACK, 0, .1).box(q, b, 286, 243, YELLOW, 0, .1)
+        for x, y in ((p, q),):      # white hills on the black boards
+            for k in range(4): c = x + (y - x) * (k + .5) / 4; w.bar(c - 14, c, 256, 248 + k % 2 * 3, '#d8dad8', .05, .12).bar(c, c + 14, 248 + k % 2 * 3, 256, '#d8dad8', .05, .12)
+        w.win(a, m[0] - 3, 376, 290, 2, frame='#3a3431', glass=PANE, o=.09).win(m[1] + 3, b, 376, 290, 2 if a < 400 else 4, frame='#3a3431', glass=PANE, o=.09).box(a, m[0] - 3, 400, 376, '#6e453a', 0, .14, 'brick').box(m[1] + 3, b, 400, 376, '#6e453a', 0, .14, 'brick').door(m[0], m[1], 400, 303, SILVER, 1)
+    w.box(588, 612, 285, 172, '#432722', 0, .5).sign(420, 487, 283, 258, .12)
+
+    # ---- 451: the shoe store, one tall cream board front with big blue letters under a dark blue cornice, cream shop windows below and a blue-framed doorway
+    CREAM, NAVY, TRIM = '#a89880', '#2c3350', '#b7a894'
+    w = Wall(451, 3, -64, 1405, .0242, -.0246); w.panel(-64, 473, 1405, 1190, CREAM).box(-64, 473, 1210, 1050, CREAM, -.3, .04).box(-64, 475, 1053, 1026, NAVY, -.3, .2).box(-64, 475, 1026, 1016, '#23283c', -.35, .45).box(-64, 475, 1209, 1196, NAVY, 0, .14).panel(473, 600, 1405, 1190, '#8f836f', 'siding')
+    for k in range(7): w.box(-45 + k * 82, -39 + k * 82, 1046, 1028, '#7e3a34', .1, .4)
+    w.box(473, 510, 1390, 1306, '#b0a48e', 0, .3).sign(-20, 398, 1180, 1072, .08)
+    w.box(-64, 473, 1222, 1211, TRIM, 0, .1).panel(-55, 460, 1390, 1222, '#2a2522', 'plaster', .05)
+    for a, b, n in ((-48, 20, 2), (82, 145, 2), (216, 285, 2), (290, 318, 1), (388, 460, 2)): w.win(a, b, 1355, 1224, n, 2, frame=TRIM, glass=PANE, o=.12).box(a, b, 1390, 1355, TRIM, 0, .16)
+    w.win(27, 78, 1284, 1230, frame=TRIM, glass=PANE, o=.08).door(38, 74, 1385, 1288, '#6b4a30', 1).win(325, 382, 1254, 1230, frame=TRIM, glass=PANE, o=.08).door(328, 353, 1378, 1262, '#6f4a2c', 1).door(355, 380, 1378, 1262, '#6f4a2c', 1)
+    for a in (147, 205): w.box(a, a + 10, 1388, 1220, NAVY, 0, .2)
+    w.panel(157, 205, 1388, 1222, '#1b1918', 'plaster', .07).door(166, 196, 1385, 1262, '#2e2a28', 1)
+    w = Wall(451, 2); w.panel(0, 29.2, 0, 4.9, '#9a8d77', 'siding').box(0, 29.2, 4.85, 8.4, '#9a8d77', -.3, .03, 'siding').box(0, 29.2, 8.35, 8.55, '#5a5550', -.35, .1)
+    for x in (13.3, 16, 18.4): w.box(x, x + 1.15, 5.5, 7.7, NAVY, 0, .08).box(x + .14, x + 1.01, 5.65, 7.55, '#59636b', .05, .1)
+
+    # ---- 484: a cream board framed in green and dark red over a thin green canopy on rods, antique shops behind glass, green piers
+    CREAM, GREEN, RED = '#a3966f', '#3f6757', '#4f2522'
+    w = Wall(484, 0, 520, 1431, .01805, -.0211); w.panel(520, 1373, 1431, 1105, GREEN).box(520, 1373, 1190, 1105, GREEN, -.3, .03).box(545, 1337, 1258, 1128, RED, 0, .05).box(552, 1318, 1200, 1136, CREAM, 0, .08).box(545, 1318, 1258, 1212, CREAM, 0, .08).box(520, 1373, 1108, 1100, '#2f3330', 0, .12)
+    w.box(520, 1390, 1272, 1255, GREEN, 0, 1.1)
+    for x in (540, 695, 865, 1020, 1185, 1345): w.bar(x, x + 45, 1216, 1256, '#3a3f3c', .05, .5)
+    w.panel(562, 1332, 1408, 1272, '#28221f', 'plaster', .05)
+    for a, b in ((562, 590), (612, 726), (803, 920), (993, 1072), (1150, 1262), (1300, 1328)): w.win(a, b, 1388, 1278, 2 if b - a > 100 else 1, frame=SILVER, glass=PANE, o=.1).box(a, b, 1408, 1388, '#4b2c26', 0, .12, 'brick')
+    w.panel(922, 988, 1408, 1272, GREEN, o=.12).door(734, 780, 1400, 1300, SILVER, 1).door(842 + 22, 842 + 58, 1400, 1300, SILVER, 1).door(1094, 1142, 1400, 1300, SILVER, 1).box(932, 980, 1370, 1300, '#a08a5c', .1, .18).sign(936, 976, 1350, 1318, .2).sign(880, 1022, 1166, 1145, .14).sign(618, 720, 1300, 1284, .13)
+
+    # ---- 345: the corner block of 1915, brown-grey plaster, seven sash windows over dark shops on First Street and eight bays of three down Laurel Street
+    WALL, FRAME, BLACK, PALE = '#66605a', '#b0a895', '#26282b', '#958e7c'
+    w = Wall(345, 0, -206, 1926, .0188, -.0197); w.panel(-206, 618, 1926, 1466, WALL).box(-206, 618, 1550, 1466, WALL, -.3, .035).box(-206, 618, 1472, 1462, '#4a4b4c', 0, .25).box(-206, 618, 1742, 1722, PALE, 0, .14).box(128, 282, 1526, 1480, '#b5ab95', 0, .06).box(140, 270, 1494, 1484, '#6b3a34', .05, .09).box(180, 230, 1520, 1503, '#6b3a34', .05, .09)
+    for x in (-153, -53, 47, 168, 290, 390, 487): w.win(x, x + 75, 1673, 1580, 1, 2, frame=FRAME, glass='#6f7d79').box(x, x + 75, 1580, 1574, '#5a3330', 0, .07)
+    w.box(-206, 618, 1772, 1742, BLACK, 0, .1).skirt(210, 640, 1790, 1750, BLACK, 1.3, 210, 640).panel(-190, 605, 1905, 1772, '#28231f', 'plaster', .05)
+    for a, b in ((-170, -52), (78, 192), (228, 410)): w.win(a, b, 1890, 1780, 2 if b - a > 150 else 1, frame='#d6d4cc' if a == 78 else '#4a443c', glass=PANE, o=.1).box(a, b, 1926, 1890, '#8d8478', 0, .14, 'brick')
+    w.door(-32, 20, 1905, 1795, '#4b2c26', 1).door(470, 545, 1912, 1782, SILVER, 1).ledge(412, 440, 1926, 1782, '#8a867c').ledge(565, 618, 1926, 1782, '#8a867c')
+    w = Wall(345, 1, -489, 379, .0448, -.04355); w.panel(-489, 436, 379, 168, WALL).box(-489, 436, 195, 168, WALL, -.3, .035).box(-489, 436, 170, 166, '#4a4b4c', 0, .25).box(-489, 436, 272, 263, PALE, 0, .14)
+    for k in range(8):
+        g = 331 - 114.3 * k
+        for a, b in ((0, 21), (31, 57), (68, 89)): w.win(g + a, g + b, 246, 210, 1, 2, frame=FRAME, glass='#6f7d79')
+        a, b = g - 8, g + 92
+        if k == 7: continue         # the corner shop goes round the corner
+        w.panel(a, b, 372, 274, '#28231f', 'plaster', .05)
+        if k == 1: w.box(a, b, 308, 275, '#8a6238', 0, .1, 'planks').box(a + 42, a + 58, 306, 278, '#24211f', .1, .5)
+        else: w.win(a, b, 303, 275, 11, frame='#8f897c', glass='#454b4b', o=.09).box(a - 2, b + 2, 308, 303, PALE, 0, .16)
+        shop = [(a + 26, b), (a, a + 74), (a, a + 62), (a + 26, b)][k % 4]; d = a + 5 if k % 4 in (0, 3) else a + 78 if k % 4 == 1 else a + 70
+        w.win(*shop, 355, 309, 2, frame='#4a443c', glass=PANE, o=.1).box(*shop, 372, 355, '#c0bcb0' if k == 0 else '#5d564e', 0, .13, 'brick').door(d, d + 20, 371, 314, '#4a3a30' if k else '#3a2f29', 1)
+        if k in (0, 1, 2, 3): w.sign(*((a + 30, b - 12) if k != 1 else (a + 6, a + 38)), 301 if k != 1 else 303, 289 if k != 1 else 284, .14)
+    w.box(-489, -392, 300, 278, BLACK, 0, .1).skirt(-500, -392, 311, 300, BLACK, 1.3, -500, -392).ledge(-489, -472, 379, 311, '#8a867c').ledge(-410, -392, 379, 311, '#8a867c').win(-470, -412, 362, 311, 3, frame='#4a443c', glass=PANE, o=.1).box(-470, -412, 379, 362, '#8a867c', 0, .12).box(-440, -424, 298, 282, '#b9bab6', .1, .6)
+
+    # ---- 498: the four-storey hotel of tan brick: a band of brick lozenges between stone pegs, a carved stone strip over the entrance, dark shops between grey piers; the west third is paler and plain
+    BRICK, LIGHT, STONE, DUSK, PIER, IRON = '#7d634c', '#937860', '#ab9c84', '#2b2a2c', '#77706f', '#33292a'
+    w = Wall(498, 7, 127, 1050, .03377, -.0327); P5 = 1016; P6 = 1267; END = 1510; w.panel(127, P5, 1050, 591, BRICK, 'brick').panel(P5, END, 1050, 591, LIGHT, 'brick').box(127, END, 598, 590, '#3a3534', 0, .22)
+    w.box(127, P5, 602, 597, STONE, 0, .1).box(127, P5, 643, 638, STONE, 0, .07)
+    for x in (127, 298, 472, 643, 828, P5 - 6): w.box(x, x + 7, 656, 596, STONE, 0, .2)
+    for a, b in ((134, 298), (305, 472), (479, 520), (592, 643), (650, 828), (835, P5 - 6)):
+        n = max(1, round((b - a) / 20)); t = (b - a) / n
+        for k in range(n): w.bar(a + t * k, a + t * (k + .5), 635, 606, '#42322a', .1, .05).bar(a + t * (k + .5), a + t * (k + 1), 606, 635, '#42322a', .1, .05).bar(a + t * k, a + t * (k + .5), 606, 635, '#42322a', .1, .05).bar(a + t * (k + .5), a + t * (k + 1), 635, 606, '#42322a', .1, .05)
+    for x in (P5 + 40, P5 + 126, P6 - 40, P6 + 47, P6 + 130, END - 25): w.box(x, x + 20, 668, 604, LIGHT, 0, .12, 'brick')
+    cols = [160, 239, 327, 409, 667, 752, 848, 937, 1060, 1147, 1235, 1325, 1412]
+    for x in cols:
+        for lo, hi in ((695, 650), (777, 731), (858, 813)): w.win(x, x + 38, lo, hi, 1, 2, frame='#2c2a2b', glass='#7b8a90').box(x - 3, x + 41, lo + 4, lo, STONE if x < P5 else LIGHT, 0, .12)
+    w.box(526, 588, 860, 628, STONE, 0, .1).box(516, 598, 862, 815, STONE, 0, .08).box(520, 594, 632, 622, STONE, 0, .16)
+    for lo, hi in ((692, 646), (774, 730), (858, 814)): w.win(536, 575, lo, hi, 1, 2, frame='#2c2a2b', glass='#7b8a90', o=.14)
+    for lo, hi in ((726, 698), (808, 781)): w.box(538, 573, lo, hi, '#8a7c66', .1, .13).bar(543, 568, lo - 3, hi + 3, '#c0b196', .07, .16).bar(543, 568, hi + 3, lo - 3, '#c0b196', .07, .16)
+    w.box(127, END, 868, 860, IRON, 0, .22).box(127, END, 896, 868, PIER, 0, .1).box(127, END, 902, 895, IRON, 0, .16).panel(133, END - 6, 1036, 902, DUSK, 'plaster', .05)
+    for x in (127, 296, 818, P5 - 4, P6 - 5, END - 12): w.box(x, x + 9, 1050, 862, PIER, 0, .24).box(x + 1, x + 8, 862, 842 if x < END - 20 else 858, PIER, 0, .2)
+    for x in (462, 632): w.box(x, x + 16, 1050, 846, PIER, 0, .34).box(x + 3, x + 13, 846, 834, PIER, 0, .3)
+    w.box(480, 630, 899, 864, '#87857f', .1, .24).box(518, 536, 899, 864, DUSK, .2, .26).box(536, 572, 899, 864, DUSK, .2, .26).box(572, 590, 899, 864, DUSK, .2, .26)
+    for a, b, p, q in ((539, 554, 882, 867), (554, 569, 867, 882), (539, 554, 882, 897), (554, 569, 897, 882), (546, 554, 882, 874), (554, 562, 874, 882), (546, 554, 882, 890), (554, 562, 890, 882)): w.bar(a, b, p, q, '#a98a72', .07, .28)
+    w.box(458, 652, 953, 945, '#2a1f1f', 0, 1.9)      # the canopy over the entrance
+    for a, b, n in ((152, 288, 7), (310, 455, 8), (482, 630, 7), (652, 804, 8), (830, 1000, 8), (P5 + 25, P6 - 12, 9), (P6 + 14, END - 26, 9)): w.win(a, b, 938, 908, n, frame='#3d3b3c', glass='#4d585c', o=.09)
+    for a, b, n in ((152, 200, 1), (240, 288, 1), (310, 352, 1), (412, 455, 1), (482, 508, 1), (592, 630, 1), (652, 742, 2), (764, 804, 1), (830, 905, 2), (932, 1000, 2), (P5 + 25, P5 + 100, 2), (P6 - 70, P6 - 12, 1), (P6 + 14, P6 + 80, 2), (P6 + 120, END - 26, 3)): w.win(a, b, 1018, 942, n, frame='#3d3b3c', glass=PANE, o=.1).box(a, b, 1034, 1018, IRON, 0, .13)
+    for a, b in ((206, 236), (360, 382), (384, 406), (524, 552), (556, 584), (744, 762), (908, 930), (P5 + 118, P5 + 146), (P6 + 86, P6 + 114)): w.door(a, b, 1034, 950, '#2c2422', 1)
+    w.sign(202, 236, 945, 930, .2).sign(660, 798, 944, 912, .13).sign(845, 985, 944, 912, .13).sign(P5 + 68, P5 + 108, 945, 918, .2).sign(P6 + 24, P6 + 76, 1008, 985, .14).box(536, 584, 942, 932, '#c9ccc8', .1, .14)
+
+    # ---- 475: dark green-grey plaster; a rust-red board fascia under a black metal roof over the restaurant's windows, a smaller one over the shop beside the hotel
+    GREY, RUST, ROOF, FOOT = '#575b51', '#5f2f24', '#23272a', '#4d2c22'
+    w = Wall(475, 5, 18, 1555, .02425, -.02194); w.panel(18, 1090, 1555, 1312, GREY).box(18, 1090, 1316, 1306, '#5d605a', 0, .12).panel(18, 640, 1555, 1488, FOOT, 'brick', .05)
+    w.box(18, 640, 1388, 1345, RUST, 0, 1).skirt(18, 645, 1346, 1330, ROOF, 1.1, 40, 640).panel(24, 634, 1488, 1388, '#28221f', 'plaster', .06)
+    for a, b, n in ((24, 120, 2), (130, 312, 3), (322, 502, 1), (510, 632, 2)): w.win(a, b, 1482, 1390, n, frame='#4a443c', glass='#4b4640', o=.1)
+    for a, b, q in ((132, 180, 1430), (190, 245, 1430), (255, 308, 1418), (512, 566, 1424), (574, 630, 1424)): w.box(a, b, q, 1393, '#a8a495', .1, .13)
+    for a, b in ((328, 376), (496, 436)):
+        for k in range(4): w.bar(*((a + k * 9, a + 9 + k * 10) if a < b else (a - 9 - k * 10, a - k * 9)), *((1470 - k * 20, 1396) if a < b else (1396, 1470 - k * 20)), '#aaa69a', .16, .14)
+    w.door(388, 446, 1530, 1396, '#2d2320', 1).sign(396, 438, 1428, 1420, .2)
+    w.box(850, 1046, 1385, 1354, '#383b34', 0, .05).box(822, 1070, 1430, 1398, RUST, 0, .95).skirt(818, 1074, 1399, 1386, ROOF, 1.05, 826, 1068).panel(822, 1046, 1532, 1430, '#28221f', 'plaster', .06).win(824, 882, 1488, 1432, frame='#4a443c', glass='#4b4640', o=.1).win(952, 1030, 1490, 1432, 2, frame='#4a443c', glass='#4b4640', o=.1).door(912, 948, 1530, 1434, '#2f2926', 1).box(822, 905, 1555, 1490, FOOT, 0, .1, 'brick').box(952, 1040, 1555, 1490, FOOT, 0, .1, 'brick')
+
+    # ---- 355: an empty shop, three courses of old dark brick over a black ledge and sand-grey plaster with two long windows papered up inside
+    SAND, OLD = '#979083', '#573733'
+    w = Wall(355, 0, 475, 1875, .0321, -.0321); w.panel(475, 945, 1875, 1736, SAND).box(475, 938, 1738, 1672, OLD, -.3, .04, 'brick').box(475, 945, 1672, 1667, '#2e2a29', -.35, .14).box(475, 938, 1694, 1690, '#38221f', 0, .1).box(475, 938, 1717, 1713, '#38221f', 0, .1).box(938, 945, 1738, 1670, '#b5ad9c', -.3, .08).box(475, 945, 1748, 1737, '#1f1f20', 0, .55)
+    w.win(496, 658, 1840, 1767, 4, frame='#26282a', glass='#6d7269', o=.08).box(498, 656, 1782, 1768, '#1f2122', .06, .12).door(548, 574, 1850, 1786, '#4f4a43', 1).door(576, 602, 1850, 1786, '#4f4a43', 1).win(683, 919, 1843, 1768, 6, frame='#26282a', glass='#9b9c90', o=.08).box(686, 916, 1788, 1771, '#26282a', .06, .12).box(690, 915, 1775, 1773, '#d6d2a8', .1, .14)
+
+    # ---- 388: tall ribbed metal over the same black ledge, a door and a long dark shop window below
+    RIB = '#918b80'
+    w = Wall(388, 1, 490, 1366, .0367, -.0382); w.panel(490, 945, 1366, 1258, SAND).box(490, 942, 1262, 1129, RIB, -.3, .05, 'stucco').box(490, 945, 1130, 1125, '#2b2b2c', -.35, .16).box(490, 945, 1267, 1257, '#1f1f20', 0, .55)
+    for k in range(38): w.box(493 + k * 11.9, 495 + k * 11.9, 1256, 1131, '#7a756b', 0, .09)
+    w.panel(498, 542, 1352, 1276, '#24211f', 'plaster', .05).door(506, 532, 1350, 1282, '#2d2826', 1).win(557, 894, 1342, 1268, 6, frame='#26282a', glass=PANE, o=.08).box(560, 892, 1281, 1270, '#7d5a3c', .06, .11).box(781, 803, 1339, 1296, '#4f8fc0', .06, .12).box(806, 824, 1339, 1313, '#5fa9ac', .06, .12)
+
+    # ---- 395: the restaurant under one long black awning with a grey slope, dark red doors and sills, dark green posts
+    RED, POST, AWN, SLOPE = '#6d1f25', '#20352c', '#1c1d1f', '#4a4c4d'
+    w = Wall(395, 0, 427, 1403, .0232, -.0223); w.panel(427, 1056, 1403, 1206, POST).box(427, 1056, 1279, 1252, AWN, 0, 1.25).skirt(427, 1056, 1254, 1184, SLOPE, 1.25, 427, 1056).box(427, 1056, 1403, 1357, RED, 0, .08)
+    for a, b, n in ((456, 572, 2), (628, 818, 3), (886, 966, 2), (984, 1034, 1)): w.win(a, b, 1357, 1284, n, frame=SILVER, glass='#3b2d28', o=.1)
+    w.door(596, 624, 1390, 1284, RED, 1).door(852, 882, 1390, 1300, RED, 1).box(832, 848, 1345, 1300, '#a8aaa4', .02, .09).sign(690, 776, 1275, 1255, 1.27)
+
+    # ---- 272: teal plaster with a painted line of rust-brown hills, brick along the top, yellow wooden doors either side of two shop windows
+    TEAL, CLAY, OCHRE = '#4c7577', '#8a5a48', '#8f6a32'
+    w = Wall(272, 0, 386, 885, .0234, -.0231); w.panel(386, 676, 885, 700, TEAL).box(386, 676, 703, 660, '#5b362e', -.3, .05, 'brick').box(386, 676, 687, 682, '#3d2823', 0, .12)
+    pts = [(396, 728), (415, 724), (430, 716), (448, 722), (470, 730), (600, 730), (628, 722), (640, 717), (655, 724), (672, 728)]
+    for (a, p), (b, q) in zip(pts, pts[1:]): w.panel(a, b, 737, (p + q) / 2, CLAY, o=.05)
+    w.panel(402, 660, 862, 757, '#3f2a25', 'brick', .06).door(411, 442, 860, 790, OCHRE).door(623, 652, 864, 796, OCHRE, 1).win(460, 531, 845, 767, 3, 2, frame='#3a2b27', glass=PANE, o=.11).win(545, 611, 845, 767, 3, 2, frame='#3a2b27', glass=PANE, o=.11).box(458, 614, 866, 845, '#5b362e', 0, .16, 'brick')
+    w.box(489, 585, 741, 717, '#1c1b1d', 0, .14).box(495, 545, 733, 724, '#c7c4b8', .1, .17).box(549, 583, 737, 720, '#b9c3c0', .1, .17).skirt(537, 539, 754, 742, '#1c1b1d', .1, 522, 554)
+
+    # ---- 392: two storeys of brown brick with a pale blue cornice of small arches, two wide upper windows over blue boards, narrow windows and doors under blue awnings
+    BRICK, SKY, BLUE = '#5d4039', '#7f9fb2', '#33527a'
+    w = Wall(392, 0, 676, 885, .03, -.02425); w.panel(676, 965, 885, 524, BRICK, 'brick').box(676, 965, 562, 552, SKY, 0, .22).box(676, 965, 594, 560, SKY, 0, .12).box(676, 965, 552, 545, '#a9bfca', 0, .4).box(676, 965, 545, 532, '#4c342f', -.25, .1, 'brick').box(795, 845, 532, 522, '#4c342f', -.25, .12, 'brick')
+    for k in range(8): w.arch(684 + k * 34.5, 706 + k * 34.5, 593, 569, '#a9bfca', '#55707f', 10, .15)
+    for a, b in ((704, 802), (831, 928)): w.win(a, b, 690, 616, 2, frame='#a49c90', glass='#8b9897', o=.08).box(a - 3, b + 3, 695, 690, '#8f867a', 0, .14)
+    w.box(676, 965, 702, 696, '#4a332d', 0, .12, 'brick').box(704, 804, 758, 709, SKY, 0, .06).box(831, 934, 758, 709, SKY, 0, .06)
+    for a, b in ((703, 742), (898, 946)): w.panel(a + 2, b - 2, 870, 785, '#1f1b1a', 'plaster', .05).door(a + 7, b - 8, 868, 792, '#2b2522', 1).skirt(a, b, 787, 760, BLUE, .8, a, b)
+    for a, b in ((745, 762), (779, 797), (831, 848), (857, 882)): w.win(a, b, 834, 765, frame='#3a2b27', glass=PANE, o=.08)
+    for x in (676, 764, 805, 884, 950): w.box(x, x + 14, 885, 703, BRICK, 0, .12, 'brick')
+    w.box(676, 965, 885, 836, '#543a33', 0, .1, 'brick').box(822, 836, 768, 742, '#2f6047', .1, .16).sign(820, 838, 764, 746, .5)
+
+    # ---- 356: dark green and purple, orange boards in a cream band along the top, orange lozenges and pegs, a striped awning over stone-footed windows
+    DARKG, PURPLE, ORANGE, BONE = '#22382f', '#3a2a37', '#8c4230', '#8d8072'
+    w = Wall(356, 3, -278, 690, .01764, -.0194); w.panel(-278, 272, 690, 290, DARKG).box(-278, 272, 262, 176, BONE, 0, .06).box(-278, 272, 176, 163, '#23302b', 0, .22).box(-278, 272, 292, 260, PURPLE, 0, .14).box(-262, 262, 284, 268, BONE, .1, .16).box(-278, -262, 690, 160, PURPLE, 0, .2)
+    for a, b in ((-230, -59), (-30, 141), (170, 237)): w.box(a, b, 250, 192, ORANGE, 0, .1)
+    for x in (-241, -42, 154, 249):
+        w.box(x - 10, x + 10, 341, 326, ORANGE, 0, .2).box(x - 6, x + 6, 326, 320, ORANGE, 0, .14)
+        for a, b, p, q in ((-11, 0, 276, 269), (0, 11, 269, 276), (-11, 0, 276, 283), (0, 11, 283, 276)): w.bar(x + a, x + b, p, q, ORANGE, .1, .18)
+    for a, b, n in ((-223, -73, 3), (-24, 141, 3), (190, 236, 1)): w.box(a - 8, b + 8, 334, 326, '#1a2b25', 0, .16).win(a, b, 418, 333, n, frame='#2b2430', glass='#6f7676')
+    w.skirt(-250, 266, 521, 424, '#1f302a', 1.25, -250, 266)
+    for k in range(7):
+        x = -238 + k * 77
+        for a, b, c in ((0, 20, ORANGE), (24, 33, '#4a3140'), (38, 56, ORANGE)):
+            if x + b < 266: w.skirt(x + a, x + b, 520, 425.5, c, 1.28, x + a, x + b)
+    w.box(-250, 266, 534, 520, '#1b2a25', 1.2, 1.25).panel(-255, 262, 690, 522, '#1d211f', 'plaster', .05)
+    for a, b, n in ((-216, -60, 3), (-52, 0, 1), (84, 146, 1)): w.win(a, b, 606, 524, n, frame='#1a2b25', glass=PANE, o=.1).box(a - 6, b + 6, 690, 606, '#5a5b5a', 0, .16, 'brick')
+    w.door(18, 66, 676, 545, '#2b2f2c', 1).door(188, 236, 676, 545, '#2b2f2c', 1).box(110, 140, 602, 575, '#6a5aa0', .1, .14).sign(-180, -96, 590, 530, .14).sign(90, 142, 566, 548, .14)
+
+    # ---- 294: olive plaster, nine paired windows in ochre frames, teal bands and a long teal canopy hung on rods, raised in the middle; shops between piers of grey stone
+    OLIVE, TEAL, OCHRE, LIME, ROCK = '#5c5e54', '#285f6b', '#8f6424', '#74745a', '#5f5f5a'
+    w = Wall(294, 3, 272, 690, .0166, -.0187); w.panel(272, 1580, 690, 178, OLIVE).box(272, 1580, 262, 178, OLIVE, -.3, .035).box(272, 1580, 222, 214, LIME, 0, .08).box(272, 1580, 246, 228, TEAL, 0, .4).box(272, 1580, 228, 224, '#2b2f30', 0, .44).box(272, 1580, 182, 170, TEAL, 0, .16).box(722, 1132, 200, 148, OLIVE, -.3, .05).box(740, 1112, 200, 160, TEAL, 0, .1).box(722, 1132, 150, 141, TEAL, -.3, .18)
+    w.box(272, 1580, 478, 470, LIME, 0, .1)
+    for g in (318, 738, 1158):
+        w.box(g - 4, g + 376, 284, 267, TEAL, 0, .08).box(g, g + 372, 466, 446, LIME, 0, .07)
+        for k in (0, 131.5, 263): w.win(g + k, g + k + 109, 412, 303, 2, frame=OCHRE, glass='#4c5353', o=.12).box(g + k + 6, g + k + 103, 442, 420, '#5d5f52', 0, .05)
+    for x in (274, 695, 1115, 1537):
+        w.box(x, x + 41, 474, 290, '#66685d', 0, .16)
+        for a, b, p, q in ((8, 20, 274, 266), (20, 32, 266, 274), (8, 20, 274, 282), (20, 32, 282, 274)): w.bar(x + a, x + b, p, q, OCHRE, .12, .14)
+        w.bar(x + 20, x + 58, 392, 470, '#2c2e2f', .07, .7)
+    w.box(262, 1582, 502, 479, TEAL, 0, 1.4).panel(322, 1530, 680, 504, '#25211f', 'plaster', .04)
+    for a, b in ((272, 319), (689, 739), (1107, 1157), (1527, 1580)): w.ledge(a, b, 690, 504, ROCK)
+    w.win(325, 457, 660, 508, frame=SILVER, glass=PANE, o=.09).door(496, 554, 676, 524, SILVER, 1).win(568, 689, 660, 508, frame=SILVER, glass=PANE, o=.09)
+    for a, b, n in ((742, 862, 1), (866, 968, 1), (972, 1100, 2)): w.win(a, b, 638, 508, n, frame='#6f7371', glass=PANE, o=.09)
+    w.ledge(742, 1100, 690, 640, ROCK).box(868, 952, 580, 530, '#8f8a36', .08, .13).win(1169, 1219, 662, 508, frame=SILVER, glass=PANE, o=.09).door(1262, 1350, 676, 524, SILVER, 1).win(1365, 1520, 660, 508, frame=SILVER, glass=PANE, o=.09).box(1368, 1505, 606, 556, '#b3b3a4', .08, .14)
+    w.sign(345, 440, 556, 520, .12).sign(1385, 1490, 598, 564, .16)
 
 
 def downtown():
@@ -416,7 +591,7 @@ def downtown():
 
 
 # Colours of the walls without a photo of their own
-TONES = {104: '#cbb488', 105: '#b08c80', 221: '#7f6450', 310: '#6b6058', 253: '#77604e', 262: '#33353a', 402: '#727d94', 245: '#cfc49c', 101: '#6d7688', 374: '#809a5c', 340: '#563631', 338: '#a08777', 250: '#cbbf9c', 231: '#694a43', 71: '#6e594a', 90071: '#6e594a', 239: '#303134', 302: '#7c6752', 49: '#5c4a44'}
+TONES = {104: '#cbb488', 105: '#b08c80', 221: '#7f6450', 310: '#6b6058', 253: '#77604e', 262: '#33353a', 402: '#727d94', 245: '#cfc49c', 101: '#6d7688', 374: '#809a5c', 340: '#563631', 338: '#a08777', 250: '#cbbf9c', 231: '#694a43', 71: '#6e594a', 90071: '#6e594a', 239: '#303134', 302: '#7c6752', 49: '#5c4a44', 433: '#843b35', 447: '#a9acae', 451: '#9a8d77', 484: '#8f9389', 345: '#66605a', 498: '#a69c8b', 475: '#575b51', 355: '#6f6a62', 388: '#7d786f', 395: '#3f4a45', 272: '#4c7577', 392: '#5d4039', 356: '#2b4239', 294: '#5c5e54'}
 
 
 def shops():
@@ -538,7 +713,7 @@ ROOFS = {86: ('#8a6655', (0, 1)), 11521: (None, (0, 1, 2, 3))}
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); inns(); sheds(); laurel(); downtown(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); inns(); sheds(); laurel(); corner(); downtown(); shops(); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             b.pop('fa', None); b['c'] = TONES.get(b['i'], b['c'])
