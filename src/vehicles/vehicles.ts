@@ -31,6 +31,7 @@ import { hauls } from '../regions/pa/fleet/mix';
 import { addWalks } from '../regions/pa/walks';
 import { Commandeer } from '../regions/pa/commandeer';
 import { haulRoads } from '../regions/pa/fleet/mix';
+import { trailers } from '../regions/pa/fleet/trailer';
 import { rise, road } from '../regions/pa/decks';
 import { Steer, lanesOf, type Driver } from '../regions/pa/steer';
 import { garageCars } from '../regions/pa/parkade';
@@ -126,8 +127,11 @@ export class Vehicles {
     const o: (Box & { car?: Car; park?: Parked })[] = [], near = (a: number, b: number) => Math.abs(a - x) < r && Math.abs(b - z) < r;
     for (let i = Math.floor((x - r) / 128); i <= Math.floor((x + r) / 128); i++) for (let j = Math.floor((z - r) / 128); j <= Math.floor((z + r) / 128); j++) for (const c of this.parked.get(i + '_' + j) ?? []) if (!c.gone && c !== skip && near(c.x, c.z)) o.push({ x: c.x, y: c.y, z: c.z, yaw: c.rot, l: CARS[c.type].len / 2, w: CARS[c.type].w / 2, park: c });
     for (const c of this.traffic) if (c !== skip && near(c.p.x, c.p.z)) o.push({ x: c.p.x, y: c.p.y, z: c.p.z, yaw: c.yaw, l: CARS[c.type].len / 2, w: CARS[c.type].w / 2, car: c });
-    for (const b of G.transit?.buses ?? []) if (b !== skip && near(b.p.x, b.p.z)) o.push({ x: b.p.x, y: b.p.y, z: b.p.z, yaw: b.yaw, l: 6.1, w: 1.3 }); return o;
+    for (const b of G.transit?.buses ?? []) if (b !== skip && near(b.p.x, b.p.z)) o.push({ x: b.p.x, y: b.p.y, z: b.p.z, yaw: b.yaw, l: 6.1, w: 1.3 });
+    for (const t of trailers.boxes(x, z, r, skip)) o.push(t); return o;
   }
+  /** Every parked car of one kind. */
+  parkedOf(type: string) { const o: { x: number; y: number; z: number; rot: number; gone?: boolean }[] = []; for (const l of this.parked.values()) for (const c of l) if (c.type === type) o.push(c); return o; }
   /** The player's own ride as a box. */
   solidOf(): Box | null { const r = this.cur; if (!r) return null; const c = this.RB[r.type] ? null : CARS[r.type]; return { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, l: c ? c.len / 2 : 1, w: c ? c.w / 2 : .4 }; }
   /** The nearest parked scooter or bike, for picking up: take() removes it, put() parks it somewhere else. */
@@ -197,7 +201,7 @@ export class Vehicles {
     const r = this.cur, I = G.input, P = G.player;
     this.nu.stream(); if (r) this.small(r, dt);
     if (I.consume('ride') && !P.frozen) { if (r) { if (!cab.held()) this.leave(); } else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else if (!this.nu.refused()) this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
-    this.dr.wild.smash.update(dt); this.sig?.update(dt); this.shove?.update(dt); this.taking?.update(dt); this.trafficUpdate(dt); this.drawPools();
+    this.dr.wild.smash.update(dt); this.sig?.update(dt); this.shove?.update(dt); this.taking?.update(dt); this.trafficUpdate(dt); trailers.update(dt); /* PA-Vacation: log trucks pull theirs (src/regions/pa/fleet/trailer.ts) */ this.drawPools();
   }
   /** Riding along a wall after a jump: n points out of the wall, side is 1 when it is on the left, spent remembers walls used since touching the ground. */
   private wr = { on: false, side: 1, t: 0, k: 0, n: new THREE.Vector3(), d: 1, spent: [] as THREE.Vector3[], again: 0 };
@@ -254,7 +258,7 @@ export class Vehicles {
 
   // ---------------- traffic
   /** Lanes and corners (src/regions/pa/steer.ts). */
-  private get steer() { if (this.st0?.g !== this.car) { this.st0 = new Steer(this.car, (e, d, t, only) => this.pick(e, d, t, only), REGION.oneWayLanes); this.st0.size = c => { const l = CARS[c.type].len; return [l, l * .58, l > 8]; }; } return this.st0!; } private st0?: Steer;
+  private get steer() { if (this.st0?.g !== this.car) { this.st0 = new Steer(this.car, (e, d, t, only) => this.pick(e, d, t, only), REGION.oneWayLanes); this.st0.size = c => { const l = CARS[c.type].len; return [l, l * .58, l > 8 || c.type === 'logtruck' /* its trailer needs the room */]; }; } return this.st0!; } private st0?: Steer;
   /** Is there room to change to a lane this far to the right? In the turn lane cars come the other way too. */
   private clear(c: Car, right: number, middle: boolean) {
     const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), len = CARS[c.type].len / 2, free = (x: number, z: number, l: number, v: number, on = false) => { const dx = x - c.p.x, dz = z - c.p.z, a = dx * fx + dz * fz, b = dz * fx - dx * fz; return Math.abs(b - right) > 2 || a < -(len + l + 3 + Math.max(0, v - c.v) * 2.5) || a > (on ? 50 : len + l + 3 + Math.max(0, c.v - v) * 1.5); };
@@ -327,7 +331,7 @@ export class Vehicles {
         for (const k of this.traffic) { if (k === c || Math.abs(k.p.x - c.p.x) > 26 || Math.abs(k.p.z - c.p.z) > 26) continue; const rk = this.rank(k); if (rk > rank || (rk === rank && this.traffic.indexOf(k) > i)) continue; const at = this.ahead(k, 0); if (Math.cos(at.yaw - c.yaw) > .94 && Math.cos(this.ahead(k, 8).yaw - mine(1.2).yaw) > .94) continue; if (push(now, at)) continue; for (const t of [.35, .7, 1.1, 1.6]) if (push(mine(t), this.ahead(k, k.v * t)) || push(mine(t), at)) { stop = true; break; } if (stop) break; }
         if (!stop) for (const b of this.busAt) { if (Math.abs(b[0].x - c.p.x) > 45 || Math.abs(b[0].z - c.p.z) > 45 || b.some(q => push(now, q))) continue; if (b.some((q, j) => push(mine(j * .5), q) || push(mine(1.2), q))) { stop = true; break; } }
         if (stop) { c.held = (c.held ?? 0) + dt; if (c.held < 15) gap = 0; } else c.held = 0; }
-      look(P.x, P.z, 1.9, this.cur?.kind === 'car' ? CARS[this.cur.type].len / 2 + .4 : .9); for (const b of G.transit?.buses ?? []) look(b.p.x, b.p.z, 2.1, 6.6); if (far < 120) for (let j = 0; j < peds.length; j += 2) look(peds[j], peds[j + 1], 1.5, .8); for (const z of this.hazard) look(z.x, z.z, 2.4, 1.5); if (strewn) for (const z of strewn) look(z.x, z.z, 1.85, 2.6);
+      look(P.x, P.z, 1.9, this.cur?.kind === 'car' ? CARS[this.cur.type].len / 2 + .4 : .9); for (const b of G.transit?.buses ?? []) look(b.p.x, b.p.z, 2.1, 6.6); if (far < 120) for (let j = 0; j < peds.length; j += 2) look(peds[j], peds[j + 1], 1.5, .8); for (const z of this.hazard) look(z.x, z.z, 2.4, 1.5); for (const z of trailers.tails(c)) look(z.x, z.z, 2.25, z.pad); if (strewn) for (const z of strewn) look(z.x, z.z, 1.85, 2.6);
       if (this.taking?.waits(c, dt)) gap = 0; if (this.closed) for (const m of [5, 10, 15]) { const q = this.ahead(c, m); if (this.closed(q.x, q.z)) { gap = Math.min(gap, m - 5); break; } }
       const node = c.d > 0 ? E.b : E.a, rem = E.l - c.s; if (rem < 90) { const hold = this.sig!.hold(c.e, c.d, rem); if (hold > 0) gap = Math.min(gap, rem - hold - len - .6); } if (this.rules) gap = Math.min(gap, this.halt(c, len)); if (this.car.adj[node].length > 2 && rem < 19 && !(this.sig!.has(c.e, c.d) && c.next && !this.sharp(c)) && !(this.rules && (c.halt || this.rules.first(c.e, c.d) && c.next && !this.sharp(c)))) { const hd = this.lockN.get(node), id = c.lock; void id; const me = i + 1; if (hd === undefined || !this.traffic.some(k => k.lock === node && k !== c)) { c.lock = node; this.lockN.set(node, me); } else if (c.lock !== node) { c.wait += dt; if (c.wait < 5) gap = Math.min(gap, Math.max(rem - 9 - len, rem < 9 ? 3 : 0) + 1.1); else c.lock = node; } }
       // city buses pull over at every shelter on their side: front door at the shelter, a few seconds, then off again
