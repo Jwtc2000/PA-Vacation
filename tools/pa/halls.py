@@ -39,6 +39,8 @@ SHRUBS = {(116, 2): [(5.2, 1.3, 1.5, 1), (9.7, 1.3, 1.6, 1), (13, 1.3, 1.7, 1), 
 # trees the photos do not show (0), or show bare (1), or somewhere else: place
 TREES = [(-826.35, 401.73, 0), (51.9, 227.1, 0), (1476.5, 809.5, 1), (45.5, 224.5, (42.2, 224.1)), (114.5, 323.5, 0)]
 # a fence that is of wire, not of boards: its first point
+# garden walls the map guessed round the Masonic Temple: temple.ts builds the real ones
+NO_WALLS = [(-439.17, 558.97), (-432.14, 562.78), (-426.74, 514.34), (-421.66, 517.37)]
 WIRE = [(61.45, 232.14)]
 
 
