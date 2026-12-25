@@ -12,13 +12,13 @@ rows = lambda r: '[\n' + ',\n'.join(r) + '\n]'
 
 def text(name, o):
     if name == 'pois.json': return rows(map(D, o)) + '\n'
-    if name == 'uses.json': return '{\n' + ',\n'.join(D(k) + ':' + rows(map(D, v)) for k, v in o.items()) + '\n}\n'
+    if name == 'uses.json': return '{\n' + ',\n'.join(D(k) + ':' + rows(map(D, sorted(v))) for k, v in o.items()) + '\n}\n'      # in rising order, so that new numbers land in different places
     if name == 'wires.json': return '{\n' + ',\n'.join(D(k) + ':' + rows(','.join(map(D, v[i:i + n])) for i in range(0, len(v), n)) for k, v in o.items() for n in [STEP.get(k, 1)]) + '\n}\n'
     return D(o)
 
 
 def save(path, o):
-    s = text(os.path.basename(path), o); assert json.loads(s) == o, path
+    s = text(os.path.basename(path), o); back = json.loads(s); assert back == o or {k: sorted(v) for k, v in o.items()} == back, path
     with open(path, 'w', encoding='utf8') as f: f.write(s)
 
 
