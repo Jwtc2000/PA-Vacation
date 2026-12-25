@@ -24,3 +24,5 @@
 
 /* Safari on iPhone can leave a thin strip of a message on the screen after it is gone. On a layer of its own, a message takes all of its pixels with it. */
 #ui[data-input=touch] :is(.toast,.ban,.log p,.pop){will-change:transform}
+/* Flying: Up stands over Down. */
+#ui .plane .tb-gas:not([hidden])~.tb-jump{right:calc(var(--r) + 172px);bottom:calc(var(--b) + 74px)}#ui .plane .tb-gas:not([hidden])~.tb-crouch{right:calc(var(--r) + 172px);bottom:var(--b);width:62px;height:62px;font-size:12px}
