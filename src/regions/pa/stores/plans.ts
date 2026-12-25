@@ -27,7 +27,7 @@ export const PLANS: Plan[] = [
   { id: 'natural', b: 22, wall: [-384.04, -130.2, -367.12, -158.05], at: 16, left: 15, right: 15.5, deep: 24, door: 5, high: 4.4, paint: '#4d6b3c', ink: '#f6edcf', was: 'Ridge Market', clear: 5.5 },
   { id: 'general', b: 107, wall: [450.9, 391.89, 510.9, 428.38], at: 35, left: 20, right: 20, deep: 30, door: 5.4, high: 4.4, paint: '#2d5b7c', ink: '#ffd95e', was: 'Otter Department Store' },
   { id: 'hardware', b: 1310, wall: [2048.47, 1141.2, 2079.22, 1149.17], at: 15.9, left: 15, right: 14.3, deep: 23, door: 5, high: 4.8, paint: '#c2571f', ink: '#fff6e0', was: 'Anchor Hardware' },
-  { id: 'drugs', b: 1001, wall: [1053.59, 579.12, 1026.47, 562.45], at: 15, left: 14, right: 16, deep: 26, door: 5, high: 4, paint: '#2e7f86', ink: '#ffffff', was: 'Wallgreens', clear: 5.5 },
+  { id: 'drugs', b: 1001, wall: [1053.59, 579.12, 1026.47, 562.45], at: 15, left: 14, right: 16, deep: 26, door: 5, high: 4, paint: '#2e7f86', ink: '#ffffff', was: 'Aisle Nine Drugs', clear: 5.5 },
   { id: 'bigbox', b: 1369, wall: [2338.56, 1407.93, 2139.66, 1405.01], at: 102, left: 29, right: 29, deep: 38, door: 6.4, high: 5.4, paint: '#28409a', ink: '#ffffff' },
   { id: 'tools', b: 1369, wall: [2338.56, 1407.93, 2139.66, 1405.01], at: 28.7, left: 12, right: 12, deep: 24, door: 5, high: 4.8, paint: '#22262b', ink: '#ffb02e', was: 'Alder Yarn & Fabric' },
   { id: 'cafe', b: 498, wall: [-244.03, -90.26, -283.85, -114.65], at: 40.4, left: 6, right: 5.4, deep: 11, door: 3.6, high: 3.7, paint: '#33475c', ink: '#f2e3c2', was: 'Cormorant Espresso' },

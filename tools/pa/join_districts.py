@@ -22,6 +22,7 @@ KERB_CARS = .08           # share of the cars process.py parks along streets tha
 jl = lambda f: json.load(open(f, encoding='utf8'))
 def jd(f, o): open(f, 'w', encoding='utf8').write(json.dumps(o, separators=(',', ':'), ensure_ascii=False))
 flat = lambda c: [round(float(v), 2) for q in c for v in q[:2]]
+BUS = json.load(open('public/data-pa/transit.json'))['stops']
 line = lambda e: LineString(list(zip(e['p'][::2], e['p'][1::2])))
 part = lambda *k: int(hashlib.md5(str(k).encode()).hexdigest()[:8], 16) / 2 ** 32
 
@@ -168,7 +169,7 @@ def main():
             if 'v' in c: c['v'] = [v for v in c['v'] if len(v) > 3 or part('car', *v[:2]) < KERB_CARS]
             t = np.array(c.get('t', []), float).reshape(-1, 5)
             if len(t): c['t'] = [v for q, y in zip(t.tolist(), fine(t[:, 0], t[:, 1])) if y > M['lake'] + .3 for v in q]
-            if 'p' in c: c['p'] = [p for p in c['p'] if p[0] not in ('streetlamp', 'signal')]   # process.py's guesses; the city's real ones are polelamp, and signals need their place in nav.json
+            if 'p' in c: c['p'] = [p for p in c['p'] if p[0] not in ('streetlamp', 'signal') and not (p[0] == 'busstop' and min(math.hypot(q[2] - p[1], q[3] - p[2]) for q in BUS) > 70)]   # process.py's guesses; the city's real ones are polelamp, and signals need their place in nav.json. A shelter no bus of the timetable calls at would offer rides it cannot give (src/regions/pa/hop.ts)
             if (i, j) in have:      # what the town's tools have set up in the strip it had here
                 old = jl(f'{OUT}/c/{i}_{j}.json'); c['mk'] = old.get('mk', []); c['p'] = [p for p in old.get('p', []) if p[0] == 'signfoot'] + [p for p in c.get('p', []) if p[0] != 'signfoot']
             c = {k: v for k, v in c.items() if v}; jd(f'{OUT}/c/{i}_{j}.json', c); n.update({k: len(v) for k, v in c.items()})

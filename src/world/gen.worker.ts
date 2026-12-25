@@ -262,7 +262,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
 
 // ---------- surface masks
 type Ctx = OffscreenCanvasRenderingContext2D;
-const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0', I: '#004' /* PA-Vacation: the dirt of a ball field's infield, gravel warmed with a little red */ }, K2: Record<string, string> = { S: '#f00', W: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { I: '#00b', D: '#00f' /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
+const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0', V: '#c00' /* PA-Vacation: a trail's old chip seal, browned by leaves; E (below) its packed earth: a little sports turf in either marks it for TRAIL in src/regions/pa/surfaces.ts */, I: '#004' /* PA-Vacation: the dirt of a ball field's infield, gravel warmed with a little red */ }, K2: Record<string, string> = { S: '#f00', W: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { V: '#030', E: '#03c', I: '#00b', D: '#00f' /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
 function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<ChunkData['p']> = [], shade: number[] = []) {
   const x0 = cx * CH, z0 = cz * CH, mk = () => { const c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!; c.fillStyle = '#000'; c.fillRect(0, 0, n, n); const s = (n - 2) / CH; c.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s); c.lineJoin = 'round'; return c; };
   const a = mk(), b = mk(), p = mk(), path = (c: Ctx, q: number[], close: boolean) => { c.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); if (close) c.closePath(); };
@@ -354,7 +354,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
       }
       for (const s of [1, -1]) {
         const nx = nrm[i][0] * s, nz = nrm[i][1] * s; g.quad(e(i, s * hw, -th), e(i + 1, s * hw, -th), e(i + 1, s * hw, .02), e(i, s * hw, .02), [nx, 0, nz], [0, 0, L, 0, L, th, 0, th]);
-        if (foot && near) { // two rails on posts every few feet
+        if (b.nr) { /* PA-Vacation: its railing is in src/regions/pa/roadside/ */ } else if (foot && near) { // two rails on posts every few feet
           g.set(P('metal'), [70, 74, 78]); const A = e(i, s * (hw - .05)), B = e(i + 1, s * (hw - .05)), m = Math.max(1, Math.round(L / 1.8)); for (const y of [.5, .78, 1.06]) g.beam([A[0], A[1] + y, A[2]], [B[0], B[1] + y, B[2]], y > 1 ? .07 : .04); for (let k = i ? 1 : 0; k <= m; k++) { const t = k / m; g.box(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - .1, A[2] + (B[2] - A[2]) * t, .06, 1.17, .06); } }
         else if (!foot) { g.set(P('concrete'), CONC); const a = e(i, s * hw), c = e(i + 1, s * hw), a2 = e(i, s * (hw - .25)), c2 = e(i + 1, s * (hw - .25)); for (const [A, B, sg] of [[a, c, 1], [a2, c2, -1]] as const) g.quad(A as V3, B as V3, [B[0], B[1] + .85, B[2]], [A[0], A[1] + .85, A[2]], [nx * sg, 0, nz * sg], [0, 0, L, 0, L, .85, 0, .85]); g.quad([a[0], a[1] + .85, a[2]], [c[0], c[1] + .85, c[2]], [c2[0], c2[1] + .85, c2[2]], [a2[0], a2[1] + .85, a2[2]], [0, 1, 0], [0, 0, L, 0, L, .25, 0, .25]); }
         col?.quad(e(i, s * hw, -.2), e(i + 1, s * hw, -.2), e(i + 1, s * hw, 1.2), e(i, s * hw, 1.2)); g.set(P('concrete'), CONC);
