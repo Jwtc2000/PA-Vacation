@@ -5,6 +5,7 @@ Also takes the two-storey front of building 228 off the three storeys behind it.
 import collections, glob, json, math, os
 import churches, west_walls
 import south_fronts as south
+from shared_lists import save
 
 W = collections.defaultdict(dict); WHITE, DARK = '#e6e2d8', '#2f2a27'
 
@@ -1458,8 +1459,8 @@ def main():
             if a in v: v += [p[0] for p in q if p[0] not in v]
         for a, (_, _, q) in south.PARTS.items():
             if a in v: v += [p[0] for p in q if p[0] and p[0] not in v]
-    json.dump(U, open(Q, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    json.dump(pois, open(P, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False); print(len(W), 'buildings,', sum(map(len, W.values())), 'walls,', n, 'pieces')
+    save(Q, U)
+    save(P, pois); print(len(W), 'buildings,', sum(map(len, W.values())), 'walls,', n, 'pieces')
 
 
 if __name__ == '__main__': main()

@@ -8,6 +8,7 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from roadside_kit import Line, Plan
 import roadside_marine, roadside_spit, roadside_trail
+from shared_lists import save
 D = 'public/data-pa'; GONE = (3333706, 2015, 2016, 3363999, 3120754, 3330490, 3318778, 3133651); LOOK = {1522: dict(s='shed', c='#9d978a', rc='#8f918e'), 8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735'), 1988: dict(c='#a98f66'), 4963: dict(s='industrial', c='#a3aca6', rc='#8d9692'), 4781: dict(c='#cfccc2'), 4163: dict(c='#7c8782', rc='#8b8f8c'), 3647133: dict(c='#85827b'), 4859: dict(c='#7f9184'), 4586: dict(c='#9c9f9d', rc='#6f7374'), 4710: dict(s='industrial')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
 R = Plan(D); touched = set()
 def trail():
@@ -231,11 +232,11 @@ for k in AREA:                                                                  
 for i, j in sorted(touched): open(f'{D}/c/{i}_{j}.json', 'w', encoding='utf8').write(json.dumps(R.C[f'{i}_{j}'], separators=(',', ':'), ensure_ascii=False))
 J = json.load(open(f'{D}/wires.json', encoding='utf8')); d = J['drops']; walls = [Polygon(list(zip(b['p'][::2], b['p'][1::2]))).exterior for k in sorted({(i + a, j + e) for i, j in AREA for a in (-1, 0, 1) for e in (-1, 0, 1)}) for b in (R.chunk(*k) or {}).get('b', [])]          # and the wires to them
 keep = [v for i in range(0, len(d), 4) for v in d[i:i + 4] if (math.floor(d[i + 1] / 128), math.floor(d[i + 3] / 128)) not in AREA or any(w.distance(Point(d[i + 1], d[i + 3])) < .3 for w in walls)]
-if len(keep) != len(d): J['drops'] = keep; json.dump(J, open(f'{D}/wires.json', 'w', encoding='utf8'), separators=(',', ':'))
-U = open(f'{D}/uses.json', encoding='utf8').read(); V = re.sub(r'(?<=[\[,"])(?:%s)(?:,|(?=[\]"]))' % '|'.join(map(str, GONE)), '', U).replace(',]', ']')                      # their uses go too
-if V != U: json.loads(V); open(f'{D}/uses.json', 'w', encoding='utf8').write(V)
+if len(keep) != len(d): J['drops'] = keep; save(f'{D}/wires.json', J)
+U = json.load(open(f'{D}/uses.json', encoding='utf8')); V = {k: [i for i in v if i not in GONE] for k, v in U.items()}                      # their uses go too
+if V != U: save(f'{D}/uses.json', V)
 P = json.load(open(f'{D}/pois.json', encoding='utf8')); Q = [p for p in P if p['b'] not in GONE]
-if len(Q) != len(P): json.dump(Q, open(f'{D}/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+if len(Q) != len(P): save(f'{D}/pois.json', Q)
 S = json.load(open(f'{D}/signs.json', encoding='utf8')); up = {tuple(p[:3]) for i, j in AREA for p in R.chunk(i, j).get('p', [])}; put = [q for q in S['put'] if (math.floor(q[1] / 128), math.floor(q[2] / 128)) not in AREA or tuple(q[:3]) in up]
 if len(put) != len(S['put']): S['put'] = put; json.dump(S, open(f'{D}/signs.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)                  # benches the trail's own replace
 json.dump(dict(runs=R.runs, things=R.things), open(f'{D}/roadside.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)

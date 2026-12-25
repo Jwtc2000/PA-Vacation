@@ -3,6 +3,7 @@ Measures are metres from the left corner of a wall, for somebody who faces it, a
 Shop names are the game's own: SIGNS says which one hangs where a photo has a sign. No names, house numbers or anything else private is copied."""
 import json, math
 from shapely.geometry import LineString, Point, Polygon
+from shared_lists import save
 
 DARK, WHITE, BLACK, GLASS = '#2b2d2e', '#e4e2db', '#1f2122', '#434d52'
 LOOK, SIGNS = {}, {}
@@ -95,7 +96,7 @@ def drops(at):
         if not len(near) or any(A[t].distance(q) < .3 for t in every.query(q.buffer(.3))): continue
         b = min((B[t] for t in near), key=lambda g: g.distance(q))
         if b.distance(q) < 6: o = b.interpolate(b.project(q)); D[k + 1], D[k + 3] = round(o.x, 1), round(o.y, 1); n += 1
-    if n: open(f, 'w', encoding='utf8').write(json.dumps(J, separators=(',', ':')))
+    if n: save(f, J)
     return n
 
 

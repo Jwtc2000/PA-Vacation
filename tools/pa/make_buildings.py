@@ -8,6 +8,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
 from make_outlines import OUT, near, pairs, poly
 from make_trailers import SIZE as BIG, shape as trailer
+from shared_lists import save
 
 SOFT = ('cartgreen', 'cartblue', 'cart', 'bin', 'tub', 'block', 'picnic')      # these go when a wall comes
 
@@ -85,10 +86,10 @@ def main():
     S = json.load(open(OUT + '/pois.json', encoding='utf8')); keep = [p for p in S if p['b'] not in gone]
     for p in keep:
         if p['b'] in redo and (q := on_wall(P[p['b']], p['x'], p['z'], p['nx'], p['nz'], 9)): p['x'], p['z'], p['nx'], p['nz'] = q; n['signs moved'] += 1
-    if len(keep) < len(S) or n['signs moved']: json.dump(keep, open(OUT + '/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    if len(keep) < len(S) or n['signs moved']: save(OUT + '/pois.json', keep)
     U = json.load(open(OUT + '/uses.json', encoding='utf8')); U = {k: [i for i in v if i not in gone] for k, v in U.items()}
     for i, v in add.items(): U[('garage' if P[i].area > 18 else 'shed') if v['s'] == 'shed' else 'home' if v['s'] == 'house' else 'commercial'].append(i)
-    json.dump({k: sorted(set(v)) for k, v in U.items() if v}, open(OUT + '/uses.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False); print(dict(n), len(dirty), 'chunks')
+    save(OUT + '/uses.json', {k: sorted(set(v)) for k, v in U.items() if v}); print(dict(n), len(dirty), 'chunks')
 
 
 if __name__ == '__main__': main()

@@ -7,6 +7,7 @@ from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
 from make_trailers import SIZE as BIG, shape
+from shared_lists import save
 
 OUT = 'public/data-pa'; pairs = lambda p: list(zip(p[::2], p[1::2])); poly = lambda b: Polygon(pairs(b['p'])).buffer(0); near = lambda a, b: abs(a[0] - b[0]) + abs(a[1] - b[1]) < .05
 
@@ -87,7 +88,7 @@ def main():
     P = json.load(open(OUT + '/pois.json', encoding='utf8'))
     for p in P:
         if p['b'] in went: d = went[p['b']][0]; p['x'] = round(p['x'] + d[0], 3); p['z'] = round(p['z'] + d[1], 3); n['signs moved along'] += 1
-    if n['signs moved along']: json.dump(P, open(OUT + '/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    if n['signs moved along']: save(OUT + '/pois.json', P)
     print(dict(n), len(dirty), 'chunks')
 
 
