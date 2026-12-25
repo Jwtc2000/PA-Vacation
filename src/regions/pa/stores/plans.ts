@@ -5,6 +5,7 @@ import type { Terrain, WorldMeta } from '../../../world/types';
 import type { Geo, Col } from '../../../world/geo';
 import type { StoreId } from './names';
 import { LOTS, place, SHELLS, WAYS } from '../landmarks/lots';
+import { FUEL, fuelId } from './fuel';
 
 export interface Plan {
   id: StoreId; /** The building's number in the map data. */ b: number;
@@ -39,6 +40,8 @@ export const PLANS: Plan[] = [
   { id: 'taproom', b: 268, wall: [-132.64, 86.06, -109.97, 50.18], at: 4.8, left: 2.6, right: 7.4, deep: 14.5, door: 1.9, high: 3.4, paint: '#7d3727', ink: '#bfe8ff', was: 'Ferry Dock Lounge', bare: true, head: 2.3, reach: 4.2, blade: [1.2, 2.16, .92, 1.42, .52] },
   { id: 'library', ...way('library'), left: 17.8, right: 9.2, deep: 34, high: 3.7, paint: '#2f4a4b', ink: '#dfe0da', out: [[-17.8, -3.6, 0, 5.4], [3.6, 9.2, 0, 5.4]] },
   { id: 'sealife', ...way('sealife'), left: 23.2, right: 7.4, deep: 11.5, high: 3.15, paint: '#24494d', ink: '#d9b25a', out: [[-23.2, -14.5, 0, 5.3], [1.5, 7.4, 5.3, 11.5], [-1.9, 1.5, 8.4, 11.5]] },
+  // the shop at each fuel station (fuel.ts)
+  ...FUEL.map((f, i): Plan => ({ id: fuelId(i), ...f, door: 2.2, high: 3.2, paint: '#2f5d50', ink: '#ffe9a8', bare: true, head: 2.3, reach: 2.8 })),
 ];
 /** Thickness of the front wall: the room's own front wall stands this far in. */
 export const SKIN = .3;
