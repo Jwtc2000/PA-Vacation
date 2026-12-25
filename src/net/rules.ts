@@ -3,7 +3,8 @@
 export { START_MONEY, XP, PAY, SHOP, RESPRAY, levelOf } from '../game/econ.data';
 export { PETS } from '../game/pets';
 export { kind, bite, weigh, price, haul, makes, hooked, SPOTS, RODS, POT, SEA_POT, holds, potPlace } from '../regions/pa/trade/sea';
-export { sell, over, FEE, STAY, TEND } from '../regions/pa/trade/shop';
+export { sell, over, stars, FEE, STAY, TEND } from '../regions/pa/trade/shop';
+export { refund, grow, shrink, order, fulfil, book as line } from '../regions/pa/trade/stand';
 export { mend } from '../regions/pa/trade/save';
 export { HOMES, PIECES, fits, frame } from '../regions/pa/trade/rooms';
 export { WEEK } from '../regions/pa/trade/homes';
