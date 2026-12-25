@@ -34,8 +34,8 @@ import { atDoor, doorSigns, gaps, openCol, openWall, PLANS } from '../regions/pa
 import { townRails } from '../regions/pa/rails';
 import { inTunnel, plan, ridgeRoad, type Plan } from '../regions/pa/ridgeroad';
 import { onHill } from '../regions/pa/events/hill';
-import { clad, siding, SMOOTH, STEP } from '../regions/pa/walls';
-import { around as aroundBays, boardAt, drawn, facade, footing, openBays, plain } from '../regions/pa/facades';
+import { clad, ownWall, siding, SMOOTH, STEP } from '../regions/pa/walls';
+import { around as aroundBays, boardAt, drawn, facade, footing, openBays, known, plain } from '../regions/pa/facades';
 import { BARE, FLATS, motelWall, REST } from '../regions/pa/motels';
 import { frontDoor, garageDoor, walkOf } from '../regions/pa/porch';
 import { entries } from '../regions/pa/indoors/entries';
@@ -120,14 +120,14 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     const q = pts(p), s = (areaOf(p) > 0 ? 1 : -1) * (hole ? -1 : 1);
     for (let i = 0; i < q.length; i++) {
       const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < .05 || p === b.p && steps?.whole.has(i) || b.po && p === ov?.p && steps?.whole.has(own[i])) continue;
-      const ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz * s, nz = -ux * s, up = !!lift?.has(i), lo = up ? under : low;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz * s, nz = -ux * s, edge = p === b.p ? i : b.po && p === ov?.p ? own[i] : -1, up = !!lift?.has(i), lo = up ? under : low;
       const alt = R.uw && p === b.p ? sideOf(b.i, i) : undefined, bs = alt?.[1] ?? b.s, sw = STYLES[bs];
       if (bs === 'finhall') { // Art Building, Stevens Way side: brick between concrete columns, two floors of concrete fins above
         const m = y + fh * Math.ceil(floors / 2); g.set(SID.indexOf('brickmod'), rgb(alt![2]), L, fh, seed, floors); g.wall(ax, az, bx, bz, lo, m, nx, nz, y); g.set(SID.indexOf(bs), [184, 178, 164], L, fh, seed, floors); g.wall(ax + nx * .7, az + nz * .7, bx + nx * .7, bz + nz * .7, m, hi, nx, nz, y);
         g.set(P('concrete'), [184, 178, 164]); g.box((ax + bx) / 2 + nx * .35, m - .3, (az + bz) / 2 + nz * .35, L, .3, .9, ux, uz, true); g.box((ax + bx) / 2 + nx * .5, hi - .5, (az + bz) / 2 + nz * .5, L, .6, 1.4, ux, uz, true);
         if (near) { const k = Math.round(L / 5.8); for (let j = 0; j <= k; j++) { const t = j / k, x = ax + (bx - ax) * t + nx * .45, z = az + (bz - az) * t + nz * .45; g.box(x, foot, z, .55, m - foot, .6, ux, uz); g.box(x, m - 1, z, 1.5, .7, .6, ux, uz, true); } const f = Math.round(L / 1.45); for (let j = 0; j <= f; j++) { const t = j / f; g.box(ax + (bx - ax) * t + nx * .95, m, az + (bz - az) * t + nz * .95, .14, hi - m - .4, .5, ux, uz); } } continue;
       }
-      const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : p === b.p && b.mo?.cs?.[i] ? rgb(b.mo.cs[i]) : c, L, fh, seed + t, floors, b.r.t === 'f' && b.r.u.some(u => u.q && u.p === p) ? BARE : !hole && p === b.p && drawn(b, i) ? siding(b) || plain(b, i) ? BARE + mt : BARE : !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
+      const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : p === b.p && b.mo?.cs?.[i] ? rgb(b.mo.cs[i]) : c, L, fh, seed + t, floors, b.r.t === 'f' && b.r.u.some(u => u.q && u.p === p) ? BARE : !hole && edge >= 0 && drawn(b, edge) ? siding(b) || plain(b, edge) ? BARE + ownWall(b) : BARE : !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
       if (!hole && p === b.p && openBays(b, i).length) { for (const [p0, p1, h0, h1] of aroundBays(b, i, L, lo, hi, footing(ax, az, bx, bz, nx, nz, (x, z) => T.at(x, z)))) g.wall(ax + ux * p0, az + uz * p0, ax + ux * p1, az + uz * p1, h0, h1, nx, nz, y); }
       else if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else if (shops.length < 2) g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
       else for (const [p0, p1, t] of shops) { const P = (d: number, h: number): V3 => [ax + ux * d, h, az + uz * d]; face(t); g.quad(P(p0, lo), P(p1, lo), P(p1, hi), P(p0, hi), [nx, 0, nz], [p0, lo - y, p1, lo - y, p1, hi - y, p0, hi - y]); }
@@ -181,12 +181,15 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       }
     }
   };
+  const done = new Set<number>(), wallOf = (e: number) => { // the windows and doors of a wall known piece by piece, once for the whole of it
+    if (done.has(e) || !drawn(b, e)) return; done.add(e); const q = pts(b.p), [ax, az] = q[e], [bx, bz] = q[(e + 1) % q.length], L = Math.hypot(bx - ax, bz - az), s = areaOf(b.p) > 0 ? 1 : -1; facade(b, e, g, col, near, ax, az, bx, bz, (bz - az) / L * s, (ax - bx) / L * s, foot, (x, z) => T.at(x, z), gaps(W, b, ax, az, bx, bz));
+  };
   if (b.s === 'canopy') canopy(b, g, col, top, near);
   else if (ov) {
     ring(ov.p, foot, wallTop, y0, false, top, nf, near, high);
-    for (const [k, [ax, az, bx, bz, nx, nz]] of ov.w.entries()) { const L = Math.hypot(bx - ax, bz - az); g.set(sid, c, L, fh, seed, nf, b.po ? !k && drawn(b, b.po[0]) ? BARE + mt : mt : 0); g.wall(ax, az, bx, bz, foot, under, nx, nz, y0); col?.wall(ax, az, bx, bz, foot, under); }
+    for (const [k, [ax, az, bx, bz, nx, nz]] of ov.w.entries()) { const L = Math.hypot(bx - ax, bz - az); g.set(sid, c, L, fh, seed, nf, b.po ? !k && drawn(b, b.po[0]) ? BARE + ownWall(b) : mt : 0); g.wall(ax, az, bx, bz, foot, under, nx, nz, y0); col?.wall(ax, az, bx, bz, foot, under); }
     for (const o of ov.o) { g.set(P('plaster'), [222, 217, 206]); g.flat(o.p, o.h, under, -1); col?.flat(o.p, o.h, under); if (near) { const q = pts(o.p), xs = q.map(p => p[0]), zs = q.map(p => p[1]); g.set(P('plaster'), [255, 246, 222], 1, 3, 0, 1, 1); for (let x = Math.min(...xs) + 1.5; x < Math.max(...xs); x += 4) for (let z = Math.min(...zs) + 1.5; z < Math.max(...zs); z += 4) if (inPoly(x, z, o.p) && !o.h?.some(h => inPoly(x, z, h))) g.box(x, under - .05, z, .5, .05, .5, 1, 0, true); } }
-    if (b.po) porch(b, g, col, near, y0, under, (x, z) => T.at(x, z));
+    if (b.po) { porch(b, g, col, near, y0, under, (x, z) => T.at(x, z)); for (const e of new Set(own)) wallOf(e); }
   } else ring(b.p, foot, wallTop, y0, false, top, nf, near);
   if (b.dk && !b.bg) deck(b, g, col, near, y0, top, (x, z) => T.at(x, z));
   const way = b.en?.find(e => e[4]) ?? b.en?.[0], door = way ? T.at(way[0] + way[2], way[1] + way[3]) + .06 : b.g + .1;
@@ -194,8 +197,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az), ux = (w.bx - w.ax) / L, uz = (w.bz - w.az) / L, s0 = w.edge < 0 ? 0 : Math.hypot(w.ax - b.p[w.edge * 2], w.az - b.p[w.edge * 2 + 1]);
     for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) {
       const p = (d: number, h: number): V3 => [w.ax + ux * (s - s0 + d), h, w.az + uz * (s - s0 + d)], [ax, , az] = p(0, 0), [bx, , bz] = p(t - s, 0), lo = open ? under : low;
-      for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && drawn(b, w.edge) ? siding(b) || plain(b, w.edge) ? BARE + mt : BARE : w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
-    } if (w.edge >= 0 && drawn(b, w.edge) && !own.includes(w.edge)) { own.push(w.edge); const q = pts(b.p), [ax, az] = q[w.edge], [bx, bz] = q[(w.edge + 1) % q.length]; facade(b, w.edge, g, col, near, ax, az, bx, bz, w.nx, w.nz, foot, (x, z) => T.at(x, z), gaps(W, b, ax, az, bx, bz)); }
+      for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && drawn(b, w.edge) ? siding(b) || plain(b, w.edge) ? BARE + ownWall(b) : BARE : w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : w.edge < 0 && b.op && known(b, (w.ax + w.bx) / 2, (w.az + w.bz) / 2, w.nx, w.nz) ? BARE + ownWall(b) : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
+    } if (w.edge >= 0) wallOf(w.edge);
     if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
     if (near && b.s === 'store' && w.edge >= 0 && L > 5 && !isBack(b, w.edge) && !drawn(b, w.edge) && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L, muralSpan(b, w.edge, L));
     if (near && w.edge >= 0 && dressed(b, w.edge) && !drawn(b, w.edge)) dressBack(b, w.edge, g, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, hi, (x, z) => T.at(x, z));
