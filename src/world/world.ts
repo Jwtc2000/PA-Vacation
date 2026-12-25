@@ -20,6 +20,7 @@ import { view } from '../core/lod';
 import { Sky } from './sky';
 import { streams } from './streams';
 import { initSea } from '../regions/pa/sea';
+import { still } from '../regions/pa/still';
 import { overgrown, shaded } from '../regions/pa/thicket';
 import { strung } from '../regions/pa/wires';
 import { fences } from '../regions/pa/fencecrash';
@@ -118,6 +119,7 @@ export class World {
     const ground = new THREE.Mesh(tg, this.mats.ground(tex[0], tex[1], tex[2], n, q.near, !this.exists.has(k))); ground.receiveShadow = true; g.add(ground); g.position.set(q.cx * CH, 0, q.cz * CH);
     let arch: THREE.Mesh | undefined; if (q.arch.idx.length) { const b = new THREE.BufferGeometry(), o = q.arch; b.setAttribute('position', new THREE.BufferAttribute(o.pos, 3)); b.setAttribute('normal', new THREE.BufferAttribute(o.nor, 3)); b.setAttribute('uv', new THREE.BufferAttribute(o.uv, 2)); b.setAttribute('aA', new THREE.BufferAttribute(o.a, 4)); b.setAttribute('aF', new THREE.BufferAttribute(o.f, 2)); b.setAttribute('aC', new THREE.BufferAttribute(o.col, 4, true)); b.setIndex(new THREE.BufferAttribute(o.idx, 1)); b.computeBoundingSphere(); arch = new THREE.Mesh(b, this.mats.arch); arch.castShadow = q.near; arch.receiveShadow = true; g.add(arch); }
     for (const a of q.data.a ?? []) if (a.k === 'H') { // ponds and fountain basins above lake level
+      if (!REGION.uw) { for (const o of still(a, q.cx * CH, q.cz * CH, q.near, (x, z) => this.T.at(x, z))) g.add(o); continue; }
       let mx = -1e9, mn = 1e9, sx = 0, sz = 0; for (let i = 0; i < a.p.length; i += 2) { const y = this.T.at(a.p[i], a.p[i + 1]); mx = Math.max(mx, y); mn = Math.min(mn, y); sx = Math.max(sx, Math.abs(a.p[i] - a.p[0])); sz = Math.max(sz, Math.abs(a.p[i + 1] - a.p[1])); } if (mn < this.meta.lake + 1 || sx > 90 || sz > 90) continue;
       const s = new THREE.Shape(); for (let i = 0; i < a.p.length; i += 2) s.lineTo(a.p[i] - q.cx * CH, -(a.p[i + 1] - q.cz * CH)); const m = new THREE.Mesh(new THREE.ShapeGeometry(s), this.sky.water.material); m.rotation.x = -Math.PI / 2; m.position.y = (mx + mn) / 2 + (sx > 40 ? .22 : .12); g.add(m);
     }
