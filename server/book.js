@@ -10,6 +10,7 @@
 import * as R from './rules.gen.js';
 import { ground } from './ground.js';
 import { EACH, ELSEWHERE, FIRST, GOODS, HERE, LAST, LOOKS, STANDS, TABLES, cleanHome } from './market.js';
+import { SOLO, done, flown, follow, raced } from './trail.js';
 import { Bucket, cut, isObj } from './validate.js';
 
 /** What a browser is sent. `_`, the server's own notes on what was paid when, stays here. */
@@ -85,7 +86,7 @@ const byWater = m => { const p = at(m), g = ground('pa'); return !!p && [12, 28,
 const DRIVING = 8, HOW = { 0: 'foot', 1: 'ride', 2: 'ride', 3: 'ride', 8: 'drive' }, went = m => m.went ??= { foot: 0, ride: 0, drive: 0, all: 0, from: {} };
 /** Counts the metres of an accepted movement. Called before m.state becomes q. */
 /** The mode of somebody under a parachute. */ const GLIDE = 6;
-export function moved(m, q) { if (q[16] === GLIDE) m.glided = Date.now(); const p = at(m); if (!p) return; const d = Math.hypot(q.readFloatLE(0) - p[0], q.readFloatLE(8) - p[1]), w = went(m), k = HOW[q[16]]; if (d > 60) return; w.all += d; if (k) w[k] += d; }
+export function moved(m, q) { follow(m, q); if (q[16] === GLIDE) m.glided = Date.now(); const p = at(m); if (!p) return; const d = Math.hypot(q.readFloatLE(0) - p[0], q.readFloatLE(8) - p[1]), w = went(m), k = HOW[q[16]]; if (d > 60) return; w.all += d; if (k) w[k] += d; }
 /** Metres since this was last asked for k. */
 const since = (m, k) => { const w = went(m), d = w.all - (w.from[k] ?? 0); w.from[k] = w.all; return d; };
 /** Named places of a map, from its own data: name to spots. Null when the data is not there. */
@@ -187,16 +188,19 @@ const ANY = {
     const k = d.k, id = text(d.id), q = typeof k === 'string' && Object.hasOwn(REWARD, k) && REWARD[k]; if (!q || id !== d.id) return no('no'); const key = `${k}:${id}`, one = !b.firsts.includes(key);
     if (k === 'place') { if (!one) return; if (!id.startsWith('store-')) { const P = spots(c.region); if (P && !P.get(id)?.some(p => near(m, p.x, p.z, 60))) return no('far'); } else if (b.firsts.filter(f => f.startsWith('place:store-')).length > 40) return no('no'); }
     if (k === 'trick' && one && b.firsts.filter(f => f.startsWith('trick:')).length >= 120) return no('no');
-    if (k === 'race' || k === 'raceWin') { const r = R.RACES.find(e => 'trial:' + e.id === id), p = r?.via.at(-1); if (!r || !near(m, p[0], p[1], r.cut[1] + 80) || since(m, 'race') < (r.foot ? 900 : 1200)) return no('far'); }
+    if (k === 'race' || k === 'raceWin') { const r = R.RACES.find(e => 'trial:' + e.id === id), p = r?.via.at(-1); if (!r || !near(m, p[0], p[1], r.cut[1] + 80) || !raced(m, r.id)) return no('far'); }
     if (k === 'job') { const g = id.replace(/^pa:/, ''); if (b._.job === g) b._.job = ''; else if (!one || g !== 'caper' && g !== 'light' && g !== 'guide' /* the tour with Dot */ && !EARN.tale.in.some(t => g === 'tale:' + t)) return no('no'); }
-    if (!may(b, k === 'raceWin' ? 'race' : k, q, now)) return no('slow'); if (k === 'raceWin') b._.won = id.slice(6); first(b, key); const i = one ? 0 : 1; cash(b, R.PAY[k]?.[i] ?? 0, d.w || k, now); xp(b, R.XP[k][i]);
+    if (!may(b, k === 'raceWin' ? 'race' : k, q, now)) return no('slow'); if (k === 'race' || k === 'raceWin') raced(m, id.slice(6), true); if (k === 'raceWin') b._.won = id.slice(6); first(b, key); const i = one ? 0 : 1; cash(b, R.PAY[k]?.[i] ?? 0, d.w || k, now); xp(b, R.XP[k][i]);
   },
   earn(b, m, d, now, c) {
     const s = text(d.s, 80), i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), id = i < 0 ? '' : s.slice(i + 1), money = d.d !== undefined; if (money ? !int(d.d, 1, MAX) : !int(d.x, 1, MAX)) return no('bad'); const take = n => { if (money) cash(b, Math.min(d.d, n), d.w, now); else xp(b, Math.min(d.x, n)); };
     if (k === 'gull' && money) { const n = b._.gull ?? 0; b._.gull = 0; return n ? take(n) : no('no'); }
-    if (k === 'gig') { const g = R.GIGS.find(q => q.id === (id === 'first' ? 'pizza' : id)) /* the first delivery is a pizza too */, km = since(m, 'gig') / 1000; if (!g || !money) return no('no'); const due = c.crews?.wage(m.pid, id) ?? 0; /* done with others: the server kept count itself */ if (!due && km < .05 || !may(b, 'gig', { day: 60, gap: 20 }, now)) return no('far'); b._.job = id; if (due) return take(due); return take(Math.round(1.6 * (g.each * (id === 'beach' ? 10 : 6) + g.km * Math.min(km * 1.3 + .3, 14)))); }
+    if (k === 'gig') { /* an odd job: with others the server kept count itself, and alone it saw the stops being made (trail.js) */
+      const g = Object.hasOwn(SOLO, id) && SOLO[id]; if (!g || !money) return no('no'); const due = c.crews?.wage(m.pid, id) ?? 0, km = done(m, id) / 1000; if (!due && !km) return no('far'); if (!may(b, 'gig', { day: 60, gap: due ? 0 : 20 }, now)) return no('slow'); done(m, id, true);
+      b._.job = id; return take(due || Math.round(1.6 * (g.job.each * g.n + g.job.km * Math.min(km * 1.3 + .3, 14))));
+    }
     if (k === 'hike') { /* a hike with friends: the server saw everyone walk it */ const due = money ? c.crews?.wage(m.pid, id) ?? 0 : 0; if (!due || !may(b, 'hike', { day: 8 }, now)) return no('far'); return take(due); }
-    if (k === 'air') { /* a flying job: paid at its last stop, to somebody who covered most of the way */ const g = R.AIR.find(q => q.id === id), end = g?.legs.at(-1), km = since(m, 'air'), due = g && money ? c.crews?.wage(m.pid, id) ?? 0 : 0; /* done with others: the server kept count itself */ if (due) { if (!may(b, 'air', { day: 20 }, now)) return no('slow'); b._.job = s; return take(due); } if (!g || !money || !near(m, end.x, end.z, 1500) || km < R.airKm(g) * 700 || !may(b, 'air', { day: 20, gap: 90 }, now)) return no('far'); b._.job = s; return take(Math.round(g.pay * 1.6)); }
+    if (k === 'air') { /* a flying job: paid at its last stop, to somebody who covered most of the way */ const g = R.AIR.find(q => q.id === id), end = g?.legs.at(-1), km = since(m, 'air'), due = g && money ? c.crews?.wage(m.pid, id) ?? 0 : 0; /* done with others: the server kept count itself */ if (due) { flown(m, id, true); if (!may(b, 'air', { day: 20 }, now)) return no('slow'); b._.job = s; return take(due); } if (!g || !money || !near(m, end.x, end.z, 1500) || km < R.airKm(g) * 700 || !flown(m, id) || !may(b, 'air', { day: 20, gap: 90 }, now)) return no('far'); flown(m, id, true); b._.job = s; return take(Math.round(g.pay * 1.6)); }
     if (k === 'jump') { /* a parachute jump that ended on a target, by somebody who was under a canopy just before */ const t = R.JUMPS.find(q => q.id === id); if (!t || !near(m, t.x, t.z, R.JUMP_RINGS.at(-1).r + 15) || !(now - m.glided < 30000)) return no('far'); if (!may(b, money ? 'jump$' : 'jump', { day: 12, gap: 40 }, now)) return no('slow'); return take(R.JUMP_RINGS[0][money ? 'cash' : 'xp']); }
     if (k === 'race') { if (!money || b._.won !== id) return no('no'); b._.won = ''; return take(120); }
     if (k === 'guide') {
