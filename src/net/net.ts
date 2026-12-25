@@ -15,6 +15,7 @@ import type { PalState } from '../../server/pals.js';
 import type { MissionOp, MissionState } from '../../server/mission.js';
 import type { RoyaleState, Sab } from '../../server/royale.js';
 import type { FerryState } from '../../server/ferry.js';
+import type { ModeId } from '../../server/modes.js';
 import { frame } from './frame';
 import { WORDS } from '../regions/words';
 import { agreed, answer, place, secret, setAnswer } from '../social/me';
@@ -26,10 +27,10 @@ import { planes } from '../regions/pa/planes/flying';
 import { jumping } from '../regions/pa/planes/jumping';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
-interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null; ferry?: FerryState | null }
+interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: ModeId | 'royale'; roy?: RoyaleState | null; ferry?: FerryState | null }
 type No = { ok: false; err: string; pos?: number } & Shut;
-export interface Row { code: string; n: number; max: number }
-export interface Want { code?: string; make?: 'open' | 'private'; mode?: 'royale' }
+export interface Row { code: string; n: number; max: number; mode?: ModeId }
+export interface Want { code?: string; make?: 'open' | 'private'; mode?: ModeId | 'royale' }
 /** Where the server lives. Empty means the same place the page came from. */
 const HOST = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? '', KEY = 'uwsim.seat';
 const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.', age: 'Online play is not available to you. You can still play alone.', place: 'Online play is not available to you. You can still play alone.', rules: 'The player rules have changed. Reload the page to read them.', signin: 'Sign in to play with others', seats: 'You are already playing in two other windows.' };
@@ -37,7 +38,7 @@ const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One
 export const why = (e: string) => e === 'closed' ? shutText(shut) : WHY[e] ?? WHY.server;
 
 export class Net {
-  sock?: Socket; /** Seated on a shared campus. */ on = false; /** Seated, but the line is down. */ lost = false; pid = ''; code = ''; open = true; max = 24; name = ''; ping = 0; /** This server has voice chat. */ voice = false; members = new Map<string, Info>(); /** The barbershop chairs, as last heard. */ barber: Chair[] = []; /** 'royale' on a UW Royale campus. */ mode: 'hang' | 'royale' = 'hang'; /** The UW Royale match there, as last heard. */ roy: RoyaleState | null = null; /** The shared ferry crossing, in Edmonds (src/regions/edmonds/crossing.ts). */ ferry: FerryState | null = null; /** Somebody's hand over the jigsaw there. */ onHand: (d: { from: string; h: [number, number, number] | null }) => void = () => { }; /** Place in line, 0 when not waiting. */ queue = 0; giveUp = () => { };
+  sock?: Socket; /** Seated on a shared campus. */ on = false; /** Seated, but the line is down. */ lost = false; pid = ''; code = ''; open = true; max = 24; name = ''; ping = 0; /** This server has voice chat. */ voice = false; members = new Map<string, Info>(); /** The barbershop chairs, as last heard. */ barber: Chair[] = []; /** What kind of server it is (server/modes.js), or 'royale' on a UW Royale campus. */ mode: ModeId | 'royale' = 'hang'; /** The UW Royale match there, as last heard. */ roy: RoyaleState | null = null; /** The shared ferry crossing, in Edmonds (src/regions/edmonds/crossing.ts). */ ferry: FerryState | null = null; /** Somebody's hand over the jigsaw there. */ onHand: (d: { from: string; h: [number, number, number] | null }) => void = () => { }; /** Place in line, 0 when not waiting. */ queue = 0; giveUp = () => { };
   /** Bob and Husk as last heard, for when they load after the seat was taken. */ pals: PalState | null = null; /** Side missions as last heard, for the same reason. */ mis: MissionState | null = null;
   /** Races, pizza runs, the football match and the kitchens as last heard. The seat is taken while the game is still loading, so whatever arrives before those exist is kept here and handed over by caughtUp(). */ private held: { race?: RaceState; runs?: Run[]; foot?: FootState | null; kits?: KitchenRow[] } = {};
   private skew = 0; private skewSet = false; private every = 1 / 12; private sendT = 0; private pingT = 0; private still = 0; private last = ''; private poseT = 0; private token = ''; private waiting?: (s: Seat) => void; private onQueue?: (pos: number) => void;

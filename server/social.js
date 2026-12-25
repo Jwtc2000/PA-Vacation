@@ -85,7 +85,7 @@ export class Social {
   /** A player's friends and blocks. A friend on an open server of the same map comes with its code, to join them; one somewhere private is only shown as online. */
   async list(me, region = 'uw') {
     const on = new Map(); for (const [m, c] of this.seated()) if (m.socket) on.set(Social.key(m), [m, c]);
-    const friends = (await this.store.friends(me)).map(f => { const q = on.get(f.key), c = q?.[1]; return { ref: ref(me, f.key), name: q?.[0].name ?? f.name, on: !!q, pid: q?.[0].pid, code: c?.open && c.mode === 'hang' && c.region === region ? c.code : undefined }; }).sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
+    const friends = (await this.store.friends(me)).map(f => { const q = on.get(f.key), c = q?.[1]; return { ref: ref(me, f.key), name: q?.[0].name ?? f.name, on: !!q, pid: q?.[0].pid, code: c?.open && c.mode !== 'royale' && c.region === region ? c.code : undefined }; }).sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
     return { ok: true, friends, blocks: (await this.store.blocks(me)).map(b => ({ ref: ref(me, b.key), name: b.name })) };
   }
 
