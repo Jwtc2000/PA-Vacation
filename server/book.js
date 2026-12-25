@@ -9,7 +9,7 @@
 // New ways to earn: give G.econ.money and G.econ.xp a source name as their third and second argument, and add a line for it to EARN. Without one they fall under 'other', which is small.
 import * as R from './rules.gen.js';
 import { ground } from './ground.js';
-import { FIRST, GOODS, KINDS, LAST, MOST, TABLES, cleanHome } from './market.js';
+import { EACH, ELSEWHERE, FIRST, GOODS, HERE, KINDS, LAST, MOST, TABLES, cleanHome } from './market.js';
 import { Bucket, cut, isObj } from './validate.js';
 
 /** What a browser is sent. `_`, the server's own notes on what was paid when, stays here. */
@@ -18,6 +18,8 @@ const SHOWN = ['money', 'xp', 'wallet', 'firsts', 'owned', 'worn', 'carPaint', '
 export const OURS = /^(sk|td|bf|gt):|^(homes|shop|catch\$|fished|jigsaws)$/;
 /** Most a player's notes may come to, in bytes. Real ones stay under a few thousand, and every change is sent back whole. */
 export const NOTES = 32000;
+/** Written down within a second: these moved money and things at once, and should not be lost if the server falls over. */
+const SOON = new Set(['up', 'down', 'order', 'crate', 'back', 'open', 'rent', 'week', 'piece', 'rod', 'pot', 'buy', 'paint', 'sell']);
 const NEAR = 8, MAX = 1e9, SAVE_MS = 10000, DAY_CASH = 'cash';
 
 /** The townspeople who have a name (src/regions/pa/folk/cast.ts). */
@@ -134,8 +136,10 @@ const PA = {
   rod(b, m, d, now) { const r = R.RODS[b.trade.rod + 1]; if (!r) return no('no'); if (!near(m, ...TABLES[0], 12)) return no('far'); if (!pay(b, r.usd, r.n, now)) return no('poor'); b.trade.rod++; },
   pot(b, m, d, now) { if (b.trade.pots >= R.POT.own) return no('no'); if (!near(m, ...TABLES[0], 12)) return no('far'); if (!pay(b, R.POT.usd, 'Crab pot', now)) return no('poor'); b.trade.pots++; },
   crate(b, m, d, now) { const g = typeof d.k === 'string' && Object.hasOwn(GOODS, d.k) && GOODS[d.k]; if (!g?.w) return no('no'); if (!near(m, ...TABLES[0], 12)) return no('far'); const n = R.crate(d.k); if (!pay(b, g.w * n, `Crate of ${g.n.toLowerCase()}`, now)) return no('poor'); give(b.trade.store, d.k, n); },
+  /** Hands goods back to the supply stand for what they cost there. */
+  back(b, m, d, now) { const g = typeof d.k === 'string' && Object.hasOwn(GOODS, d.k) && GOODS[d.k], S = b.trade.store; if (!g?.w || !int(d.n, 1, 9999)) return no('no'); if (!near(m, ...TABLES[0], 12)) return no('far'); const n = Math.min(d.n, S[d.k] ?? 0); if (!n) return no('no'); give(S, d.k, -n); cash(b, g.w * n, `${n} × ${g.n.toLowerCase()}, handed back`, now); return { ok: true, r: { n } }; },
   shelf(b, m, d) { if (!shelf(b, d)) return no('bad'); },
-  open(b, m, d, now) { const S = b.trade.shop; if (S.open) return no('no'); if (!near(m, ...TABLES[3], 45)) return no('far'); if (!shelf(b, d) || !S.items.some(q => q.n)) return no('no'); if (!pay(b, R.FEE, 'A table at the pier market', now)) return no('poor'); S.open = S.seen = now; S.sold = S.took = 0; for (const q of S.items) q.c = 0; if (!b.stats.shop) xp(b, 50); b.stats.shop = (b.stats.shop ?? 0) + 1; },
+  open(b, m, d, now) { const S = b.trade.shop; if (S.open) return no('no'); if (!near(m, ...TABLES[3], HERE)) return no('far'); if (!shelf(b, d) || !S.items.some(q => q.n)) return no('no'); if (!pay(b, R.FEE, 'A table at the pier market', now)) return no('poor'); S.open = S.seen = now; S.sold = S.took = 0; for (const q of S.items) q.c = 0; if (!b.stats.shop) xp(b, 50); b.stats.shop = (b.stats.shop ?? 0) + 1; },
   close(b) { b.trade.shop.open = 0; },
   tick() { /* the sales are worked out before every act */ },
   // home
@@ -189,31 +193,36 @@ const ANY = {
 
 // ---------------- the books
 export class Books {
-  constructor(store) { this.store = store; this.all = new Map(); this.savedAt = Date.now(); this.tidyAt = 0; }
+  constructor(store) { this.store = store; this.all = new Map(); /** What players bought from whom today: the two keys and the kind, to how many. */ this.bought = new Map(); this.boughtOn = 0; this.savedAt = Date.now(); this.tidyAt = 0; }
   /** Somebody took a seat, or got it back: finds their record and sends it. */
   async open(m, c, key) {
     if (c.region === 'uw') return; key ??= 'x:' + m.pid; const was = m.book; let r = this.all.get(key); if (!r) this.all.set(key, r = { key, d: null, users: new Map(), dirty: false, busy: null, tries: 0 }); if (was && was !== r) was.users.delete(m); m.book = r; const u = { c, sent: {} }; r.users.set(m, u);
-    if (!r.d) await this.load(r); if (r.d && r.users.get(m) === u) this.greet(r, m, u); else if (!r.d) m.socket?.emit('book', { off: true });
+    if (key.startsWith('u:')) r.guest = m.socket?.data.key; if (!r.d) await this.load(r); if (r.d && r.users.get(m) === u) this.greet(r, m, u); else if (!r.d) m.socket?.emit('book', { off: true });
   }
   /** Reads a record. When it cannot be read, nobody is given a new one: that would wipe the old. It is tried again (sweep). */
-  load(r) { return r.busy ??= (async () => { try { const o = await this.store.load(r.key); if (!r.d) { r.d = o ? whole(o) : fresh(); r.dirty = !o; } } catch (e) { console.error('book', e.message); } finally { r.busy = null; } })(); }
-  greet(r, m, u) { const now = Date.now(); turn(r.d, now); const away = sold(r.d, now); r.dirty = true; /* so that its date says when it was last used */ u.sent = {}; if (u.c.region === 'pa') { if (r.d.trade.home) u.c.market.home(m.pid, r.d.trade.home); this.table(m, u.c, r.d); u.c.sendMarket(); } this.send(r, m, u, { all: true, ...away.n ? { away } : {} }); }
+  load(r) { return r.busy ??= (async () => { try { const o = await this.store.load(r.key) ?? (r.guest ? await this.adopt(r, r.guest) : null); if (!r.d) { r.d = o ? whole(o) : fresh(); r.dirty = !o; } } catch (e) { console.error('book', e.message); } finally { r.busy = null; } })(); }
+  /** Someone who played as a guest signs in for the first time: what they had comes along, and is no longer the browser's. The old record goes only once the new one is known to be there. */
+  async adopt(r, guest) { const g = this.all.get(guest); await g?.saving; const d = g?.d ?? await this.store.load(guest); if (!d) return null; await this.store.save(r.key, d); const o = await this.store.load(r.key); if (!o) throw new Error('a guest record could not be moved'); r.came = true; await this.forget(guest); return o; }
+  greet(r, m, u) { const now = Date.now(); turn(r.d, now); const away = sold(r.d, now); r.dirty = true; /* so that its date says when it was last used */ u.sent = {}; if (u.c.region === 'pa') { if (r.d.trade.home) u.c.market.home(m.pid, r.d.trade.home); this.table(m, u.c, r.d); u.c.sendMarket(); } this.send(r, m, u, { all: true, ...away.n ? { away } : {}, ...r.came ? { came: true } : {} }); r.came = false; }
   /** Sends a browser whatever changed since it last heard. */
   send(r, m, u, o = {}) { const p = {}; let any = !!o.all; for (const k of SHOWN) { const j = JSON.stringify(r.d[k] ?? null); if (u.sent[k] !== j) { u.sent[k] = j; p[k] = r.d[k] ?? null; any = true; } } if (any) m.socket?.emit('book', { p, ...o }); }
   tell(r) { r.dirty = true; for (const [m, u] of r.users) this.send(r, m, u); }
-  /** Puts the player's table in the market as the record has it, or takes it away. */
-  table(m, c, b) { const S = b.trade.shop; if (!S.open) return c.market.close(m.pid); return c.market.set(m.pid, S.name, S.items.map(({ k, n, p }) => ({ k, n, p }))); }
+  /** Puts the player's table in the market as the record has it, or takes it away. A player with two windows open has one table. */
+  table(m, c, b) {
+    const S = b.trade.shop, M = c.market; if (!S.open) return M.close(m.pid); for (const [o, u] of m.book?.users ?? []) if (o !== m && u.c === c && M.tables.has(o.pid)) return M.close(m.pid);
+    const ch = M.set(m.pid, S.name, S.items.map(({ k, n, p }) => ({ k, n, p })), { want: S.spot, here: near(m, ...TABLES[3], HERE), away: p => { const o = c.members.get(p); return !o || !near(o, ...TABLES[3], ELSEWHERE); } }); S.spot = M.tables.get(m.pid)?.slot ?? S.spot; return ch;
+  }
 
   /** One request from member m on campus c. */
   act(m, c, d) {
     const r = m.book, b = r?.d; if (!b || !isObj(d) || typeof d.t !== 'string') return no(b ? 'bad' : 'off'); const f = Object.hasOwn(ANY, d.t) ? ANY[d.t] : c.region === 'pa' && Object.hasOwn(PA, d.t) ? PA[d.t] : null; if (!f) return no('no'); const now = Date.now(); m.activeAt = now;
-    turn(b, now); const S = b.trade.shop, was = !!S.open, slot = S.open && c.market?.tables.get(m.pid)?.slot; const got = sold(b, now, slot && near(m, ...TABLES[slot], 7) ? R.TEND : 1); const a = f(b, m, d, now, c) ?? { ok: true }; if (d.t === 'tick') a.r = { ...got, over: was && !S.open };
+    turn(b, now); const S = b.trade.shop, was = !!S.open, slot = S.open && c.market?.tables.get(m.pid)?.slot; const got = sold(b, now, slot && near(m, ...TABLES[slot], 7) ? R.TEND : 1); const a = f(b, m, d, now, c) ?? { ok: true }; if (a.ok && SOON.has(d.t)) r.soon = true; if (d.t === 'tick') a.r = { ...got, over: was && !S.open };
     if (c.region === 'pa') { const h = b.trade.home; let ch = this.table(m, c, b); if (a.ok && (d.t === 'home' || d.t === 'rent') && h) ch = c.market.home(m.pid, h) || ch; if (ch) c.sendMarket(); } this.tell(r); return a;
   }
   /** m buys one piece from o's table: the money and the thing change hands together or not at all. */
   deal(m, o, k, p) {
-    const x = m.book, y = o.book, a = x?.d, b = y?.d, now = Date.now(); if (!a || !b || x === y) return no('gone'); const S = b.trade.shop, q = S.open && S.items.find(i => i.k === k); if (!q || q.n < 1) return no('out'); if (q.p !== p) return no('price'); if (!pay(a, p, `${GOODS[k].n} from The ${FIRST[S.name[0]]} ${LAST[S.name[1]]}`, now)) return no('poor');
-    q.n--; S.sold++; S.all++; S.took += p; cash(b, p, `${GOODS[k].n}, sold to another player`, now); give(GOODS[k].home ? a.trade.have : a.trade.store, k, 1); this.tell(x); this.tell(y); return { ok: true, k, p };
+    const x = m.book, y = o.book, a = x?.d, b = y?.d, now = Date.now(); if (!a || !b || x === y) return no('gone'); const S = b.trade.shop, q = S.open && S.items.find(i => i.k === k); if (!q || q.n < 1) return no('out'); if (q.p !== p) return no('price'); const day = dayOf(now), mine = `${x.key}>${y.key}:${k}`; if (this.boughtOn !== day) { this.boughtOn = day; this.bought.clear(); } const had = this.bought.get(mine) ?? 0; if (had >= EACH) return no('many'); if (!pay(a, p, `${GOODS[k].n} from The ${FIRST[S.name[0]]} ${LAST[S.name[1]]}`, now)) return no('poor');
+    this.bought.set(mine, had + 1); x.soon = y.soon = true; q.n--; S.sold++; S.all++; S.took += p; cash(b, p, `${GOODS[k].n}, sold to another player`, now); give(GOODS[k].home ? a.trade.have : a.trade.store, k, 1); this.tell(x); this.tell(y); return { ok: true, k, p };
   }
 
   /** Once a second: time at a get-together, players who have gone, saving, and records that could not be read. */
@@ -223,10 +232,10 @@ export class Books {
     for (const r of this.all.values()) {
       for (const [m, u] of r.users) if (u.c.members.get(m.pid) !== m) r.users.delete(m); else if (g.on && u.c.region === 'pa' && near(m, g.p.x, g.p.z, R.GATHER_NEAR + NEAR)) { if (m.party?.no !== g.no) m.party = { no: g.no, n: 0 }; m.party.n++; }
       if (!r.d) { if (!r.users.size && !r.busy) this.all.delete(r.key); else if (r.users.size && !r.busy && ++r.tries % 5 === 0) void this.load(r).then(() => { if (r.d) for (const [m, u] of r.users) this.greet(r, m, u); }); continue; }
-      if (r.dirty && !r.saving && (save || !r.users.size && !(r.late > now))) void this.save(r); else if (!r.dirty && !r.users.size && !r.saving) this.all.delete(r.key);
+      if (r.dirty && !r.saving && (save || r.soon || !r.users.size && !(r.late > now))) void this.save(r); else if (!r.dirty && !r.users.size && !r.saving) this.all.delete(r.key);
     }
   }
-  save(r) { if (r.gone || r.key.startsWith('x:')) { r.dirty = false; return Promise.resolve(); } r.dirty = false; return r.saving = (async () => { try { await this.store.save(r.key, r.d); r.late = 0; } catch (e) { r.dirty = true; r.late = Date.now() + SAVE_MS; console.error('book', e.message); } finally { r.saving = null; } })(); }
+  save(r) { if (r.gone || r.key.startsWith('x:')) { r.dirty = false; return Promise.resolve(); } r.dirty = r.soon = false; return r.saving = (async () => { try { await this.store.save(r.key, r.d); r.late = 0; } catch (e) { r.dirty = true; r.late = Date.now() + SAVE_MS; console.error('book', e.message); } finally { r.saving = null; } })(); }
   /** Before the server stops. */
   async flush() { await Promise.all([...this.all.values()].filter(r => r.d && (r.dirty || r.saving)).map(async r => { await r.saving; if (r.dirty) await this.save(r); })); }
   /** Someone's record is to be deleted. */

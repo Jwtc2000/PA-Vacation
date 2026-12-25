@@ -1,7 +1,7 @@
 // Port Angeles's small-town economy (src/regions/pa/trade/): fishing and crabbing, the market tables and the homes for rent.
 import fs from 'fs';
 import { ground, LAKE, street, wall, within } from './pa_ground';
-import { cleanHome, FACE, GOODS, KINDS, MOST, TABLES } from '../server/market.js';
+import { cleanHome, facing, GOODS, KINDS, MOST, TABLES } from '../server/market.js';
 import { ALL, bite, chances, CRABS, FISH, haul, hooked, kind, lbs, makes, POT, price, reel, RODS, RUNS, SPOTS, wanted, weigh, type Fight } from '../src/regions/pa/trade/sea';
 import { fits, fixed, frame, hits, HOMES, into, out, PIECES, settle, TURN } from '../src/regions/pa/trade/rooms';
 import { IDS, over, rate, sell, shelve, STAY } from '../src/regions/pa/trade/shop';
@@ -43,7 +43,7 @@ export function crabPotsFill() {
 
 /** The tables and the fish buyer stand on open dry level ground, out of the street, clear of each other. */
 export function theMarketStandsOnTheGround() {
-  for (const [i, [x, z]] of TABLES.entries()) { const hs: number[] = []; for (const [a, b] of [[-1.2, -.5], [1.2, -.5], [1.2, .8], [-1.2, .8]]) { const X = x + a * Math.cos(FACE) + b * Math.sin(FACE), Z = z - a * Math.sin(FACE) + b * Math.cos(FACE); hs.push(ground(X, Z)); ok(wall(X, Z) > .5 && street(X, Z) > 1, `table ${i} is in a building or a street`); } ok(Math.min(...hs) > LAKE + .5 && Math.max(...hs) - Math.min(...hs) < .5, `table ${i} stands on ${hs.map(h => h.toFixed(1))}`); if (i) ok(Math.hypot(x - TABLES[i - 1][0], z - TABLES[i - 1][1]) > 3, 'tables touch'); ok(Math.hypot(x - BUYER[0], z - BUYER[1]) > 5, 'the buyer is in the way'); }
+  for (const [i, [x, z]] of TABLES.entries()) { const hs: number[] = []; for (const [a, b] of [[-1.2, -.5], [1.2, -.5], [1.2, .8], [-1.2, .8]]) { const F = facing(i), X = x + a * Math.cos(F) + b * Math.sin(F), Z = z - a * Math.sin(F) + b * Math.cos(F); hs.push(ground(X, Z)); ok(wall(X, Z) > .5 && street(X, Z) > 1, `table ${i} is in a building or a street`); } ok(Math.min(...hs) > LAKE + .5 && Math.max(...hs) - Math.min(...hs) < .5, `table ${i} stands on ${hs.map(h => h.toFixed(1))}`); for (const [j, q] of TABLES.entries()) ok(j === i || Math.hypot(x - q[0], z - q[1]) > 3, `tables ${i} and ${j} touch`); ok(Math.hypot(x - BUYER[0], z - BUYER[1]) > 5, 'the buyer is in the way'); }
   ok(ground(...BUYER) > LAKE + .5 && wall(...BUYER) > 1, 'the buyer has no ground');
 }
 const shop = (items: [string, number, number][]) => mend({ shop: { name: [0, 0], open: 1e9, seen: 1e9, items: items.map(([k, n, p]) => ({ k, n, p, c: 0 })) } }).shop;

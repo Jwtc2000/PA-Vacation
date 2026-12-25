@@ -5,7 +5,7 @@ import { gltf } from '../core/assets'; import { gone, small } from '../core/smal
 import { flow } from './hair';
 import { wear } from './suit';
 import { Cutter, readCut, type Cut } from './cut';
-import { U } from '../world/materials';
+import { U } from '../world/materials'; import { REGION } from '../core/region';
 import { lightPerson } from '../pa/peoplelight';
 import { eyesOf, browOf, creased, glint, shaded } from '../regions/pa/faces';
 import { addPeople, atHome, dyes, freshLook, hatted, worn } from '../regions/pa/people';
@@ -25,11 +25,11 @@ export const HAIR_TINTS = ['#3a2e29', '#553a2a', '#74502f', '#8f6640', '#cfa464'
 export async function initChars() {
   manifest = await (await fetch('assets/chars/chars.json')).json(); await addPeople(manifest);
   { const H = manifest.hair, own = { ...H }; for (const s in own) { OWN[s] = manifest.own?.[s] ?? own[s].length; H[s] = [...own[s], ...own[(s[0] === 'm' ? 'f' : 'm') + s[1]].filter(e => !own[s].some(q => q.name === e.name))]; } } // every body can wear every cut; its own come first, so old saves keep theirs
-  const b = await (await fetch('assets/chars/anims.bin')).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) as { fps: number; bones: string[]; clips: { n: string; f: number; d: number; o: number }[] }, B = 4 + n;
+  const b = await (await fetch(REGION.uw ? 'assets/chars/anims.bin' : 'assets/chars/pa_moves.bin' /* PA-Vacation: our own movements (tools/pa/make_moves.py), already upright */)).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))) as { fps: number; bones: string[]; clips: { n: string; f: number; d: number; o: number }[] }, B = 4 + n;
   for (const c of h.clips) {
     const tr: THREE.KeyframeTrack[] = [], t = Float32Array.from({ length: c.f }, (_, i) => i * c.d / Math.max(1, c.f - 1)), nb = h.bones.length, q = new Int16Array(b.slice(B + c.o, B + c.o + c.f * nb * 8)), p = new Float32Array(b.slice(B + c.o + c.f * nb * 8, B + c.o + c.f * nb * 8 + c.f * 12));
-    if (/^(Idle_Loop|Idle_Talk|Walk_)/.test(c.n)) upright(h.bones, q, c.f, c.n[0] === 'W');
-    if (/^(Idle_|Interact|PickUp_Table|Chest_Open|Consume|Yes)/.test(c.n)) relax(h.bones, q, p, c.f);
+    if (REGION.uw && /^(Idle_Loop|Idle_Talk|Walk_)/.test(c.n)) upright(h.bones, q, c.f, c.n[0] === 'W');
+    if (REGION.uw && /^(Idle_|Interact|PickUp_Table|Chest_Open|Consume|Yes)/.test(c.n)) relax(h.bones, q, p, c.f);
     for (let j = 0; j < nb; j++) { const v = new Float32Array(c.f * 4); for (let i = 0; i < c.f; i++) for (let k = 0; k < 4; k++) v[i * 4 + k] = q[(i * nb + j) * 4 + k] / 32767; tr.push(new THREE.QuaternionKeyframeTrack(h.bones[j] + '.quaternion', t as unknown as number[], v as unknown as number[])); }
     tr.push(new THREE.VectorKeyframeTrack('pelvis.position', t as unknown as number[], p as unknown as number[])); clips.set(c.n, new THREE.AnimationClip(c.n, c.d, tr));
   }

@@ -36,7 +36,7 @@ export class Social {
     for (const o of c.members.values()) if (o !== m) { const ok = Social.key(o); if (ok && m.no.has(ok)) this.hide(c, m, o, true); if (o.no?.has(k)) this.hide(c, o, m, true); }
   }
   /** Tells m's browser to hide o (or show them), and the voices to keep apart. */
-  hide(c, m, o, on) { m.socket?.emit('social', { op: on ? 'hide' : 'show', pid: o.pid }); c.voice?.block?.(m.pid, o.pid, on); }
+  hide(c, m, o, on) { m.socket?.emit('social', { op: on ? 'hide' : 'show', pid: o.pid }); c.voice?.block?.(m.pid, o.pid, on); if (c.region === 'pa') c.sendMarket(); /* their shops and homes come and go with them */ }
   /** Has either blocked the other? */
   apart(a, b) { const k = Social.key(a), q = Social.key(b); return !!(q && a.no?.has(q) || k && b.no?.has(k)); }
 
