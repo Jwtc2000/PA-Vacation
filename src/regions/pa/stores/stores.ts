@@ -28,6 +28,7 @@ const list = (): Store[] => OPEN as Store[]; let here: Store | undefined;
 let stood: { x: number; y: number; z: number; sx: number; sz: number } | undefined;
 
 const tipsy = new Tipsy();
+const was = { x: 0, z: 0, t: 0 };
 
 /** Every store's door on the map. */
 export const storeMarks = (): [number, number, string][] => list().map(s => [s.f.x, s.f.z, s.L.name]);
@@ -61,9 +62,11 @@ export function updateStores() {
   // a few drinks make the view lean, unless moving pictures are turned down in the settings
   if ((G.player.mode === 'foot' || G.player.mode === 'sit') && G.set.shake && !G.set.calm) { const [a, b] = tipsy.lean(G.t); if (a || b) { G.cam.rotateZ(a); G.cam.rotateX(b); } }
   const P = G.player.p; here = undefined; if (stood && G.player.mode !== 'sit') { if (G.player.mode === 'foot' && Math.hypot(P.x - stood.sx, P.z - stood.sz) < 1.5) G.player.teleport(stood.x, stood.y, stood.z); stood = undefined; }
+  // furnishing a store takes a tenth of a second: one a frame at most, and none in passing at speed, where nobody sees through the windows anyway
+  const dt = G.t - was.t, rush = dt > 0 && Math.hypot(P.x - was.x, P.z - was.z) > 14 * dt; was.x = P.x; was.z = P.z; was.t = G.t; let busy = false;
   for (const s of list()) {
     const d = Math.max(0, -room(s, P.x, P.z)); if (d > FAR) { if (s.made) unmake(s); if (s.staffed) staff(s, false); continue; }
-    if (!s.made) { if (d < NEAR) make(s); else continue; } const b = s.made!, near = d < 45; if (near !== s.staffed && (near || d > 60)) staff(s, near); if (near) pace(s);
+    if (!s.made) { if (d < (rush ? 25 : NEAR) && !busy) { make(s); busy = true; } else continue; } const b = s.made!, near = d < 45; if (near !== s.staffed && (near || d > 60)) staff(s, near); if (near) pace(s);
     // the doors slide behind the glass beside them for anyone within a few steps
     const at = (x: number, y: number, z: number) => { const [u, v] = toLocal(s.f, x, z); return Math.hypot(u * .8, v) < 3.4 && Math.abs(y - s.y) < 2.5; }, want = at(P.x, P.y, P.z) || [...G.others.map.values()].some(o => o.s && at(o.x, s.y, o.z)) ? 1 : 0; if (want && s.open < .02 && d < 4) G.snd.ui('open');
     s.open += (want - s.open) * .12; if (Math.abs(want - s.open) < .004) s.open = want; b.doors.forEach((o, i) => { const u = (i ? 1 : -1) * (GAP / 4 + s.open * (GAP / 2 - .06)); o.position.x = s.f.ux * u + s.f.vx * .1; o.position.z = s.f.uz * u + s.f.vz * .1; o.visible = true; });

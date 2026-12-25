@@ -55,6 +55,16 @@ for f, c in F.items():
                 a = (round(x - uz * side * STEP_UP + ux * out * .3, 2), round(z + ux * side * STEP_UP + uz * out * .3, 2)); b = min((v for v in corners if ((v[0] - x) * -uz + (v[1] - z) * ux) * side > 0 and ((v[0] - x) * ux + (v[1] - z) * uz) * out > -1), key=lambda v: math.dist(a, v)); assert math.dist(a, b) < 12, (a, b)
                 g = f"{OUT}c/{math.floor((a[0] + b[0]) / 256)}_{math.floor((a[1] + b[1]) / 256)}.json"; F[g].setdefault('r', []).append({'k': 'C', 'c': 'foo', 'w': 1.9, 'p': [*a, *b]}); save(g, F[g]); n['sidewalks joined'] += 1
         save(f, c)
+# The Tumwater Truck Route's ramp over the highway (US 101, Lauridsen Boulevard's line to the west): one lane, but 8.2 m between its rails on the county's aerial photo
+# of 2021-22, with a white line 1.2 m inside the east rail and a yellow one at the west rail. The map had 4.2 m, a lane and nothing more. The ramp on south of it is 7 m, not 5.5.
+RAMP, RAMP_ON, RAMP_W, RAMP_ON_W, RAMP_LINES = ((-2381.46, 1285.4), (-2387.1, 1250.55)), ((-2387.1, 1250.55), (-2389.05, 1198.61)), 8.2, 7, [1, 2.9, 4, -3.5]
+for f, c in F.items():
+    hit = False
+    for d in c.get('d', []):
+        if d['c'] == 'pri' and d['w'] != RAMP_W and near((d['p'][0], d['p'][2]), RAMP[0], 1) and near((d['p'][-3], d['p'][-1]), RAMP[1], 1): d.update(w=RAMP_W, lm=RAMP_LINES); n['truck route ramp'] += 1; hit = True
+    for r in c.get('r', []):
+        if r['c'] == 'pri' and r['w'] < RAMP_ON_W and near(r['p'][:2], RAMP_ON[0], 1): r['w'] = RAMP_ON_W; n['truck route ramp'] += 1; hit = True
+    if hit: save(f, c)
 for c in F.values():
     for d in c.get('d', []):
         p = np.array(d['p'], float).reshape(-1, 3); m = d['w'] / 2 + 12; decks.append((d, p, p[:, 0].min() - m, p[:, 2].min() - m, p[:, 0].max() + m, p[:, 2].max() + m))
@@ -85,6 +95,8 @@ N = json.load(open(OUT + 'nav.json', encoding='utf8')); was = json.dumps(N)
 for e in N['car']['e']:
     p = e['p']
     if any(near(p[:2], a) and near(p[-2:], b) for a, b in ((EAST, WEST), *EIGHTH)): e['ln'] = 1.85          # in the lane, clear of the bike lane
+    for (u, v), w in ((RAMP, RAMP_W), (RAMP_ON, RAMP_ON_W)):
+        if near(p[:2], u, 1) and near(p[-2:], v, 1): e['w'] = w
     for i in range(len(e.get('y', []))):
         y = [h for d, off, h, _, _ in over(p[2 * i], p[2 * i + 1]) if d['c'] not in FOOT and off < 1]
         if y: h = round(min(y, key=lambda h: abs(h - e['y'][i])), 2); n['traffic heights set'] += h != e['y'][i]; e['y'][i] = h
