@@ -20,8 +20,8 @@ export function penalty(d: Penalty) {
   // A warning waits until the player is in the game, and comes back at the next visit until they have pressed the button.
   const show = () => {
     if (!G.net.on) return; if (!G.playing || G.ui.top) { setTimeout(show, 1500); return; }
-    const { b } = G.ui.paper('warned', 'A warning from the owner', true), ok = btn('I understand', () => { void G.net.social({ op: 'read' }); G.ui.dropTop(); }), a = h('a', 'sub', 'Player rules'); a.href = 'terms.html'; a.target = '_blank'; a.rel = 'noopener';
-    b.append(h('p', '', `Players reported you${because(d.why)}, and the owner of the game agreed. Please stop. If it goes on, you will be muted or your account will be closed.`), h('p', 'sub', `If you think this is a mistake, write to ${CONTACT}.`), ok, a); ok.focus();
+    const { b } = G.ui.paper('warned', 'A warning from the owner', true), ok = btn('I understand', () => { void G.net.social({ op: 'read' }); G.ui.dropTop(); }), a = h('a', 'sub', 'Player rules'), f = h('div', 'pft'); a.href = 'terms.html'; a.target = '_blank'; a.rel = 'noopener';
+    b.append(h('p', '', `The owner of the game is warning you${because(d.why)}. Please stop. If it goes on, you will be muted or your account will be closed.`), h('p', 'sub', `If you think this is a mistake, write to ${CONTACT}.`), f); f.append(ok, a); ok.focus();
   };
   show();
 }
