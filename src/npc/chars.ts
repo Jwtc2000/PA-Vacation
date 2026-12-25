@@ -6,7 +6,7 @@ import { flow } from './hair';
 import { wear } from './suit';
 import { HOODIE } from '../regions/pa/gear';
 import { Cutter, readCut, type Cut } from './cut';
-import { U } from '../world/materials'; import { REGION } from '../core/region';
+import { U } from '../world/materials'; import { REGION } from '../core/region'; import { inStep } from '../pa/stride';
 import { lightPerson } from '../pa/peoplelight';
 import { eyesOf, browOf, creased, glint, shaded } from '../regions/pa/faces';
 import { addPeople, atHome, dyes, freshLook, hatted, worn } from '../regions/pa/people';
@@ -139,7 +139,7 @@ export class Person {
   /** Cross-fades the looping base animation. */
   play(n: string, fade = .22, speed = 1) {
     this.rate = speed;
-    this.seat = n.startsWith('Sitting'); if (!fade) this.grow(9); if (this.cur === n) { if (!this.over) this.action(n).timeScale = speed; return; } const o = this.cur && this.act.get(this.cur), a = this.action(n); this.cur = n; this.stands(STAND.test(n)); a.enabled = true; a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = speed; if (this.over) return; a.reset(); a.play(); if (o && fade) { a.setEffectiveWeight(1); a.crossFadeFrom(o, fade, false); } else { o && o.stop(); a.setEffectiveWeight(1); }
+    this.seat = n.startsWith('Sitting'); if (!fade) this.grow(9); if (this.cur === n) { if (!this.over) this.action(n).timeScale = speed; return; } const was = this.cur, o = was && this.act.get(was), a = this.action(n); this.cur = n; this.stands(STAND.test(n)); a.enabled = true; a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = speed; if (this.over) return; a.reset(); if (o && fade && !REGION.uw) inStep(was, o, n, a); a.play(); if (o && fade) { a.setEffectiveWeight(1); a.crossFadeFrom(o, fade, false); } else { o && o.stop(); a.setEffectiveWeight(1); }
   }
   private seat = false;
   /** Seats and table tops have one height, so people take the standard size while they sit. */
