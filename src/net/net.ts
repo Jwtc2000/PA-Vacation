@@ -21,6 +21,8 @@ import { answer, secret } from '../social/me';
 import { friends } from '../social/friends';
 import { token } from '../account/account';
 import { book } from './book';
+import { planes } from '../regions/pa/planes/flying';
+import { jumping } from '../regions/pa/planes/jumping';
 
 export interface Info { pid: string; slot: number; name: string; look: Look; on: boolean }
 interface Seat { ok: true; code: string; open: boolean; pid: string; token: string; name: string; max: number; tick: number; now: number; voice?: boolean; members: Info[]; snap: ArrayBuffer; race: RaceState; pizza?: Run[]; barber?: Chair[]; kits?: KitchenRow[]; foot?: FootState | null; pals?: PalState; mis?: MissionState; mode?: 'hang' | 'royale'; roy?: RoyaleState | null; ferry?: FerryState | null }
@@ -80,7 +82,7 @@ export class Net {
       if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, ...this.papers(), region: REGION.id, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
       if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
     });
-    s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number; why?: string }) => { if (p.why === 'trips') G.ui?.toast('Too many trips in a row. Try again in a few seconds.', 'note'); if (G.veh?.cur) G.veh.leave(true); const [fx, fz] = frame.here(); G.player?.teleport(p.x + fx, p.y, p.z + fz); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
+    s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number; why?: string }) => { if (p.why === 'trips') G.ui?.toast('Too many trips in a row. Try again in a few seconds.', 'note'); const [fx, fz] = frame.here(); if (planes.moved(p.x + fx, p.y, p.z + fz) || jumping.moved(p.x + fx, p.y, p.z + fz)) return; if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x + fx, p.y, p.z + fz); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
     s.on('bye', (d: { why: string }) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'closed' ? WHY.closed : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
     s.on('in', (m: Info) => { const was = this.members.get(m.pid); this.members.set(m.pid, m); G.others?.sync(); if (!was) G.ui?.say(null, `${m.name} is here.`); G.ui?.netChanged(); });
     s.on('off', (d: { pid: string }) => { const m = this.members.get(d.pid); if (m) { m.on = false; G.others?.sync(); G.voice?.gone(d.pid); G.ui?.netChanged(); } });

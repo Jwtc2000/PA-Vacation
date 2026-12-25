@@ -74,7 +74,8 @@ function did(b, k, n, now) {
 const at = m => m.state ? [m.state.readFloatLE(0), m.state.readFloatLE(8)] : null, near = (m, x, z, r = NEAR) => { const p = at(m); return !!p && Math.hypot(p[0] - x, p[1] - z) < r; };
 const DRIVING = 8, HOW = { 0: 'foot', 1: 'ride', 2: 'ride', 3: 'ride', 8: 'drive' }, went = m => m.went ??= { foot: 0, ride: 0, drive: 0, all: 0, from: {} };
 /** Counts the metres of an accepted movement. Called before m.state becomes q. */
-export function moved(m, q) { const p = at(m); if (!p) return; const d = Math.hypot(q.readFloatLE(0) - p[0], q.readFloatLE(8) - p[1]), w = went(m), k = HOW[q[16]]; if (d > 60) return; w.all += d; if (k) w[k] += d; }
+/** The mode of somebody under a parachute. */ const GLIDE = 6;
+export function moved(m, q) { if (q[16] === GLIDE) m.glided = Date.now(); const p = at(m); if (!p) return; const d = Math.hypot(q.readFloatLE(0) - p[0], q.readFloatLE(8) - p[1]), w = went(m), k = HOW[q[16]]; if (d > 60) return; w.all += d; if (k) w[k] += d; }
 /** Metres since this was last asked for k. */
 const since = (m, k) => { const w = went(m), d = w.all - (w.from[k] ?? 0); w.from[k] = w.all; return d; };
 /** Named places of a map, from its own data: name to spots. Null when the data is not there. */
@@ -170,6 +171,7 @@ const ANY = {
     if (k === 'gull' && money) { const n = b._.gull ?? 0; b._.gull = 0; return n ? take(n) : no('no'); }
     if (k === 'gig') { const g = R.GIGS.find(q => q.id === (id === 'first' ? 'pizza' : id)) /* the first delivery is a pizza too */, km = since(m, 'gig') / 1000; if (!g || !money) return no('no'); const due = c.crews?.wage(m.pid, id) ?? 0; /* done with others: the server kept count itself */ if (!due && km < .05 || !may(b, 'gig', { day: 60, gap: 20 }, now)) return no('far'); b._.job = id; if (due) return take(due); return take(Math.round(1.6 * (g.each * (id === 'beach' ? 10 : 6) + g.km * Math.min(km * 1.3 + .3, 14)))); }
     if (k === 'air') { /* a flying job: paid at its last stop, to somebody who covered most of the way */ const g = R.AIR.find(q => q.id === id), end = g?.legs.at(-1), km = since(m, 'air'), due = g && money ? c.crews?.wage(m.pid, id) ?? 0 : 0; /* done with others: the server kept count itself */ if (due) { if (!may(b, 'air', { day: 20 }, now)) return no('slow'); b._.job = s; return take(due); } if (!g || !money || !near(m, end.x, end.z, 1500) || km < R.airKm(g) * 700 || !may(b, 'air', { day: 20, gap: 90 }, now)) return no('far'); b._.job = s; return take(Math.round(g.pay * 1.6)); }
+    if (k === 'jump') { /* a parachute jump that ended on a target, by somebody who was under a canopy just before */ const t = R.JUMPS.find(q => q.id === id); if (!t || !near(m, t.x, t.z, R.JUMP_RINGS.at(-1).r + 15) || !(now - m.glided < 30000)) return no('far'); if (!may(b, money ? 'jump$' : 'jump', { day: 12, gap: 40 }, now)) return no('slow'); return take(R.JUMP_RINGS[0][money ? 'cash' : 'xp']); }
     if (k === 'race') { if (!money || b._.won !== id) return no('no'); b._.won = ''; return take(120); }
     if (k === 'guide') {
       const h = R.HIKES.find(q => q.n === id), f = money ? 'guide$' : 'guide'; if (h) { let n = Infinity; const p = at(m); if (p) for (let j = 0; j < h.p.length; j += 2) n = Math.min(n, Math.hypot(h.p[j] - p[0], h.p[j + 1] - p[1])); if (n > 80) return no('far'); const one = may(b, `${f}:${id}`, { once: true }, now); if (!one && !may(b, `${f}:${id}`, { day: 1 }, now)) return no('slow'); take(money ? one ? R.hikePay(h) : Math.round(R.hikePay(h) / 4) : one ? 40 : 10); }

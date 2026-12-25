@@ -18,5 +18,6 @@ export { HIKES } from '../regions/pa/nature/ground';
 export { pay as hikePay } from '../regions/pa/nature/trails';
 export { GIGS } from '../regions/pa/work';
 export { AIR, airKm, shared as airStops, WIDE as AIR_WIDE, TALL as AIR_TALL } from '../regions/pa/planes/jobs';
+export { TARGETS as JUMPS, RINGS as JUMP_RINGS } from '../regions/pa/planes/jump';
 export { RACES } from '../regions/pa/races';
 export { realClock } from '../regions/live';

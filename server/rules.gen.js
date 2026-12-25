@@ -2823,6 +2823,59 @@ function mend(v) {
 		have: counts(o.have)
 	};
 }
+// src/regions/pa/planes/jump.ts
+const TARGETS = [
+	{
+		id: "airport",
+		n: "the airport",
+		x: -4900,
+		z: 100
+	},
+	{
+		id: "lawson",
+		n: "Lawson Airpark",
+		x: 2400,
+		z: 4200
+	},
+	{
+		id: "civic",
+		n: "Civic Field",
+		x: 812,
+		z: 838
+	},
+	{
+		id: "beach",
+		n: "Hollywood Beach",
+		x: 138,
+		z: -160
+	},
+	{
+		id: "ridge",
+		n: "Hurricane Ridge",
+		x: -5110,
+		z: 16430
+	}
+];
+const RINGS = [
+	{
+		r: 2,
+		n: "Dead center",
+		cash: 60,
+		xp: 40
+	},
+	{
+		r: 6,
+		n: "Inner ring",
+		cash: 35,
+		xp: 25
+	},
+	{
+		r: 12,
+		n: "On the target",
+		cash: 15,
+		xp: 15
+	}
+];
 // src/vehicles/vehicles.ts
 function along(e, s, o) {
 	const p = e.p;
@@ -4409,4 +4462,4 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };
+export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, slot as gathering, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, makes, mend, over, potPlace, price, realClock, roll, sell, pay$1 as skillPay, weigh };
