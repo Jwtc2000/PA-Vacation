@@ -1,6 +1,7 @@
 {"about": "Painted curbs in Port Angeles: r red (no parking), y yellow (loading), then the line x, z, x, z ... Colour read from 7,500 street photos (Mapillary, CC BY-SA 4.0) along the city's curb lines and sorted by eye, 2026-12-24 (tools/pa/read_kerbs.py). The red one along the courthouse is too dark in the photos for the tool and was added by hand. middle: raised yellow curbs that divide a street, from one end x, z to the other. flush: edges where the paving runs on with no curb at all, as along Marine Drive, where the road meets the trail's own curb (tools/pa/roadside_marine.py).",
  "middle": [[-196.7,211.0,-241.2,282.2],[-255.1,304.2,-290.2,360.1]],
  "at": [
+["r",-1252.8,-602.9,-1244.0,-597.4,-1235.1,-591.9,-1226.3,-586.4,-1217.4,-580.9,-1208.6,-575.4,-1199.7,-569.9,-1190.8,-564.4],
 ["r",-2475.8,628.0,-2471.0,620.4],
 ["r",-2441.8,257.3,-2446.7,254.3,-2447.5,253.3],
 ["r",-1384.5,111.5,-1382.0,113.1],

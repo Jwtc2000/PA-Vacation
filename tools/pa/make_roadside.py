@@ -8,7 +8,7 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from roadside_kit import Line, Plan
 import roadside_marine, roadside_spit, roadside_trail
-D = 'public/data-pa'; GONE = (3333706, 2015, 2016, 3363999, 3120754, 3330490, 3318778, 3133651); LOOK = {1522: dict(s='shed', c='#9d978a', rc='#8f918e'), 8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735'), 1988: dict(c='#a98f66'), 4963: dict(s='industrial', c='#a3aca6', rc='#8d9692')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
+D = 'public/data-pa'; GONE = (3333706, 2015, 2016, 3363999, 3120754, 3330490, 3318778, 3133651); LOOK = {1522: dict(s='shed', c='#9d978a', rc='#8f918e'), 8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735'), 1988: dict(c='#a98f66'), 4963: dict(s='industrial', c='#a3aca6', rc='#8d9692'), 4781: dict(c='#cfccc2'), 4163: dict(c='#7c8782', rc='#8b8f8c'), 3647133: dict(c='#85827b'), 4859: dict(c='#7f9184'), 4586: dict(c='#9c9f9d', rc='#6f7374'), 4710: dict(s='industrial')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
 R = Plan(D); touched = set()
 def trail():
     "The middle of the waterfront trail from the hotel to the east edge of the map, out of the map squares."
@@ -29,7 +29,7 @@ def hook():
 def marine():
     "The middle of the trail beside Marine Drive, from the log yard to the mill road, and the middle of the road itself where the two run side by side."
     def pts(kind): return {(p[k], p[k + 1]) for i in range(-20, -8) for j in range(-11, -3) for r in (R.chunk(i, j) or {}).get('r', []) if r['c'] == kind for p in [r['p']] for k in range(0, len(p), 2) if i * 128 <= p[k] <= i * 128 + 128 and j * 128 <= p[k + 1] <= j * 128 + 128}
-    N = Line(sorted(q for q in pts('cyc') if -2410 < q[0] <= -1150)); return N, Line(sorted(q for q in pts('ter') if -2335 < q[0] < -1335 and 0 < N.where(*q)[1] < 14))
+    N = Line(sorted(q for q in pts('cyc') if -2410 < q[0] <= -1150)); return N, Line(sorted(q for q in pts('ter') if -2420 < q[0] < -1270 and 0 < N.where(*q)[1] < 14))
 def own(L, old=OLD, reach=11):
     "Clears the made-up furniture along a line: what the photos show takes its place."
     for (i, j), c in ((k, R.chunk(*k)) for k in squares(L)):
@@ -193,7 +193,7 @@ for k in WAS:                                                                   
 roadside_spit.spit(R, H); roadside_marine.marine(R, N, MD)
 for q, p in R.shapes:
     for k in WAS:
-        if meets(k, p): R.chunk(*k).setdefault('pt', []).append([q, p])
+        if meets(k, p) and [q, p] not in R.chunk(*k).setdefault('pt', []): R.chunk(*k)['pt'].append([q, p])
 for m in R.marks:
     c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
     if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
