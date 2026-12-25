@@ -7,6 +7,7 @@ import { DogBody } from '../pals/dog';
 import { Walker } from '../npc/critter';
 import { SHOP as GOODS } from './econ.data';
 import { usd } from './econ';
+import { REGION } from '../core/region';
 import type { PetId } from './gear';
 import type { Prompt } from './game';
 import { kiosk, pen as penOf } from '../world/stand';
@@ -14,8 +15,8 @@ import { kiosk, pen as penOf } from '../world/stand';
 interface Kind { id: PetId; n: string; what: string; price: number; tricks: string[]; blurb: string; /** Bought in the phone shop instead of the store. */ shop?: string }
 const price = (id: string) => GOODS.find(i => i.id === id)!.price;
 export const PETS: Kind[] = [
-  { id: 'dog', n: 'Biscuit', what: 'husky puppy', price: 300, tricks: ['sit', 'shake', 'roll over', 'play dead'], blurb: 'Good boy. Has never had a bad thought.' },
-  { id: 'cat', n: 'Mittens', what: 'orange cat', price: 150, tricks: ['sit', 'ignore you on purpose', 'spin'], blurb: 'Will love you on her own schedule.' },
+  { id: 'dog', n: 'Biscuit', what: 'husky puppy', price: 300, tricks: ['sit', 'shake', 'roll over', 'play dead'], blurb: 'Good boy. Has never had a bad thought.', shop: REGION.uw ? undefined : 'pet-dog' },
+  { id: 'cat', n: 'Mittens', what: 'orange cat', price: 150, tricks: ['sit', 'ignore you on purpose', 'spin'], blurb: 'Will love you on her own schedule.', shop: REGION.uw ? undefined : 'pet-cat' },
   { id: 'goose', n: 'Regret', what: 'goose', price: 90, tricks: ['honk on command', 'chase someone', 'stare into your soul'], blurb: 'Regrets nothing. The name is for you.' },
   { id: 'crow', n: 'Poe', what: 'crow', price: price('pet-crow'), tricks: ['caw', 'steal some fries'], blurb: 'Sits on your shoulder. Steals fries.', shop: 'pet-crow' },
   { id: 'corgi', n: 'Waffles', what: 'corgi', price: price('pet-corgi'), tricks: ['sit', 'spin', 'roll over', 'play dead'], blurb: 'Mostly loaf. Some dog.', shop: 'pet-corgi' },
