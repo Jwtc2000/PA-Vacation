@@ -8,11 +8,13 @@ import { G, clamp } from '../../core/ctx';
 import { REGION } from '../../core/region';
 import { CG, grp } from '../../world/world';
 import type { Box } from '../../vehicles/hit';
+import { YARD_LIGHT } from './yard';
 
 /** What breaks: height, pole radius, mass in kg, and the arm that carries the light (how far out along +z, at what height). */
 export const POSTS: Record<string, { h: number; r: number; m: number; arm?: [number, number] }> = {
   streetlamp: { h: 8.6, r: .11, m: 95, arm: [2.2, 8.9] }, arclamp: { h: 8.6, r: .11, m: 105, arm: [2.6, 10] }, lamp: { h: 4.2, r: .09, m: 45 }, avelamp: { h: 4.8, r: .1, m: 55 }, stop: { h: 2.7, r: .05, m: 14 }, nameplate: { h: 3, r: .05, m: 13 }, signpost: { h: 3.05, r: .05, m: 14 },
   cart: { h: 1.15, r: .3, m: 20 }, cartblue: { h: 1.15, r: .3, m: 18 }, cartgreen: { h: 1.15, r: .3, m: 24 }, // the roll-out trash carts of the alleys: they tip over and roll
+  ...YARD_LIGHT, // garden chairs, pots, bicycles, small signs and grills (yard.ts)
   mailblack: { h: 1.26, r: .07, m: 9 }, mailgrey: { h: 1.26, r: .07, m: 9 }, mailwhite: { h: 1.26, r: .07, m: 9 }, mailtint: { h: 1.26, r: .07, m: 9 }, mailtube: { h: 1.26, r: .07, m: 10 }, mailtube2: { h: 1.26, r: .07, m: 10 }, maillock: { h: 1.36, r: .1, m: 18 }, // curbside mailboxes
 };
 /** Slowest hit that breaks a post (m/s, about 8 mph); posts lying about at once; seconds and metres before one stands again. */
@@ -49,7 +51,8 @@ class Posts {
   /** A standing post in the strip the front (or rear) bumper sweeps, or under the car already. */
   private ahead(me: Box, f: THREE.Vector3, s: number, reach: number) {
     const W = G.world, l = (me.l + reach) / 2, x = me.x + f.x * s * l, z = me.z + f.z * s * l;
-    for (const n in POSTS) for (const c of [0, -.7, .7]) { const p = W.loose(x + f.z * me.w * c, me.y, z - f.x * me.w * c, l + .1, { [n]: 1 }); if (p && inside({ ...me, x, z, l, w: me.w + POSTS[n].r + .08 }, p.x, p.z)) return p; }
+    for (const n in POSTS) if (!(n in YARD_LIGHT)) for (const c of [0, -.7, .7]) { const p = W.loose(x + f.z * me.w * c, me.y, z - f.x * me.w * c, l + .1, { [n]: 1 }); if (p && inside({ ...me, x, z, l, w: me.w + POSTS[n].r + .08 }, p.x, p.z)) return p; }
+    for (const c of [0, -.7, .7]) { const p = W.loose(x + f.z * me.w * c, me.y, z - f.x * me.w * c, l + .1, YARD_LIGHT); if (p && inside({ ...me, x, z, l, w: me.w + POSTS[p.n].r + .08 }, p.x, p.z)) return p; }
     return null;
   }
   private data(p: { n: string; x: number; z: number; key: string }) { return G.world.chunks.get(p.key)?.data.p?.find(o => o[0] === p.n && Math.abs(o[1] - p.x) < .05 && Math.abs(o[2] - p.z) < .05); }

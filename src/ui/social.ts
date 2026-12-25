@@ -7,7 +7,7 @@ import { btn, h, miles, paged } from './dom';
 import { WORDS } from '../regions/words';
 import { friends, QUICK } from '../social/friends';
 import { mayPlay } from '../social/gate';
-import { answer } from '../social/me';
+import { open } from '../social/me';
 import { tint } from '../pa/tint';
 
 export interface Line { who: string; t: string; me: boolean; at: number; /** A button behind the text. It stays while on() is true. */ act?: { t: string; go: () => void; on: () => boolean } }
@@ -66,6 +66,6 @@ export class Social {
   }
   /** Asks for a seat and shows the waiting line when every campus is full. */
   async join(w: Want): Promise<string | null> {
-    if (!await mayPlay(this.ui)) return answer() ? 'age' : 'left'; let el: HTMLElement | null = null, p!: HTMLElement; const r = await G.net.join(G.s.name, G.s.look, w, pos => { if (!el) { const q = this.ui.paper('wait', 'Game is full', true); el = q.m; p = h('p', 'line'); q.b.append(p, h('p', 'sub', ''), btn('Stop waiting', () => G.net.giveUp(), 'btn alt')); this.ui.onEsc(() => G.net.giveUp()); } p.textContent = pos === 1 ? 'You are next in line.' : `${pos} in line`; }); if (el) this.ui.dropTop(); return r;
+    if (!await mayPlay(this.ui)) return open() ? 'age' : 'left'; let el: HTMLElement | null = null, p!: HTMLElement; const r = await G.net.join(G.s.name, G.s.look, w, pos => { if (!el) { const q = this.ui.paper('wait', 'Game is full', true); el = q.m; p = h('p', 'line'); q.b.append(p, h('p', 'sub', ''), btn('Stop waiting', () => G.net.giveUp(), 'btn alt')); this.ui.onEsc(() => G.net.giveUp()); } p.textContent = pos === 1 ? 'You are next in line.' : `${pos} in line`; }); if (el) this.ui.dropTop(); return r;
   }
 }

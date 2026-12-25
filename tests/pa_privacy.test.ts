@@ -2,13 +2,15 @@
 import fs from 'fs';
 import { KEEP } from '../server/store.js';
 import { RANGE } from '../server/voice.js';
+import { BAN, CONTACT, DAY, HOUR, MUTE, RULES } from '../server/rules.js';
+import { NOT_HERE } from '../src/social/me';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); }, read = (f: string) => fs.readFileSync(f, 'utf8');
 const words = read('public/privacy.html').replace(/<style>.*?<\/style>/s, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), num = (f: string, r: RegExp) => { const m = read(f).match(r); ok(!!m, `${f} no longer says ${r}`); return +m![1]; };
 const says = (...L: string[]) => { for (const t of L) ok(words.includes(t), `the notice does not say "${t}"`); };
 export function itsNumbersAreTheGames() {
-  const lines = num('server/social.js', /LINES = (\d+)/), kept = num('hosting/backup.sh', /keep=\D*?(\d+)/), sql = num('supabase/migrations/20261224210000_report_age.sql', /interval '(\d+) days'/), feet = Math.round(RANGE * 3.281 / 10) * 10, mins = num('src/account/account.ts', /EVERY = (\d+) \* 60000/);
-  ok(sql === KEEP.days, `the database keeps reports ${sql} days and the files ${KEEP.days}`); ok(mins >= 2 && mins <= 5, `a saved game is copied every ${mins} minutes, which is not "every few"`);
-  says(`Reports: ${KEEP.days} days`, `until they are ${KEEP.days} days old`, `not yet ${KEEP.days} days old`, `Backups: ${kept} days`, `leave the backups within ${kept} days`, `last ${lines} lines`, `last ${lines} chat lines`, `within about ${feet} feet`, 'every few minutes');
+  const lines = num('server/social.js', /LINES = (\d+)/), kept = num('hosting/backup.sh', /keep=\D*?(\d+)/), law = 'supabase/migrations/20261225180000_player_rules.sql', sql = num(law, /pa_reports where at < now\(\) - interval '(\d+) days'/), months = (d: number) => Math.round(d / 30.44), idle = months(num(law, /seen_at < now\(\) - interval '(\d+) days'/)), wiped = months(num(law, /pa_saves s using[^;]*interval '(\d+) days'/)), decided = months(num(law, /pa_log where at < now\(\) - interval '(\d+) days'/)), feet = Math.round(RANGE * 3.281 / 10) * 10, mins = num('src/account/account.ts', /EVERY = (\d+) \* 60000/);
+  ok(sql === KEEP.days, `the database keeps reports ${sql} days and the files ${KEEP.days}`); ok(months(KEEP.logDays) === decided, 'the files and the database keep decisions for different times'); says(`not been used for ${idle} months`, `warnings and mutes: ${decided} months`, `saved games for ${wiped} months`, `After ${wiped} months its progress`); ok(mins >= 2 && mins <= 5, `a saved game is copied every ${mins} minutes, which is not "every few"`);
+  says(`Reports: ${KEEP.days} days`, `until that is ${KEEP.days} days old`, `not yet ${KEEP.days} days old`, `Backups: ${kept} days`, `leave the backups within ${kept} days`, `last ${lines} lines`, `last ${lines} chat lines`, `within about ${feet} feet`, 'every few minutes');
   return `${KEEP.days} days, ${kept} days, ${lines} lines, ${feet} feet`;
 }
 /** Everyone the browser talks to by itself is named, and no one new has been added without a word here. */
@@ -23,14 +25,23 @@ export function itsPromisesAreKept() {
   // The notice leaves out what is kept about players without an account, because the game we run lets nobody online without one
   has('hosting/env.example', /^ACCOUNTS_REQUIRED=true$/m, 'Playing with others needs an account');
   has('src/account/panel.ts', /await mayPlay\(ui\)[^\n]*signIn\(p\)/, 'Online play and accounts are only for adults');
-  has('server/accounts.js', /why === 'underage'[^\n]*dropSignIn/, 'the sign-in with its email address, name and picture');
+  has('server/accounts.js', /why === 'underage'[^\n]*dropSignIn/, 'the sign-in with its email address');
   has('server/accounts.js', /if \(me\.closed\) return a\.status\(403\)/, 'It cannot be deleted from inside the game');
-  has('supabase/migrations/20261225000000_books.sql', /pa_forget[\s\S]*?delete from public\.pa_friends where key = k or other = k;[\s\S]*?delete from public\.pa_reports where by_key = k;/, 'the reports you made are deleted at once');
+  has('supabase/migrations/20261225180000_player_rules.sql', /pa_forget[\s\S]*?delete from public\.pa_friends where key = k or other = k;[\s\S]*?set by_key = 'gone'/, 'Reports you made about others stay for the rest of their time without saying that they came from you');
+  has('supabase/migrations/20261225180000_player_rules.sql', /pa_enter[\s\S]*?perform public\.pa_plain\(p_id\)/, 'our server deletes them from the account service as soon as you connect to it');
+  has('server/social.js', /young\(t\)[^\n]*this\.pause\(c, m\)[^\n]*return;/, 'pauses their account until the owner has read it');
+  has('src/social/gate.ts', /setPlace\(offered\(s\.value\)\)/, 'Which state it was is not kept and does not leave your device either');
   has('src/account/account.ts', /photos: \[\]/, 'without its photos');
   has('src/settings/pages.ts', /n: 'Time and weather'/, 'under Time and weather');
   has('docs/pa/HOSTING.md', /in a West US region/, 'in the United States');
   has('docs/pa/HOSTING.md', /-mtime \+30 -delete/, "a copy is kept on the owner's own computer for the same time");
   for (const f of fs.readdirSync('server').filter(f => f.endsWith('.js'))) ok(!/cookie/i.test(read(`server/${f}`)), `server/${f} has to do with cookies, and the notice says the game sets none`); says('The game sets no cookies');
   return 'accounts needed, adults only, underage sign-ins deleted';
+}
+/** The player rules: their date is the one the game asks players to agree to, and what they say about places and penalties is what the server does. */
+export function theRulesMatchTheGame() {
+  const t = read('public/terms.html').replace(/<style>.*?<\/style>/s, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), say = (...L: string[]) => { for (const q of L) ok(t.includes(q), `the rules do not say "${q}"`); };
+  say(`version ${RULES}`, `usually for ${MUTE / HOUR} hours`, `usually ${BAN / DAY} days`, 'under 18 is put out at once', CONTACT, 'You are 18 or older', `not from ${[...NOT_HERE].reverse().join(' or ')}`); says(`except in ${[...NOT_HERE].reverse().join(' and ')}`);
+  for (const f of ['src/pa/title.ts', 'src/account/panel.ts', 'src/settings/pages.ts', 'src/social/gate.ts']) ok(read(f).includes("'terms.html'"), `${f} has no way to the rules`); return RULES;
 }
 export function playersCanFindIt() { for (const f of ['src/pa/title.ts', 'src/account/panel.ts', 'src/settings/pages.ts']) ok(read(f).includes("'privacy.html'"), `${f} has no way to the notice`); return 'title, account and settings'; }

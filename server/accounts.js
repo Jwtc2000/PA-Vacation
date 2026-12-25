@@ -8,6 +8,7 @@ import express from 'express';
 import { clientIp, network } from './address.js';
 import { Bucket, isObj } from './validate.js';
 import { REGIONS } from './regions.js';
+import { RULES } from './rules.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, SAVE_MAX = 200 * 1024;
 /** Sign-in services the game has buttons for. */
@@ -54,8 +55,9 @@ export class Accounts {
   }
   /** Why this connection may not play online: 'closed', 'signin', or null when it may. o is what the browser sent with join. */
   gate(s, o) {
-    const a = s.data.account; if (a?.closed) return 'closed'; if (!a && this.o.required) return 'signin';
-    if (a && o?.adult === true && !a.adult) { a.adult = true; void this.rpc('pa_adult', { p_id: a.id }).catch(e => console.error('account', e.message)); } return null;
+    const a = s.data.account; if (a?.closed && !(a.closed.till <= Date.now())) return 'closed'; if (!a && this.o.required) return 'signin';
+    if (a && o?.adult === true && !a.adult) { a.adult = true; void this.rpc('pa_adult', { p_id: a.id }).catch(e => console.error('account', e.message)); }
+    if (a && o?.rules === RULES && a.rules !== RULES) { a.rules = RULES; void this.rpc('pa_agree', { p_id: a.id, p_rules: RULES }).catch(e => console.error('account', e.message)); } return null;
   }
   save(id, region) { return this.rpc('pa_save_get', { p_id: id, p_region: region }); }
   putSave(id, region, data, at) { return this.rpc('pa_save_put', { p_id: id, p_region: region, p_data: data, p_at: at }); }
@@ -74,10 +76,12 @@ export class Accounts {
     return {
       friends: k => q('pa_friends_of', { p_key: k }), befriend: (a, b) => q('pa_befriend', { p_a: a.key, p_a_name: a.name, p_b: b.key, p_b_name: b.name }), unfriend: (a, b) => q('pa_unfriend', { p_a: a.key, p_b: b.key }),
       blocks: k => q('pa_blocks_of', { p_key: k }), block: (k, o) => q('pa_block', { p_key: k, p_other: o.key, p_name: o.name }), unblock: (k, o) => q('pa_unblock', { p_key: k, p_other: o }),
-      report: r => q('pa_report', { p_body: r }), reports: () => q('pa_reports_open'), settle: (id, outcome) => q('pa_settle', { p_id: id, p_outcome: outcome }),
+      report: r => q('pa_report', { p_body: r }), reports: () => q('pa_reports_open'), find: id => q('pa_report_of', { p_id: id }), hold: (id, till) => q('pa_hold', { p_id: id, p_till: till }), settle: (id, outcome) => q('pa_settle', { p_id: id, p_outcome: outcome }),
       // Someone found to be under 18 keeps nothing here, so their sign-in goes too. When Supabase does not answer, the watch below tries again.
-      close: async (k, why) => { await q('pa_close', { p_key: k, p_why: why }); if (why === 'underage' && k.startsWith('u:')) await this.dropSignIn(k.slice(2)).catch(e => console.error('account', e.message)); },
+      close: async (k, why, till) => { await q('pa_close', { p_key: k, p_why: why, p_till: till ?? null }); if (why === 'underage' && k.startsWith('u:')) await this.dropSignIn(k.slice(2)).catch(e => console.error('account', e.message)); },
       closed: k => q('pa_closed_of', { p_key: k }), reopen: k => q('pa_reopen', { p_key: k }),
+      mark: (k, kind, why, till) => q('pa_mark', { p_key: k, p_kind: kind, p_why: why, p_till: till ?? null }), unmark: (k, kind) => q('pa_unmark', { p_key: k, p_kind: kind }), marks: k => q('pa_marks_of', { p_key: k }),
+      note: o => q('pa_note', { p_key: o.who ?? null, p_op: o.op, p_why: o.why ?? null, p_report: o.report ?? null, p_till: o.till ?? null }), log: k => q('pa_log_of', { p_key: k ?? null }),
     };
   }
 }
@@ -93,9 +97,11 @@ export function accountSockets(io, accounts, trustProxy) {
 export function watchClosed(accounts, lobby, every = 5 * 60000) {
   if (!accounts.on) return () => { };
   const look = async () => {
-    try { for (const { key, why } of await accounts.rpc('pa_closed_since', { p_seconds: Math.ceil(every / 1000) + 120 })) for (const c of lobby.all.values()) for (const m of [...c.members.values()]) if (m.uid && 'u:' + m.uid === key) { const s = m.socket; if (s?.data.account) s.data.account.closed = { why: 'closed' }; c.remove(m); s?.emit('bye', { why: why === 'underage' ? 'age' : 'closed' }); s?.disconnect(true); } } catch (e) { console.error('account', e.message); }
+    try { for (const { key, why, till } of await accounts.rpc('pa_closed_since', { p_seconds: Math.ceil(every / 1000) + 120 })) for (const c of lobby.all.values()) for (const m of [...c.members.values()]) if (m.uid && 'u:' + m.uid === key) { const s = m.socket; if (s?.data.account) s.data.account.closed = { why, till }; c.remove(m); s?.emit('bye', why === 'underage' ? { why: 'age' } : { why: 'closed', for: why, till }); s?.disconnect(true); } } catch (e) { console.error('account', e.message); }
     // Accounts closed as underage whose sign-in is still at Supabase: closed by hand in the dashboard, or Supabase did not answer at the time.
     try { for (const id of await accounts.rpc('pa_underage_left')) await accounts.dropSignIn(id); } catch (e) { console.error('account', e.message); }
+    // Accounts nobody has used for 24 months.
+    try { for (const id of await accounts.rpc('pa_unused')) await accounts.forget(id); } catch (e) { console.error('account', e.message); }
   };
   const t = setInterval(look, every); t.unref(); return () => clearInterval(t);
 }

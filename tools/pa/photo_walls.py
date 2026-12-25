@@ -4,6 +4,7 @@ stretch the photo (kx, ky) so that it fits the outline and the height of the bui
 Also takes the two-storey front of building 228 off the three storeys behind it. Writes `fa` on the buildings. Run from the repository root after make_motels.py; safe to repeat.   python tools/pa/photo_walls.py"""
 import collections, glob, json, math, os
 import churches
+import south_fronts as south
 
 W = collections.defaultdict(dict); WHITE, DARK = '#e6e2d8', '#2f2a27'
 
@@ -961,6 +962,15 @@ def shops():
     w.box(5.2, 10.7, 2.5, 2.95, '#35507a', 0, 1.9, 'metal').door(6.6, 7.5, 0, 2.1, '#3a4656', 1).win(8.2, 9.8, .9, 2.1, 2, glass='#39424a')
     for a in (5.3, 7.9, 10.4): w.box(a, a + .2, 0, 2.5, '#2b3038', 1.6, 1.8)
     PAINT[728] = NAVY
+    # ---- 1190: a long low taupe front under a flat roof with a dark red edge that runs on past its west end; flat piers, one window, then three bands of shop glass
+    TAUPE = '#8f8579'
+    w = Wall(1190, 5); w.panel(7, 34.3, 0, 3.45, TAUPE).eave(3.5, 34.3, .22, '#6e3a3a', .9)
+    for a in (7, 13.4, 19.8, 25.9, 32.4): w.box(a, a + .45, 0, 3.45, '#857b70', 0, .12, 'stucco')
+    w.win(17.4, 19.4, 1.2, 2.6, glass='#2b3238', frame='#c9c6c0').win(20.4, 25.6, 1.2, 2.6, 3, glass='#2b3238', frame='#5b5550').win(26.5, 32.2, 1.1, 2.6, 4, glass='#2b3238', frame='#5b5550').win(33, 34.2, 1.1, 2.6, glass='#2b3238', frame='#5b5550')
+    # ---- 952: a small bright pink shop with a white band along its top, a window, a wooden double door and a boarded white window
+    PINK = '#d8336f'
+    w = Wall(952, 3, -2.3, 0, 1.12); w.panel(-2.3, 4.4, 0, 2.6, PINK).panel(-2.3, 4.4, 2.6, 3.1, '#ecebe8', 'panel', .05).win(-1.5, -.6, .9, 2, glass='#6f7f86').door(0, 1.1, 0, 2.1, '#b98a3c').panel(1.9, 3.5, 1, 2, '#ecebe8', 'panel', .05)
+    PAINT[952] = PINK
 
 
 def split(C):
@@ -1311,7 +1321,7 @@ def exchange():
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
@@ -1322,6 +1332,7 @@ def main():
             if b['i'] in ROOFS:
                 c0, hip = ROOFS[b['i']]; b['rc'] = c0 or b['rc']
                 for k in hip: b['r']['r'][k][6] = 1
+            south.look(b, W)
             if b['i'] not in W: continue
             p = list(zip(b['p'][::2], b['p'][1::2])); turned = sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(p, p[1:] + p[:1])) > 0; b['fa'] = {}; done.add(b['i'])
             for e, q in W[b['i']].items():
@@ -1354,8 +1365,8 @@ def main():
             if len(on) != len(S): print(f'{i} wall {e}: {len(S)} signs in the photo, {len(on)} shops:', *(s['n'] for s in on))
     for f, c in C.items():
         if any(b['i'] in moved for b in c.get('b', [])): open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
-    churches.signs(pois, at)
-    for (i, e), L in {**SHRUBS, **churches.SHRUBS}.items():
+    churches.signs(pois, at); south.signs(pois, at)
+    for (i, e), L in {**SHRUBS, **churches.SHRUBS, **south.SHRUBS}.items():
         p = at[i]['p']; n0 = len(p) // 2; A, D = p[e * 2:e * 2 + 2], p[(e + 1) % n0 * 2:(e + 1) % n0 * 2 + 2]; d = math.dist(A, D); u = [(D[k] - A[k]) / d for k in (0, 1)]
         for a, o, h, r in L:
             x, z = round(A[0] + u[0] * a - u[1] * o, 2), round(A[1] + u[1] * a + u[0] * o, 2); f = next(f for f in C if os.path.basename(f) == f'{math.floor(x / 128)}_{math.floor(z / 128)}.json'); t = C[f]['t']

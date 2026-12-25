@@ -130,6 +130,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_shopsigns.py` (after make_carts.py, before make_wires.py) stands the shop signs on poles listed in `tools/regions/pa-shopsigns.json`, gives each the made-up name of the shop beside it, and writes `shopsigns.json`. `python tools/pa/read_shopsigns.py found.json` measures the signs that street photos show (about 5 minutes); the list was then sorted by eye.
 
+`python tools/pa/make_yard.py` (after make_carts.py, make_trailers.py and make_fences.py) stands what people keep in yards, on porches and beside shops: toys, garden furniture, pots, grills, flags, guard posts. Each part of town has its own list, `tools/regions/pa-yard-*.json`, read by eye from street photos; the script's head says what a line holds and `src/regions/pa/yard.ts` has the models.
+
 `python tools/pa/make_flags.py` (after make_shopsigns.py) hangs the lamp post banners and stands the feather flags listed in `tools/regions/pa-flags.json`, and writes `flags.json`. Run it again when lamp posts move.
 
 `python tools/pa/make_campaign.py` stands the parody campaign signs (yards, busy corners, main roads) and writes `campaign.json`. Where they stand is made up; the names are jokes and live in `src/regions/pa/campaign.ts`. Run it again when streets, buildings or trees move.

@@ -14,6 +14,8 @@ const gz: Plugin = { name: 'gz', apply: 'build', async closeBundle() {
   for (const d of ['data', 'news']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
   // And its textures with a version of ours (src/regions/pa/surfaces.ts).
   { const D = path.join(OUT, 'assets/tex'); for (const f of fs.readdirSync(D)) if (fs.existsSync(path.join(D, 'pa_' + f))) fs.rmSync(path.join(D, f)); }
+  // And its four skies (tools/pa/make_skies.py).
+  { const D = path.join(OUT, 'assets/sky'); for (const f of fs.readdirSync(D)) if (!f.startsWith('pa_')) fs.rmSync(path.join(D, f)); }
   // So do the original's sounds. Ours take their place (tools/pa/make_ui_sounds.py, make_world_sounds.py and make_sounds.py) or belong to campus things that are switched off here. The steps in snow were always ours (make_snow_sounds.py). Its two songs go too.
   { const D = path.join(OUT, 'assets/snd'), list = path.join(D, 'sounds.json'), all = JSON.parse(fs.readFileSync(list, 'utf8')); for (const [n, q] of Object.entries<{ f: string[] }>(all.s)) if (!['step_snow'].includes(n)) { for (const f of q.f) fs.rmSync(path.join(D, f), { force: true }); delete all.s[n]; } fs.writeFileSync(list, JSON.stringify(all)); for (const f of ['music0.mp3', 'music2.mp3']) fs.rmSync(path.join(D, f), { force: true }); }
   // And its models that ours take the place of (src/pa/models.ts).

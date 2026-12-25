@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
+import { PAPERS } from './papers.mjs';
 import { GATES } from '../server/race.js';
 import { course } from '../server/courses.js';
 import { network } from '../server/address.js';
@@ -16,7 +17,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new 
 const look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }; let pass = 0;
 async function test(name, over, fn) {
   const S = createServer({ campus: true, softCap: 3, hardCap: 4, maxServers: 2, graceMs: 400, emptyMs: 300, ...over }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${S.server.address().port}`;
-  const dial = async ip => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true, ...typeof ip === 'string' ? { extraHeaders: { 'x-forwarded-for': ip } } : {} }); open.push(s); await next(s, 'connect'); return s; }, join = async (d = {}) => { const s = await dial(), r = await ask(s, 'join', { adult: true, name: 'Test', look, ...d }); return { s, r }; };
+  const dial = async ip => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true, ...typeof ip === 'string' ? { extraHeaders: { 'x-forwarded-for': ip } } : {} }); open.push(s); await next(s, 'connect'); return s; }, join = async (d = {}) => { const s = await dial(), r = await ask(s, 'join', { ...PAPERS, name: 'Test', look, ...d }); return { s, r }; };
   try { await fn({ S, url, dial, join }); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } finally { open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); }
 }
 const state = (x, y, z) => { const b = Buffer.alloc(STATE); b.writeFloatLE(x, 0); b.writeFloatLE(y, 4); b.writeFloatLE(z, 8); return b; };
@@ -74,10 +75,10 @@ await test('a socket from another website is refused, and the game\'s own page i
   assert.equal(await tryOrigin(null), true, 'a client that sends no Origin is allowed');
 });
 await test('one address, or one browser, cannot take every seat', { maxSeatsPerIp: 3, hardCap: 8, softCap: 8, graceMs: 5000 }, async ({ S, dial }) => {
-  const sit = async (ip, bid) => { const s = await dial(ip); return { s, r: await ask(s, 'join', { adult: true, name: 'P', look, region: 'pa', bid: bid.repeat(32) }) }; };
+  const sit = async (ip, bid) => { const s = await dial(ip); return { s, r: await ask(s, 'join', { ...PAPERS, name: 'P', look, region: 'pa', bid: bid.repeat(32) }) }; };
   const a = await sit('203.0.113.1', 'a'); assert.ok((await sit('203.0.113.1', 'a')).r.ok); assert.equal((await sit('203.0.113.1', 'a')).r.err, 'seats', 'two windows, not three'); assert.ok((await sit('203.0.113.1', 'b')).r.ok);
   assert.equal((await sit('203.0.113.1', 'c')).r.err, 'busy'); a.s.disconnect(); await wait(100); assert.equal((await sit('203.0.113.1', 'c')).r.err, 'busy', 'a seat held for someone who dropped still counts');
-  const t = await dial('203.0.113.1'); assert.ok((await ask(t, 'join', { adult: true, name: 'P', look, region: 'pa', bid: 'a'.repeat(32), token: a.r.token })).ok, 'and they get their own back'); assert.ok((await sit('203.0.113.2', 'd')).r.ok); assert.equal(S.lobby.players, 4);
+  const t = await dial('203.0.113.1'); assert.ok((await ask(t, 'join', { ...PAPERS, name: 'P', look, region: 'pa', bid: 'a'.repeat(32), token: a.r.token })).ok, 'and they get their own back'); assert.ok((await sit('203.0.113.2', 'd')).r.ok); assert.equal(S.lobby.players, 4);
 });
 await test('every address of one IPv6 network counts as the same', { maxPerIp: 3 }, async ({ dial }) => {
   assert.equal(network('2001:db8:1:2:aaaa::1'), network('2001:db8:1:2::ffff')); assert.notEqual(network('2001:db8:1:2::1'), network('2001:db8:1:3::1')); assert.equal(network('::ffff:203.0.113.4'), '203.0.113.4'); assert.equal(network('203.0.113.4'), '203.0.113.4'); assert.equal(network('2001:0db8::1'), network('2001:db8:0:0:1::')); assert.equal(network('nonsense'), 'nonsense');
@@ -214,11 +215,11 @@ await test('a player cannot stand underground', {}, async ({ join, S }) => {
 await test('a player who keeps cheating is removed', {}, async ({ join }) => { const a = await join(); a.s.emit('m', stand(0, 0)); await wait(80); const bye = next(a.s, 'bye'); for (let i = 0; i < RULES.strikes + 2; i++) a.s.emit('m', stand(i % 2 ? 900 : -900, 0)); assert.equal((await bye).why, 'cheat'); });
 await test('private codes are six letters, and an address that guesses wrong too often is slowed without holding up anyone else', {}, async ({ join, dial }) => {
   const p = await join({ make: 'private' }), o = await join({ make: 'open' }); assert.equal(p.r.code.length, 6); assert.equal(o.r.code.length, 4);
-  const guess = async code => ask(await dial(), 'join', { adult: true, name: 'G', look, code });
+  const guess = async code => ask(await dial(), 'join', { ...PAPERS, name: 'G', look, code });
   for (let i = 0; i < 8; i++) assert.equal((await guess('ZZZZZZ')).err, 'none');
   assert.equal((await guess('ZZZZZZ')).err, 'slow', 'wrong guesses are slowed once the budget is spent');
   assert.equal((await guess(p.r.code)).err, 'slow', 'whoever is out of guesses is not told that this one was right');
-  assert.equal((await ask(await dial('203.0.113.9'), 'join', { adult: true, name: 'F', look, code: p.r.code })).code, p.r.code, 'a friend elsewhere never feels it');
+  assert.equal((await ask(await dial('203.0.113.9'), 'join', { ...PAPERS, name: 'F', look, code: p.r.code })).code, p.r.code, 'a friend elsewhere never feels it');
 });
 await test('models are sent compressed, as models', {}, async ({ url }) => {
   if (!fs.existsSync(new URL('../dist/assets/chars/ss.glb.br', import.meta.url))) return console.log('     (no compressed models in dist: run npm run build first. Skipped)');
