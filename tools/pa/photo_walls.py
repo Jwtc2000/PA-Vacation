@@ -935,6 +935,20 @@ def shops():
     # a porch runs along the red part: a deep blue band on posts under a low dark roof
     w.box(20, 37.1, 2.4, 3.5, '#4d6384', 0, 1.8, 'panel').box(19.8, 37.3, 3.5, 3.75, ROOF, 0, 1.9, 'shingle')
     for a in (20.1, 24.3, 28.5, 32.7, 36.7): w.box(a, a + .25, 0, 2.4, '#d8d4cc', 1.55, 1.8)
+    # ---- 783: a white shop under a low gable with a pink stripe, two windows either side of a door; a glass shop under a striped awning takes the east end
+    PALE, GLASS = '#e9e8e4', '#3f4a50'
+    w = Wall(783, 3); w.panel(0, 8.8, 0, 3.05, PALE).gable(0, 8.8, 3.05, 4.8, PALE, 4.4, 10, '#8f8d88').panel(.2, 8.6, 2.72, 2.95, '#e79aa8', 'panel', .04).panel(0, 8.8, 0, .45, '#b9c3cc', 'stucco', .04)
+    w.win(.5, 1.8, 1.2, 2.3, 2, 2, glass='#59626a').win(3.4, 4.6, 1.2, 2.3, 2, 2, glass='#59626a').door(2.1, 2.65, .45, 2.2, '#dfe2e4', 1)
+    w.panel(8.8, 15.2, 0, 3.05, '#c9a9a2').win(9, 13.4, .35, 2.35, 5, frame='#8d8f90', glass=GLASS).door(11, 11.9, .1, 2.3, '#8d8f90', 1).box(8.8, 15.2, 2.4, 2.95, '#b8463f', 0, .9, 'carpet').box(8.8, 15.2, 2.95, 3.3, '#7b2f2c', 0, .15)
+    # ---- 1186 and 949: one long cream front with a wavy top, stone along its foot, shop windows with curtains and white panelled doors. Its west half has a band of tan above
+    CREAM, TAN, STONE = '#ebe5d8', '#cba57e', '#8f8a82'
+    w = Wall(1186, 5, -6); w.panel(-6, 13.5, 0, 3.4, CREAM).box(-6, 13.5, 3.4, 5.6, TAN, -.3, .06, 'stucco').box(-6, 13.5, 5.6, 5.8, CREAM, -.3, .12).box(13.5, 24.4, 0, 4.9, '#e6e2d8', -.3, .05, 'stucco').box(13.5, 24.4, 4.9, 5.1, CREAM, -.3, .12)
+    w.panel(-2.4, 13.5, 0, .85, STONE, 'stone', .06).panel(13.5, 24.4, 0, .8, STONE, 'stone', .06)
+    for a, b in ((-5.2, -2.5), (.2, 3.4)): w.panel(a, b, .7, 2.5, '#e2d9c6', 'panel', .05)
+    w.door(-1.2, -.3, 0, 2.1, '#dfe6e4', 1).win(4.8, 8, .2, 2.7, 2, glass='#6f8fae').door(8.2, 9.4, 0, 2.1, '#f1f1ee', 1).win(10, 13, .2, 2.7, 2, glass='#a9c0d6')
+    w.win(15, 17.5, .3, 2.5, 2, glass='#2f3436').door(18.3, 19.4, 0, 2.1, '#f1f1ee', 1).win(20.2, 22.8, .3, 2.5, 2, glass='#2f3436').win(23.4, 24.3, .3, 2.5, glass='#3a3f42')
+    w = Wall(949, 3, 24.4); w.box(24.4, 32.5, 0, 4.9, '#e6e2d8', -.3, .05, 'stucco').box(24.4, 32.5, 4.9, 5.1, CREAM, -.3, .12).panel(24.4, 32.5, 0, .8, STONE, 'stone', .06)
+    w.win(24.5, 25.6, .3, 2.5, glass='#3a3f42').door(26.5, 27.5, 0, 2.1, '#f1f1ee', 1).win(28.6, 31, .3, 2.5, 2, glass='#3a3f42')
 
 
 def split(C):
