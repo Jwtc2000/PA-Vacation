@@ -297,6 +297,14 @@ def shops():
     w.box(23.4, 25.2, 2.35, 3.45, '#b07a45', 0, .08, 'planks').sign(13.3, 18.7, 2.5, 3.4, .06)
     w.panel(24.8, 33.9, 0, 2.3, BLUE, o=.05).door(25.2, 26.1, 0, 2, BLUE, 1).win(27, 28.1, .7, 2).win(28.5, 29.6, .7, 2).win(30.3, 31.3, .7, 2).door(31.8, 32.6, 0, 1.95, DARK).skirt(26.5, 31.8, 2.3, 3.3, '#2f3840', .6, 26.5, 31.8)
     w.win(34.3, 45.9, .4, 3, 6, 2, frame=PALE, glass=GLASS)
+    # ---- 795: a white tire shop on a blue base, a row of shop windows with one boarded up (the photo stands 17 m off along the street: cut it with 795:0:0:-17)
+    AWN, PANE = '#1f55c4', '#3d464c'
+    w = Wall(795, 0, 0, 0, .945, 1.3); w.panel(0, 16.5, 0, .75, '#2f6fc4').win(5.1, 11.6, .75, 2.1, 4).panel(11.7, 13.3, .75, 2.1, '#b5a78f', 'planks').win(13.4, 16.4, .75, 2.1, 2).sign(6, 11, 2.3, 2.9, .06)
+    # ---- 827: two storeys of pale boards beside it, blue awnings over two shop windows and two upper windows, a plain door at the left end. The upper windows are boxes: the wall's listed height is that of the low back part
+    w = Wall(827, 0, -8.5, 0, 1.2, 1.2); w.door(-8.2, -7.45, 0, 1.75, '#e6e0d2').win(-6.55, -4.5, .1, 1.6, 2).win(-4.25, -2.3, .1, 1.6, 2)
+    for a, b in ((-6.7, -4.35), (-4.3, -2.1)): w.box(a, b, 1.62, 2.05, AWN, 0, .8, 'carpet')
+    for a, b in ((-5.9, -4.6), (-2.9, -1.7)): w.box(a, b, 3.15, 3.9, PANE, 0, .04, 'panel').box(a - .25, b + .25, 3.9, 4.3, AWN, 0, .6, 'carpet')
+    w.box(-8.3, -7.7, 3.6, 4.2, PANE, 0, .04, 'panel')
 
 
 def split(C):
