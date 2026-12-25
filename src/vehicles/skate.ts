@@ -1,23 +1,16 @@
-/** Skateboarding, written from scratch: controls, the rider's pose and the board's tricks.
+/** How a rider stands on a skateboard, and how the board turns under a flip trick. The riding itself is src/skate.
  * Stance: the rider stands side-on, feet over the two truck bolts, toes pointing across the board. Regular rides left foot forward, goofy right foot forward.
- * Pushing: the back foot steps off on the toe side, pushes back along the ground and returns to the tail while the front foot turns to point forward.
- * Ollie: hold jump to crouch, let go to pop. In the air, E kickflips, Q heelflips, R pop shove-its, E with sprint does a 360 flip; land a trick unfinished and you bail. */
+ * Pushing: the back foot steps off on the toe side, pushes back along the ground and returns to the tail while the front foot turns to point forward. */
 import * as THREE from 'three';
 import type { Person } from '../npc/chars';
 import type { Baked } from '../core/assets';
-import { G, clamp, damp, emit, lerp } from '../core/ctx';
 import { aim, grip, lean, limb } from '../npc/pose';
 import { fit, keepPose, unpose, type RideState } from './ride';
-import type { Ride } from './vehicles';
-import { REGION } from '../core/region';
-import { sprint } from '../regions/speed';
-import { rise } from '../regions/pa/decks';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2, mix = (a: number, b: number, t: number) => a + (b - a) * t, ss = (t: number) => t * t * (3 - 2 * t);
 const T = new V3(), P = new V3(), S = new V3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), E = new THREE.Euler();
 /** Trick names by number, as sent to other players. */
 export const TRICKS = ['', 'Kickflip', 'Heelflip', 'Pop shove-it', '360 flip'] as const;
-const DUR = [0, .4, .4, .36, .5];
 /** Where the feet stand along the board, in metres from its middle. */
 const NOSE = .2, TAIL = -.21;
 
@@ -60,49 +53,4 @@ export function skatePose(pr: Person, b: Baked, g: THREE.Object3D, s: RideState)
     limb(B['upperarm_' + k], B['lowerarm_' + k], B['hand_' + k], W(tx, ty, tz), D(-F * .5, -.3, n * .6)); aim(B['hand_' + k], B['middle_01_' + k], D(F * .15, -1, n * .2)); grip(pr, k, .25);
   }
   keepPose(pr);
-}
-
-/** The player's board: speed, steering, pushing, ollies and tricks. Writes what other players see into the host's ride state. */
-export class Skate {
-  speed = 0; private push = 0; private crouch = 0; private air = 0; private vy = -2; private land = 0; private tk = 0; private tp = 0; private popT = -1; private lean = 0; private pitch = 0; private roll = 0; private brake = 0; private tuck = 0; private up = new V3(); st: RideState = { roll: 0, lean: 0, speed: 0, pushing: 0, air: 0, trick: 0, t: 0 };
-  get goofy() { return G.set.stance === 'goofy'; }
-  start(r: Ride) { this.push = this.crouch = this.air = this.land = this.tk = this.tp = this.lean = this.pitch = this.brake = this.tuck = 0; this.popT = -1; this.vy = -2; this.up.copy(r.pos); }
-  /** What goes out to other players. */
-  wire() { return { lean: this.lean, pitch: this.pitch, push: this.push % 1, trick: this.tp * TAU, tk: this.tk, goofy: this.goofy }; }
-  step(r: Ride, dt: number, b: Baked, mesh: THREE.InstancedMesh | undefined, hold: boolean) {
-    const I = G.input, Pl = G.player, a = Pl.frozen || hold ? { x: 0, y: 0 } : I.axis(), SP = sprint(REGION.uw), fast = I.held('sprint') && (REGION.uw || !Pl.frozen && !hold), max = fast ? SP.board : 6.8, f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), Tr = G.world.T, slope = REGION.uw ? Tr.at(r.pos.x + f.x, r.pos.z + f.z) - Tr.at(r.pos.x - f.x, r.pos.z - f.z) : rise(r.pos, f, 1), gnd = Pl.ground && this.vy <= 0;
-    if (hold) r.speed = 0;
-    // pushing: each push is one step off the board; only the part with the foot on the ground adds speed
-    if (gnd && a.y > .1 && !this.push && r.speed < max * .92 && !this.crouch) this.push = .001;
-    if (this.push) { const was = this.push; this.push += dt / (fast ? .82 : 1.02); if (!gnd) this.push = 0; else if (this.push > .22 && was < .62) r.speed = Math.min(max, r.speed + (max * 1.15 - r.speed) * 1.5 * dt * a.y); if (this.push >= 1) this.push = gnd && a.y > .1 && r.speed < max * .92 ? .001 : 0; }
-    // S drags the tail to slow down, rolling down a slope speeds up, grass is slow going
-    this.brake = lerp(this.brake, a.y < -.1 && gnd ? 1 : 0, damp(8, dt)); if (a.y < -.1 && gnd) r.speed = r.speed > .2 ? Math.max(0, r.speed - 6.5 * dt) : Math.max(-1.2, r.speed - 1.5 * dt);
-    // sprint: a low tuck, pushing harder and cutting the wind
-    this.tuck = lerp(this.tuck, fast && SP.tuck && gnd ? 1 : 0, damp(6, dt)); r.speed *= 1 - damp(.08 - this.tuck * .04, dt); if (gnd) r.speed -= slope * 2.4 * dt; if (gnd && Pl.surface() === 'grass' && !G.race.mine) r.speed *= 1 - damp(r.speed > 2 ? 1.2 : 0, dt); r.speed = clamp(r.speed, -2, 15);
-    // carving: leaning on the heels or toes turns the board, tighter when slow; in the air the rider can turn the board around
-    const sp = Math.abs(r.speed), turn = -a.x * (gnd ? lerp(2.4, 1.1, clamp(sp / 10, 0, 1)) * clamp(sp / 1.5, .3, 1) * (r.speed < -.1 ? -1 : 1) : 3.4); r.yaw += turn * dt; this.lean = lerp(this.lean, gnd ? clamp(turn * sp * .05, -.4, .4) : 0, damp(7, dt));
-    // ollie: hold to crouch, let go to pop, higher the longer the crouch (up to a third of a second)
-    if (gnd) {
-      if (this.air > .3) { G.snd.foot('land', .8); this.land = 1; Pl.shake = Math.max(Pl.shake, .12); }
-      if (this.tk && this.air > 0) { if (this.tp < .82) { this.tk = this.tp = 0; this.air = 0; G.snd.crash(.3); if (G.rag.crash(f, Math.max(5, sp))) return; } else { G.game.trick(1); G.econ.reward('trick', TRICKS[this.tk]); G.ui.toast(TRICKS[this.tk]); } }
-      this.air = 0; this.tk = this.tp = 0; this.popT = -1; this.land = Math.max(0, this.land - dt / .4); this.vy = -2;
-      if (!Pl.frozen && !hold && I.consume('jump')) { this.crouch = .001; this.push = 0; }
-      if (this.crouch) { this.crouch = Math.min(1, this.crouch + dt / .3); if (!I.held('jump') || this.crouch >= 1) { this.vy = 4.3 + this.crouch * 2; this.crouch = 0; this.popT = 0; G.snd.foot('jump', 1); } }
-    } else {
-      this.air += dt; this.vy -= 13.5 * dt; if (this.popT >= 0) this.popT += dt; this.crouch = 0;
-      if (!this.tk && this.air > .05 && !Pl.frozen) { const k = I.consume('use') ? (fast ? 4 : 1) : I.consume('sab') ? 2 : I.consume('sense') ? 3 : 0; if (k) { this.tk = k; this.tp = 0; } }
-      if (this.tk) this.tp = Math.min(1, this.tp + dt / DUR[this.tk]);
-    }
-    const go = Pl.clear(f.x, f.z, r.speed * dt, .5, dt), m = Pl.move(new V3(f.x * go, this.vy * dt, f.z * go)), real = (m.x * f.x + m.z * f.z) / Math.max(dt, 1e-4);
-    if (Math.abs(real) < Math.abs(r.speed) * .45 && Math.abs(r.speed) > 3.5) { G.snd.crash(.3); Pl.shake = .3; if (r.speed > 7 && G.rag.crash(f, r.speed)) return; r.speed *= -.15; } else if (Math.abs(real) < Math.abs(r.speed) * .7) r.speed = lerp(r.speed, real, damp(6, dt));
-    Pl.unsink();
-    if (G.rag.ram(Pl.p, f, Math.abs(r.speed))) { emit('crime', { k: 'ram', x: Pl.p.x, z: Pl.p.z }); r.speed *= .8; Pl.shake = Math.max(Pl.shake, .25); }
-    r.pos.copy(Pl.p); Pl.yaw = r.yaw; Pl.speed = Math.abs(r.speed); this.speed = r.speed; this.up.set(Pl.p.x, Math.abs(Pl.p.y - this.up.y) > .8 ? Pl.p.y : lerp(this.up.y, Pl.p.y, damp(16, dt)), Pl.p.z); r.group.position.copy(this.up);
-    this.pitch = lerp(this.pitch, Pl.ground ? -Math.atan2(slope, 2) : lerp(this.pitch, -.08, damp(5, dt)), damp(9, dt)); r.group.rotation.set(this.pitch, r.yaw + r.slip, -this.lean, 'YXZ');
-    const popA = this.popT >= 0 && this.popT < .34 ? .55 * Math.sin((this.popT / .34) ** .7 * Math.PI) : 0;
-    this.st = { roll: this.roll, lean: this.lean, speed: Math.abs(r.speed), pushing: this.push, air: Pl.ground ? 0 : this.air, trick: this.tp * TAU, t: G.t, vy: this.vy, land: this.land, pop: popA, crouch: this.crouch, brake: this.brake, tuck: this.tuck, tk: this.tk, tp: this.tp, goofy: this.goofy };
-    boardTrick(r.group.children[0], this.st); this.roll += r.speed * dt / (b.ax?.[2] ?? .06); this.st.roll = this.roll; if (mesh) { const at = mesh.geometry.attributes.aRoll as THREE.InstancedBufferAttribute; at.array[0] = this.roll % (Math.PI * 10); at.needsUpdate = true; }
-    Pl.person.play('Idle_Loop', .2); skatePose(Pl.person, b, r.group, this.st);
-    G.snd.skid(this.brake > .5 && sp > 2 ? clamp(sp / 9, .3, .8) : 0); G.snd.roll('board', sp, Pl.ground); G.s.stats.rolled = (G.s.stats.rolled ?? 0) + sp * dt;
-  }
 }
