@@ -6,7 +6,7 @@ import type { BData } from '../../world/types';
 
 /** One piece: its kind, from where to where along the edge (metres from its start), from which to which height above the ground there, its colour, and what its kind needs.
  *  P a panel: material, how far out, 1 where it goes on over the listed height because a higher part of the building stands there. W a window: panes across, panes up, glass colour, how far out. D a door: 1 for a glass one. B a box: material, from how far out, to how far out.
- *  R a railing: how far out. L a bar from (a, lo) to (b, hi): thickness, how far out. M a sloped skirt of roof, lo to hi: how far out below, start and end of its top.
+ *  R a railing: how far out. L a bar from (a, lo) to (b, hi): thickness, how far out, how far out at its start if that is not the same (a brace under a canopy). M a sloped skirt of roof, lo to hi: how far out below, start and end of its top.
  *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below, material; windows and boxes after it stand on it until the next F or -.
  *  V a slab with a sloping top, hi at its start and another height at its end, like half a gable or its parapet: material, from how far out, to how far out, height at the end.
  *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones, or with 1 of round river stones set in mortar.
@@ -48,7 +48,7 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
   for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(piecesOf(b, i)!, ways.map(q => [q.s - .1, q.e + .1, q.hi - base + .1])) : piecesOf(b, i)!) {
     if (k === '-') { f = null; continue; }
     if (k === 'N') { const d = -(m[0] as number); f = d ? [a, d, c, d] : null; continue; }
-    if (!near && (k === 'L' || k === 'B' && Math.min(c - a, hi - lo) < .12)) continue; // ribs, bars and thin edges are not seen from afar
+    if (!near && (k === 'L' && (m[0] as number ?? .1) < .12 || k === 'B' && Math.min(c - a, hi - lo) < .12)) continue; // ribs, bars and thin edges are not seen from afar
     if (k === 'F') { f = null; const [o0, o1, cap, mat = 'stucco'] = m as [number, number, string, string?], w = c - a; f = [a, o0, c, o1]; const n = normal(w, o1 - o0); g.set(P(mat), rgb(tone)); const [p, q, r, s] = [at(a, lo, 0), at(c, lo, 0), at(c, hi, 0), at(a, hi, 0)]; g.quad(p, q, r, s, n, [0, 0, w, 0, w, hi - lo, 0, hi - lo]); col?.quad(p, q, r, s); f = null; const wl = (h: number) => [at(a, h, 0), at(c, h, 0)]; g.set(P('plaster'), rgb(cap)); { const [x, y] = wl(lo); g.quad(p, q, y, x, [0, -1, 0], UV); } { const [x, y] = wl(hi); g.quad(s, r, y, x, [0, 1, 0], UV); } f = [a, o0, c, o1]; continue; }
     const n = f ? normal(f[2] - f[0], f[3] - f[1]) : [nx, 0, nz] as V3, fc = rgb(tone);
     const pane = (a: number, c: number, lo: number, hi: number, o: number) => g.quad(at(a, lo, o), at(c, lo, o), at(c, hi, o), at(a, hi, o), n, [0, lo < 0 ? 0 : lo, c - a, lo < 0 ? 0 : lo, c - a, hi, 0, hi]);
@@ -101,7 +101,7 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
       if (!near) { g.set(P('concrete'), fc); pane(a, c, lo <= 0 ? -9 : lo, hi, .05); continue; }
       let y = lo - (lo <= 0 ? .4 : 0), n0 = 0; while (y < hi - .02) { const h = Math.min(hi - y, .07 + .1 * any(n0 + 7)); let x = a; while (x < c - .02) { n0++; const w = Math.min(c - x, .25 + .6 * any(n0)), t = .55 + .7 * any(n0 + 31), warm = any(n0 + 77); g.set(P('concrete'), [fc[0] * t * (1 + .12 * warm), fc[1] * t, fc[2] * t * (1.05 - .2 * warm)]); pane(x + .012, x + w - .012, y + .01, y + h - .01, .045 + .05 * any(n0 + 5)); x += w; } y += h; }
     }
-    else if (k === 'L') { const [t = .1, o = .06] = m as [number, number]; g.set(P('plaster'), fc); g.beam(at(a, lo, o), at(c, hi, o), t); }
+    else if (k === 'L') { const [t = .1, o = .06, q = o] = m as [number, number, number?]; g.set(P('plaster'), fc); g.beam(at(a, lo, q), at(c, hi, o), t); }
     else if (k === 'R') {
       const o = m[0] as number; g.set(P('plaster'), fc); box(a, c, hi - .06, hi, o - .05, o); box(a, c, lo + .06, lo + .11, o - .04, o); for (const e of [a, c]) if (o > .3) { box(e - .025, e + .025, hi - .06, hi, 0, o); box(e - .025, e + .025, lo + .06, lo + .11, 0, o); }
       if (near) { const j = Math.max(1, Math.round((c - a) / .15)); for (let x = 0; x <= j; x++) { const p = a + (c - a) * x / j; box(p - .014, p + .014, lo, hi, o - .04, o - .012); } }

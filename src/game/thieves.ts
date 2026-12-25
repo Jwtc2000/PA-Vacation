@@ -8,7 +8,7 @@ import { CG, grp } from '../world/world';
 import { FLOCKS, type Goose } from '../npc/geese';
 import { usd } from './econ';
 import type { Prompt } from './game';
-import { Flier } from '../npc/critter';
+import { Wings } from '../regions/pa/nature/wings';
 import { hideout } from '../world/stand';
 
 /** Biggest share a thief takes, and the most in dollars. */
@@ -18,7 +18,7 @@ type Kind = typeof KINDS[number];
 /** The Goosefather's lawn. */
 const DON = { x: FLOCKS[2][0] + 6, z: FLOCKS[2][1] - 4 };
 interface Chase { /** Where it stood at the last check, time to the next one, and a detour round an obstacle. */ was?: [number, number]; look?: number; via?: [number, number]; g: Goose; loot: number; kind: Kind; to: [number, number]; t: number; home: boolean; crate?: THREE.Object3D }
-interface Gull { o: THREE.Group; f: Flier; loot: number; a: THREE.Vector3; b: THREE.Vector3; t: number; st: 'dive' | 'away' | 'sit' | 'eat' | 'leave'; perch: THREE.Vector3 }
+interface Gull { o: THREE.Group; f: Wings; loot: number; a: THREE.Vector3; b: THREE.Vector3; t: number; st: 'dive' | 'away' | 'sit' | 'eat' | 'leave'; perch: THREE.Vector3 }
 
 export class Thieves {
   private chase: Chase | null = null; private gull: Gull | null = null; private next = 150; private don?: Goose; private hat?: THREE.Mesh;
@@ -84,7 +84,7 @@ export class Thieves {
   // ---------------- seagulls
   private swoop() {
     const p = G.player.p, loot = Math.min(Math.floor(G.s.money * GULL_SHARE), GULL_CAP); if (loot < 1) return; const perch = this.perch(); if (!perch) return;
-    const f = new Flier('gull'), o = f.root; G.scene.add(o); const a = new THREE.Vector3(p.x - 30, p.y + 25, p.z - 10); o.position.copy(a);
+    const f = new Wings('gull'), o = f.root; G.scene.add(o); const a = new THREE.Vector3(p.x - 30, p.y + 25, p.z - 10); o.position.copy(a);
     this.gull = { o, f, loot, a, b: new THREE.Vector3(p.x, p.y + 1.6, p.z), t: 0, st: 'dive', perch };
   }
   /** A roof or ledge 4 to 25 m up within 35 m: a ray straight down from the sky. */

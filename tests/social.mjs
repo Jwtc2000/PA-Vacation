@@ -1,10 +1,12 @@
 // The door to online play, friends, blocks, reports, what chat may carry, and the owner's tools (server/social.js, filter.js, store.js).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
+import { PAPERS } from './papers.mjs';
 import { contacts, mild, young } from '../server/filter.js';
 import { Store } from '../server/store.js';
 
@@ -13,13 +15,14 @@ const look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, bid = n => n.repeat(3
 async function test(name, over, fn) {
   const S = createServer({ campus: true, softCap: 6, hardCap: 6, maxServers: 2, ...over }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${S.server.address().port}`;
   const dial = async () => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }); open.push(s); await next(s, 'connect'); return s; };
-  const join = async (n, d = {}) => { const s = await dial(), log = [], said = []; s.on('social', q => log.push(q)); s.on('chat', q => said.push(q)); const r = await ask(s, 'join', { adult: true, name: n, look, bid: bid(n), ...d }); await wait(30); return { s, r, log, said, op: q => ask(s, 'social', q) }; };
+  const join = async (n, d = {}) => { const s = await dial(), log = [], said = []; s.on('social', q => log.push(q)); s.on('chat', q => said.push(q)); const r = await ask(s, 'join', { ...PAPERS, name: n, look, bid: bid(n), ...d }); await wait(30); return { s, r, log, said, op: q => ask(s, 'social', q) }; };
   const owner = (p, body, token = TOKEN) => fetch(url + '/owner/' + p, { method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
   try { await fn({ S, dial, join, owner }); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } finally { open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); }
 }
 const chat = async (a, t) => { a.s.emit('chat', { t }); await wait(60); };
 
 await test('nobody takes a seat without a yes to the age question', {}, async ({ join }) => { for (const adult of [false, undefined, 'yes', 1]) assert.equal((await join('A', { adult })).r.err, 'age'); assert.ok((await join('A')).r.ok); });
+await test('nor without being somewhere online play is offered, and agreeing to the rules as they are now', {}, async ({ join }) => { for (const place of [false, undefined, 'yes', 'Washington']) assert.equal((await join('A', { place })).r.err, 'place'); for (const rules of ['', undefined, true, '2020-01-01']) assert.equal((await join('A', { rules })).r.err, 'rules'); });
 await test('two players become friends when both ask, find each other again, and part', {}, async ({ join, S, dial }) => {
   const a = await join('Ann'), b = await join('Ben'); assert.equal((await a.op({ op: 'friend', pid: b.r.pid })).friends, false); assert.deepEqual(b.log, [{ op: 'ask', pid: a.r.pid, name: 'Ann' }]); await a.op({ op: 'friend', pid: b.r.pid }); assert.equal(b.log.length, 1, 'asking again is not told again');
   assert.equal((await b.op({ op: 'friend', pid: a.r.pid })).friends, true); assert.deepEqual(a.log, [{ op: 'friends', name: 'Ben' }]); const L = await a.op({ op: 'list' }); assert.equal(L.friends.length, 1); assert.equal(L.friends[0].pid, b.r.pid); assert.equal(L.friends[0].code, b.r.code); assert.ok(!JSON.stringify(L).includes('b:'), 'keys stay on the server');
@@ -45,16 +48,36 @@ await test('saying the same line over and over stops being passed on', {}, async
 await test('a report keeps the last lines, and the owner can close the account and open it again', { ownerToken: TOKEN, shutMs: 0 }, async ({ join, owner, S }) => {
   const a = await join('Ann'), b = await join('Ben'); await chat(b, 'something nasty'); assert.ok((await a.op({ op: 'report', pid: b.r.pid, why: 'harassment', note: 'twice now' })).ok); assert.ok((await a.op({ op: 'report', pid: b.r.pid, why: 'harassment' })).ok); assert.equal((await a.op({ op: 'report', pid: b.r.pid, why: 'nonsense' })).ok, false);
   const { reports: R } = await (await owner('reports')).json(); assert.equal(R.length, 1, 'the same report twice counts once'); assert.equal(R[0].name, 'Ben'); assert.equal(R[0].said[0].t, 'something nasty'); assert.equal(R[0].note, 'twice now'); assert.equal((await owner('reports', null, 'wrong')).status, 401);
-  const bye = next(b.s, 'bye'); assert.equal((await owner('close', { id: R[0].id, why: 'underage' })).status, 200); assert.equal((await bye).why, 'closed'); assert.equal((await join('Ben')).r.err, 'closed'); assert.ok(S.social.store.closed(R[0].who)); assert.equal((await owner('close', { id: 'none' })).status, 404);
+  const bye = next(b.s, 'bye'); assert.equal((await owner('close', { id: R[0].id, why: 'underage' })).status, 200); assert.equal((await bye).why, 'age', 'the browser is to answer as under 18 from now on'); assert.equal((await join('Ben')).r.err, 'closed'); assert.ok(S.social.store.closed(R[0].who)); assert.equal((await owner('close', { id: 'none' })).status, 404);
   assert.equal((await owner('reopen', { id: R[0].id })).status, 200); assert.ok((await join('Ben')).r.ok);
 });
-await test('somebody who says they are under 18 is reported by the game, once', { ownerToken: TOKEN }, async ({ join, owner }) => { const a = await join('Ann'); await chat(a, "i'm 14"); await chat(a, 'im 14 lol'); const { reports: R } = await (await owner('reports')).json(); assert.equal(R.length, 1); assert.equal(R[0].why, 'underage'); assert.equal(R[0].by, 'game'); });
+await test('somebody who says they are under 18 is out until the owner has read it', { ownerToken: TOKEN }, async ({ join, owner, S }) => {
+  const a = await join('Ann'), b = await join('Ben'), bye = next(a.s, 'bye'); await chat(a, "i'm 14"); assert.deepEqual(await bye, { why: 'closed', for: 'check' }); assert.deepEqual(b.said, [], 'the line goes to nobody'); assert.equal((await join('Ann')).r.for, 'check'); const { reports: R } = await (await owner('reports')).json(); assert.equal(R.length, 1); assert.equal(R[0].why, 'underage'); assert.equal(R[0].by, 'game'); assert.equal(R[0].said[0].t, "i'm 14");
+  assert.equal((await owner('dismiss', { id: R[0].id })).status, 200); assert.ok((await join('Ann')).r.ok, 'dismissing the report opens the account'); const { log } = await (await owner('log')).json(); assert.deepEqual(log.map(q => q.op), ['pause', 'dismiss']); assert.ok(S);
+});
+await test('a warning is shown until it is read, and a mute stops chat and voice until it ends', { ownerToken: TOKEN, voiceEnabled: true }, async ({ join, owner }) => {
+  const a = await join('Ann'), b = await join('Ben'); await a.op({ op: 'report', pid: b.r.pid, why: 'harassment' }); await wait(20); const id = (await (await owner('reports')).json()).reports[0].id; b.log.length = 0; assert.equal((await owner('warn', { id })).status, 200); await wait(30); assert.deepEqual(b.log, [{ op: 'warn', why: 'harassment' }]);
+  b.s.emit('leave'); await wait(30); const c = await join('Ben'); assert.deepEqual(c.log, [{ op: 'warn', why: 'harassment' }], 'not read yet'); await c.op({ op: 'read' }); c.s.emit('leave'); await wait(30); const d = await join('Ben'); assert.deepEqual(d.log, []);
+  const m = await (await owner('mute', { id, ms: 700, why: 'hate' })).json(); await wait(30); assert.deepEqual(d.log, [{ op: 'mute', why: 'hate', till: m.till }]); await chat(d, 'hello'); assert.deepEqual(a.said, []); assert.equal((await ask(d.s, 'voice', { on: true })).err, 'muted'); d.s.emit('leave'); await wait(30); const e = await join('Ben'); assert.equal(e.log[0].op, 'mute', 'coming back does not end it'); await wait(700); await chat(e, 'hello again'); assert.equal(a.said.length, 1); assert.ok((await ask(e.s, 'voice', { on: true })).ok);
+  await owner('mute', { id }); await chat(e, 'one'); await owner('reopen', { id }); await wait(20); assert.equal(e.log.at(-1).op, 'unmute'); await chat(e, 'two'); assert.deepEqual(a.said.map(q => q.t), ['hello again', 'two']);
+});
+await test('a timed closure says what for and until when, ends by itself, and the next report shows it', { ownerToken: TOKEN, shutMs: 0 }, async ({ join, owner }) => {
+  const a = await join('Ann'), b = await join('Ben'); await a.op({ op: 'report', pid: b.r.pid, why: 'threats' }); const id = (await (await owner('reports')).json()).reports[0].id, bye = next(b.s, 'bye'), { till } = await (await owner('ban', { id, ms: 500 })).json(); assert.deepEqual(await bye, { why: 'closed', for: 'threats', till }); assert.deepEqual((await join('Ben')).r, { ok: false, err: 'closed', for: 'threats', till }); await wait(500);
+  const c = await join('Ben'); assert.ok(c.r.ok); await a.op({ op: 'report', pid: c.r.pid, why: 'private' }); const R = (await (await owner('reports')).json()).reports.find(q => !q.outcome); assert.deepEqual(R.before.map(q => [q.op, q.why, q.report]), [['ban', 'threats', id]]); const week = await (await owner('ban', { id: R.id })).json(); assert.ok(Math.abs(week.till - Date.now() - 7 * 864e5) < 5000, 'seven days when nothing is said');
+});
+await test('a report on hold outlives its 90 days and the newest 500', {}, async () => {
+  const s = new Store(), day = 864e5, r = (id, ago) => ({ id, at: Date.now() - ago * day }); s.r.push(r('held', 200), r('old', 91)); s.r[0].hold = Date.now() + day; for (let i = 0; i < 600; i++) s.r.push(r('n' + i, 1)); const L = s.reports(); assert.equal(L.length, 501); assert.equal(L[0].id, 'held'); s.hold('held', 0); assert.equal(s.find('held'), null);
+});
+await test('the owner is told that there are reports, and nothing about anybody', {}, async ({ S, join }) => {
+  const got = [], web = http.createServer((q, r) => { let b = ''; q.on('data', c => b += c).on('end', () => { got.push(b); r.end(); }); }); await new Promise(r => web.listen(0, '127.0.0.1', r)); S.social.cfg.alertUrl = `http://127.0.0.1:${web.address().port}`; const a = await join('Ann'), b = await join('Ben'); for (const why of ['hate', 'threats']) await a.op({ op: 'report', pid: b.r.pid, why, note: 'secret' }); await wait(80);
+  assert.equal(got.length, 1, 'once a minute'); S.social.alert('', Date.now() + 61000); await wait(80); web.close(); assert.equal(got.length, 2); assert.match(got[1], /1 new report \(threats\)/); assert.ok(!/Ann|Ben|secret|b:/.test(got.join()));
+});
 await test('a browser that sends no secret can still be blocked, reported and closed', { ownerToken: TOKEN }, async ({ join, owner }) => {
   const a = await join('Ann'), b = await join('Ben', { bid: undefined }); assert.ok((await a.op({ op: 'report', pid: b.r.pid, why: 'harassment' })).ok); assert.ok((await a.op({ op: 'block', pid: b.r.pid })).ok); a.said.length = 0; await chat(b, 'hello'); assert.equal(a.said.length, 0);
   const [q] = (await (await owner('reports')).json()).reports; assert.equal((await owner('close', { id: q.id })).status, 200); await wait(50); assert.equal(b.s.connected, false); assert.equal((await join('Ben', { bid: undefined })).r.err, 'closed');
 });
 await test('nobody can bury the real reports under made-up ones', {}, async ({ join, S }) => {
-  const a = await join('Ann'), L = [await join('Ben'), await join('Cat')]; let slow = 0; for (const o of L) for (const why of ['underage', 'harassment', 'hate', 'sexual', 'voice', 'cheating', 'other']) { const r = await a.op({ op: 'report', pid: o.r.pid, why }); if (r.err === 'slow') slow++; await wait(60); }
+  const a = await join('Ann'), L = [await join('Ben'), await join('Cat')]; let slow = 0; for (const o of L) for (const why of ['harassment', 'hate', 'sexual', 'voice', 'cheating', 'other', 'threats']) { const r = await a.op({ op: 'report', pid: o.r.pid, why }); if (r.err === 'slow') slow++; await wait(60); }
   assert.equal(S.social.store.reports().length, 10); assert.ok(slow >= 1); for (let i = 0; i < 2; i++) { const d = await join('Dan'); await chat(d, "i'm 12"); d.s.emit('leave'); await wait(30); } assert.equal(S.social.store.reports().filter(q => q.by === 'game').length, 1, 'coming back and saying it again is not a new report');
 });
 await test('a guest who keeps coming back as somebody new cannot bury the reports by claiming to be a child', {}, async ({ join, S }) => {

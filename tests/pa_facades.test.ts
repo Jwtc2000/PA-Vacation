@@ -26,7 +26,7 @@ export function piecesFitTheirWalls() {
 /** They draw without a broken corner, near and far, and nothing reaches further out than a balcony or a skirt of roof. */
 export function wallsAreDrawn() {
   let near = 0, far = 0;
-  each((b, e, { ax, az, bx, bz, nx, nz }) => { for (const close of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, close, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1); ok(g.idx.length > 0 && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite) && col.v.every(Number.isFinite), `${b.i} wall ${e}`); let out = 0; for (let k = 0; k < g.pos.length; k += 3) out = Math.max(out, (g.pos[k] - ax) * nx + (g.pos[k + 2] - az) * nz); ok(out < 2, `${b.i} wall ${e} stands out ${out.toFixed(1)} m`); if (close) near += g.idx.length / 3; else far += g.idx.length / 3; } });
+  each((b, e, { ax, az, bx, bz, nx, nz }) => { for (const close of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, close, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1); ok((g.idx.length > 0 || b.fa![e].every(k => k[0] === '-')) && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite) && col.v.every(Number.isFinite), `${b.i} wall ${e}`); let out = 0; for (let k = 0; k < g.pos.length; k += 3) out = Math.max(out, (g.pos[k] - ax) * nx + (g.pos[k + 2] - az) * nz); ok(out < 2, `${b.i} wall ${e} stands out ${out.toFixed(1)} m`); if (close) near += g.idx.length / 3; else far += g.idx.length / 3; } });
   ok(far < near / 2, `${far} of ${near}`); return `${near} triangles near, ${far} far`;
 }
 /** A wall is either drawn from its photo or has walkways, and a shop's sign on it is on that wall. */

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
+import { PAPERS } from './papers.mjs';
 import { AGAIN_MS, Crews, LINGER_MS, SHOW_MS, TOWN, stops } from '../server/crew.js';
 import { COUNT_MS, FIELD, JOBS, OPEN_MS } from '../server/gigs.js';
 import { AIR, airStops } from '../server/rules.gen.js';
@@ -66,7 +67,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, d) => new Prom
 async function live(name, fn) {
   await t(name, async () => {
     const S = createServer({ softCap: 12, hardCap: 12, maxServers: 2, maxPerIp: 20, graceMs: 5000 }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${S.server.address().port}`;
-    const join = async (n, d = {}) => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }), got = { list: null, n: 0 }; open.push(s); s.on('crew', q => { got.list = q; got.n++; }); await new Promise((ok, no) => { s.on('connect', ok); s.on('connect_error', no); }); const r = await new Promise((ok, no) => s.timeout(3000).emit('join', { adult: true, name: n, look, bid: n.repeat(32).slice(0, 32), region: 'pa', ...d }, (e, r) => e ? no(e) : ok(r))); assert.ok(r.ok, r.err); const p = { s, got, pid: r.pid, op: q => ask(s, q), /** A movement update, as a browser sends it. */ stand(x, z, mode = 8) { const b = Buffer.alloc(STATE); b.writeFloatLE(x, 0); b.writeFloatLE((G.at(x, z) ?? 0) + .2, 4); b.writeFloatLE(z, 8); b[16] = mode; b[17] = 1; s.emit('m', b); } }; return p; };
+    const join = async (n, d = {}) => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }), got = { list: null, n: 0 }; open.push(s); s.on('crew', q => { got.list = q; got.n++; }); await new Promise((ok, no) => { s.on('connect', ok); s.on('connect_error', no); }); const r = await new Promise((ok, no) => s.timeout(3000).emit('join', { ...PAPERS, name: n, look, bid: n.repeat(32).slice(0, 32), region: 'pa', ...d }, (e, r) => e ? no(e) : ok(r))); assert.ok(r.ok, r.err); const p = { s, got, pid: r.pid, op: q => ask(s, q), /** A movement update, as a browser sends it. */ stand(x, z, mode = 8) { const b = Buffer.alloc(STATE); b.writeFloatLE(x, 0); b.writeFloatLE((G.at(x, z) ?? 0) + .2, 4); b.writeFloatLE(z, 8); b[16] = mode; b[17] = 1; s.emit('m', b); } }; return p; };
     try { await fn({ S, join }); } finally { open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); }
   });
 }
