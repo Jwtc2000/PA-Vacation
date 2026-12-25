@@ -34,7 +34,7 @@ vec3 photo(vec2 p){vec2 gx=dFdx(p),gy=dFdy(p),a=(p-vec2(${REGION.photoA[0].toFix
  ${PHOTO_GRADE}}`;
 export const U = { uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uSnow: { value: 0 } };
 const GROUND = ['asphalt', 'g_concrete', 'redsq', 'soil', 'grass', 'gravel', ...(REGION.uw ? [] : ['rock'] /* src/regions/pa/crags.ts */)];
-const TILE: Record<string, number> = { brick: 1.9, brickold: 2, stone: 2.6, concrete: 3.2, stucco: 3, siding: 2.4, metal: 2.2, panel: 3.2, shingle: 2.6, gravelroof: 4, carpet: .7, plaster: 3, planks: 2, ...(REGION.uw ? {} : OWN_TILE) };
+const TILE: Record<string, number> = { brick: 1.9, brickold: 2, stone: 2.6, concrete: 3.2, stucco: 3, siding: 2.4, metal: 2.2, panel: 3.2, shingle: 2.6, gravelroof: 4, carpet: .7, plaster: 3, planks: 2, rubble: 2.6, ...(REGION.uw ? {} : OWN_TILE) };
 
 async function arr(names: readonly string[], sz: number, suffix: string, srgb: boolean, aniso: number) {
   const d = new Uint8Array(sz * sz * 4 * names.length), avg: THREE.Vector3[] = [];

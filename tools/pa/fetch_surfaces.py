@@ -11,7 +11,7 @@ T = dict(asphalt=('ph', 'asphalt_04'), g_concrete=('ph', 'concrete_floor_worn_02
          grass=('acg', 'Grass004'), soil=('acg', 'Moss001'), gravel=('acg', 'Gravel041'), rock=('ph', 'cliff_side'),
          # what walls, roofs, awnings, brick paving and tree trunks are made of
          brick=('ph', 'brick_wall_09'), brickold=('ph', 'brick_wall_02'), stone=('ph', 'old_sandstone_02'), concrete=('ph', 'concrete_wall_008'), stucco=('ph', 'white_stucco'), metal=('ph', 'corrugated_iron_02'),
-         panel=('ph', 'concrete_wall_004'), gravelroof=('ph', 'tarred_gravel'), carpet=('ph', 'rough_linen'), plaster=('ph', 'plastered_wall'), planks=('ph', 'weathered_planks'),
+         panel=('ph', 'concrete_wall_004'), gravelroof=('ph', 'tarred_gravel'), carpet=('ph', 'rough_linen'), plaster=('ph', 'plastered_wall'), planks=('ph', 'weathered_planks'), rubble=('ph', 'stone_wall'),
          redsq=('ph', 'herringbone_pavement'), bark=('ph', 'bark_brown_02'), bark2=('ph', 'japanese_cedar_bark'), dirt=('ph', 'brown_mud'))
 if len(sys.argv) > 1: T = {k: v for k, v in T.items() if k in sys.argv[1:]}  # only the named ones
 def polyhaven(i):
@@ -22,6 +22,7 @@ def ambientcg(i):
     return g('Color'), g('NormalGL'), g('Roughness'), 'https://ambientcg.com/a/' + i, ['ambientCG']
 SOFT = dict(g_concrete=.35, dirt=.35)  # share of the relief kept: one scan is a pitted old floor, and a sidewalk is smoother; mud under a low sun would be all black holes
 EVEN = {'shingle'}  # the scan has a pale band at its top edge, which would stripe every roof
+GREY = {'rubble'}  # field stone here is grey, the scan is yellow
 SIZE = dict(bark=512, bark2=512)
 LIKE = {'redsq', 'dirt', 'bark', 'bark2'}  # the game does not divide these by their average, so they are made as bright as the ones they stand in for
 def even(d):
@@ -31,6 +32,7 @@ docs = json.load(open('docs/assets.json', encoding='utf8')); cred = json.load(op
 for k, (lib, i) in T.items():
     d, n, r, src, who = (polyhaven if lib == 'ph' else ambientcg)(i); n = (128 + (n.astype(float) - 128) * [1, SOFT.get(k, 1), SOFT.get(k, 1)]).round().astype(np.uint8); n[:, :, 0] = r[:, :, 0]
     if k in EVEN: d = even(d)
+    if k in GREY: m = d.astype(float).mean(2, keepdims=True); d = np.clip(m + (d - m) * .25, 0, 255); d = (d * (d.mean() / d.mean((0, 1)))).clip(0, 255).astype(np.uint8)
     if k in LIKE: d = np.clip(d * (cv2.imread(f'public/assets/tex/{k}.webp').mean() / d.mean()), 0, 255).astype(np.uint8)
     cv2.imwrite(f'public/assets/tex/pa_{k}.webp', cv2.resize(d, (SIZE.get(k, 1024),) * 2, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 80])
     if not k.startswith('bark'): cv2.imwrite(f'public/assets/tex/pa_{k}_n.webp', cv2.resize(n, (512, 512), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 84])

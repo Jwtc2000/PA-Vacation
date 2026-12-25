@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { G } from '../core/ctx';
 import type { Person } from '../npc/chars';
 import { frame } from './frame';
+import { jumping } from '../regions/pa/planes/jumping';
 
 const BONES = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', ...['l', 'r'].flatMap(s => ['clavicle_', 'upperarm_', 'lowerarm_', 'hand_', 'thigh_', 'calf_', 'foot_'].map(b => b + s))];
 export const POSE = 44 + (BONES.length + 2) * 6;
@@ -12,7 +13,7 @@ const nodes = (p: Person): THREE.Object3D[] => [p.root, p.inner, ...BONES.map(b 
 
 /** True while the player's body is doing something the movement updates cannot describe. */
 export function puppet() {
-  const P = G.player, r = P.person.root; if (G.royale.on || G.duel?.hidden || G.foot?.on || G.mission?.flying || (!r.visible && !P.first) || Math.abs(r.position.x) > 2400 || Math.abs(r.position.z) > 2400) return false;
+  const P = G.player, r = P.person.root; if (G.royale.on || G.duel?.hidden || G.foot?.on || G.mission?.flying || jumping.run || (!r.visible && !P.first) || Math.abs(r.position.x) > 2400 || Math.abs(r.position.z) > 2400) return false;
   return G.rag.down || G.game.scene || G.mog.on || G.undead.on || (P.mode === 'busy' && !G.chess.on && !G.pizza?.perch);
 }
 export function packPose(p: Person, t: number): ArrayBuffer {

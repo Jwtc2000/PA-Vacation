@@ -79,7 +79,7 @@ export const shopName = (was: string) => SHOPS[was]?.n ?? was;
 
 /** The posts on Instaclam before you make any: name, words, colour, likes. */
 export const FEED_PA: [string, string, string, number][] = [
-  ['Ediz Hook Gulls', 'we saw the fries. we are on our way', '#11596b', 1204],
+  ['Gulls of the Spit', 'we saw the fries. we are on our way', '#11596b', 1204],
   ['Dale from the Pier', 'caught one crab. lost two pots. calling it even', '#a8481a', 88],
   [SHOPS['Hemlock Bakery'].n, 'it rained. there is rye. you know how this works', '#8a4b1c', 341],
   ['Ridge Road Status', 'Open. Foggy. Open. Snowing. Bring a coat to all of these.', '#3d5a66', 911],

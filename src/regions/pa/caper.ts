@@ -20,7 +20,7 @@ export interface Clue { x: number; z: number; n: string; t: string[] }
 export const CLUES: Clue[] = [
   { x: 139, z: -166, n: 'Hollywood Beach', t: ['*|Gold flecks in the sand, still shiny. Boot prints next to them, heading west.', 'me|Somebody carried it this way. Somebody with big feet.'] },
   { x: -89, z: -237, n: 'Ferry Landing', t: ['*|More gold flecks, and a crumpled receipt: one tin of metal polish, two soft cloths, one maple bar.', 'me|What kind of thief buys polish?'] },
-  { x: -340, z: -362, n: 'Pebble Beach Park', t: ['*|A smear of gold on the curb, tire marks, and a smell of crab bait. A jogger stops to stretch.', 'them|An old blue pickup? Sure. It’s parked down by the marina. He takes it out on the Hook every day.', 'me|Then I’d better have some wheels.'] },
+  { x: -340, z: -362, n: 'Pebble Beach Park', t: ['*|A smear of gold on the curb, tire marks, and a smell of crab bait. A jogger stops to stretch.', 'them|An old blue pickup? Sure. It’s parked down by the marina. He takes it out on the Spit every day.', 'me|Then I’d better have some wheels.'] },
 ];
 /** The pickup's way: from the marina, past the mill and out the sand spit to Sail and Paddle Park. */
 export const DRIVE: Race = { id: 'pa-caper', n: NAME, t: '', via: RACES[0].via, cut: [40, 1330], top: 17 };

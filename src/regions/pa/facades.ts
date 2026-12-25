@@ -5,19 +5,25 @@ import { GLASS, layer, PLAIN } from '../../world/spec';
 import type { BData } from '../../world/types';
 
 /** One piece: its kind, from where to where along the edge (metres from its start), from which to which height above the ground there, its colour, and what its kind needs.
- *  P a panel: material, how far out. W a window: panes across, panes up, glass colour, how far out. D a door: 1 for a glass one. B a box: material, from how far out, to how far out.
+ *  P a panel: material, how far out, 1 where it goes on over the listed height because a higher part of the building stands there. W a window: panes across, panes up, glass colour, how far out. D a door: 1 for a glass one. B a box: material, from how far out, to how far out.
  *  R a railing: how far out. L a bar from (a, lo) to (b, hi): thickness, how far out, how far out at its start if that is not the same (a brace under a canopy). M a sloped skirt of roof, lo to hi: how far out below, start and end of its top.
  *  G a gable on top of the wall: where its ridge is, depth, colour of its roof. F a bay's face, at an angle: how far out at each end, colour above and below, material; windows and boxes after it stand on it until the next F or -.
  *  V a slab with a sloping top, hi at its start and another height at its end, like half a gable or its parapet: material, from how far out, to how far out, height at the end.
- *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones.
+ *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones, or with 1 of round river stones set in mortar.
+ *  Y a gable's face in its own colour: where its ridge is, material, how far out, how thick it is where it stands up over the roof as a false front.
  *  O open parking under the storeys above: how deep it goes in. The wall and what stops people are left out there (`openBays`).
  *  A an arched opening: what fills it, how high its arch is, 1 for a pointed one, how far out.
- *  S where the shop's sign goes: how far out. */
+ *  S where the shop's sign goes: how far out. U a roll-up garage door: panels across, panels up, 1 for a row of small windows in it, how far out.
+ *  N pieces after it are on a wall this far behind the front (a porch under the roof), until the next N, F or -. */
 export type Piece = [kind: string, a: number, b: number, lo: number, hi: number, c: string, ...more: (number | string)[]];
-export const drawn = (b: BData, i: number) => !!b.fa?.[i];
+/** The pieces of a wall: measured by hand, or else found by tools/pa/read_openings.py (BData.op: windows and doors on the house's own siding). */
+export const piecesOf = (b: BData, i: number): Piece[] | undefined => b.fa?.[i] ?? b.op?.[i];
+/** Whether its windows and doors stand on the house's own siding. */
+export const plain = (b: BData, i: number) => !b.fa?.[i] && !!b.op?.[i];
+export const drawn = (b: BData, i: number) => !!piecesOf(b, i);
 
 /** The stretches of a wall with open parking behind them: from, to, up to which height, how deep. */
-export const openBays = (b: BData, i: number): [number, number, number, number][] => (b.fa?.[i] ?? []).filter(k => k[0] === 'O').map(k => [k[1], k[2], k[4], k[6] as number]);
+export const openBays = (b: BData, i: number): [number, number, number, number][] => (piecesOf(b, i) ?? []).filter(k => k[0] === 'O').map(k => [k[1], k[2], k[4], k[6] as number]);
 /** A wall with those stretches left out, as from, to, foot and top. */
 export function around(b: BData, i: number, L: number, low: number, hi: number, base: number): [number, number, number, number][] {
   const O = openBays(b, i), up = base + Math.max(...O.map(o => o[2])), out: [number, number, number, number][] = [[0, L, up, hi]]; let a = 0; for (const o of [...O].sort((p, q) => p[0] - q[0])) { if (o[0] - a > .01) out.push([a, o[0], low, up]); a = o[1]; } if (L - a > .01) out.push([a, L, low, up]); return out;
@@ -39,14 +45,15 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
   const at = (a: number, h: number, o: number): V3 => { const q = o + lean(a); return [ax + ux * a + nx * q, h <= -9 ? low : base + h, az + uz * a + nz * q]; };
   /** Outward of a face that goes w along the wall and d away from it. */
   const normal = (w: number, d: number): V3 => { const l = Math.hypot(w, d); return [(nx * w - ux * d) / l, 0, (nz * w - uz * d) / l]; };
-  for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(b.fa![i], ways.map(q => [q.s - .1, q.e + .1, q.hi - base + .1])) : b.fa![i]) {
+  for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(piecesOf(b, i)!, ways.map(q => [q.s - .1, q.e + .1, q.hi - base + .1])) : piecesOf(b, i)!) {
     if (k === '-') { f = null; continue; }
+    if (k === 'N') { const d = -(m[0] as number); f = d ? [a, d, c, d] : null; continue; }
     if (!near && (k === 'L' && (m[0] as number ?? .1) < .12 || k === 'B' && Math.min(c - a, hi - lo) < .12)) continue; // ribs, bars and thin edges are not seen from afar
     if (k === 'F') { f = null; const [o0, o1, cap, mat = 'stucco'] = m as [number, number, string, string?], w = c - a; f = [a, o0, c, o1]; const n = normal(w, o1 - o0); g.set(P(mat), rgb(tone)); const [p, q, r, s] = [at(a, lo, 0), at(c, lo, 0), at(c, hi, 0), at(a, hi, 0)]; g.quad(p, q, r, s, n, [0, 0, w, 0, w, hi - lo, 0, hi - lo]); col?.quad(p, q, r, s); f = null; const wl = (h: number) => [at(a, h, 0), at(c, h, 0)]; g.set(P('plaster'), rgb(cap)); { const [x, y] = wl(lo); g.quad(p, q, y, x, [0, -1, 0], UV); } { const [x, y] = wl(hi); g.quad(s, r, y, x, [0, 1, 0], UV); } f = [a, o0, c, o1]; continue; }
     const n = f ? normal(f[2] - f[0], f[3] - f[1]) : [nx, 0, nz] as V3, fc = rgb(tone);
     const pane = (a: number, c: number, lo: number, hi: number, o: number) => g.quad(at(a, lo, o), at(c, lo, o), at(c, hi, o), at(a, hi, o), n, [0, lo < 0 ? 0 : lo, c - a, lo < 0 ? 0 : lo, c - a, hi, 0, hi]);
     const box = (a: number, c: number, lo: number, hi: number, o0: number, o1: number, hard = false) => { const w = Math.hypot(c - a, lean(c) - lean(a)), [x, y, z] = at((a + c) / 2, lo, (o0 + o1) / 2), dx = (at(c, 0, 0)[0] - at(a, 0, 0)[0]) / w, dz = (at(c, 0, 0)[2] - at(a, 0, 0)[2]) / w; g.box(x, y, z, w, base + hi - y, o1 - o0, dx, dz, lo > .5); if (hard) col?.box(x, y, z, w, base + hi - y, o1 - o0, dx, dz); };
-    if (k === 'P') { g.set(P(m[0] as string ?? 'stucco'), fc); pane(a, c, lo <= 0 ? -9 : lo, Math.min(hi, top + .1), m[1] as number ?? .03); }
+    if (k === 'P') { g.set(P(m[0] as string ?? 'stucco'), fc); pane(a, c, lo <= 0 ? -9 : lo, m[2] ? hi : Math.min(hi, top + .1), m[1] as number ?? .03); }
     else if (k === 'W') {
       const [nw = 1, nh = 1, tint = '#4a5258', o = .05] = m as [number, number, string, number], t = .07; g.set(P('plaster'), fc); box(a, c, lo, hi, o - .04, o); if (near) box(a - .06, c + .06, lo - .07, lo, o - .04, o + .07);
       const w = (c - a - t * (nw + 1)) / nw, h = (hi - lo - t * (nh + 1)) / nh; for (let x = 0; x < (near ? nw : 1); x++) for (let y = 0; y < (near ? nh : 1); y++) { const p = near ? a + t + x * (w + t) : a + t, q = near ? p + w : c - t, r = near ? lo + t + y * (h + t) : lo + t, s = near ? r + h : hi - t; g.set(GLASS, rgb(tint), q - p, s - r, 1.7); const y0 = r, shut = parseInt((tint as string).slice(1, 3), 16) > 140; if (shut) g.set(P('plaster'), rgb(tint)); /* curtains drawn */ g.quad(at(p, r, o + .012), at(q, r, o + .012), at(q, s, o + .012), at(p, s, o + .012), n, [0, r - y0, q - p, r - y0, q - p, s - y0, 0, s - y0]); }
@@ -72,10 +79,24 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
       g.set(P('plaster'), rgb(fill)); pane(a, c, lo, hi - rise, o); const M = at(x0, hi - rise, o); for (let i = 0; i < N; i++) { const [p, q] = [arc(i / N), arc((i + 1) / N)]; g.tri(M, at(q[0], q[1], o), at(p[0], p[1], o), n, [0, 0, 1, 0, 1, 1]); if (near) { g.set(P('plaster'), fc); g.beam(at(p[0], p[1], o + .03), at(q[0], q[1], o + .03), Math.min(.16, r * .28)); g.set(P('plaster'), rgb(fill)); } }
       if (near && hi - lo > 2) { g.set(P('plaster'), fc); for (const e of [a, c]) box(e - .08, e + .08, lo, hi - rise, 0, o + .1); }
     }
+    else if (k === 'U') {
+      const [nx0 = 1, nh = 4, lit = 0, o = .06] = m as number[], w = (c - a) / nx0, h = (hi - lo) / nh; g.set(P('plaster'), [222, 218, 208]); box(a - .1, c + .1, lo, hi + .1, 0, o - .01); g.set(P('plaster'), fc.map(v => v * .62) as V3); box(a, c, lo <= .1 ? -9 : lo, hi, .01, o + .01);
+      if (!near) { g.set(P('plaster'), fc); pane(a, c, lo, hi, o + .03); continue; }
+      for (let y = 0; y < nh; y++) for (let x = 0; x < nx0; x++) { const p = a + x * w, q = lo + y * h, glass = lit && y === nh - 1; g.set(P('plaster'), fc); box(p + .012, p + w - .012, q + .012, q + h - .012, o, o + .04); if (glass) { g.set(P('plaster'), [44, 48, 52]); box(p + w * .14, p + w * .86, q + h * .24, q + h * .76, o + .04, o + .05); } }
+    }
     else if (k === 'E') { g.set(P('plaster'), fc); box(a, c, top + lo, top + hi, 0, m[0] as number); }
     else if (k === 'H') { const [o0, o1] = m as [number, number], j = Math.max(1, Math.round((c - a) / .45)), s = (c - a) / j; for (let x = 0; x < j; x++) { const r = any(x), t = .8 + .4 * any(x + 50), p = a + (x + .5) * s; g.set(P('carpet'), fc.map(v => v * t) as V3); const h = (hi - lo) * (.7 + .45 * r), w = s * .68, d = (o1 - o0) * (.42 + .16 * any(x + 99)), N = near ? 7 : 4;
       const ring = (k: number, y: number) => Array.from({ length: N }, (_, q) => { const e = q / N * 6.283 + r * 6; return at(p + Math.cos(e) * w * k, lo + h * y, (o0 + o1) / 2 + Math.sin(e) * d * k); }), R = [ring(.9, -.15), ring(1.05, .5), ring(.6, .9)], m = at(p, lo + h, (o0 + o1) / 2);
       for (let q = 0; q < N; q++) { const z = (q + 1) % N, [cx, , cz] = m; for (let l = 0; l < 2; l++) { const A = R[l][q], B = R[l][z], v = [(A[0] + B[0]) / 2 - cx, (A[2] + B[2]) / 2 - cz], u = Math.hypot(v[0], v[1]) || 1; g.quad(A, B, R[l + 1][z], R[l + 1][q], l ? [v[0] / u * .6, .8, v[1] / u * .6] : [v[0] / u, .1, v[1] / u], [0, 0, .5, 0, .5, .4, 0, .4]); } g.tri(R[2][q], R[2][z], m, [0, 1, 0], [0, 0, .4, 0, .2, .3]); } } }
+    else if (k === 'T' && m[0]) {
+      g.set(P('concrete'), near ? fc.map(v => v * .55) as V3 : fc); box(a, c, lo <= 0 ? -9 : lo, hi, 0, .3, lo <= 0); if (!near) continue; const r = Math.max(1, Math.round((hi - lo) / .36)), h = (hi - lo) / r;
+      for (let y = 0; y < r; y++) { const n0 = Math.max(1, Math.round((c - a) / .46)), w = (c - a) / n0; for (let x = 0; x < n0; x++) { const j = (q: number) => any(x * 13 + y * 31 + q) - .5, u = a + (x + .5 + (y % 2 ? .22 : -.22)) * w, v = lo + (y + .5) * h, t = .8 + .5 * (j(1) + .5), q = Array.from({ length: 6 }, (_, k) => { const e = k * 1.047 + j(2) * .9, d = .9 + .35 * j(3 + k); return at(Math.min(c, Math.max(a, u + Math.cos(e) * w * .53 * d)), Math.min(hi, Math.max(lo, v + Math.sin(e) * h * .56 * d)), .33 + .02 * j(9)); });
+        g.set(P('concrete'), [fc[0] * t, fc[1] * t, fc[2] * t * (1 - .08 * j(4))]); g.quad(q[0], q[1], q[2], q[3], n, UV); g.quad(q[0], q[3], q[4], q[5], n, UV); } }
+    }
+    else if (k === 'Y') {
+      const [r, mat = 'stucco', o = .04, d = 0] = m as [number, string?, number?, number?], A = at(a, lo, o), B = at(c, lo, o), R = at(r, hi, o); g.set(P(mat), fc); g.tri(A, B, R, n, [a, 0, c, 0, r, hi - lo]);
+      if (d) { const a1 = at(a, lo, o - d), b1 = at(c, lo, o - d), r1 = at(r, hi, o - d); g.tri(b1, a1, r1, [-n[0], 0, -n[2]], [a, 0, c, 0, r, hi - lo]); g.set(P('plaster'), [226, 222, 212]); for (const [p, q, s] of [[A, a1, -1], [B, b1, 1]] as [V3, V3, number][]) { const w = Math.abs(r - (s < 0 ? a : c)), l = Math.hypot(w, hi - lo); g.quad(p, R, r1, q, [ux * s * (hi - lo) / l, w / l, uz * s * (hi - lo) / l], UV); } }
+    }
     else if (k === 'T') {
       if (!near) { g.set(P('concrete'), fc); pane(a, c, lo <= 0 ? -9 : lo, hi, .05); continue; }
       let y = lo - (lo <= 0 ? .4 : 0), n0 = 0; while (y < hi - .02) { const h = Math.min(hi - y, .07 + .1 * any(n0 + 7)); let x = a; while (x < c - .02) { n0++; const w = Math.min(c - x, .25 + .6 * any(n0)), t = .55 + .7 * any(n0 + 31), warm = any(n0 + 77); g.set(P('concrete'), [fc[0] * t * (1 + .12 * warm), fc[1] * t, fc[2] * t * (1.05 - .2 * warm)]); pane(x + .012, x + w - .012, y + .01, y + h - .01, .045 + .05 * any(n0 + 5)); x += w; } y += h; }
@@ -100,7 +121,7 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
 export function boardAt(b: BData, s: { x: number; z: number; nx: number; nz: number }, ground: (x: number, z: number) => number): { on: boolean; x?: number; z?: number; w?: number; y0?: number; y1?: number } {
   const n = b.p.length / 2; for (const e of Object.keys(b.fa ?? {})) {
     const i = +e, [ax, az, bx, bz] = [b.p[i * 2], b.p[i * 2 + 1], b.p[(i + 1) % n * 2], b.p[(i + 1) % n * 2 + 1]], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, t = (s.x - ax) * ux + (s.z - az) * uz;
-    if (Math.abs((s.x - ax) * s.nx + (s.z - az) * s.nz) > .5 || Math.abs(ux * s.nx + uz * s.nz) > .1 || t < -.5 || t > L + .5) continue;
+    if (Math.abs((s.x - ax) * s.nx + (s.z - az) * s.nz) > .5 || Math.abs(ux * s.nx + uz * s.nz) > .1 || (t < -.5 || t > L + .5) && !b.fa![i].some(k => k[0] === 'S' && t > k[1] && t < k[2])) continue; // a board can stand beyond the corner
     const q = b.fa![i].filter(k => k[0] === 'S').sort((p, q) => Math.abs((p[1] + p[2]) / 2 - t) - Math.abs((q[1] + q[2]) / 2 - t))[0]; if (!q) return { on: true }; const y = baseOf(ax, az, bx, bz, s.nx, s.nz, ground), a = (q[1] + q[2]) / 2, o = q[6] as number; return { on: true, x: ax + ux * a + s.nx * o, z: az + uz * a + s.nz * o, w: (q[2] - q[1]) / 2, y0: y + q[3], y1: y + q[4] };
   }
   return { on: false };
