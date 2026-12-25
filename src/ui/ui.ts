@@ -2,6 +2,7 @@
 import { captions } from '../settings/captions';
 import { planes } from '../regions/pa/planes/flying';
 import { riders } from '../regions/pa/planes/riders';
+import { lesson } from '../regions/pa/skate/lesson';
 import { REGION } from '../core/region';
 import { usd } from '../game/econ';
 import * as THREE from 'three';
@@ -121,7 +122,7 @@ export class UI {
     const I = G.input, s = G.s, P = G.player; if (G.playing) {
       const m = this.stack.at(-1); if (m) { /* the controller moves through windows in src/controls/pad.ts */ }
       else if (this.photoMode) { this.zoom = clamp(this.zoom + I.wheel * 5 + (I.pad.lt - I.pad.rt) * dt * 40, 14, 75); if (I.click || I.consume('use') || I.consume('jump')) this.shoot(); if (I.consume('photo') || I.consume('cancel')) this.photo(false); }
-      else if (!G.game.scene) { if (I.consume('phone')) this.phone(); else if (I.consume('map')) this.map(); else if (I.consume('photo')) this.photo(true); else if (I.consume('cancel')) this.pause(); else if (I.consume('people')) this.soc.people(); else if (I.consume('chat')) this.soc.write(); else if (I.consume('emote')) this.soc.wheel(); }
+      else if (!G.game.scene) { if (I.consume('phone')) this.phone(); else if (I.consume('map')) this.map(); else if (I.consume('photo')) this.photo(true); else if (I.consume('cancel')) this.pause(); else if (I.consume('people')) this.soc.people(); else if (I.consume('chat')) this.soc.write(); else if (I.consume('emote')) { if (!lesson.ask()) this.soc.wheel(); } }
       if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast(`Voice chat works once you share a ${WORDS.one} with someone.`); } this.soc.tick(dt); captions(dt, this.blocking || !!G.game.scene && this.hidden);
     }
     // banners one at a time

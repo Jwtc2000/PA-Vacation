@@ -86,7 +86,7 @@ Supabase Free makes no backups and Pro, which does, costs $25 a month. Instead t
 
    ```sh
    /opt/pa-vacation/backup.sh
-   systemctl enable --now pa-backup.timer
+   systemctl enable --now pa-backup.timer pa-backup-check.timer
    ```
 
 4. **Copy them to your computer** now and then, so that losing the server does not lose them too:
@@ -98,7 +98,7 @@ Supabase Free makes no backups and Pro, which does, costs $25 a month. Instead t
    ```
 
    The [privacy notice](../../public/privacy.html) promises that nothing older than 30 days is kept, so do the last line on your computer too, but only when newer ones have arrived.
-5. **Is it still working?** `systemctl status pa-backup` shows the last night. Nothing tells you by itself when it stops, so look when you copy them.
+5. **Is it still working?** `systemctl status pa-backup` shows the last night. With `ALERT_WEBHOOK` set in `.env`, you get a message there on any day when no new backup came, whatever the reason. Try it once: `/opt/pa-vacation/backup-check.sh --test`. If the whole server is gone it cannot warn you either, but then the game is gone too.
 
 **Putting one back**, from your computer. This replaces what is there now, so make a fresh backup first, and stop the game (`docker compose stop game`) until it is done.
 
