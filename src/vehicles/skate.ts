@@ -11,6 +11,7 @@ import { fit, keepPose, unpose, type RideState } from './ride';
 import type { Ride } from './vehicles';
 import { REGION } from '../core/region';
 import { sprint } from '../regions/speed';
+import { FALL } from '../ragdoll/falls';
 import { rise } from '../regions/pa/decks';
 
 const V3 = THREE.Vector3, TAU = Math.PI * 2, mix = (a: number, b: number, t: number) => a + (b - a) * t, ss = (t: number) => t * t * (3 - 2 * t);
@@ -84,7 +85,7 @@ export class Skate {
     // ollie: hold to crouch, let go to pop, higher the longer the crouch (up to a third of a second)
     if (gnd) {
       if (this.air > .3) { G.snd.foot('land', .8); this.land = 1; Pl.shake = Math.max(Pl.shake, .12); }
-      if (this.tk && this.air > 0) { if (this.tp < .82) { this.tk = this.tp = 0; this.air = 0; G.snd.crash(.3); if (G.rag.crash(f, Math.max(5, sp))) return; } else { G.game.trick(1); G.econ.reward('trick', TRICKS[this.tk]); G.ui.toast(TRICKS[this.tk]); } }
+      if (this.tk && this.air > 0) { if (this.tp < FALL.land) { this.tk = this.tp = 0; this.air = 0; G.snd.crash(.3); if (G.rag.crash(f, Math.max(5, sp))) return; } else { G.game.trick(1); G.econ.reward('trick', TRICKS[this.tk]); G.ui.toast(TRICKS[this.tk]); } }
       this.air = 0; this.tk = this.tp = 0; this.popT = -1; this.land = Math.max(0, this.land - dt / .4); this.vy = -2;
       if (!Pl.frozen && !hold && I.consume('jump')) { this.crouch = .001; this.push = 0; }
       if (this.crouch) { this.crouch = Math.min(1, this.crouch + dt / .3); if (!I.held('jump') || this.crouch >= 1) { this.vy = 4.3 + this.crouch * 2; this.crouch = 0; this.popT = 0; G.snd.foot('jump', 1); } }
@@ -94,7 +95,7 @@ export class Skate {
       if (this.tk) this.tp = Math.min(1, this.tp + dt / DUR[this.tk]);
     }
     const go = Pl.clear(f.x, f.z, r.speed * dt, .5, dt), m = Pl.move(new V3(f.x * go, this.vy * dt, f.z * go)), real = (m.x * f.x + m.z * f.z) / Math.max(dt, 1e-4);
-    if (Math.abs(real) < Math.abs(r.speed) * .45 && Math.abs(r.speed) > 3.5) { G.snd.crash(.3); Pl.shake = .3; if (r.speed > 7 && G.rag.crash(f, r.speed)) return; r.speed *= -.15; } else if (Math.abs(real) < Math.abs(r.speed) * .7) r.speed = lerp(r.speed, real, damp(6, dt));
+    if (Math.abs(real) < Math.abs(r.speed) * .45 && Math.abs(r.speed) > 3.5) { G.snd.crash(.3); Pl.shake = .3; if (r.speed > FALL.board && G.rag.crash(f, r.speed)) return; r.speed *= -.15; } else if (Math.abs(real) < Math.abs(r.speed) * .7) r.speed = lerp(r.speed, real, damp(6, dt));
     Pl.unsink();
     if (G.rag.ram(Pl.p, f, Math.abs(r.speed))) { emit('crime', { k: 'ram', x: Pl.p.x, z: Pl.p.z }); r.speed *= .8; Pl.shake = Math.max(Pl.shake, .25); }
     r.pos.copy(Pl.p); Pl.yaw = r.yaw; Pl.speed = Math.abs(r.speed); this.speed = r.speed; this.up.set(Pl.p.x, Math.abs(Pl.p.y - this.up.y) > .8 ? Pl.p.y : lerp(this.up.y, Pl.p.y, damp(16, dt)), Pl.p.z); r.group.position.copy(this.up);

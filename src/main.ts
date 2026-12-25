@@ -14,6 +14,7 @@ import { Carry } from './game/carry';
 import { Security } from './game/security';
 import { Econ } from './game/econ';
 import { hideSmall, showSmall } from './core/small';
+import { setNear } from './core/near';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { G, clamp } from './core/ctx';
@@ -115,7 +116,7 @@ function frame(now: number) {
   }
   const sm = G.r.shadowMap; sm.autoUpdate = false; { const p = G.playing ? G.player.p : V.set(0, 0, 0); if (shadowsDue(++tick, G.set.quality === 'low', perf.frame, p.distanceTo(was) / dt)) sm.needsUpdate = true; was.copy(p); }
   if (G.playing) hint(dt); if (stands(now)) return; // behind a menu
-  const rg = G.chess?.rage, sp = rg?.view ?? G.jobs?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp && G.set.ao; { const S = w.sky, m = S.sun; post.sun.dir.copy(S.dir); post.sun.color.copy(m.color); post.sun.k = sp || G.mog?.on ? 0 : Math.max(0, 1 - S.cur.cloud * 1.05) * THREE.MathUtils.smoothstep(S.dir.y, -.03, .08) * (1 - S.red); } post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else if (past.scene) { past.frame(); post.render(G.r, past.scene, G.cam, G.t, w.far); } else { hideSmall(G.cam); post.render(G.r, G.scene, G.cam, G.t, w.far); showSmall(); } G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
+  const rg = G.chess?.rage, sp = rg?.view ?? G.jobs?.view; post.night = sp ? 0 : w.sky.night; post.ao = !sp && G.set.ao; { const S = w.sky, m = S.sun; post.sun.dir.copy(S.dir); post.sun.color.copy(m.color); post.sun.k = sp || G.mog?.on ? 0 : Math.max(0, 1 - S.cur.cloud * 1.05) * THREE.MathUtils.smoothstep(S.dir.y, -.03, .08) * (1 - S.red); } post.fx = G.mog?.on ? G.mog.fx : rg?.on ? rg.fx : null; if (sp) post.render(G.r, sp.scene, sp.cam, G.t); else if (past.scene) { past.frame(); post.render(G.r, past.scene, G.cam, G.t, w.far); } else { setNear(G.cam, dt); hideSmall(G.cam); post.render(G.r, G.scene, G.cam, G.t, w.far); showSmall(); } G.ui?.afterRender(); G.mog?.after(); perf.cpu = perf.cpu * .95 + (performance.now() - c0) * .05; perf.calls = post.calls; perf.tris = post.tris;
 }
 
 async function boot() {
