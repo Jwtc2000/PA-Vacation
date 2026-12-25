@@ -8,7 +8,7 @@ import numpy as np
 from shapely.geometry import LineString, Point
 from roadside_kit import Line, Plan
 import roadside_spit, roadside_trail
-D = 'public/data-pa'; GONE = (3333706, 2015, 2016, 3363999); FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
+D = 'public/data-pa'; GONE = (3333706, 2015, 2016, 3363999); LOOK = {8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
 R = Plan(D); touched = set()
 def trail():
     "The middle of the waterfront trail from the hotel to the east edge of the map, out of the map squares."
@@ -143,7 +143,7 @@ def unfence(L, k0, h, reach):
         if len(keep) != len(w): c['w'] = keep; touched.add(k)
 
 T = trail(); own(T); roadside_trail.trail(R, T); bare(T, (300, 330), (1830, 1880), (3150, 3172)); unfence(T, 'fence', 0, 9)
-H = hook(); own(H, ('bench', 'bin', 'picnic', 'hydrant', 'mailbox', 'maillock'), 34); WAS = {k: json.dumps(R.chunk(*k)) for k in squares(H)}
+H = hook(); own(H, ('bench', 'bin', 'picnic', 'hydrant', 'mailbox', 'maillock', 'mailwhite', 'mailgrey'), 34); WAS = {k: json.dumps(R.chunk(*k)) for k in squares(H)}
 for k in WAS:                                                                                                        # what an earlier run laid on the ground goes first
     c = R.chunk(*k)
     if 'a' in c: c['a'] = [q for q in c['a'] if not q.get('rs')]
@@ -179,7 +179,10 @@ for x, z, h, kind, crown, room in R.trees:
                 if len(keep) != len(t): c['t'] = keep; touched.add((q[0] + i, q[1] + j))
     R.chunk(*q).setdefault('t', []).extend([x, z, h, kind, crown]); touched.add(q)
 for k in AREA:                                                                                                       # the open lookout at Francis Street was a closed shed on the map (also in `gone` of pa-outlines.json)
-    c = R.chunk(*k); n = len(c.get('b', [])); c['b'] = [b for b in c.get('b', []) if b['i'] not in GONE]; touched |= {k} if len(c['b']) != n else set()
+    c = R.chunk(*k); n = len(c.get('b', []))
+    for b in c.get('b', []):
+        if b['i'] in LOOK and any(b.get(q) != v for q, v in LOOK[b['i']].items()): b.update(LOOK[b['i']]); touched.add(k)
+    c['b'] = [b for b in c.get('b', []) if b['i'] not in GONE]; touched |= {k} if len(c['b']) != n else set()
 for i, j in sorted(touched): open(f'{D}/c/{i}_{j}.json', 'w', encoding='utf8').write(json.dumps(R.C[f'{i}_{j}'], separators=(',', ':'), ensure_ascii=False))
 U = open(f'{D}/uses.json', encoding='utf8').read(); V = re.sub(r'(?<=[\[,"])(?:%s)(?:,|(?=[\]"]))' % '|'.join(map(str, GONE)), '', U)                      # their uses go too
 if V != U: json.loads(V); open(f'{D}/uses.json', 'w', encoding='utf8').write(V)

@@ -6,7 +6,7 @@ export const YAW = -A;
 export const place = (u: number, v: number): XZ => [-2600 + u * C - v * S, -1900 + u * S + v * C];
 /** u from and to, v from and to, top, paint, and what it stands on when that is a roof. */
 export type Block = [number, number, number, number, number, number, number?];
-export const PAINT = ['#a3a196', '#8d9592', '#7f8a89', '#969080', '#6f7b7d', '#5c686b', /* the machine halls */ '#cfd0cb', /* the boiler side: blue-grey sheet with a blue band */ '#8798a0', /* grey block sheds */ '#8b8c88'];
+export const PAINT = ['#a3a196', '#8d9592', '#7f8a89', '#969080', '#6f7b7d', '#5c686b', /* the machine halls */ '#c0c6cd', /* the boiler side: blue-grey sheet with a blue band */ '#8798a0', /* grey block sheds */ '#8b8c88'];
 /** Roofs, one letter a block: light, grey or dark, as the aerial photograph has them. */
 export const ROOFS = 'LLLLLLLLLGLGLGGLLGLLLLLGGL' + 'GGDDGLLGLLDLLLLGD' + 'GGGGGGG' + 'LDDGGDDDLD';
 export const BLOCKS: Block[] = [
@@ -22,7 +22,7 @@ export const BLOCKS: Block[] = [
   [28.5, 35.5, -71, -59, 15.7, 4], [59, 72, -67.5, -59, 9.6, 3], [41, 53, -64.5, -59, 9, 3], [120.5, 132, -67.5, -59, 14, 4], [140, 149, -67.5, -59, 15.2, 1], [149, 169, -66, -59, 14.9, 4], [169, 183.5, -67.5, -59, 14.5, 1], [22, 33.5, -1.5, 13, 12.2, 4], [60, 73, 15, 33, 9.4, 8], [17, 32.5, 15, 25, 16.5, 5],
 ];
 /** Upright tanks: middle, radius, top, and colour where a street photo shows it. */
-export const TANKS: [number, number, number, number, string?][] = [[-36.5, -66.5, 6.5, 23.6], [-15.5, -50, 9.8, 13.1], [7.5, -50, 9.8, 13.1], [-2.5, -33.5, 6.7, 27.2], [-80, -14.5, 6, 21.5], [-100.5, -56, 4, 14.6], [-100.5, -46.5, 4, 14.6], [-92, -57, 3.5, 11.2], [-121, -60, 3, 11.1], [-127, -48, 2.5, 8.7], [-121, -48, 2.5, 8.6], [78.5, -64.7, 4.8, 16.5], [97, -63.3, 3.4, 16], [108.5, -65.5, 6.3, 23.2], [118, -64.8, 3, 13.1], [114.7, -.5, 3.8, 18.2, '#9a5a34'], [123, -4.5, 2.9, 21.2, '#cfd1ce'], [49.5, 33, 7.8, 10.9, '#b4b7ba'], [31, 30, 2.5, 18]];
+export const TANKS: [number, number, number, number, string?][] = [[-36.5, -66.5, 6.5, 23.6], [-15.5, -50, 9.8, 13.1], [7.5, -50, 9.8, 13.1], [-2.5, -33.5, 6.7, 27.2], [-80, -14.5, 6, 21.5], [-100.5, -56, 4, 14.6], [-100.5, -46.5, 4, 14.6], [-92, -57, 3.5, 11.2], [-121, -60, 3, 11.1], [-127, -48, 2.5, 8.7], [-121, -48, 2.5, 8.6], [78.5, -64.7, 4.8, 16.5], [97, -63.3, 3.4, 16], [108.5, -65.5, 6.3, 23.2], [118, -64.8, 3, 13.1], [114.7, -.5, 3.8, 18.2, '#9a5a34'], [123, -4.5, 2.9, 21.2, '#bfc5ca'], [49.5, 33, 7.8, 10.9, '#a7adb5'], [31, 30, 2.5, 18]];
 /** The white tanks east of the halls, on the map itself: x, z, radius, top. */
 export const FARM: [number, number, number, number][] = [[-2345.3, -2090.4, 19.1, 16], [-2312.5, -2114.4, 12.8, 15.8], [-2289.3, -2130.8, 10.1, 16.2], [-2273.2, -2142.3, 6.4, 15.5], [-2260.4, -2151.9, 6.4, 15.6], [-2251.6, -2161.5, 3.2, 14.9], [-2244.9, -2165.2, 3.7, 14.9]];
 /** Chimneys: middle, radius at the top, top. */

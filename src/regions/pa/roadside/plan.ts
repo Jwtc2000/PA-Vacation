@@ -7,7 +7,7 @@ export interface Run { k: RunKind; p: number[]; h?: number; y?: number[]; c?: st
 export const RUNS = ['link', 'guard', 'timber', 'lattice', 'pipe', 'blocks', 'sheet', 'curb', 'rope', 'wall', 'reeds', 'daisies', 'weeds', 'slats'] as const;
 export type RunKind = typeof RUNS[number];
 /** One board of a sign: width, height, height of its middle, its colour, the colour of the letters, the words (a line each), and a border. */
-export interface Plate { w: number; h: number; y: number; c: string; i: string; t: string[]; b?: 1; /** 'dia' stands on its corner, 'round' is a disc, 'dots' are three orange discs. */ f?: 'dia' | 'round' | 'dots' }
+export interface Plate { w: number; h: number; y: number; c: string; i: string; t: string[]; b?: 1; /** 'dia' stands on its corner, 'round' is a disc, 'dots' are three orange discs, 'walk' is a diamond with a person walking. */ f?: 'dia' | 'round' | 'dots' | 'walk' }
 /** One thing. yaw: it faces (sin yaw, cos yaw). n: its measures, as its model in things.ts takes them. */
 export interface Thing { k: string; x: number; z: number; yaw: number; n?: number[]; c?: string; b?: Plate[]; y?: number }
 export interface Plan { runs: Run[]; things: Thing[] }
