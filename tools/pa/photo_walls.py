@@ -173,6 +173,11 @@ def shops():
     for a, b in ((-6.7, -4.35), (-4.3, -2.1)): w.box(a, b, 1.62, 2.05, AWN, 0, .8, 'carpet')
     for a, b in ((-5.9, -4.6), (-2.9, -1.7)): w.box(a, b, 3.15, 3.9, PANE, 0, .04, 'panel').box(a - .25, b + .25, 3.9, 4.3, AWN, 0, .6, 'carpet')
     w.box(-8.3, -7.7, 3.6, 4.2, PANE, 0, .04, 'panel')
+    # ---- 1691: red only where it faces the street, with three shuttered windows under a band of dark roof; the block behind is white, with a yellow panel and one window with an awning on its east side
+    RED, ROOF = '#a8261d', '#3d3a38'
+    w = Wall(1691, 0, 1.3); w.panel(1.3, 17.2, 0, 5.2, RED).panel(1.3, 17.2, 5.2, 6.05, ROOF, 'shingle', .12).box(3, 14.2, 3.4, 3.5, '#2b2b2d', 0, .06)
+    for a in (4.1, 7.8, 11.6): w.panel(a, a + 2.4, 2.1, 3.4, '#2b2b2d', 'panel', .04).win(a + .75, a + 1.7, 2.15, 3.35, frame='#d8d4cc', o=.06)
+    w = Wall(1691, 3, 0, 0, 1, 1.2); w.panel(20, 37.1, 0, 4.3, RED).panel(20, 37.1, 4.3, 5.05, ROOF, 'shingle', .12).panel(11, 12.3, 1.3, 4.3, '#e2b21c', 'panel', .04).win(5.8, 7.5, 1.2, 2.2, 2).box(5.6, 7.7, 2.2, 2.5, '#3a2d2d', 0, .5, 'carpet')
 
 
 def split(C):
