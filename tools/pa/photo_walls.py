@@ -1312,7 +1312,7 @@ def exchange():
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); south.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
