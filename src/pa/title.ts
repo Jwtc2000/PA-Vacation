@@ -1,6 +1,6 @@
 /** The title screen of Strait Up: Port Angeles, in place of title() in src/ui/menu.ts, which stays as upstream wrote it for the campus.
  *  The menu is the logo at full size: a line that starts as water and ends as a peak. The line is the real climb from City Pier to Hurricane Ridge (climb.ts), the choices are stops along it,
- *  and the sun rides to whichever one is chosen. The camera behind rises with it (titleCam.ts). It opens on the water with only the name; the first press brings the horn, the music and the menu. */
+ *  and the sun rides to whichever one is chosen. The camera behind rises with it (titleCam.ts). It opens on the water with only the name and "Click to start"; that press brings the horn, the music and the menu. */
 import { accountButton, openAccount } from '../account/panel';
 import { G, clamp } from '../core/ctx';
 import { REGION } from '../core/region';
@@ -38,8 +38,10 @@ const NOTES = [349.2, 392, 440, 523.3, 587.3, 698.5, 784, 880, 1046.5, 1174.7];
 function soon(n: string, f: () => void, left = 24) { if (G.snd['buf'][n]) f(); else if (left) setTimeout(() => soon(n, f, left - 1), 120); }
 const horn = (v: number) => soon('horn', () => { G.snd['smp']('horn', v, undefined, .3, 0); G.snd['smp']('horn', v * .9, undefined, .37, 0); });
 
-/** Set while this tab has seen the opening. */
-const SEEN = 'strait.seen', tab = { get(k: string) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k: string, v: string | null) { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* it only shows the opening once more */ } } };
+/** Keys that do not start the game: the browser's own, and those that browsers do not take as leave to play sound. */
+const NOT_YET = /^(Escape|Shift|Control|Alt|AltGraph|Meta|CapsLock|Tab|F\d+|Audio.*)$/;
+/** What the opening asks for, by what the player is holding: the big words, and a second way under them. */
+export const startWords = (mode: string, coarse: boolean): [string, string] => mode === 'pad' ? ['Press A to start', ''] : mode === 'touch' || coarse ? ['Tap to start', ''] : ['Click to start', 'or press any key'];
 
 /** Shows the title screen until the player has a seat somewhere, or chose to play alone. */
 export async function title(ui: UI): Promise<void> {
@@ -84,13 +86,15 @@ export async function title(ui: UI): Promise<void> {
       if (ui.window !== was) { was = ui.window; if (was?.el === m && !over && document.activeElement !== B[sel]) (m.classList.contains('still') ? open : B[sel]).focus({ preventScroll: true }); } // back from a page: carry on where they were
       if (G.snd.ctx) G.snd['level']('lake', over ? 0 : .5 * (1 - stage.up * .8)); requestAnimationFrame(tick);
     };
-    // The opening: the name over the water until the first press, which browsers want before they allow sound.
-    const open = h('button', 'open'), words = () => { open.textContent = ({ touch: 'Tap to start', pad: 'Press A to start' } as Record<string, string>)[G.input.mode] ?? (matchMedia('(pointer: coarse)').matches ? 'Tap to start' : 'Press any key to start'); };
-    const wake = () => { G.snd.start(); G.snd.theme(); }, begin = (loud = true) => { if (!m.classList.contains('still')) return; m.classList.remove('still'); open.remove(); removeEventListener('uw-input', words); removeEventListener('keydown', key, true); tab.set(SEEN, '1'); if (loud) { wake(); horn(.55); } B[0].focus({ preventScroll: true }); };
-    const key = (e: KeyboardEvent) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || ui.window?.el !== m) return; e.preventDefault(); e.stopImmediatePropagation(); begin(); };
-    draw(); pick(0, true); addEventListener('resize', draw); addEventListener('uw-settings', draw); requestAnimationFrame(tick);
-    if (link || there || tab.get(SEEN)) { addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true }); B[0].focus({ preventScroll: true }); }
-    else { m.classList.add('still'); words(); open.onclick = () => begin(); m.append(open); addEventListener('uw-input', words); addEventListener('keydown', key, true); open.focus({ preventScroll: true }); }
+    // The opening: the name over the water until the first press, which browsers want before they allow sound. It comes every time, or the menu would be silent until something is pressed.
+    const open = h('button', 'open'), ask = h('span'), words = () => { const [a, b] = startWords(G.input.mode, matchMedia('(pointer: coarse)').matches); ask.replaceChildren(h('b', '', a), ...b ? [h('small', '', b)] : []); };
+    /** Sound and music, tried again on each press until the browser allows them: it may not count a controller's button, or anything pressed on the page before. */
+    const wake = () => { if (over || G.snd.ctx?.state === 'running') { for (const t of ['click', 'keydown']) removeEventListener(t, wake, true); if (over) return; } G.snd.start(); G.snd.theme(); }, listen = () => { wake(); for (const t of ['click', 'keydown']) addEventListener(t, wake, true); };
+    const begin = () => { if (!m.classList.contains('still')) return; m.classList.remove('still'); open.remove(); removeEventListener('uw-input', words); removeEventListener('keydown', key, true); listen(); horn(.55); B[0].focus({ preventScroll: true }); };
+    const key = (e: KeyboardEvent) => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || NOT_YET.test(e.key) || ui.window?.el !== m) return; e.preventDefault(); e.stopImmediatePropagation(); begin(); };
+    G.snd.cue(); draw(); pick(0, true); addEventListener('resize', draw); addEventListener('uw-settings', draw); requestAnimationFrame(tick);
+    if (there) { listen(); B[0].focus({ preventScroll: true }); } // on the way to town already
+    else { m.classList.add('still'); words(); open.append(ask); open.onclick = begin; m.append(open); addEventListener('uw-input', words); addEventListener('keydown', key, true); open.focus({ preventScroll: true }); }
     const load = async () => { if (busy || over || G.net.queue) return; const r = await G.net.servers(); if (busy || over || !st.isConnected || G.net.on || st.classList.contains('bad')) return; say(!r ? 'Server offline' : r.players ? `${r.players} online` : ''); }; void load(); poll = window.setInterval(() => void load(), 15000);
     if (there && made) void go({}); // chosen on the ferry's page already
   });
