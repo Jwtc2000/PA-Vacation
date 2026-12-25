@@ -10,6 +10,8 @@ import { LAYERS } from '../src/world/spec';
 import { areaOf, pts, type BData, type ChunkData, type WorldMeta } from '../src/world/types';
 
 const D = 'public/data-pa/c/', all = fs.readdirSync(D).flatMap(f => (JSON.parse(fs.readFileSync(D + f, 'utf8')) as ChunkData).b ?? []), F = all.filter(b => b.fa);
+/** Where windows may still be: a gable or a higher part of the roof goes over the listed height. */
+const topOf = (b: BData) => b.r.t === 'g' ? Math.max(b.e, b.tp) : b.e;
 const wallOf = (b: BData, e: number) => { const q = pts(b.p), [ax, az] = q[e], [bx, bz] = q[(e + 1) % q.length], L = Math.hypot(bx - ax, bz - az), s = areaOf(b.p) > 0 ? 1 : -1; return { ax, az, bx, bz, L, nx: (bz - az) / L * s, nz: -(bx - ax) / L * s }; };
 const each = (f: (b: BData, e: number, w: ReturnType<typeof wallOf>) => void) => { for (const b of F) for (const e of Object.keys(b.fa!)) f(b, +e, wallOf(b, +e)); };
 
@@ -18,7 +20,7 @@ const underGable = (b: BData, { ax, az, bx, bz, L }: { ax: number; az: number; b
 /** Every piece is on its wall, the right way up, of a material there is, and no window or door is above the roof. */
 export function piecesFitTheirWalls() {
   let n = 0; ok(F.length >= 13, `${F.length}`);
-  each((b, e, w) => { const L = w.L; ok(e < b.p.length / 2, `${b.i}`); const top = Math.max(b.e, ...b.fa![e].filter(q => q[0] === 'G').map(q => q[4])) + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHOA'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WD'.includes(k)) ok(hi < Math.max(top, underGable(b, w, a, c)), `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
+  each((b, e, w) => { const L = w.L; ok(e < b.p.length / 2, `${b.i}`); const top = Math.max(topOf(b), ...b.fa![e].filter(q => q[0] === 'G').map(q => q[4])) + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHOAU'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WDU'.includes(k)) ok(hi < Math.max(top, underGable(b, w, a, c)), `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
   return `${n} pieces on ${F.length} buildings`;
 }
 /** They draw without a broken corner, near and far, and nothing reaches further out than a balcony or a skirt of roof. */
@@ -40,8 +42,8 @@ export function theInnIsInTwoParts() {
 /** Cars and people get in under the folded bays: nothing solid across the opening, a wall behind and a ceiling over it. */
 export function parkingUnderTheMotelIsOpen() {
   let n = 0; each((b, e, { ax, az, bx, bz, L, nx, nz }) => { const O = openBays(b, e); if (!O.length) return; const col = new Col(); facade(b, e, new Geo(), col, true, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g); const ux = (bx - ax) / L, uz = (bz - az) / L, W = around(b, e, L, b.g - 1, b.g + b.e, b.g);
-    for (const [a, c, hi, d] of O) { n++; ok(hi > 2.4 && d > (b.s === 'store' ? 2 : 5), `${b.i}`); ok(!W.some(([p, q, lo]) => lo < b.g + 1 && p < c - .1 && q > a + .1), 'a wall across it'); const m = (a + c) / 2 + .6, deep = [];
-      for (let k = 0; k < col.i.length; k += 3) { const T = [0, 1, 2].map(j => col.v.slice(col.i[k + j] * 3, col.i[k + j] * 3 + 3)), A = T.map(v => (v[0] - ax) * ux + (v[2] - az) * uz), Q = T.map(v => (v[0] - ax) * nx + (v[2] - az) * nz), Y = T.map(v => v[1] - b.g); if (Math.max(...Q) - Math.min(...Q) < .3 && Math.min(...A) < m && Math.max(...A) > m && Math.min(...Y) < 1 && Math.max(...Y) > 1) deep.push(Q[0]); }
+    for (const [a, c, hi, d] of O) { n++; ok(hi > (b.mo ? 2.4 : 2.2) && d > (b.mo ? 5 : 2), `${b.i}`); ok(!W.some(([p, q, lo]) => lo < b.g + 1 && p < c - .1 && q > a + .1), 'a wall across it'); const m = (a + c) / 2 + .6, deep = [];
+      for (let k = 0; k < col.i.length; k += 3) { const T = [0, 1, 2].map(j => col.v.slice(col.i[k + j] * 3, col.i[k + j] * 3 + 3)), A = T.map(v => (v[0] - ax) * ux + (v[2] - az) * uz), Q = T.map(v => (v[0] - ax) * nx + (v[2] - az) * nz), Y = T.map(v => v[1] - b.g); if (Math.max(...Q) - Math.min(...Q) < .3 && Math.min(...A) < m && Math.max(...A) > m && Math.min(...Y) < 1 && Math.max(...Y) > (b.mo ? 1 : 1.6)) deep.push(Q[0]); }
       ok(deep.length && Math.max(...deep) < -Math.min(5, d - .5), `${b.i}: something stands ${deep} from the wall`); } });
   ok(n >= 2, `${n}`); return `${n} openings`;
 }

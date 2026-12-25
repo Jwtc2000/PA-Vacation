@@ -5,6 +5,7 @@ measured from the left for somebody who faces them; their heights are from the g
 import json, math
 import numpy as np
 from shapely.geometry import Polygon
+import halls
 
 FRAMES = {117: (-719, 493, .8519, .5238), 1257: (-526, 351, .8505, .526), 11523: (-540, 539, .8558, .5174), 113: (-823, 1159, .8574, .5146)}
 SIDE = {'W': 0, 'S': 1, 'E': 2, 'N': 3}
@@ -22,6 +23,7 @@ PARTS = {
             (93523, -12.2, 1.2, -2, 17, 7.5, 10.2, 'v', SAND, PATINA, 'stucco', '#37524b'), (94523, -25, 1, 17, 26.4, 7.8, 10.7, 'u', SAND, PATINA, 'stucco', '#37524b'), (95523, 7.6, 23.4, -10.4, 24, 6.1, None, '', SAND, '#8d8c88', 'stucco', '#4b4a45'), (96523, 1, 7.6, 15.6, 24, 6.1, None, '', SAND, '#8d8c88', 'stucco', '#4b4a45'), (97523, 1.2, 7.6, -5.4, 3, 3.6, None, '', SAND, '#8d8c88', 'stucco', '#4b4a45'), (98523, -24.7, -22, 1.4, 17, 4.1, None, 'posts', GREEN, PATINA, None, '#5d9c84')],
     113: [(113, -19.2, 10.6, -12.4, 0, 5.8, 13.2, 'u', GREY, STEEL, 'stucco', '#3d4347'), (90113, 3.4, 9.4, 0, 12.7, 5.8, 9.2, 'v', GREY, STEEL, 'stucco', '#3d4347'), (91113, -1, 3.4, 6.4, 11.6, 5.5, 8, 'u', GREY, STEEL, 'stucco', '#3d4347'), (92113, -20.4, -10.4, 0, 5.4, 4.8, None, '', GREY, '#8f9290', 'stucco', '#4a4f52'), (93113, 10.6, 14.9, -7.4, 2.8, 5.4, None, 'posts', '#565f64', '#8f9290', None, '#8fa6ac')],
 }
+FRAMES.update(halls.FRAMES); PARTS.update(halls.PARTS)
 OWN = {p[0] for P in PARTS.values() for p in P} | set(PARTS); EXTRA = OWN - set(PARTS); BOX, LOW = {}, {}
 
 
@@ -40,13 +42,14 @@ def parts(C):
             for q, u0, u1, v0, v1, e, ridge, way, wall, roof, mat, edge in PARTS[i]:
                 P = [world(i, *t) for t in ((u0, v0), (u0, v1), (u1, v1), (u1, v0))]; _, _, a, d = FRAMES[i]; ang = math.atan2(d, a); U, V = u1 - u0, v1 - v0; m = world(i, (u0 + u1) / 2, (v0 + v1) / 2)
                 r = {'t': 'f', 'u': []} if ridge is None else {'t': 'g', 'r': [[*m, round(V if way == 'v' else U, 2), round(U if way == 'v' else V, 2), round(ang + math.pi / 2 * (way == 'v'), 3), ridge, int(way == 'hip'), e]]}
-                new.append({'i': q, 'p': [v for t in P for v in t], 'g': b['g'], 'gm': b['gm'], 'e': e, 'tp': ridge or e, 'r': r, 's': 'brickmod', 'c': wall, 'rc': roof, 'f': 2 if e > 6 else 1, 'mt': mat, 'tr': edge, **({'sm': 1} if ridge and i in (113, 11523) else {})} if mat else {'i': q, 'p': [v for t in P for v in t], 'g': b['g'], 'gm': b['gm'], 'e': e, 'tp': e, 'r': r, 's': 'canopy', 'c': wall, 'rc': roof, 'f': 1, 'tr': edge})
+                new.append({'i': q, 'p': [v for t in P for v in t], 'g': b['g'], 'gm': b['gm'], 'e': e, 'tp': ridge or e, 'r': r, 's': 'brickmod', 'c': wall, 'rc': roof, 'f': 2 if e > 6 else 1, 'mt': mat, 'tr': edge, **({'sm': 1} if ridge and i in (113, 11523, 4009) else {})} if mat else {'i': q, 'p': [v for t in P for v in t], 'g': b['g'], 'gm': b['gm'], 'e': e, 'tp': e, 'r': r, 's': 'canopy', 'c': wall, 'rc': roof, 'f': 1, 'tr': edge})
                 BOX[q] = (u0, u1, v0, v1); LOW[q] = b['g']
                 for k in range(4):
                     (x0, z0), (x1, z1) = P[k], P[(k + 1) % 4]; L = math.dist(P[k], P[(k + 1) % 4]); n = (-(z1 - z0) / L, (x1 - x0) / L); LOW[q, k] = sorted(ground(x0 + (x1 - x0) * (s + .5) / 9 + n[0], z0 + (z1 - z0) * (s + .5) / 9 + n[1]) for s in range(9))[4] - b['g']
             if i == 1257:       # the school beside it keeps its outline, without the church
                 x = Polygon(list(zip(b['p'][::2], b['p'][1::2]))).buffer(0).difference(Polygon([world(i, *t) for t in ((15, -11.5), (15, 30), (60, 30), (60, -11.5))])); x = max(getattr(x, 'geoms', [x]), key=lambda g: g.area); p = list(x.exterior.coords)[:-1]
                 if sum(a[0] * c[1] - c[0] * a[1] for a, c in zip(p, p[1:] + p[:1])) > 0: p = p[::-1]
+                k = p.index(min(p)); p = p[k:] + p[:k]      # always from the same corner, so that a second run changes nothing
                 b.update(p=[round(v, 2) for t in p for v in t], e=3.8, tp=3.8, r={'t': 'f', 'u': []}, c=OLDRED, rc='#6c6b68', mt='brick', tr='#6e3a30', s='brickmod')
                 for k in ('bk', 'en', 'h'): b.pop(k, None)
                 c['b'] += new
@@ -212,19 +215,20 @@ def walls(Wall):
     w = W(90113, 'E'); w.panel(0, 12.7, 0, 7, GREY).door(1.6, 2.6, .1, 2.3, '#4d6a80'); plain(90113, 'W', GREY, 'stucco')
     w = W(91113, 'S'); w.panel(0, 4.4, 0, 7, GREY).win(1.6, 2.8, 1.5, 2.7, 1, 1, '#c9ccc6', '#b7b296').sign(.2, 1.5, 1.75, 2.15, .08); plain(91113, 'WN', GREY, 'stucco')
     w = W(92113, 'S'); w.panel(0, 10, 0, 7, GREY).win(6.9, 7.7, 1.2, 2.4, 1, 2, FR).win(8, 8.8, 1.2, 2.4, 1, 2, FR); t = up(92113, 'S', 5.5); w.box(0, 10, t - .3, t + .1, '#3d4347', -.3, .5); w = W(92113, 'W'); w.panel(0, 5.4, 0, 7, GREY); w = W(92113, 'E'); w.panel(0, 5.4, 0, 7, GREY).door(1.5, 2.5, .1, 2.3, '#d8dad8')
+    halls.walls(Wall, W, long, up, plain, slab, dot)
 
 
 # where the made-up names hang: building, wall. The place is the wall's sign piece.
-SIGNS = {'Geoduck Church': (95117, 'S'), 'Anchor Church': (90257, 'E'), 'Fern Church': (11523, 'W'), 'Lantern Church': (113, 'E'), 'Community Center': (95523, 'N'), 'Hemlock Preschool': (91113, 'S'), 'Elementary School': (93257, 'S')}
+SIGNS = {'Geoduck Church': (95117, 'S'), 'Anchor Church': (90257, 'E'), 'Fern Church': (11523, 'W'), 'Lantern Church': (113, 'E'), 'Community Center': (95523, 'N'), 'Hemlock Preschool': (91113, 'S'), 'Elementary School': (93257, 'S'), **halls.SIGNS}
 
 
 SHRUBS = {(117, 0): [(x, 1.3, h, .85) for x, h in ((-.3, 1.9), (1, 1.1), (2.4, 1), (3.9, 1.6), (5.2, 1.1), (6.5, 1.2), (8, 1.1), (9.5, 2), (10.8, 1.3), (12.2, 1.3), (13.6, 1.2), (15, 2.1), (16.4, 1.2), (17.8, 1.1), (19.2, 2.2))], (90117, 1): [(-.9, 1, 2.4, .8)],
           (90257, 2): [(3.6, 1.6, 3, 1.4), (7.3, 1.5, 2.2, 1), (11.3, 1.6, 3.2, 1.5), (14.8, 1.6, 2.9, 1.4), (17.9, 1.6, 2.4, 1.1)], (91257, 1): [(-2.5, 1.2, 1.6, 1.2), (-5, 1.2, 1.7, 1.2)], (94523, 0): [(.9, 1.4, 2, 1), (3.2, 1.3, 1.2, .8), (5, 1.4, 1.7, 1), (8.5, 1.4, 1.6, 1), (10, 1.4, 1.7, 1)],
-          (95523, 3): [(1, 1.4, 1.4, .9), (3.4, 1.5, 1.5, 1), (4.8, 1.5, 1.8, 1.1), (10.5, 1.5, 1.6, 1)], (11523, 0): [(-.3, 1.4, 2.2, 1.2), (3.5, 1.2, .8, .8), (4.8, 1.2, .8, .8)], (113, 3): [(26.8, 1.3, 1.9, 1)]}
+          (95523, 3): [(1, 1.4, 1.4, .9), (3.4, 1.5, 1.5, 1), (4.8, 1.5, 1.8, 1.1), (10.5, 1.5, 1.6, 1)], (11523, 0): [(-.3, 1.4, 2.2, 1.2), (3.5, 1.2, .8, .8), (4.8, 1.2, .8, .8)], (113, 3): [(26.8, 1.3, 1.9, 1)], **halls.SHRUBS}
 
 
 def signs(pois, at):
     for s in pois:
         if s['n'] not in SIGNS or s['b'] not in OWN: continue
-        q, side = SIGNS[s['n']]; e = SIDE[side]; p = at[q]['p']; A, D = p[e * 2:e * 2 + 2], (p + p)[e * 2 + 2:e * 2 + 4]; L = math.dist(A, D); u = [(D[k] - A[k]) / L for k in (0, 1)]; m = next(sum(v[1:3]) / 2 for v in at[q]['fa'][e] if v[0] == 'S')
+        q, side, *k = SIGNS[s['n']]; e = SIDE[side]; p = at[q]['p']; A, D = p[e * 2:e * 2 + 2], (p + p)[e * 2 + 2:e * 2 + 4]; L = math.dist(A, D); u = [(D[k] - A[k]) / L for k in (0, 1)]; m = [sum(v[1:3]) / 2 for v in at[q]['fa'][e] if v[0] == 'S'][k[0] if k else 0]
         s.update(b=q, x=round(A[0] + u[0] * m, 3), z=round(A[1] + u[1] * m, 3), nx=round(-u[1], 3), nz=round(u[0], 3))

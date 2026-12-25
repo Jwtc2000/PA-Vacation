@@ -421,15 +421,15 @@ const SHOP = [
 	},
 	{
 		id: "paint-purple",
-		n: "Purple scooter paint",
+		n: REGION.uw ? "Purple scooter paint" : "Sockeye scooter paint",
 		kind: "scooter",
 		price: 40,
 		lvl: 1,
-		note: "Any Lemon you ride turns purple"
+		note: REGION.uw ? "Any Lemon you ride turns purple" : "Any Lemon you ride turns salmon pink"
 	},
 	{
 		id: "foam-finger",
-		n: "Giant foam finger",
+		n: REGION.uw ? "Giant foam finger" : "Giant foam crab claw",
 		kind: "silly",
 		price: 15,
 		lvl: 1,
@@ -453,11 +453,11 @@ const SHOP = [
 	},
 	{
 		id: "hoodie-gold",
-		n: "Gold hoodie",
+		n: REGION.uw ? "Gold hoodie" : "Harbor hoodie",
 		kind: "outfit",
 		price: 60,
 		lvl: 2,
-		note: "Hood down, front pocket"
+		note: REGION.uw ? "Hood down, front pocket" : "Hood down, front pocket, salmon pink cords"
 	},
 	{
 		id: "boost-1",
@@ -485,11 +485,11 @@ const SHOP = [
 	},
 	{
 		id: "hat-duck",
-		n: "Duck hat",
+		n: REGION.uw ? "Duck hat" : "Crab hat",
 		kind: "silly",
 		price: 45,
 		lvl: 4,
-		note: "A duck. On your head."
+		note: REGION.uw ? "A duck. On your head." : "A crab. On your head."
 	},
 	{
 		id: "car-hatch",
@@ -596,25 +596,25 @@ const SHOP = [
 	},
 	{
 		id: "car-couch",
-		n: "Motorized couch",
+		n: REGION.uw ? "Motorized couch" : "Hot tub on wheels",
 		kind: "car",
 		price: 5e3,
 		lvl: 10,
 		car: ["couch", 0],
-		note: "Seats three. Steers like one."
+		note: REGION.uw ? "Seats three. Steers like one." : "Seats three. The stove is still lit"
 	},
 	{
 		id: "car-hotdog",
-		n: "Hot dog car",
+		n: REGION.uw ? "Hot dog car" : "Salmon car",
 		kind: "car",
 		price: 12e3,
 		lvl: 13,
 		car: ["hotdog", 0],
-		note: "Mustard included"
+		note: REGION.uw ? "Mustard included" : "Always drives upstream"
 	},
 	{
 		id: "car-uwfm",
-		n: "UWFM 5",
+		n: REGION.uw ? "UWFM 5" : "Strait Eight",
 		kind: "car",
 		price: 0,
 		lvl: 0,
@@ -624,12 +624,12 @@ const SHOP = [
 	},
 	{
 		id: "car-swan",
-		n: "Swan boat with wheels",
+		n: REGION.uw ? "Swan boat with wheels" : "Geoduck on wheels",
 		kind: "car",
 		price: 15e3,
 		lvl: 15,
 		car: ["swan", 0],
-		note: "Never touched water"
+		note: REGION.uw ? "Never touched water" : "You say it gooey-duck"
 	}
 ];
 const UNLOCKS = [];
@@ -2383,6 +2383,23 @@ function along$1(p, s) {
 		uz: 1
 	};
 }
+const beside = (id, k, off) => {
+	const h = HIKES.find((q) => q.id === id), q = along$1(h.p, h.len * k);
+	return [q.x - q.uz * off, q.z + q.ux * off];
+};
+const GLADES = {
+	jay: beside("living", .45, 7),
+	thrush: beside("creek", .5, 6),
+	deep: beside("forest", .35, 7),
+	owl: beside("creek", .75, 6),
+	camp: beside("high", .3, 4),
+	rim: beside("cirque", .5, 5),
+	hill: beside("hill", .35, 6),
+	high: beside("high", .7, 7),
+	raven: beside("cirque", .2, 9),
+	top: beside("hill", .8, 9)
+};
+Object.values(GLADES);
 // src/game/pets.ts
 const price$1 = (id) => SHOP.find((i) => i.id === id).price;
 const PETS = [
@@ -2455,6 +2472,7 @@ const HOMES = [
 		n: "The Crow’s Nest studio",
 		t: "One small room over First Street. Everything is within reach, because it has to be.",
 		rent: 180,
+		usd: 3600,
 		b: 357,
 		door: [
 			-161.6,
@@ -2479,6 +2497,7 @@ const HOMES = [
 		n: "Laurel Street flat",
 		t: "Room for a table and friends, with three windows over the street.",
 		rent: 320,
+		usd: 6400,
 		b: 322,
 		door: [
 			-190.15,
@@ -2503,6 +2522,7 @@ const HOMES = [
 		n: "Harbor loft",
 		t: "The top floor. The whole harbor out of the window, and a long way to carry a sofa.",
 		rent: 650,
+		usd: 13e3,
 		b: 302,
 		door: [
 			-63.3,
@@ -2536,6 +2556,44 @@ function frame(u) {
 }
 const doorX = (u) => u.w / 2 - .95;
 const kitchen = (u) => [Math.min(3.4, u.w - 3.2), .68];
+const WALLS = [
+	"#e9e3d6",
+	"#cfd9d2",
+	"#b9cbd6",
+	"#d9b9a0",
+	"#8fa58c",
+	"#5f7f8f",
+	"#c9a24a",
+	"#7a4a4a",
+	"#a8794f",
+	"#e9d9c4",
+	"#a9bfca",
+	"#c9d6c6"
+];
+const FLOORS = [
+	"#a9774a",
+	"#7a4f2e",
+	"#cbb08a",
+	"#4b3a30",
+	"#8d8d8a",
+	"#6c7f86",
+	"#e8e4da",
+	"#dfe6e4"
+];
+const DYES = [
+	"",
+	"#8a3b2e",
+	"#2f5a6a",
+	"#c9a24a",
+	"#4d6b3c",
+	"#5a3f6a",
+	"#e9e3d6",
+	"#33383b",
+	"#c9765a"
+];
+const FOREVER = 9e14;
+const BACK = .75;
+const owns = (h) => !!h && h.until >= 9e14;
 const PIECES = {
 	bed: {
 		n: "Bed",
@@ -2543,7 +2601,8 @@ const PIECES = {
 		w: 1.5,
 		d: 2.05,
 		h: .55,
-		sit: [.5, .75]
+		sit: [.5, .75],
+		dye: ["#3f6a7a"]
 	},
 	sofa: {
 		n: "Sofa",
@@ -2551,7 +2610,8 @@ const PIECES = {
 		w: 2,
 		d: .9,
 		h: .8,
-		sit: [.44, .12]
+		sit: [.44, .12],
+		dye: ["#6b7f6a", "#7b9079"]
 	},
 	armchair: {
 		n: "Armchair",
@@ -2559,14 +2619,17 @@ const PIECES = {
 		w: .9,
 		d: .9,
 		h: .9,
-		sit: [.44, .1]
+		sit: [.44, .1],
+		dye: ["#a5532f", "#b8653f"]
 	},
 	table: {
 		n: "Dining table",
 		usd: 160,
 		w: 1.5,
 		d: .85,
-		h: .76
+		h: .76,
+		top: .76,
+		dye: ["#8f6239", "#a9774a"]
 	},
 	chair: {
 		n: "Kitchen chair",
@@ -2574,14 +2637,17 @@ const PIECES = {
 		w: .46,
 		d: .48,
 		h: .9,
-		sit: [.46, .04]
+		sit: [.46, .04],
+		dye: ["#8f6239", "#b98a58"]
 	},
 	coffee: {
 		n: "Coffee table",
 		usd: 90,
 		w: 1.1,
 		d: .55,
-		h: .42
+		h: .42,
+		top: .425,
+		dye: ["#5a3a22", "#7a4f2e"]
 	},
 	desk: {
 		n: "Desk",
@@ -2602,21 +2668,25 @@ const PIECES = {
 		usd: 150,
 		w: 1.1,
 		d: .5,
-		h: .85
+		h: .87,
+		top: .87,
+		dye: ["#cfc6b4", "#dfd7c6"]
 	},
 	nightstand: {
 		n: "Nightstand",
 		usd: 55,
 		w: .45,
 		d: .42,
-		h: .55
+		h: .55,
+		dye: ["#8f6239", "#a57848"]
 	},
 	lamp: {
 		n: "Floor lamp",
 		usd: 65,
 		w: .36,
 		d: .36,
-		h: 1.65
+		h: 1.65,
+		dye: ["#3a3f42"]
 	},
 	plant: {
 		n: "Big fern",
@@ -2631,7 +2701,8 @@ const PIECES = {
 		w: 2.2,
 		d: 2.2,
 		h: .02,
-		flat: true
+		flat: true,
+		dye: ["#2f5a6a"]
 	},
 	tv: {
 		n: "Television",
@@ -2674,7 +2745,8 @@ const PIECES = {
 		w: 2.9,
 		d: .34,
 		h: .5,
-		wall: true
+		wall: true,
+		dye: ["#d8552a"]
 	},
 	trophy: {
 		n: "Mounted salmon",
@@ -2698,6 +2770,277 @@ const PIECES = {
 		w: .6,
 		d: .6,
 		h: .75
+	},
+	rocker: {
+		n: "Rocking chair",
+		usd: 130,
+		w: .66,
+		d: .9,
+		h: 1.1,
+		sit: [.45, .06],
+		dye: ["#7a4f2e", "#8f6239"]
+	},
+	bench: {
+		n: "Window bench",
+		usd: 110,
+		w: 1.3,
+		d: .42,
+		h: .47,
+		sit: [.47, .02],
+		dye: ["#4f7a86"]
+	},
+	wardrobe: {
+		n: "Wardrobe",
+		usd: 260,
+		w: 1.1,
+		d: .56,
+		h: 1.95,
+		dye: ["#6d4a2f", "#835a3a"]
+	},
+	console: {
+		n: "Long side table",
+		usd: 120,
+		w: 1.4,
+		d: .36,
+		h: .8,
+		top: .8,
+		dye: ["#8a6642", "#a07a4f"]
+	},
+	scope: {
+		n: "Telescope",
+		usd: 290,
+		w: .75,
+		d: .75,
+		h: 1.5
+	},
+	easel: {
+		n: "Easel and a half-done painting",
+		usd: 95,
+		w: .7,
+		d: .6,
+		h: 1.6
+	},
+	tree: {
+		n: "Little fir with lights",
+		usd: 75,
+		w: .9,
+		d: .9,
+		h: 1.7
+	},
+	ledge: {
+		n: "Wall shelf",
+		usd: 45,
+		w: 1,
+		d: .24,
+		h: .04,
+		wall: true,
+		top: 1.42,
+		dye: ["#8a6642"]
+	},
+	mirror: {
+		n: "Porthole mirror",
+		usd: 85,
+		w: .62,
+		d: .08,
+		h: .62,
+		wall: true
+	},
+	neon: {
+		n: "Neon wave",
+		usd: 150,
+		w: .95,
+		d: .06,
+		h: .5,
+		wall: true,
+		dye: ["#58c8e8"]
+	},
+	oars: {
+		n: "Crossed oars",
+		usd: 70,
+		w: 1.3,
+		d: .1,
+		h: 1,
+		wall: true,
+		dye: ["#b5452c"]
+	},
+	chart: {
+		n: "Chart of the Strait",
+		usd: 55,
+		w: 1.1,
+		d: .05,
+		h: .75,
+		wall: true
+	},
+	bowl: {
+		n: "Bowl of apples",
+		usd: 18,
+		w: .3,
+		d: .3,
+		h: .12,
+		small: true,
+		dye: ["#2f6f8a"]
+	},
+	vase: {
+		n: "Lavender in a vase",
+		usd: 22,
+		w: .2,
+		d: .2,
+		h: .32,
+		small: true,
+		dye: ["#3f7a8a"]
+	},
+	books: {
+		n: "Stack of books",
+		usd: 15,
+		w: .28,
+		d: .22,
+		h: .14,
+		small: true
+	},
+	candles: {
+		n: "Three candles",
+		usd: 16,
+		w: .28,
+		d: .16,
+		h: .2,
+		small: true
+	},
+	radio: {
+		n: "Kitchen radio",
+		usd: 60,
+		w: .32,
+		d: .16,
+		h: .22,
+		small: true,
+		dye: ["#b5452c"]
+	},
+	globe: {
+		n: "Globe",
+		usd: 48,
+		w: .28,
+		d: .28,
+		h: .4,
+		small: true
+	},
+	gull: {
+		n: "Carved gull",
+		usd: 35,
+		w: .34,
+		d: .16,
+		h: .28,
+		small: true
+	},
+	tower: {
+		n: "Little lighthouse",
+		usd: 40,
+		w: .2,
+		d: .2,
+		h: .42,
+		small: true,
+		dye: ["#b5452c"]
+	},
+	ship: {
+		n: "Ship in a bottle",
+		usd: 65,
+		w: .36,
+		d: .16,
+		h: .18,
+		small: true
+	},
+	cactus: {
+		n: "Cactus",
+		usd: 12,
+		w: .16,
+		d: .16,
+		h: .26,
+		small: true
+	},
+	desklamp: {
+		n: "Shell lamp",
+		usd: 44,
+		w: .24,
+		d: .24,
+		h: .38,
+		small: true,
+		dye: ["#d9a08a"]
+	},
+	jar: {
+		n: "Jar of beach glass",
+		usd: 0,
+		w: .2,
+		d: .2,
+		h: .28,
+		small: true,
+		earn: [
+			"bf:n:",
+			12,
+			"Pick up 12 beach finds"
+		]
+	},
+	float: {
+		n: "Glass fishing float",
+		usd: 0,
+		w: .26,
+		d: .26,
+		h: .26,
+		small: true,
+		earn: [
+			"fished",
+			25,
+			"Land 25 fish"
+		]
+	},
+	boots: {
+		n: "Working boots",
+		usd: 0,
+		w: .34,
+		d: .34,
+		h: .3,
+		small: true,
+		earn: [
+			"gig:",
+			20,
+			"Finish 20 odd jobs"
+		]
+	},
+	beacon: {
+		n: "Brass ship lamp",
+		usd: 0,
+		w: .24,
+		d: .24,
+		h: .42,
+		small: true,
+		earn: [
+			"light",
+			9,
+			"See The Homecoming Light to its end"
+		]
+	},
+	prop: {
+		n: "Old propeller",
+		usd: 0,
+		w: 1.7,
+		d: .16,
+		h: .3,
+		wall: true,
+		earn: [
+			"gig:air:",
+			3,
+			"Finish 3 flying jobs"
+		]
+	},
+	chute: {
+		n: "Retired parachute",
+		usd: 0,
+		w: 2.2,
+		d: .16,
+		h: 1.1,
+		wall: true,
+		earn: [
+			"jump:n",
+			5,
+			"Jump with a parachute 5 times"
+		]
 	},
 	quilt: {
 		n: "Patchwork quilt rug",
@@ -2769,18 +3112,63 @@ function fits(u, q, others) {
 		p.d,
 		q.r
 	], F = fixed(u);
-	if (hits(b, F[1]) || !p.flat && hits(b, F[0])) return false;
+	if (hits(b, F[1]) || !p.flat && hits(b, F[0]) && !(p.small && under(q, others))) return false;
+	const on = p.small ? under(q, others) : void 0;
 	return !others.some((o) => {
 		const e = PIECES[o.k];
-		return e && !!e.flat === !!p.flat && !!e.wall === !!p.wall && hits(b, [
+		if (!e) return false;
+		const B = [
 			o.x,
 			o.z,
 			e.w,
 			e.d,
 			o.r
-		]);
+		];
+		if (!hits(b, B)) return false;
+		if (p.small && e.small) return on === under(o, others);
+		if (p.small || e.small) {
+			const [s, t, T, S] = p.small ? [
+				q,
+				o,
+				e,
+				p
+			] : [
+				o,
+				q,
+				p,
+				e
+			];
+			if (T.flat) return false;
+			if (T.top && holds$1(s, S, t, T)) return false;
+			return !T.wall && (p.small ? on === void 0 || on === o : under(s, others) === void 0);
+		}
+		return !!e.flat === !!p.flat && !!e.wall === !!p.wall;
 	});
 }
+const holds$1 = (s, S, t, T) => corners([
+	s.x,
+	s.z,
+	S.w,
+	S.d,
+	s.r
+]).every(([x, z]) => {
+	const dx = x - t.x, dz = z - t.z, c = Math.cos(t.r), k = Math.sin(t.r);
+	return Math.abs(dx * c - dz * k) < T.w / 2 + .02 && Math.abs(dx * k + dz * c) < T.d / 2 + .02;
+});
+function under(q, items) {
+	const p = PIECES[q.k];
+	let best;
+	if (p?.small) for (const o of items) {
+		const e = PIECES[o.k];
+		if (o !== q && e?.top && holds$1(q, p, o, e) && e.top > (best ? PIECES[best.k].top : 0)) best = o;
+	}
+	return best;
+}
+const count = (stats, k) => {
+	const e = PIECES[k]?.earn;
+	return !e ? 0 : e[0].endsWith(":") ? Object.keys(stats).reduce((a, n) => n.startsWith(e[0]) ? a + (+stats[n] || 0) : a, 0) : +stats[e[0]] || 0;
+};
+const earned = (stats, k) => !!PIECES[k]?.earn && count(stats, k) >= PIECES[k].earn[1];
 // src/regions/pa/trade/save.ts
 const num = (v, or = 0, lo = 0, hi = 1e15) => typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : or;
 const obj = (v) => v && typeof v === "object" && !Array.isArray(v) ? v : {};
@@ -2863,6 +3251,59 @@ function mend(v) {
 		have: counts(o.have)
 	};
 }
+// src/regions/pa/planes/jump.ts
+const TARGETS = [
+	{
+		id: "airport",
+		n: "the airport",
+		x: -4900,
+		z: 100
+	},
+	{
+		id: "lawson",
+		n: "Lawson Airpark",
+		x: 2400,
+		z: 4200
+	},
+	{
+		id: "civic",
+		n: "Civic Field",
+		x: 812,
+		z: 838
+	},
+	{
+		id: "beach",
+		n: "Hollywood Beach",
+		x: 138,
+		z: -160
+	},
+	{
+		id: "ridge",
+		n: "Hurricane Ridge",
+		x: -5110,
+		z: 16430
+	}
+];
+const RINGS = [
+	{
+		r: 2,
+		n: "Dead center",
+		cash: 60,
+		xp: 40
+	},
+	{
+		r: 6,
+		n: "Inner ring",
+		cash: 35,
+		xp: 25
+	},
+	{
+		r: 12,
+		n: "On the target",
+		cash: 15,
+		xp: 15
+	}
+];
 // src/vehicles/vehicles.ts
 function along(e, s, o) {
 	const p = e.p;
@@ -3592,7 +4033,7 @@ const AIR = [
 		id: "mail",
 		n: "Mail flight",
 		place: "Port Angeles airport",
-		t: "Mail for Lawson Airpark and for the Coast Guard on Ediz Hook, then home. Land at each and stop. Gentle landings tip better.",
+		t: "Mail for Lawson Airpark and for the Coast Guard out on the Spit, then home. Land at each and stop. Gentle landings tip better.",
 		big: "MAIL PILOT WANTED",
 		board: [
 			-4612.4,
@@ -3625,7 +4066,7 @@ const AIR = [
 		id: "tour",
 		n: "Sightseeing flight",
 		place: "Port Angeles airport",
-		t: "One passenger, one camera. Fly through the rings over the Hook, the harbor and the college, then land back at the airport. No diving.",
+		t: "One passenger, one camera. Fly through the rings over the Spit, the harbor and the college, then land back at the airport. No diving.",
 		big: "TOUR PILOT WANTED",
 		board: [
 			-4609.6,
@@ -3639,7 +4080,7 @@ const AIR = [
 				x: -2830,
 				z: -1881,
 				h: 190,
-				n: "the start of Ediz Hook",
+				n: "the start of the Spit",
 				say: "So the whole harbor is behind this one strip of sand?"
 			},
 			{
@@ -3647,7 +4088,7 @@ const AIR = [
 				x: 1750,
 				z: -2560,
 				h: 170,
-				n: "the end of Ediz Hook",
+				n: "the end of the Spit",
 				say: "Hello, Coast Guard! Can they see me waving?"
 			},
 			{
@@ -3726,8 +4167,8 @@ const shared = (j) => j.id === "drop" ? j.legs : j.legs.slice(0, -1);
 const RACES = [
 	{
 		id: "pa-hook",
-		n: "Ediz Hook Run",
-		t: "From the marina, past the mill and out along the sand spit.",
+		n: "The Spit Run",
+		t: "From the marina, past the mill and all the way out along Ediz Hook.",
 		via: [[-1417, -571], [314, -2600]],
 		cut: [40, 100],
 		top: 29
@@ -3797,7 +4238,7 @@ const GIGS = [
 		...JOBS$1.parts,
 		n: "Boat parts run",
 		place: "Cormorant Marine & RV",
-		t: "Two stranded boats out on Ediz Hook. It is a long way around the harbor, so bring wheels.",
+		t: "Two stranded boats out on the Spit. It is a long way around the harbor, so bring wheels.",
 		big: "PARTS RUNNER WANTED",
 		board: [
 			-1364.2,
@@ -4480,7 +4921,7 @@ const SIGHTS = [
 		n: "Sail and Paddle Park",
 		x: -1005,
 		z: -2500,
-		t: "Halfway out Ediz Hook. The town looks small from here, and the mountains do not.",
+		t: "Halfway out Ediz Hook, which everybody here calls the Spit. The town looks small from here, and the mountains do not.",
 		c: SEA
 	},
 	{
@@ -4523,4 +4964,142 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BUYER, CARD, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, potPlace, price, realClock, refund, roll, sell, shrink, pay$1 as skillPay, stars, weigh };
+// src/regions/pa/eggs/list.ts
+const POOL = {
+	x: 110.6,
+	z: -70.6,
+	y: 5.27
+};
+const GRATE = {
+	x: -130,
+	z: -158.2
+};
+const TROLL = {
+	x: -1064,
+	z: 317,
+	yaw: 2.58
+};
+const PHONE = {
+	hike: "forest",
+	s: 900,
+	off: -13
+};
+const SNOWMAN = {
+	hike: "high",
+	s: 500,
+	off: 5
+};
+const GNOME = [
+	{
+		x: 716,
+		z: 818,
+		card: "“Gone to see the art. They hang it on trees there. Back never.”"
+	},
+	{
+		x: 952,
+		z: 1506,
+		card: "“Off to the far end of the Hook to watch the ships. Packed a sandwich.”"
+	},
+	{
+		x: 166,
+		z: -2590,
+		card: "“Too much sea. Gone up to walk the rim of the ridge. Mind the deer.”"
+	},
+	{
+		x: -4832.6,
+		z: 16328.2,
+		card: "“You followed me the whole way. Nobody has ever followed me. Thank you.”"
+	}
+];
+const TALL$1 = [
+	{
+		x: -27,
+		z: 8968
+	},
+	{
+		x: -220,
+		z: 5582
+	},
+	{
+		x: 708,
+		z: 6996
+	}
+];
+const MAIL = {
+	x: 2750,
+	z: -2950
+};
+const CHAIR = {
+	x: -500,
+	y: 640,
+	z: -1100
+};
+const COURT = {
+	x: -160,
+	z: 265,
+	r: 170
+};
+// src/regions/pa/eggs/where.ts
+const spotOn = (q) => {
+	const p = along$1(HIKES.find((k) => k.id === q.hike).p, q.s);
+	return {
+		x: p.x - p.uz * q.off,
+		z: p.z + p.ux * q.off,
+		yaw: Math.atan2(p.uz * Math.sign(q.off), -p.ux * Math.sign(q.off))
+	};
+};
+const by = (r, ...L) => L.map((q) => [
+	q.x,
+	q.z,
+	r
+]);
+const EGG_AT = {
+	duck: by(40, POOL),
+	knock: by(30, GRATE),
+	troll: by(40, TROLL),
+	phone: by(40, spotOn(PHONE)),
+	gnome: by(40, GNOME.at(-1)),
+	tall: by(150, ...TALL$1),
+	mail: by(80, MAIL),
+	chair: by(400, CHAIR),
+	bell: by(COURT.r * 1.4 + 60, COURT),
+	snowman: by(140, spotOn(SNOWMAN)),
+	serpent: by(700, ...[
+		-600,
+		-150,
+		300,
+		750,
+		1200
+	].map((x) => ({
+		x,
+		z: -2950
+	})))
+};
+const EGG_WATER = 60;
+// src/regions/pa/nature/roosts.ts
+const ROOSTS = {
+	harlequin: [[240, -2643], [-1797, -2367]],
+	bufflehead: [[-525, -489], [-888, -2526]],
+	scoter: [[1932, 141], [150, -162]],
+	guillemot: [[
+		214,
+		-262,
+		1
+	], [-997, -2478]],
+	cormorant: [[-318, -418], [
+		226,
+		-250,
+		1
+	]],
+	oyster: [[240, -2643], [-1797, -2367]],
+	dunlin: [[166, -146], [-2830, -1881]],
+	goose: [[-3299, 330], [-500, -455]],
+	kingfisher: [[-525, -489], [1932, 141]],
+	jay: [GLADES.jay, [-3640, 262]],
+	thrush: [GLADES.thrush, GLADES.deep],
+	owl: [GLADES.owl, [-3650, 262]],
+	camp: [GLADES.camp, GLADES.rim],
+	grouse: [GLADES.hill, GLADES.high],
+	raven: [GLADES.raven, GLADES.top]
+};
+export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, ALL as ALL_FISH, BACK, BUYER, CARD, DYES, EACH, EGG_AT, EGG_WATER, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, FLOORS, FOREVER, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, ROOSTS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WALLS, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, earned, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, owns, potPlace, price, realClock, refund, roll, sell, shrink, pay$1 as skillPay, stars, weigh };

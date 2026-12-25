@@ -6,7 +6,7 @@ from shapely.geometry import LineString, Point, Polygon
 
 DARK, WHITE, BLACK, GLASS = '#2b2d2e', '#e4e2db', '#1f2122', '#434d52'
 LOOK, SIGNS = {}, {}
-SHRUBS = {(4451, 0): ((1.7, 1.2, 2.5, 1.5), (7.4, 1.2, 2.1, 1.3), (12.6, 1.2, 2.5, 1.6)), (1290, 3): ((2.4, 1, 1.1, .8), (4.2, 1, 2, .7)), (1291, 3): ((4.2, 1.2, 2.3, 1), (2.5, .9, .6, .8))}      # bushes: along the wall, out from it, height, half width
+SHRUBS = {(4451, 0): ((1.7, 1.2, 2.5, 1.5), (7.4, 1.2, 2.1, 1.3), (12.6, 1.2, 2.5, 1.6)), (1290, 3): ((2.4, 1, 1.1, .8), (4.2, 1, 2, .8)), (1291, 3): ((4.2, 1.2, 2.3, 1), (2.5, .9, .6, .8))}      # bushes: along the wall, out from it, height, half width
 BOARDS = {'siding': 18, 'planks': 1}        # boards as `sd` in src/regions/pa/walls.ts has them: 18 cm high, or upright
 # One outline where the lidar has parts of different heights, or a canopy on posts: the building, the middle and the direction of its own frame, and for each part its number (0: the building itself), its corners (a number: that corner of the old outline) and what it has of its own.
 OCT = lambda u, v, r: [(round(u + r * math.cos(math.radians(a)), 2), round(v + r * math.sin(math.radians(a)), 2)) for a in range(202, -158, -45)]        # an eight-sided tower
@@ -53,7 +53,8 @@ def carts(C, at):
             if t[0] not in ('cart', 'cartblue', 'cartgreen', 'tub', 'dumpster', 'cabinet', 'cabinet2'): continue
             q = Point(t[1], t[2]); b = next((b for b in B if b.contains(q)), None)
             if not b: continue
-            o = b.exterior.interpolate(b.exterior.project(q)); d = o.distance(q) or 1; t[1:3] = [round(o.x + (o.x - q.x) / d * .8, 2), round(o.y + (o.y - q.y) / d * .8, 2)]; open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
+            o = b.exterior.interpolate(b.exterior.project(q)); near = [LineString(list(zip(r['p'][::2], r['p'][1::2]))).buffer(r['w'] / 2 + .35) for r in c.get('r', []) if len(r['p']) > 3] + [g.buffer(.45) for g in B] + [Point(v[1], v[2]).buffer(.7) for v in c['p'] if v is not t]
+            t[1:3] = next([x, z] for d in range(8, 60) for a in range(0, 360, 15) for x, z in [(round(o.x + d / 10 * math.cos(math.radians(a)), 2), round(o.y + d / 10 * math.sin(math.radians(a)), 2))] if not any(g.contains(Point(x, z)) for g in near)); open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
 
 
 def look(b, W):
@@ -445,9 +446,9 @@ def hill(Wall):
     V, SH, ROOF, GL = '#ced2d5', '#d9dbdc', '#4b4844', '#5d6a70'
     for i in (2195, 102195, 202195, 302195, 402195, 602195): LOOK[i] = dict(mo=None, c=V, mt='siding', tr=WHITE, rc=ROOF)
     LOOK[2195].update(e=3.95); LOOK[102195].update(e=5.6, tp=5.6, flat=1); LOOK[202195].update(e=6.0); LOOK[302195].update(e=5.9); LOOK[402195].update(e=2.6, tp=2.6, flat=1); LOOK[602195].update(e=3.95); LOOK[502195] = dict(mo=None, tr=WHITE, rc='#c9cbca', c=WHITE, rest=1)
-    w = Wall(2195, 2, 8.1, -.35, 1.1).panel(8.1, 18.4, -.3, .3, '#77797a', 'concrete', .03).bay(11.4, 13.8, .9, 3, V, 0, .7, V, 'siding'); wins(w, 1.35, 2.75, ((11.45, 11.75), (11.9, 12.55), (12.65, 13.3), (13.45, 13.75)), glass=GL, o=.74).skirt(11.1, 13.95, 2.95, 3.5, '#c3c7c9', .95, 11.1, 13.95)
-    wins(w, 1.4, 2.75, ((14.1, 15.3, 2), (15.75, 17.2, 2)), glass=GL); wins(w, 2.9, 3.5, ((14.1, 15.3), (15.75, 17.2)), glass='#8fa6b0').box(15.4, 15.6, .2, 3.6, WHITE, 0, .1).gable(10.7, 13.1, 4.5, 5.5, WHITE, 11.75, .5, ROOF, WHITE).rail(10.3, 17, .15, 1.15, WHITE, 1.7)
-    w = Wall(2195, 3, 1.9, 0, 1.03).panel(1.9, 14, -.1, .55, '#6f7274', 'concrete', .03); wins(w, 1.45, 2.8, ((2.45, 3.15), (3.4, 4.1)), glass=GL); wins(w, 2.95, 3.5, ((2.45, 3.15), (3.4, 4.1)), glass='#8fa6b0').bay(4.35, 6.8, .7, 2.95, V, 0, .7, V, 'siding')
+    w = Wall(2195, 2, 8.1, -.35, 1.1).panel(8.1, 18.4, -.3, .3, '#77797a', 'concrete', .03).bay(11.2, 11.42, .9, 3, V, 0, 0.7, V, 'siding').bay(11.42, 13.78, .9, 3, V, 0.7, 0.7, V, 'siding').bay(13.78, 14, .9, 3, V, 0.7, 0, V, 'siding').flat(); wins(w, 1.35, 2.75, ((11.45, 11.75), (11.9, 12.55), (12.65, 13.3), (13.45, 13.75)), glass=GL, o=.74).skirt(11.1, 13.95, 2.95, 3.5, '#c3c7c9', .95, 11.1, 13.95)
+    wins(w, 1.4, 2.75, ((14.1, 15.3, 2), (15.75, 17.2, 2)), glass=GL); wins(w, 2.9, 3.5, ((14.1, 15.3), (15.75, 17.2)), glass='#8fa6b0').box(15.4, 15.6, .2, 3.6, WHITE, 0, .1).gable(10.7, 13.1, 4.5, 5.5, WHITE, 11.75, .5, ROOF, WHITE).rail(10.3, 11.3, .15, 1.15, WHITE, 1.7).rail(13.9, 17, .15, 1.15, WHITE, 1.7)
+    w = Wall(2195, 3, 1.9, 0, 1.03).panel(1.9, 14, -.1, .55, '#6f7274', 'concrete', .03); wins(w, 1.45, 2.8, ((2.45, 3.15), (3.4, 4.1)), glass=GL); wins(w, 2.95, 3.5, ((2.45, 3.15), (3.4, 4.1)), glass='#8fa6b0').bay(4.15, 4.37, .7, 2.95, V, 0, 0.7, V, 'siding').bay(4.37, 6.78, .7, 2.95, V, 0.7, 0.7, V, 'siding').bay(6.78, 7, .7, 2.95, V, 0.7, 0, V, 'siding').flat()
     wins(w, 1.45, 2.8, ((4.45, 4.75), (5, 5.6), (5.7, 6.3), (6.5, 6.75)), glass=GL, o=.74).skirt(4.2, 6.95, 2.95, 3.45, '#c3c7c9', .95, 4.2, 6.95).gable(5.1, 7, 4.6, 5.5, WHITE, 6, .5, ROOF, WHITE); wins(w, 1.45, 2.8, ((8, 8.55), (8.65, 9.2), (9.65, 10.2)), glass=GL).win(10.75, 11.65, 1.95, 2.5, 2, 1, WHITE, GL).win(12.4, 12.95, 1.95, 2.6, 1, 1, WHITE, GL)
     w = Wall(2195, 0, 0, -.1); wins(w, 1.4, 2.8, ((.1, .7), (.8, 1.3)), glass=GL).win(2.2, 3.6, 1.85, 2.45, 2, 1, WHITE, GL).win(4.9, 5.7, 2, 2.65, 2, 1, WHITE, '#3f484c').win(8.8, 10.1, 2, 2.75, 2, 1, WHITE, '#3f484c').skirt(1.7, 11.4, 2.75, 3.3, '#5b5248', .6, 1.7, 11.4)
     w = Wall(102195, 0, 2.1, -.25); wins(w, 4.5, 5.4, ((3.2, 4.6),), glass='#8d9ba2'); wins(w, 4.85, 5.45, ((5.8, 7.2, 2), (9.7, 10.2)), glass='#8d9ba2')

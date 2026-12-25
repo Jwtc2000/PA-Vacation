@@ -1,6 +1,7 @@
 /** What the player has put on or fitted from the shop: clothes, scooter parts, trails. Owning a thing is not wearing it: worn (in the save) lists what is in use, one per slot.
  * Clothes, scooter paint, trails and the pet travel with the player's look (Look.wear), so everyone on the campus sees them. Tuning and horns change only your own ride. */
 import { G } from '../core/ctx';
+import { REGION } from '../core/region';
 import { RESPRAY, SHOP } from './econ.data';
 import { PAINT } from '../vehicles/models';
 
@@ -11,7 +12,7 @@ export type PetId = Exclude<typeof PET_N[number], ''>;
 export const petOf = (wear = 0) => PET_N[wear >> 7 & 7] ?? '';
 /** Clothes only: what campus security goes by. */
 export const CLOTHES = WEAR.husky | WEAR.duck | WEAR.finger | WEAR.hoodie;
-export const LEMON_PAINT = '#f5d90a', PURPLE_PAINT = '#5a2fb0';
+export const LEMON_PAINT = '#f5d90a', PURPLE_PAINT = REGION.uw ? '#5a2fb0' : '#ff8a66';
 /** One item per slot. Items that are not listed (speed, boost, drift grip) always work once bought. */
 const SLOT: Record<string, { slot: string; bit?: number }> = {
   'horn-duck': { slot: 'horn' }, 'paint-purple': { slot: 'paint', bit: WEAR.paint }, 'trail-sparks': { slot: 'trail', bit: WEAR.sparks }, 'trail-rainbow': { slot: 'trail', bit: WEAR.rainbow },
