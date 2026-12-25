@@ -6,6 +6,7 @@ from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
+from shared_lists import save
 
 DEEP, STAIR = 1.45, 1.2; ring = lambda p: list(zip(p[::2], p[1::2])); flat = lambda q: [round(v, 2) for c in q for v in c]; n = collections.Counter()
 
@@ -75,8 +76,8 @@ def main():
                 far = math.dist(((a[0] + d[0]) / 2, (a[1] + d[1]) / 2), (q['x'], q['z']))
                 if best is None or far < best[0]: best = far, (a[0] + d[0]) / 2, (a[1] + d[1]) / 2, nx, nz
             q.update(b=i, x=round(best[1], 3), z=round(best[2], 3), nx=round(best[3], 3), nz=round(best[4], 3)); n['signs moved'] += 1
-    json.dump(pois, open('public/data-pa/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    U = {k: q for k, v in U.items() if (q := [i for i in v if i not in gone])}; json.dump(U, open('public/data-pa/uses.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    save('public/data-pa/pois.json', pois)
+    U = {k: q for k, v in U.items() if (q := [i for i in v if i not in gone])}; save('public/data-pa/uses.json', U)
     for k, v in n.items(): print('  ', k, v)
 
 

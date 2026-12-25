@@ -5,6 +5,7 @@ Run from the repository root after land_use.py and place_business.py; safe to re
 import collections, glob, json, math
 from shapely.geometry import LineString, Point
 from shapely.strtree import STRtree
+from shared_lists import save
 
 FRONTS = [(22, 4), (72, 3), (74, 3), (75, 0), (77, 3), (89, 3), (100, 3), (100, 10), (129, 2), (243, 3), (345, 2), (369, 2), (384, 1), (460, 3), (504, 4), (505, 6), (513, 3), (513, 11), (912, 1), (1035, 4), (1076, 4), (1168, 1), (1229, 0), (1235, 3), (1258, 8), (1274, 0), (1274, 2), (1276, 1), (1276, 2), (1314, 0), (1316, 1), (1316, 2), (1344, 7), (1367, 4), (1376, 3), (1382, 6), (1585, 13), (1701, 0), (1707, 1), (2183, 28), (2183, 30), (2184, 0), (2244, 5), (2660, 4), (2660, 5), (2948, 3), (3086, 0), (3678, 3), (4037, 0), (4037, 5), (10517, 2), (11021, 4), (3796229, 0)]
 # and walls the photos show plain although the map has a door in them
@@ -26,7 +27,7 @@ def main():
         p = pairs(B[i]['p']); s = 1 if sum(a[0] * q[1] - q[0] * a[1] for a, q in zip(p, p[1:] + p[:1])) > 0 else -1; side = lambda k: (p[k], p[(k + 1) % len(p)]); a, q = side(w); L = math.dist(a, q); nx, nz = (q[1] - a[1]) / L * s, -(q[0] - a[0]) / L * s
         a, q = side(to); L = math.dist(a, q); mx, mz = (q[1] - a[1]) / L * s, -(q[0] - a[0]) / L * s; there = [t for t in pois if t['b'] == i and t['nx'] * mx + t['nz'] * mz > .8]; move = sorted((t for t in pois if t['b'] == i and t['nx'] * nx + t['nz'] * nz > .8), key=lambda t: t['n'])
         for k, t in enumerate(move): f = (k + .5) / len(move) if not there else (k + 1) / (len(move) + 1); t.update(x=round(a[0] + (q[0] - a[0]) * f, 3), z=round(a[1] + (q[1] - a[1]) * f, 3), nx=round(mx, 3), nz=round(mz, 3)); n['signs moved to the wall that has them'] += 1
-    json.dump(pois, open('public/data-pa/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    save('public/data-pa/pois.json', pois)
     for s in pois: signs[s['b']].append(s)
     T = STRtree([LineString(pairs(r['p'])).buffer(r['w'] / 2 + 6) for c in C.values() for r in c.get('r', []) if r['c'] in STREET and len(r['p']) > 3])
     for f, c in C.items():

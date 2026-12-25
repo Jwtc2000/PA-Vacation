@@ -2,6 +2,7 @@
 Run from the repository root after land_use.py and before make_drives.py; safe to repeat.   python tools/pa/split_courthouse.py"""
 import json
 from shapely.geometry import Polygon
+from shared_lists import save
 F, ID = 'public/data-pa/c/-2_2.json', 98; O, U, E = (-190.45, 250.06), (-.516, .8567), (.8567, .516)
 
 
@@ -17,7 +18,7 @@ def main():
     if 'en' in b: b['en'] = [e for e in b['en'] if poly(b['p']).exterior.distance(Polygon([(e[0], e[1]), (e[0] + .01, e[1]), (e[0], e[1] + .01)])) < 1] or b.pop('en') and None
     if b.get('en') is None: b.pop('en', None)
     P = 'public/data-pa/pois.json'; pois = json.load(open(P, encoding='utf8')); keep = [p for p in pois if not (p['b'] == ID and p.get('lu') and abs(p['x'] + 198) + abs(p['z'] - 265) < 45)]        # no made-up shop on the courthouse
-    if len(keep) < len(pois): json.dump(keep, open(P, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    if len(keep) < len(pois): save(P, keep)
     s = json.dumps(d, separators=(',', ':'), ensure_ascii=False)
     if s != open(F, encoding='utf8').read(): open(F, 'w', encoding='utf8').write(s); print('written')
 

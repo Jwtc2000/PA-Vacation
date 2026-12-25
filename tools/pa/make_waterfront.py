@@ -8,6 +8,7 @@ import cv2, numpy as np
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 from shapely.prepared import prep
+from shared_lists import save
 
 D, SHEDS = 'public/data-pa/', 'src/regions/pa/works/sheds.json'
 DOCKS = {3092426, 3631625}   # the east half of the marina, floats and all, as one outline; the west pier on Ediz Hook the same way
@@ -38,10 +39,10 @@ poly = lambda p: Polygon(np.array(p).reshape(-1, 2)).buffer(0)
 def tidy(town):
     """Forgets the removed outlines where other files name them: the building types and the power lines' last spans."""
     U = json.load(open(D + 'uses.json')); V = {k: [i for i in v if i in town] for k, v in U.items()}
-    if V != U: json.dump({k: v for k, v in V.items() if v}, open(D + 'uses.json', 'w'), separators=(',', ':'))
+    if V != U: save(D + 'uses.json', {k: v for k, v in V.items() if v})
     L = json.load(open(D + 'wires.json')); d = L['drops']; spans = [d[i:i + 4] for i in range(0, len(d), 4)]; P = [Polygon(np.array(b['p']).reshape(-1, 2)).exterior for b in town.values() if MILL.buffer(30).contains(Point(b['p'][:2]))]
     off = lambda p: MARINA.contains(p) and ground(p.x, p.y) < W['lake'] or MILL.contains(p) and all(q.distance(p) > .3 for q in P); dry = [q for q in spans if not off(Point(q[1], q[3]))]
-    if len(dry) < len(spans): L['drops'] = [v for q in dry for v in q]; json.dump(L, open(D + 'wires.json', 'w'), separators=(',', ':'))
+    if len(dry) < len(spans): L['drops'] = [v for q in dry for v in q]; save(D + 'wires.json', L)
 
 
 def dig():
