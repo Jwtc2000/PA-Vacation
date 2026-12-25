@@ -3,6 +3,7 @@
  *  real timetable, and the second boat keeps to it out on the Sound. The crossing is a short one: the boat pulls out with everyone aboard free to walk about, then the
  *  page moves on to the Port Angeles map, where the bus from the other side drops you off (src/regions/pa/arrive.ts).
  *  Online the crossing is shared (server/ferry.js): one call takes everyone aboard, they are together in the lounge (lounge.ts), and they go on to the same Port Angeles server. */
+import { visit } from '../pa/indoors/visit';
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, clamp } from '../../core/ctx';
@@ -144,4 +145,4 @@ export class Crossing {
 }
 let it: Crossing | null = null;
 /** In place of the campus extras: set up, asked for prompts and updated by the game. early() stands the terminal and the boat there before the title screen shows. */
-export const edmonds = { early() { it ??= new Crossing(); }, init() { it ??= new Crossing(); it.cars(); }, prompts(L: Prompt[]) { it?.prompts(L); }, update(dt: number) { it?.update(dt); }, light() { it?.light(); }, get it() { return it; } };
+export const edmonds = { early() { it ??= new Crossing(); }, init() { it ??= new Crossing(); it.cars(); visit.init(); }, prompts(L: Prompt[]) { it?.prompts(L); visit.prompts(L); }, update(dt: number) { it?.update(dt); visit.update(); }, light() { it?.light(); }, get it() { return it; } };
