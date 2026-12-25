@@ -10,7 +10,7 @@ import { layer, PLAIN } from '../../world/spec';
 import { Rng, type Terrain } from '../../world/types';
 import { rhododendrons } from './courtyard';
 import { soloMs } from './events/calendar';
-import { ENTRY, floorOf, place, PORCH, STEPS, TEMPLE } from './temple_lot';
+import { ENTRY, floorOf, place, PORCH, STEPS, TEMPLE, WALK } from './temple_lot';
 
 const { dx, dz, half: H, deep: DP, mid: MX } = TEMPLE, NX = -dz, NZ = dx, P2 = Math.PI / 2;
 /** Heights above the portico's floor, which is `floor` above the lawn in front of the wall. */
@@ -119,7 +119,7 @@ export function temple(gy: number, at: (x: number, z: number) => number) {
   B.p(b(6.9), 2.3, .04, 1, 1.9, .06, '#b9bab5', 0, .8); B.p(b(19.5), 2, .04, .9, 1.6, .06, '#b9bab5', 0, .8); B.p(b(5.1), 4.8, .13, .11, 10.8, .11);
   { // the side door on 7th Street, under a hood of its own
     const S = on(SIDES.south as unknown as Side), u = DP / 2 - 27.1; for (const e of [-1, 1]) S.brick(u + e * .74, -.3, .36, 2.75); S.p(u, 1, .05, 1.12, 2.5, .08); S.p(u, 1.05, .1, .92, 2.2, .04, '#3b4144'); S.p(u, 1.55, .13, .6, .95, .02, '#141a1d', 0, .15); S.p(u, .9, .13, .7, .05, .03, '#a8803c', 0, .35); S.p(u, 2.75, .16, 2.3, .6, .3); S.p(u, 3.12, .24, 2.6, .14, .5); S.p(u, 3.28, .32, 2.9, .18, .66); S.p(u, 3.5, .14, 1.9, .28, .26); for (const e of [-1, 1]) S.p(u + e * .98, 2.35, .16, .22, .5, .3); S.p(u + .3, -.95, 1, 3.2, 1.3, 2, CONC, 0, .95); hit(-H - 1, -1.6, -27.4, 2, 1.3, 3.2);
-    for (const z of [-26.2, -28.7]) for (const x of [-H - .5, -H - 1.9]) k.cyl(.025, .025, .95, { p: [x, .17, z], c: '#3a3d3f', m: .5, g: .5 }, 8); for (const y of [.2, .62]) k.cyl(.025, .025, 2.5, { p: [-H - 1.9, y, -27.45], r: [P2, 0, 0], c: '#3a3d3f', m: .5, g: .5 }, 8);
+// no rails here: they stand at the steps by the sidewalk
   }
   // ---- the portico: floor, four columns, steps between broad stone cheeks with bowls of plants
   const low = Math.min(...[-6, 0, 6].map(x => at(x, STEPS.z1 + .3))), rise = -low / STEPS.n, tread = (STEPS.z1 - STEPS.z0) / STEPS.n, wide = 2 * PH + 1.1; st(MX, -2.6, STEPS.z0 / 2, wide, 2.6, STEPS.z0, '#a19c93', .95);
@@ -148,8 +148,17 @@ export function temple(gy: number, at: (x: number, z: number) => number) {
   hit(0, -2.4, -DP / 2, 2 * H, 2.1, DP); hit(0, ROOF, -DP / 2, 2 * H, Y.ent - ROOF, DP); hit(0, -.3, -DP + .1, 2 * H, ROOF + .3, .2); for (const s of [-1, 1]) { hit(s * (H - .1), -.3, -DP / 2, .2, ROOF + .3, DP); hit(s * (ENTRY.half + H) / 2, -.3, -.1, H - ENTRY.half, ROOF + .3, .2); } hit(0, ENTRY.top, -.1, 2 * ENTRY.half, ROOF - ENTRY.top, .2);
   hit(0, Y.ent, -DP / 2, 2 * hx, Y.eaves - Y.ent, DP + 2 * OUT); hit(MX, Y.ent, (FRONT + OUT) / 2, 2 * (PH + OUT), Y.eaves - Y.ent, FRONT + OUT); hit(MX, -2.6, STEPS.z0 / 2, wide, 2.6, STEPS.z0);
   col.quad(Q(MX - PH, 0, STEPS.z0), Q(MX + PH, 0, STEPS.z0), Q(MX + PH, low - .03, STEPS.z1 + .05), Q(MX - PH, low - .03, STEPS.z1 + .05)); col.quad(Q(-hx, E, zf), Q(hx, E, zf), Q(ix, T, zf - run), Q(-ix, T, zf - run)); col.quad(Q(hx, E, zb), Q(-hx, E, zb), Q(-ix, T, zb + run), Q(ix, T, zb + run)); for (const s of [-1, 1]) col.quad(Q(s * hx, E, zf), Q(s * hx, E, zb), Q(s * ix, T, zb + run), Q(s * ix, T, zf - run)); col.quad(Q(-ix, T, zf - run), Q(ix, T, zf - run), Q(ix, T, zb + run), Q(-ix, T, zb + run));
-  // ---- the low wall that holds the lawn up beside the sidewalk
-  for (const [a, b] of [[-21, MX - PH - .3], [MX + PH + .3, 20]]) { const n = 8, xs = [...Array(n + 1)].map((_, j) => a + (b - a) * j / n), z = STEPS.z1 - .25, lo = xs.map(x => at(x, z) - .5), hi = xs.map(x => Math.max(at(x, z) + .3, at(x, z + 1) + .45)), line = (y: number[], o: number) => xs.map((x, j): [number, number] => [x, y[j] + o]); k.ext([...line(lo, 0), ...line(hi, 0).reverse()], .28, { p: [0, 0, z - .14], c: '#89847a', g: .97 }); k.ext([...line(hi, -.01), ...line(hi, .07).reverse()], .34, { p: [0, 0, z - .17], c: '#9a958b', g: .95 }); for (let j = 0; j < n; j++) { const p = xs[j], q = xs[j + 1]; col.quad(Q(p, lo[j], z + .15), Q(q, lo[j + 1], z + .15), Q(q, hi[j + 1] + .07, z + .15), Q(p, hi[j] + .07, z + .15)); col.quad(Q(p, hi[j] + .07, z + .15), Q(q, hi[j + 1] + .07, z + .15), Q(q, hi[j + 1] + .07, z - .5), Q(p, hi[j] + .07, z - .5)); } }
+  // ---- the low walls that hold the lawn up beside the sidewalks: three courses of dark weathered stone, each a little behind the one below, with a level top that drops in steps
+  const course = (p0: number, p1: number, off: number, out: number, alongX: boolean) => { const m = (p0 + p1) / 2, l = p1 - p0, P = (t: number, o: number): [number, number] => alongX ? [t, off + out * o] : [off + out * o, t], h = [p0 + .2, m, p1 - .2], top = Math.max(...h.map(t => at(...P(t, -.9)))) + .06, foot = Math.min(...h.map(t => at(...P(t, .5)))) - .5, B = (o: number, d: number, y0: number, y1: number, c: string, cut = 0) => { const [x, z] = P(m, o); st(x, y0, z, alongX ? l - cut : d, y1 - y0, alongX ? d : l - cut, c, .97); };
+    B(-.02, .34, foot, top - .46, '#3b3b38'); B(-.06, .34, top - .45, top - .24, '#43433f', .01); B(-.1, .34, top - .23, top - .04, '#474742', .01); B(-.12, .4, top - .05, top, '#56564f'); const [x, z] = P(m, -.08); hit(x, foot, z, alongX ? l : .4, top - foot, alongX ? .4 : l); for (let t = p0 + 1.3; t < p1 - .3; t += 1.9) for (const [y, e, o] of [[top - .45, 0, .115], [top - .23, .9, .075]] as const) { if (t + e > p1 - .2) continue; const [a, b] = P(t + e, o); st(a, y, b, alongX ? .025 : .01, .2, alongX ? .01 : .025, '#35322d', 1); } };
+  { const zf = STEPS.z1 - .1, S = WALK.wall, N = 20.4; for (const [a, b] of [[S, -15.4], [-15.4, MX - PH - .3], [MX + PH + .3, 15], [15, N]]) course(a, b, zf, 1, true); for (const [a, b] of [[WALK.z + 1.35, -17.5], [-17.5, -9.3], [-9.3, -2.1], [-2.1, 4], [4, zf]]) course(a, b, S, -1, false); for (const [a, b] of [[-16, -8], [-8, 1], [1, zf]]) course(a, b, N, 1, false); }
+  // ---- the walk to the side door: steps up from the sidewalk on 7th Street between pipe rails, a concrete path and its landing
+  { const z = WALK.z, x0 = WALK.wall, y0 = at(x0 - .9, z) + .02, y1 = Math.max(at(x0 + 1.6, z), at(x0 + 3, z)) + .03, n = Math.max(3, Math.round((y1 - y0) / .15)), t = .32, w = 2.1, xe = x0 - .25 + n * t; for (let i = 0; i < n; i++) st(x0 - .25 + t * (i + .5), y0 - .5, z, t + .01, .5 + (y1 - y0) * (i + 1) / n, w, i % 2 ? '#8b877d' : '#827e75', .95); col.quad(Q(x0 - .5, y0, z - w / 2), Q(x0 - .5, y0, z + w / 2), Q(xe, y1, z + w / 2), Q(xe, y1, z - w / 2));
+    const door = -H - 2, m = Math.max(2, Math.round((door - xe) / 1.2)), Y0 = (x: number) => Math.max(at(x, z - .8), at(x, z), at(x, z + .8)) + .035; for (let i = 0; i < m; i++) { const a = xe + (door - xe) * i / m, b = xe + (door - xe) * (i + 1) / m, y = i ? Y0((a + b) / 2) : y1; st((a + b) / 2, y - .3, z, b - a - .02, .3, 1.7, i % 2 ? '#8f8b81' : '#99958b', .96); }
+    for (const e of [-1, 1]) for (const [h, r] of [[.92, .026], [.5, .022]]) { const Z = z + e * (w / 2 - .08), a = x0 - .45, b = xe + .3, l = Math.hypot(b - a, y1 - y0); k.cyl(r, r, l, { p: [(a + b) / 2, (y0 + y1) / 2 + h, Z], r: [0, 0, Math.atan2(y1 - y0, b - a) - P2], c: '#a9adad', m: .6, g: .45 }, 8); if (r > .023) for (const [x, y] of [[a, y0], [(a + b) / 2, (y0 + y1) / 2], [b, y1]]) k.cyl(.025, .025, h, { p: [x, y + h / 2, Z], c: '#a9adad', m: .6, g: .45 }, 8); }
+    for (const e of [-2, 2.3]) st(-H - .9, -.45, -27.1 + e, 1.9, .5, .5, '#57534c', .95); }
+  // ---- iron railings at both ends of the portico, from the wall to the corner columns
+  for (const e of [-1, 1]) { const x = MX + e * (PH - .1), z1 = FRONT - 1.25; for (const y of [.1, .92]) k.box(.035, .035, z1 - .1, { p: [x, y, z1 / 2 + .05], c: '#1b1c1d', m: .4, g: .6 }); for (let z = .12; z <= z1; z += .14) k.box(.016, .84, .016, { p: [x, .5, z], c: '#1b1c1d', m: .4, g: .6 }); hit(x, 0, z1 / 2 + .05, .06, 1.05, z1 - .1); }
   // ---- the sign on its blue post, at the corner of the lawn
   { const [x, z] = SIGN, y = at(x, z); k.cyl(.11, .11, 3.6, { p: [x, y + 1.5, z], c: '#24439a', g: .5 }, 12); k.box(.3, 1.75, 2, { p: [x, y + 4.05, z], c: '#1c3480', g: .5 }); k.box(.26, .85, 2, { p: [x, y + 2.72, z], c: '#d8dad8', g: .5 }); hit(x, y - .3, z, .3, 5.2, .3); }
   return { g, k, col };
@@ -174,4 +183,4 @@ export function buildTemple(T: Terrain, arch: THREE.Material): Landmark {
   const [x, z] = place(0, -DP / 2); return { name: 'Masonic Temple', x, z, r: 22, obj, col, far: 1400 };
 }
 /** Shrubs against the walls: x, z, half the width, height. */
-export const SHRUBS: [number, number, number, number][] = [[-14.6, -1.4, 1.5, 2.1], [-14.1, -14.6, 1.1, 1.7], [10, 1.7, .9, 1], [11.9, 1.6, 1, 1.1]];
+export const SHRUBS: [number, number, number, number][] = [[-14.6, -1.4, 1.5, 2.1], [-14.1, -14.6, 1.1, 1.7], [10, 1.7, .9, 1], [11.9, 1.6, 1, 1.1], [-19.9, -31.2, 1.7, 1.5]];
