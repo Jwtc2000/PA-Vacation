@@ -9,7 +9,7 @@ import { isObj } from './validate.js';
 /** Ms: a call nobody takes, a driver who does not come, the longest ride, how long a finished one is shown, between two calls, and a driver's line gone quiet. */
 export const WAIT_MS = 240000, COME_MS = 360000, RIDE_MS = 30 * 60000, SHOW_MS = 9000, AGAIN_MS = 5000, QUIET_MS = 15000;
 /** M/s that counts as stopped; ms of it that count as pulling up; and faster than any car, as in crew.js. */
-const STILL = 1.5, PULL_MS = 900, FASTEST = 45, JUMP = 60;
+const STILL = 1.5, PULL_MS = 900, FASTEST = 72, JUMP = 60;
 
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pick = a => a[Math.floor(Math.random() * a.length)];
 /** What to call a place, for the driver: a landmark, or the street of the nearest house. The passenger's own words are never passed on. */

@@ -19,6 +19,7 @@ import { posts } from '../regions/pa/posts';
 import { fences } from '../regions/pa/fencecrash';
 import { props } from '../creative/props';
 import { rise } from '../regions/pa/decks';
+import { hill, pedals, specOf, steady } from '../regions/pa/power';
 import { bend, limit, show, spent, suits, under } from '../regions/pa/slick';
 
 const V3 = THREE.Vector3;
@@ -30,16 +31,17 @@ export class Drive {
   wire(r: Ride) { if (r.type === SECRET && this.wild.live) return this.wild.wire(); return { lean: this.roll + this.hr, pitch: this.pitch + this.hp, push: 0, trick: 0, flip: this.flip.on ? this.flip.a : 0 }; }
   step(r: Ride, dt: number, mesh: THREE.InstancedMesh | undefined, hold: boolean) {
     if (r.type === SECRET && !G.rag.racing) { const sp = this.wild.step(r, dt, mesh, hold); sitOn(G.player.person, r.group, SEAT[SECRET], G.t, sp, true); this.box.step(sp * .45, G.player.frozen || hold ? 0 : Math.max(0, G.input.axis().y), dt); G.snd.engine(this.box.rpm, this.box.load, 1.2); return; } if (this.wild.live) { this.wild.stop(); this.start(r); r.speed = Math.min(r.speed, 24); r.fov = 0; }
-    const I = G.input, P = G.player, c = CARS[r.type], a = P.frozen || hold ? { x: 0, y: 0 } : I.axis(), th = clamp(a.y + I.pad.rt - I.pad.lt, -1, 1), up = G.gear.car(), [max, pull] = carTop(REGION.uw, c.len > 6 ? 17 : r.type === 'couch' ? 19 : 24, c.len <= 6 && r.type !== 'couch', up.top, I.held('sprint')) /* PA-Vacation: 88 mph outside the campus (src/regions/speed.ts) */, f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), T = G.world.T, slope = REGION.uw ? T.at(r.pos.x + f.x * 2, r.pos.z + f.z * 2) - T.at(r.pos.x - f.x * 2, r.pos.z - f.z * 2) : rise(r.pos, f, 2); /* PA-Vacation: on a bridge, the deck's slope (src/regions/pa/decks.ts) */
+    const I = G.input, P = G.player, c = CARS[r.type], a = P.frozen || hold ? { x: 0, y: 0 } : I.axis(), th = clamp(a.y + I.pad.rt - I.pad.lt, -1, 1), up = G.gear.car(), [max, pull] = carTop(c.len > 6 ? 17 : r.type === 'couch' ? 19 : 24, up.top, I.held('sprint')), sort = specOf(r.type, c.len), f = new V3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), T = G.world.T, slope = REGION.uw ? T.at(r.pos.x + f.x * 2, r.pos.z + f.z * 2) - T.at(r.pos.x - f.x * 2, r.pos.z - f.z * 2) : rise(r.pos, f, 2); /* PA-Vacation: on a bridge, the deck's slope (src/regions/pa/decks.ts) */
     if (hold) r.speed = 0; const wx = under(r.pos.x, r.pos.z), was = r.speed; /* PA-Vacation: rain and snow on the road (src/regions/pa/slick.ts) */
     // throttle forward, brake then reverse backward, rolls to a stop with neither
-    if (th > .05) r.speed = r.speed < -.3 ? r.speed + 14 * dt : Math.min(max * th, r.speed + 7 * pull * th * (1 - Math.max(0, r.speed) / (max * 1.1)) * dt);
+    if (!REGION.uw) r.speed = pedals(r.speed, th, sort, up.top * (I.held('sprint') ? 1.35 : 1), P.frozen, dt); /* PA-Vacation: every vehicle by its own engine and weight (src/regions/pa/power.ts) */
+    else if (th > .05) r.speed = r.speed < -.3 ? r.speed + 14 * dt : Math.min(max * th, r.speed + 7 * pull * th * (1 - Math.max(0, r.speed) / (max * 1.1)) * dt);
     else if (th < -.05) r.speed = r.speed > .3 ? r.speed - 14 * dt : Math.max(-7, r.speed - 5 * dt);
     else r.speed *= 1 - damp(.25, dt);
     r.speed = limit(was, r.speed, wx, dt); const used = spent(was, r.speed, wx, dt);
-    if (P.ground) r.speed -= slope * .25 * 9.8 * dt; if (P.surface() === 'grass') r.speed *= 1 - damp(.5, dt); const hand = I.held('jump') && P.ground; if (hand) r.speed = limit(r.speed, r.speed * (1 - damp(3, dt)), wx, dt); // handbrake
+    if (P.ground) r.speed = REGION.uw ? r.speed - slope * .25 * 9.8 * dt : hill(r.speed, slope, 4, th, sort, dt); if (P.surface() === 'grass') r.speed *= 1 - damp(.5, dt); const hand = I.held('jump') && P.ground; if (hand) r.speed = limit(r.speed, r.speed * (1 - damp(3, dt)), wx, dt); // handbrake
     // steering: front wheels turn less at speed; the car turns by its wheelbase
-    let sp = Math.abs(r.speed); const lim = lerp(.6, .16 * up.grip, clamp(sp / 22, 0, 1)) * (up.grip > 1 ? 1.08 : 1); this.steer = lerp(this.steer, -a.x * lim, damp(8, dt)); let turn = r.speed / Math.max(2, c.len * .6) * Math.tan(this.steer); const shove = G.veh.shove; if (shove && P.ground) { const b = bend(r.speed, shove.side, turn, wx, up.grip * suits(r.type, c.len, wx), used, hand, dt); r.speed = b.speed; shove.side = b.side; turn = b.turn; } r.yaw += turn * dt;
+    let sp = Math.abs(r.speed); const lim = lerp(.6, .16 * up.grip, clamp(sp / 22, 0, 1)) * (up.grip > 1 ? 1.08 : 1); this.steer = lerp(this.steer, -a.x * lim, damp(8, dt)); let turn = r.speed / Math.max(2, c.len * .6) * Math.tan(this.steer); if (!REGION.uw) turn = steady(turn, r.speed, up.grip); const shove = G.veh.shove; if (shove && P.ground) { const b = bend(r.speed, shove.side, turn, wx, up.grip * suits(r.type, c.len, wx), used, hand, dt); r.speed = b.speed; shove.side = b.side; turn = b.turn; } r.yaw += turn * dt;
     if (P.ground) this.vy = -2; else this.vy -= 13.5 * dt;
     // ramps throw the car up; the flip key turns it over while it is in the air
     const lip = P.ground ? G.kart.lip(r.pos.x, r.pos.z, r.yaw, r.speed) : 0; if (lip) { this.vy = lip; if (this.air <= 0) this.off.copy(r.pos); G.snd.foot('jump', 1); }
