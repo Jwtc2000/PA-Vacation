@@ -9,6 +9,7 @@ import type { Ride } from '../../../vehicles/vehicles';
 import { CG, grp } from '../../../world/world';
 import type { Mark } from '../town';
 import { FLEET, FLYERS, STANDS, WIRE_BANK, feet, field, fly, homeward, isPlane, past, slowest, type Flight, type Ground, type PlaneId, type Stand, type Touch } from './flight';
+import { jumping } from './jumping';
 import { parked, spin } from './models';
 
 /** Metres: how near to a plane you can board it, how far off one is drawn, how near one is solid, and how far off a plane left somewhere has gone back by itself. */
@@ -19,7 +20,7 @@ const V = THREE.Vector3, Q = new THREE.Quaternion(), E = new THREE.Euler();
 
 class Flying {
   list: Standing[] = []; private mine?: Standing; private f: Flight = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bank: 0, path: 0, v: 0, gas: 0, ground: true };
-  private airT = 0; private soft = false; private softT = 0; private said = new Set<string>(); private down: { n?: string; sink: number } | null = null; private hint = 0; private bumpT = 0; private lookT = 0; private cp = 0; private wide = false;
+  private airT = 0; private soft = false; private softT = 0; private said = new Set<string>(); private down: { n?: string; sink: number } | null = null; private hint = 0; private bumpT = 0; private lookT = 0; private cp = 0; private wide = false; private jump = false;
   /** The paid jobs (errands.ts): what they add to the prompts in a plane, and what they hear of its landings (m/s down) and crashes. */
   job?: { prompts(L: Prompt[]): void; down(sink: number): void; crash(): void };
   private T = (x: number, z: number) => G.world.T.at(x, z);
@@ -90,15 +91,21 @@ class Flying {
     G.ui.toast(how === 'water' ? `Planes do not float. Somebody towed you and this one back to ${m?.s.n ?? 'the field'}.` : `That was not a landing. You are fine, and so is the plane: both of you are back at ${m?.s.n ?? 'the field'}.`, 'warn'); this.job?.crash(); void r;
   }
 
+  /** The server put the player back a little (a slow line, mostly). In the air the plane goes along: dropping them out of it up there would only bring more of the same. */
+  moved(x: number, y: number, z: number) { if (!this.aloft) return false; Object.assign(this.f, { x, y, z }); return true; }
+
   // ---------------- getting out
   /** Before the ride is taken apart: false keeps the player aboard. A forced leave (a teleport, a race) always works. */
   mayLeave(force: boolean) {
-    if (force) return true; const f = this.f; if (!f.ground) { G.ui.toast('Land first.', 'note'); return false; } if (Math.abs(f.v) > 2) { G.ui.toast('Stop first.', 'note'); return false; }
+    if (force || this.jump) return true; const f = this.f; if (!f.ground) { G.ui.toast('Land first.', 'note'); return false; } if (Math.abs(f.v) > 2) { G.ui.toast('Stop first.', 'note'); return false; }
     if (G.world.outside(f.x, f.z)) { G.ui.toast('There is no way home on foot from here. Fly back toward town.', 'note'); return false; } return true;
   }
+  /** Out of the door in the air. The plane flies home by itself. */
+  private bail() { this.jump = true; G.veh.leave(); this.jump = false; }
   /** After it: the player stands beside the plane, which waits where it is. Out of the air, both are back at its field. */
   ashore(r: Ride) {
     const m = this.mine, P = G.player, f = this.f; this.mine = undefined; this.down = null; G.snd.skid(0); if (m) { m.out = false; m.at = f.ground && !G.world.outside(f.x, f.z) ? { x: f.x, y: f.y, z: f.z, yaw: f.yaw } : { ...m.home }; }
+    if (this.jump) { jumping.begin(f.x, f.y, f.z, f.yaw, Math.cos(f.path) * f.v, Math.sin(f.path) * f.v); return; }
     const q = m?.at ?? { x: r.pos.x, y: this.T(r.pos.x, r.pos.z), z: r.pos.z, yaw: r.yaw }, beside = (k: number, b: number) => ({ x: q.x + Math.cos(q.yaw) * k + Math.sin(q.yaw) * b, z: q.z - Math.sin(q.yaw) * k + Math.cos(q.yaw) * b }), free = (a: { x: number; z: number }) => Math.abs(this.T(a.x, a.z) - q.y) < 1.2 && !G.phys.intersectionWithShape({ x: a.x, y: this.T(a.x, a.z) + 1.05, z: a.z }, { x: 0, y: 0, z: 0, w: 1 }, new G.R.Capsule(.5, .3), undefined, grp(CG.CHAR, CG.BUILD | CG.PROP | CG.CAR));
     const s = [[1.7, .2], [-1.7, .2], [1.7, -2.5], [-1.7, -2.5], [0, 4.6]].map(([k, b]) => beside(k, b)).find(free) ?? beside(1.7, .2); P.teleport(s.x, this.T(s.x, s.z), s.z, q.yaw);
   }
@@ -106,7 +113,7 @@ class Flying {
   free() { return !!this.cur; }
 
   // ---------------- every frame
-  aboard(L: Prompt[]) { this.job?.prompts(L); if (this.f.ground && Math.abs(this.f.v) < 2) L.push({ label: 'Get out', go: () => G.veh.leave(), d: 9, key: 'ride' }); }
+  aboard(L: Prompt[]) { this.job?.prompts(L); if (this.f.ground && Math.abs(this.f.v) < 2) L.push({ label: 'Get out', go: () => G.veh.leave(), d: 9, key: 'ride' }); if (!this.f.ground) jumping.offer(this.f.x, this.f.y, this.f.z, () => this.bail(), L); }
   /** Height and throttle, beside the speed. */
   dial(mph: boolean) { if (!this.cur) return ''; const f = this.f, h = f.y - G.world.meta.lake; return `${f.ground ? '' : ` · ${mph ? `${feet(h).toLocaleString('en-US')} ft` : `${Math.round(h / 5) * 5} m`}`} · power ${Math.round(f.gas * 20) * 5}%`; }
   private solid(m: Standing, on: boolean) {
@@ -114,7 +121,7 @@ class Flying {
     m.col = G.phys.createCollider(G.R.ColliderDesc.cuboid(.6, 1.1, 3.6).setTranslation(m.at.x - Math.sin(a) * .9, m.at.y + 1.1, m.at.z - Math.cos(a) * .9).setRotation({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) }).setCollisionGroups(grp(CG.PROP, 0xffff)));
   }
   update(_dt: number) {
-    if (REGION.id !== 'pa') return; const c = G.cam.position, p = G.player.p;
+    if (REGION.id !== 'pa') return; const c = G.cam.position, p = G.player.p; if (this.aloft) jumping.watch();
     for (const m of this.list) {
       const d = Math.hypot(p.x - m.at.x, p.z - m.at.z); if (!m.out && (m.at.x !== m.home.x || m.at.z !== m.home.z) && d > GONE) { this.solid(m, false); m.at = { ...m.home }; continue; }
       this.solid(m, !m.out && d < SOLID && Math.hypot(p.x - m.at.x, p.z - m.at.z) > .1); const near = !m.out && Math.hypot(c.x - m.at.x, c.z - m.at.z) < SEEN; if (!near) { if (m.g) m.g.visible = false; continue; }

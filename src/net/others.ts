@@ -3,7 +3,9 @@ import { helm } from '../vehicles/racer';
 import { CARS, SECRET, WIRE, PAINT } from '../vehicles/models';
 import { theirCrew } from '../regions/pa/boats/crew';
 import { FLEET, WIRE_BANK } from '../regions/pa/planes/flight';
+import { jumping } from '../regions/pa/planes/jumping';
 import { spin } from '../regions/pa/planes/models';
+import { REGION } from '../core/region';
 import { SEAT } from '../vehicles/jokes';
 import { sitOn } from '../vehicles/drive';
 import { trails } from '../vehicles/trail';
@@ -75,8 +77,8 @@ export class Other {
       v.g.position.set(s.x, s.y, s.z); v.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.wall) wallSeat(v.g, s.wall, s.push, N.set(Math.sin(s.wn), 0, Math.cos(s.wn)), s.wd); if (s.flip) { this.flip.a = s.flip; this.flip.apply(v.g, .85); } const m = v.g.children[0] as THREE.InstancedMesh; if (s.mode === 'board') { t.tk = s.tk ?? 0; t.tp = t.tk ? s.trick / (Math.PI * 2) : 0; t.goofy = !!s.goofy; t.crouch = 0; t.brake = 0; boardTrick(m, t); }
       const a = m.geometry.attributes.aRoll as THREE.InstancedBufferAttribute; a.array[0] = t.roll % WRAP; a.needsUpdate = true; p.play('Idle_Loop', .2); p.update(step); if (s.mode === 'board') skatePose(p, b, v.g, t); else ridePose(p, s.mode, b, v.g, t); this.pose = 'ride';
     } else {
-      R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play(s.mode === 'glide' ? 'Emote_Glide' : s.mode === 'fly' ? (G.royale?.on ? 'Emote_Skydive' : this.sp < 5 && G.mission?.s.rainier?.team.some(q => q.id === this.info.pid) ? 'Idle_Loop' : 'Fly_Loop') : s.clip, .2, s.rate || 1); p.update(step); G.royale?.remote(R, s.mode === 'glide', p);
-      if (s.mode === 'fly') { if (this.pose) this.unpose(); const q = clamp(this.sp / 14, 0, 1) * 1.25; R.rotation.set(q, s.yaw, 0); R.position.set(s.x - Math.sin(q) * Math.sin(s.yaw), s.y + 1 - Math.cos(q), s.z - Math.sin(q) * Math.cos(s.yaw)); }
+      const dive = s.mode === 'fly' && this.vy < -12; /* somebody who jumped out of a plane (src/regions/pa/planes/jumping.ts) */ R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); p.play(s.mode === 'glide' ? 'Emote_Glide' : s.mode === 'fly' ? (G.royale?.on || dive ? 'Emote_Skydive' : this.sp < 5 && G.mission?.s.rainier?.team.some(q => q.id === this.info.pid) ? 'Idle_Loop' : 'Fly_Loop') : s.clip, .2, s.rate || 1); p.update(step); if (REGION.id === 'pa') jumping.remote(R, s.mode === 'glide', p); else G.royale?.remote(R, s.mode === 'glide', p);
+      if (s.mode === 'fly') { if (this.pose) this.unpose(); const q = dive ? 1.2 : clamp(this.sp / 14, 0, 1) * 1.25; R.rotation.set(q, s.yaw, 0); R.position.set(s.x - Math.sin(q) * Math.sin(s.yaw), s.y + 1 - Math.cos(q), s.z - Math.sin(q) * Math.cos(s.yaw)); }
       else if (s.flip) { if (this.pose === 'wall') this.unpose(); this.flip.a = s.flip; this.flip.apply(R, 1); tuck(p, s.flip); this.pose = 'flip'; }
       else if (s.wall) { if (this.pose === 'flip') this.unpose(); wallPose(p, s.wall, s.push, N.set(Math.sin(s.wn), 0, Math.cos(s.wn)), s.wd); this.pose = 'wall'; } else if (this.pose) this.unpose();
     }
@@ -118,5 +120,5 @@ export class Others {
 export function readState(): State { const s = ownState(), [fx, fz] = frame.here(); s.x -= fx; s.z -= fz; return s; }
 function ownState(): State {
   const P = G.player, v = G.veh.cur, w = P.wr, q = G.veh.rideState(), r = P.person.root.position, s: State = { t: G.net.now(), x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw, clip: P.person.cur, rate: P.person.rate, mode: 'foot', ground: P.ground, talk: !!G.voice?.talking, busy: G.ui.blocking, away: document.hidden, drift: !!v?.marking, flip: 0, lean: 0, push: 0, trick: 0, pitch: 0, wall: 0, wn: 0, wd: 0, body: puppet(), gear: !!(G.titan?.gear?.flying || G.titan?.air) };
-  const rw = G.royale?.on ? G.royale.wire() : ''; const tw = G.transit?.wire() ?? G.pizza?.wire(); if (rw) s.mode = rw; else if (tw) Object.assign(s, tw, { mode: 'transit' }); else if (G.duel?.hidden || G.kitchen?.on || G.foot?.on) s.mode = 'bus'; else if (G.mission?.flying) s.mode = 'fly'; else if (G.ss.flying) { s.mode = 'fly'; s.x = r.x; s.y = r.y; s.z = r.z; s.yaw = G.ss.yaw; } else if (v && q) Object.assign(s, q, { mode: v.kind === 'boat' ? 'car' : v.kind, yaw: v.yaw + v.slip }); else if (P.mode === 'sit') s.mode = 'sit'; else if (P.flip.on) s.flip = P.flip.a; else if (w.k > .02) { s.wall = w.side as 1; s.push = w.k; s.wn = Math.atan2(w.n.x, w.n.z); s.wd = w.d; } return s;
+  const rw = G.royale?.on ? G.royale.wire() : ''; const tw = G.transit?.wire() ?? G.pizza?.wire(); const jw = jumping.wire(); if (rw) s.mode = rw; else if (jw) s.mode = jw; else if (tw) Object.assign(s, tw, { mode: 'transit' }); else if (G.duel?.hidden || G.kitchen?.on || G.foot?.on) s.mode = 'bus'; else if (G.mission?.flying) s.mode = 'fly'; else if (G.ss.flying) { s.mode = 'fly'; s.x = r.x; s.y = r.y; s.z = r.z; s.yaw = G.ss.yaw; } else if (v && q) Object.assign(s, q, { mode: v.kind === 'boat' ? 'car' : v.kind, yaw: v.yaw + v.slip }); else if (P.mode === 'sit') s.mode = 'sit'; else if (P.flip.on) s.flip = P.flip.a; else if (w.k > .02) { s.wall = w.side as 1; s.push = w.k; s.wn = Math.atan2(w.n.x, w.n.z); s.wd = w.d; } return s;
 }

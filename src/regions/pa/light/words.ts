@@ -1,6 +1,6 @@
 /** Everything said in The Homecoming Light. "them" is whoever you are talking to, "me" is the player and "*" is what happens; any other name speaks as itself. All of it is made up. */
 export const NAME = 'The Homecoming Light';
-export const PARTS = ['A Voice in the Static', 'The Box on the Hook', 'What Walt Said', 'Three Pieces of Brass', 'Handle with Care', 'Homecoming'];
+export const PARTS = ['A Voice in the Static', 'The Box on the Spit', 'What Walt Said', 'Three Pieces of Brass', 'Handle with Care', 'Homecoming'];
 export const SAY = {
   ask: ['them|There you are. Do you believe in ghosts? No? Good, me neither.', 'them|My old marine radio started talking last night. The same few words, over and over, under the static. A woman’s voice.', 'them|It’s too faint to make out from here. But a handheld will tell you where a signal comes from, if you turn until it’s loudest. Try it from three places along the water.'],
   box: ['*|A steel box on an old timber post, wired to a solar panel that somebody has kept clean. Inside is a marine radio, repeating one message.', 'Radio|“Stubborn Josephine, calling Ediz Hook. If this old box still works, then somebody’s been looking after it.”', 'Radio|“My engine’s tired and I’m coming in on the next fog. I don’t know this harbor in the dark anymore.”', 'Radio|“Walt, if it’s you listening, I know what you said. Leave the light on anyway.”', 'me|What light?', '*|On top of the post is an empty bracket. The bolts are worn smooth.', 'me|Walt would know.'],

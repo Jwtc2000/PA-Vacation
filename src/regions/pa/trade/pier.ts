@@ -21,7 +21,7 @@ import { fulfil, grow, refill, refund, shrink } from './stand';
 import { goodName, kind, lbs, makes, POT, price, RODS, wanted } from './sea';
 
 /** Which page of the Harbor app is open. */
-export const page = { at: 'catch' };
+export const page = { at: 'catch', /** What the Home tab shows: the home, or a sort of furniture. */ sort: 0 };
 export const BUYER: [number, number] = [181, -257]; const [SX, SZ] = TABLES[0], fx = Math.sin(FACE), fz = Math.cos(FACE);
 /** Pieces in a crate from the supply stand: things for the home come in smaller ones. */
 export const crate = (k: GoodId) => GOODS[k].home ? 3 : 10;

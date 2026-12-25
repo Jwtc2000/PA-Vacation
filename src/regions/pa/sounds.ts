@@ -10,6 +10,7 @@ import { U } from '../../world/materials';
 import type { Stream } from '../../world/streams';
 import { localClock } from './transit';
 import { eagle } from './eagle';
+import { air } from './planes/jump';
 import { calls, shipAt, type Ship } from './fleet/sailing';
 import { Auto, Motor, stretches, type Kind, type Marks, type Stretch } from './motor';
 
@@ -96,7 +97,7 @@ export class PaSounds {
     const p = G.player.p, cur = this.sky.cur, night = this.sky.night, hr = G.s.hour, ride = G.veh.cur, car = ride?.kind === 'car', cab = car ? .45 : 1, L = (n: string, v: number, rate = 0, ease = .8) => this.d.level(n, v * LAYER, rate, ease), town = townAt(p.x, p.z), wild = 1 - town, soft = hush(U.uSnow.value, cur.snow), dry = cur.rain < .25 && cur.snow < .4 /* birds, owls and crickets sit out snow as they do rain */, day = night < .5, high = clamp((p.y - 200) / 900, 0, 1);
     this.look(dt); const S = this.shore, sea = clamp(1 - S.d / 110, 0, 1) ** 1.4 * clamp(1 - (p.y - 8) / 30, .15, 1), open = S.open; this.gust = clamp(this.gust + (Math.random() - .5) * dt * 1.1 + (.5 - this.gust) * dt * .12, 0, 1); const wind = (.1 + cur.cloud * .22 + sea * .15 + high * .35) * (.45 + this.gust * .9);
     // steady layers
-    L('wind', wind * cab); const hard = clamp((cur.rain - .4) / .6, 0, 1); L('rain', hard * .55 * (car ? .8 : 1)); L('drizzle', Math.min(1, cur.rain / .35) * .6 * (1 - hard * .4) * cab); L('puddles', hard * .45 * town * cab);
+    L('wind', Math.max(wind * cab, air.rush * 1.3), air.rush ? 1 + air.rush * .35 : 0, air.rush ? .25 : .8); const hard = clamp((cur.rain - .4) / .6, 0, 1); L('rain', hard * .55 * (car ? .8 : 1)); L('drizzle', Math.min(1, cur.rain / .35) * .6 * (1 - hard * .4) * cab); L('puddles', hard * .45 * town * cab);
     L('surf', sea * (open ? .7 : .13) * cab, .94 + this.gust * .1); L('harbour', sea * (open ? .08 : .36) * cab); const busy = hr > 6 && hr < 20 ? 1 : hr > 5 && hr < 23 ? .5 : .15; L('town', town * busy * (.36 - sea * .2) * soft * cab); L('birds', day && dry ? (this.winter ? .1 : .4) * (1 - town * .5) * (1 - high * .5) * cab : 0); L('night', !day && dry && !this.winter ? .25 * cab : 0);
     const n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 16 ? 1 : 0), 0); L('crowd', Math.min(.45, Math.max(0, n - 2) * .05) * cab); for (const q of ['city', 'lake', 'fountain']) L(q, 0); L('creek', this.creek() * cab);
     // now and then: at most one call every few seconds, however many are due

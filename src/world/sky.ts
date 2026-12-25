@@ -16,7 +16,7 @@ export const SPRING = { lat: LAT, decl: DECL, noon: 13.15 };
 export type Weather = 'clear' | 'partly' | 'cloudy' | 'drizzle' | 'rain' | 'fog' | 'snow';
 const WX: Record<Weather, { cloud: number; rain: number; fog: number; wet: number; snow?: number }> = { clear: { cloud: .25, rain: 0, fog: .00045, wet: 0 }, partly: { cloud: .5, rain: 0, fog: .0005, wet: 0 }, cloudy: { cloud: .8, rain: 0, fog: .0008, wet: .05 }, drizzle: { cloud: .95, rain: .35, fog: .0013, wet: .7 }, rain: { cloud: 1, rain: 1, fog: .0018, wet: 1 }, fog: { cloud: .9, rain: 0, fog: .0062, wet: .3 }, snow: { cloud: 1, rain: 0, fog: .0026, wet: .5, snow: 1 } };
 const tl = new THREE.TextureLoader(); let ready = 0;
-function pano(n: string) { const t = tl.load(`assets/sky/${n}.webp`, () => { ready++; }); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return { value: t }; }
+function pano(n: string) { const t = tl.load(`assets/sky/${REGION.uw ? n : `pa_${n}`}.webp`, () => { ready++; }); t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return { value: t }; }
 export class Sky {
   /** Under a roof: no rain or snow falls past the camera this frame. */ shelter() { this.rain.visible = false; if (this.flakes.mesh) this.flakes.mesh.visible = false; }
   sun = new THREE.DirectionalLight(0xffffff, 3); hemi = new THREE.HemisphereLight(0xbfd4e6, 0x6b6252, .25); dir = new THREE.Vector3(); night = 0; weather: Weather = 'clear'; /** UW Royale: a cloudless dry day whatever the forecast says. */ sunny = false; /** 0 to 1: the sky of the Tumbling. */ red = 0; /** 0 to 1: the stadium's floodlights, which only show after dark. */ flood = 0; cur = { cloud: .25, rain: 0, fog: .00045, wet: 0, snow: 0 }; /** The least snow on the ground while it snows (src/regions/pa/snow.ts). */ snowed = 0; private flakes: Snowfall; sol = SPRING; /** Keeps the shadow edges still (src/core/shadows.ts). */ grid = new ShadowGrid();
@@ -32,7 +32,7 @@ void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,sun),0.),el=sun.
  vec3 zen=mix(vec3(.006,.010,.024),vec3(.10,.24,.55),day),hor=mix(vec3(.022,.028,.045),vec3(.52,.66,.80),day);hor=mix(hor,vec3(.95,.48,.22),gold*(.25+.75*pow(max(dot(normalize(v.xz+1e-4),normalize(sun.xz+1e-4)),0.),2.)));zen=mix(zen,vec3(.20,.20,.36),gold*.5);
  vec3 c=mix(hor,zen,pow(y,.48));
  // Real sky captures, turned so that the sun in the photo sits where the sun is now.
- float az=atan(v.z,v.x)*.1591549-atan(sun.z,sun.x)*.1591549,el2=1.-acos(clamp(max(v.y,-.02),-1.,1.))/3.2151;
+ float az=atan(v.z,v.x)*.1591549-atan(sun.z,sun.x)*.1591549,el2=1.-acos(clamp(max(v.y,-.02),-1.,1.))/${REGION.uw ? "3.2151" : "1.6076" /* the whole photo, down to its horizon */};
  vec3 ph=vec3(0.);float pw=0.;if(W.x>.004){ph+=pk(pC,vec2(az+.6003,el2))*W.x;pw+=W.x;}if(W.y>.004){ph+=pk(pP,vec2(az+.5950,el2))*W.y;pw+=W.y;}if(W.z>.004){ph+=pk(pO,vec2(az+.5820,el2))*W.z;pw+=W.z;}if(W.w>.004){ph+=pk(pG,vec2(az+.6050,el2))*W.w;pw+=W.w;}ph/=max(pw,.001);{float L=dot(ph,vec3(.2126,.7152,.0722));float bl=clamp((ph.b-ph.r)/(L+.02)*.8,0.,1.);ph=mix(ph,mix(vec3(L),ph,1.02)*1.5+vec3(.02,.06,.12),bl*smoothstep(-.05,.2,el));}
  float dl=smoothstep(-.16,.06,el);c=mix(c*(1.-dl),ph*mix(vec3(.5,.55,.8),vec3(1.),smoothstep(-.1,.1,el)),dl);if(dl<1.)c+=mix(hor,zen,pow(y,.48))*(1.-dl);
  if(env<.5){float sc=1.-smoothstep(.5,.92,cloud);c+=vec3(1.,.9,.72)*(smoothstep(.99962,.9998,s)*30.+pow(s,900.)*2.5+pow(s,60.)*.22)*sc*smoothstep(-.03,.02,el);
