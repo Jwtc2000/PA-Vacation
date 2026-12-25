@@ -993,6 +993,12 @@ def shops():
     for a in (2.7, 5.1, 7.3, 9.6): w.win(a, a + 1.3, 1.5, 3.6, 1, 2, frame='#d9dcdc', glass='#8fa4b5', o=.08)
     w.win(12.4, 17.2, 1, 3, 5, frame='#c9cccc', glass='#6f828e', o=.15).box(2, 12, 0, .9, '#4a3a34', 0, .9, 'brick').hedge(2.2, 11.8, .9, 1.35, '#2f3a26', .15, .75)
     PAINT[1124] = '#5b5e63'
+    # ---- 1052: a long tan board-sided wall under a dark green roof edge, a few small high windows and one green door (its east third is not in the photos and stays plain)
+    TANB = '#a8967f'
+    w = Wall(1052, 0, -14); w.panel(-14, 32.7, 0, 4.44, TANB, 'siding').eave(-14, 32.7, .28, '#4a5a52', .25)
+    for a, b in ((1.3, 3.5), (5.2, 7.3), (22.8, 24.8), (27.3, 28.7)): w.win(a, b, 2.35, 3.3, 2 if b - a > 1.8 else 1, frame='#6e6253', glass='#4a5560', o=.06)
+    w.door(25.6, 26.5, 0, 2.05, '#4f6f62')
+    PAINT[1052] = TANB
 
 
 def split(C):
