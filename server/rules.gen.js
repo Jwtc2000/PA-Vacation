@@ -3314,6 +3314,24 @@ const RINGS = [
 		xp: 15
 	}
 ];
+// src/vehicles/vehicles.ts
+function along(e, s, o) {
+	const p = e.p;
+	for (let i = 0; i + 3 < p.length; i += 2) {
+		const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz) || 1e-6;
+		if (s <= l || i + 5 >= p.length) {
+			const t = clamp(s / l, 0, 1);
+			o.x = p[i] + dx * t;
+			o.z = p[i + 1] + dz * t;
+			o.dx = dx / l;
+			o.dz = dz / l;
+			o.y = e.y ? lerp(e.y[i / 2] ?? e.y[0], e.y[i / 2 + 1] ?? e.y[0], t) : void 0;
+			return o;
+		}
+		s -= l;
+	}
+	return o;
+}
 // server/gigs.js
 const SPOT = {
 	sail: {
@@ -3730,24 +3748,6 @@ function litter(n, high = (x, z) => G.world.T.at(x, z), lake = G.world?.meta.lak
 		});
 	}
 	return L;
-}
-// src/vehicles/vehicles.ts
-function along(e, s, o) {
-	const p = e.p;
-	for (let i = 0; i + 3 < p.length; i += 2) {
-		const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz) || 1e-6;
-		if (s <= l || i + 5 >= p.length) {
-			const t = clamp(s / l, 0, 1);
-			o.x = p[i] + dx * t;
-			o.z = p[i + 1] + dz * t;
-			o.dx = dx / l;
-			o.dz = dz / l;
-			o.y = e.y ? lerp(e.y[i / 2] ?? e.y[0], e.y[i / 2 + 1] ?? e.y[0], t) : void 0;
-			return o;
-		}
-		s -= l;
-	}
-	return o;
 }
 // src/regions/pa/life/life.ts
 function roll(a, b) {
