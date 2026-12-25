@@ -971,6 +971,15 @@ def shops():
     PINK = '#d8336f'
     w = Wall(952, 3, -2.3, 0, 1.12); w.panel(-2.3, 4.4, 0, 2.6, PINK).panel(-2.3, 4.4, 2.6, 3.1, '#ecebe8', 'panel', .05).win(-1.5, -.6, .9, 2, glass='#6f7f86').door(0, 1.1, 0, 2.1, '#b98a3c').panel(1.9, 3.5, 1, 2, '#ecebe8', 'panel', .05)
     PAINT[952] = PINK
+    # ---- 619: the charcoal gable end of a salon: two white-framed triple windows with pink displays, a brass band over them, white corner boards
+    COAL = '#4a4e55'
+    w = Wall(619, 9); w.panel(0, 13, 0, 3.55, COAL, 'siding').win(1.6, 5.2, .85, 2.75, 3, frame='#eceae6', glass='#8a4a74', o=.08).win(6.05, 10.05, .85, 2.75, 3, frame='#eceae6', glass='#8a4a74', o=.08).box(4.2, 8.15, 2.92, 3.08, '#b08a5a', .03, .08)
+    for a in (0, 12.85): w.box(a, a + .15, 0, 3.55, '#eceae6', 0, .08)
+    PAINT[619] = COAL
+    # ---- 1158: an old filling station: a deep pale shingle band over a small brick room with a row of windows, the rest open under the roof behind one dark pier (drawn as shadow)
+    SHADE = '#35363a'
+    w = Wall(1158, 4, 3.3, 0, 1.27, 1.08); w.panel(3.3, 17.6, 0, 2.9, SHADE).panel(5, 9.5, 0, 2.9, '#9a5a44', 'brick', .06).win(5.15, 9.35, 1, 2.45, 5, frame='#e4e0d8', glass='#8a8672', o=.1).box(3.3, 17.6, 2.9, 4.45, '#c4b8a4', 0, .35, 'shingle').box(13.7, 14.8, 0, 2.9, '#2c2d30', .1, .5, 'stucco')
+    PAINT[1158] = '#6a625c'
 
 
 def split(C):

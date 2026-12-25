@@ -25,3 +25,5 @@
 /* The kinds of music in the music app: as many small buttons to a row as fit. */
 .pav #ui .kinds{flex-wrap:wrap;gap:6px;margin-top:12px}
 .pav #ui .kinds .pb{flex:none;white-space:nowrap;padding:5px 10px!important;font-size:13px;border-radius:99px}
+/* Overpass draws its middle dot up against the next word, so that one character comes from National Park. */
+@font-face{font-family:'Overpass Variable';font-style:normal;font-weight:100 900;font-display:swap;src:url(../../node_modules/@fontsource-variable/national-park/files/national-park-latin-wght-normal.woff2) format('woff2-variations');unicode-range:U+00B7}
