@@ -30,14 +30,14 @@ class Cab implements Thing {
   private ask(d: Record<string, unknown>): Promise<Answer> { return new Promise(ok => { if (!this.on || !G.net.sock) return ok({ ok: false, err: 'off' }); G.net.sock.timeout(6000).emit('duty', d, (e: unknown, r: Answer) => ok(e ? { ok: false, err: 'off' } : r)); }); }
   async tell(d: Record<string, unknown>) { const r = await this.ask(d); if (!r.ok) G.ui.toast(WHY[r.err ?? ''] ?? 'That did not work. Try again.', 'warn'); return r.ok; }
 
-  init() { this.box = h('div', 'race sh'); this.box.style.cssText = 'display:none;padding:8px 14px;border-radius:10px;background:rgba(18,40,50,.55)'; document.getElementById('ui')!.append(this.box); }
+  init() { this.box = h('div', 'race sh cab'); this.box.style.cssText = 'display:none;padding:8px 14px;border-radius:10px;background:rgba(18,40,50,.55)'; document.getElementById('ui')!.append(this.box); }
   async start() { if (work.run || together.busy) { G.ui.toast(WHY.busy, 'warn'); return; } if (await this.tell({ op: 'start', job: 'taxi' })) G.ui.banner('Taxi driver', G.veh.cur?.kind === 'car' ? 'You are on duty. Calls show up here and in the Gigs app.' : 'You are on duty. Get in any car. Calls show up here and in the Gigs app.', true); }
   async call(to: { x: number; z: number; n: string }) {
     const p = G.player.p, d = gap(p, to); if (d < SHORT) { G.ui.toast(WHY.near, 'note'); return; } if (await G.ui.choose(`Taxi to ${to.n}, about ${usd(price(d * STREETS))}`, ['Call a taxi', 'Not now']) !== 0) return; if (await this.tell({ op: 'call', x: to.x, z: to.z })) G.ui.toast('Your call is out. Stay near the street.', 'note', 'Taxi');
   }
 
   private hear(v: DutyView) {
-    const was = this.mine, me = G.net.pid; this.s = v; const r = this.mine;
+    const was = this.mine, me = G.net.pid; for (const q of v.rides) for (const e of [q.from, q.to]) e.n = STOPS.find(p => gap(p, e) < 25)?.n ?? e.n; this.s = v; const r = this.mine;
     for (const q of v.rides) if (q.phase === 'wait' && q.who !== me && !this.told.has(q.id)) { this.told.add(q.id); G.snd.ui('found'); G.ui.soc.say(null, `${this.name(q)} wants a taxi to ${q.to.n}.`, { t: 'Take it', go: () => void this.tell({ op: 'take', id: q.id }), on: () => this.s.rides.some(o => o.id === q.id && o.phase === 'wait') }); }
     if (r?.id === was?.id && r?.phase === was?.phase && r?.by === was?.by) { if (r && r.phase === 'come' && r.by === me && gap(r.from, this.pin ?? r.from) > 20) this.mark(r.from); return; }
     if (!r || r.phase === 'over') this.unmark(); this.speed = 0; if (!r) { this.stand(null); if (was?.who === me && was.phase === 'wait') G.ui.toast('Nobody took your call.', 'note', 'Taxi'); if (was?.by === me && was.phase === 'come') G.ui.toast('That ride was called off.', 'note', 'Taxi'); return; }
@@ -82,7 +82,7 @@ class Cab implements Thing {
   }
   private hud() {
     const r = this.on ? this.mine : undefined, me = G.net?.pid, L = !this.on ? null : r && r.phase !== 'over' ? r.by === me ? [r.phase === 'come' ? 'Pick up' : 'Drop off', r.phase === 'come' ? r.from.n : r.to.n, `${miles(gap(r.phase === 'come' ? r.from : r.to, G.player.p))} · about ${usd(r.est)}`] : r.phase === 'ride' ? ['Taxi', r.to.n, `${miles(gap(r.to, G.player.p))} to go`] : ['Taxi', r.phase === 'come' ? `${this.name(r, r.by)} is coming` : 'Waiting for a driver', `To ${r.to.n}, about ${usd(r.est)}`] : this.s.job ? ['On duty', 'Taxi', this.s.rides.some(q => q.phase === 'wait') ? 'Someone is calling. See the Gigs app' : 'No calls. The Gigs app has fares from town'] : null, k = L?.join('|') ?? '';
-    if (k === this.seen) return; this.seen = k; this.box!.style.display = L ? '' : 'none'; if (L) this.box!.replaceChildren(h('small', '', L[0]), h('b', '', L[1]), h('small', '', L[2]));
+    if (k === this.seen) return; this.seen = k; this.box!.style.display = L ? '' : 'none'; this.box!.classList.toggle('ride', !!r && r.phase !== 'over'); /* a ride goes before other goals in this corner, waiting for one does not (theme.css) */ if (L) this.box!.replaceChildren(h('small', '', L[0]), h('b', '', L[1]), h('small', '', L[2]));
   }
 
   // ---------------- the phone
@@ -95,7 +95,7 @@ class Cab implements Thing {
   /** The car service app while taxis are on duty. False: nobody is, and the app is as it always was. */
   app(b: HTMLElement, list: (rows: HTMLElement[]) => void, li: Li, close: () => void) {
     if (!this.on) return false; const r = this.mine; if (r && r.phase !== 'over' && r.who === G.net.pid) { list([li(null, r.phase === 'ride' ? `On the way to ${r.to.n}` : r.phase === 'come' ? `${this.name(r, r.by)} is coming` : 'Waiting for a driver', `To ${r.to.n}, about ${usd(r.est)}`, [r.phase === 'ride' ? 'Get out' : 'Cancel', () => { close(); void this.tell({ op: 'quit' }); }])]); return true; }
-    if (!this.s.n.taxi || this.s.job) return false; const p = G.player.p, w = G.s.waypoint; b.append(h('p', 'pt', `${this.s.n.taxi} ${this.s.n.taxi > 1 ? 'taxis' : 'taxi'} on duty, driven by players. Pick where to go.`)); list([...w ? [w] : [], ...STOPS].filter(q => gap(q, p) > SHORT).map(q => li(null, q.n, `${miles(gap(q, p))}, about ${usd(price(gap(q, p) * STREETS))}`, ['Call', () => { close(); void this.call(q); }]))); return true;
+    if (!this.s.n.taxi || this.s.job) return false; const p = G.player.p, w = G.s.waypoint; b.append(h('p', 'pt', `${this.s.n.taxi} ${this.s.n.taxi > 1 ? 'taxis' : 'taxi'} on duty, driven by players. Pick where to go.`)); list([...w ? [w.n === 'your pin' ? { ...w, n: 'Your pin' } : w] : [], ...STOPS].filter(q => gap(q, p) > SHORT).map(q => li(null, q.n, `${miles(gap(q, p))}, about ${usd(price(gap(q, p) * STREETS))}`, ['Call', () => { close(); void this.call(q); }]))); return true;
   }
 }
 export const cab = new Cab();
