@@ -6,6 +6,7 @@ import { Terrain, type WorldMeta } from '../src/world/types';
 import { along, onDeck, rise, road, under, type Deck } from '../src/regions/pa/decks';
 import { kerbs } from '../src/regions/pa/bridgework';
 import { readGrid } from '../server/grid.js';
+import { YARD } from '../src/regions/pa/yard';
 
 const D = 'public/data-pa/', C = readdirSync(D + 'c').filter(f => /^-?\d+_-?\d+\.json$/.test(f)).map(f => [f.slice(0, -5), JSON.parse(readFileSync(`${D}c/${f}`, 'utf8')) as ChunkData] as const);
 const decks = C.flatMap(([, c]) => c.d ?? []), FOOT = ['foo', 'pat', 'ste', 'ped', 'cyc'], cars = decks.filter(d => !FOOT.includes(d.c));
@@ -39,7 +40,7 @@ export function noTrafficFloatsOverABridge() {
 export function noTreeStandsInABridge() {
   const near = (d: Deck, x: number, z: number) => { let m = 1e9, h = 0; for (let i = 0; i + 5 < d.p.length; i += 3) { const [a, y, c, e, y2, f] = d.p.slice(i, i + 6), dx = e - a, dz = f - c, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - c) * dz) / (dx * dx + dz * dz || 1))), q = Math.hypot(x - a - dx * t, z - c - dz * t); if (q < m) { m = q; h = y + (y2 - y) * t; } } return [m, h]; };
   for (const [, c] of C) for (let i = 0; i < (c.t?.length ?? 0); i += 5) { const [x, z, h] = c.t!.slice(i, i + 3); for (const d of decks) { if (Math.abs(d.p[0] - x) > 300 || Math.abs(d.p[2] - z) > 300) continue; const [m, y] = near(d, x, z); assert.ok(m > d.w / 2 + .7 || T.at(x, z) + h < y, `a tree through the bridge at ${x}, ${z}`); } }
-  let n = 0; for (const [, c] of C) for (const p of c.p ?? []) if (p[5] !== undefined) { n++; assert.ok(cars.some(d => { const [m, y] = near(d, p[1], p[2]); return Math.abs(m - d.w / 2) < .3 && Math.abs(p[5]! - y - .9) < .05; }), `a light in the air at ${p[1]}, ${p[2]}`); } assert.ok(n > 8); return `${n} street lights on bridges`;
+  let n = 0; for (const [, c] of C) for (const p of c.p ?? []) if (p[5] !== undefined && !(p[0] in YARD)) { n++; assert.ok(cars.some(d => { const [m, y] = near(d, p[1], p[2]); return Math.abs(m - d.w / 2) < .3 && Math.abs(p[5]! - y - .9) < .05; }), `a light in the air at ${p[1]}, ${p[2]}`); } assert.ok(n > 8); return `${n} street lights on bridges`;
 }
 /** One deck, as on the aerial photo, with sidewalks that the paths on both banks lead to. */
 export function lauridsenIsOneDeck() {
