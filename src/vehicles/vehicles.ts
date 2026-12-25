@@ -31,6 +31,7 @@ import { Commandeer } from '../regions/pa/commandeer';
 import { haulRoads } from '../regions/pa/fleet/mix';
 import { rise, road } from '../regions/pa/decks';
 import { Steer, lanesOf, type Driver } from '../regions/pa/steer';
+import { garageCars } from '../regions/pa/parkade';
 import { deckCars } from '../regions/pa/wharfdeck';
 import { boats } from '../regions/pa/boats/boating';
 import { isBoat } from '../regions/pa/boats/float';
@@ -41,6 +42,7 @@ export interface NavEdge { a: number; b: number; p: number[]; l: number; w: numb
 export interface NavGraph { n: number[]; e: NavEdge[]; adj: number[][] }
 export interface Ride { kind: 'bike' | 'scooter' | 'board' | 'car' | 'boat' | 'plane'; type: string; pos: THREE.Vector3; yaw: number; speed: number; camH: number; camD: number; /** Extra field of view, in degrees. */ fov?: number; seat?: THREE.Vector3; group: THREE.Group; color: string; /** How far the nose is turned from the way it is going. */ slip: number; /** +1 or -1 while drifting. */ drift: number; charge: number; marking: boolean }
 import { CityBuses } from './citybus';
+import { cab } from '../regions/pa/duty';
 interface Car extends Driver { /** Speed limits and stop signs (src/regions/pa/rules.ts). */ zeal?: number; halt?: Ruled['halt']; color: number; next: [number, 1 | -1] | null; p: THREE.Vector3; pitch: number; max: number; wait: number; col?: RAPIER.Collider; lock?: number; honk: number; roll: number; /** How long it has been letting others by. */ held?: number; /** City buses: the last stop served, and how long this one has been waiting. */ served?: string; rest?: number; /** Knocked out of its lane (src/regions/pa/shove.ts): sliding, or on its way back. */ loose?: Loose; tilt?: number }
 
 
@@ -94,7 +96,7 @@ export class Vehicles {
   /** Called when a near or far chunk is installed. */
   addChunk(key: string, data: import('../world/types').ChunkData, near: boolean) { if (data.p) this.sig?.place(data.p as never); this.shelters.set(key, (data.p ?? []).filter(p => p[0] === 'busstop').map(p => [p[1], p[2], p[3]] as [number, number, number])); this.stopAt.clear();
     if (!this.bFar) return; // models still loading: start() adds every chunk afterwards
-    const T = G.world.T; let l = this.parked.get(key); if (!l) { const sure = (REGION.parked ?? []).filter(([x, z]) => `${Math.floor(x / 128)}_${Math.floor(z / 128)}` === key); l = [...sure, ...(data.v ?? []), ...curbCars(key), ...deckCars(key) /* PA-Vacation: on The Wharf's upper level */].map(([x, z, rot, stall, up]: [number, number, number, number?, number?], i) => { const h = hash(x * 10 | 0, z * 10 | 0); return { x, z, y: up ?? T.at(x, z), rot: rot + (!stall && hash(i, z | 0) > .8 ? Math.PI : 0), stall, type: PARKED[(h * PARKED.length) | 0], color: (hash(z * 10 | 0, i) ** 2 * PAINT.length) | 0 /* mostly silver, white, black and grey */ }; }).filter((c, i) => i < sure.length || c.stall || this.mayPark(c.x, c.z, c.rot, CARS[c.type].len, CARS[c.type].w)); this.parked.set(key, l); }
+    const T = G.world.T; let l = this.parked.get(key); if (!l) { const sure = (REGION.parked ?? []).filter(([x, z]) => `${Math.floor(x / 128)}_${Math.floor(z / 128)}` === key); l = [...sure, ...(data.v ?? []), ...curbCars(key), ...deckCars(key), ...garageCars(key) /* PA-Vacation: on The Wharf's upper level */].map(([x, z, rot, stall, up]: [number, number, number, number?, number?], i) => { const h = hash(x * 10 | 0, z * 10 | 0); return { x, z, y: up ?? T.at(x, z), rot: rot + (!stall && hash(i, z | 0) > .8 ? Math.PI : 0), stall, type: PARKED[(h * PARKED.length) | 0], color: (hash(z * 10 | 0, i) ** 2 * PAINT.length) | 0 /* mostly silver, white, black and grey */ }; }).filter((c, i) => i < sure.length || c.stall || this.mayPark(c.x, c.z, c.rot, CARS[c.type].len, CARS[c.type].w)); this.parked.set(key, l); }
     this.taking?.arrive(key, l as Parked[]); for (const c of l) { if (c.col) { G.phys.removeCollider(c.col, false); c.col = undefined; } if (near && !c.gone) c.col = this.box(c.type, c.x, c.y, c.z, c.rot); } this.syncParked(key);
     if (!this.scooters.has(key)) { const s: { x: number; y: number; z: number; rot: number }[] = [], b: { x: number; y: number; z: number; rot: number; c: number }[] = []; for (const p of data.p ?? []) if (p[0] === 'bikerack') { const h = hash(p[1] | 0, p[2] | 0), at = (o: number, f: number): [number, number] => [p[1] + Math.cos(p[3]) * o + Math.sin(p[3]) * f, p[2] - Math.sin(p[3]) * o + Math.cos(p[3]) * f]; for (let i = 0; i < 4; i++) if (hash(i + (p[1] | 0), 3) > .42) { const [x, z] = at((i - 1.5) * .8 + .16, 0); b.push({ x, z, y: T.at(x, z), rot: p[3] + (i % 2 ? Math.PI : 0), c: (hash(i, p[2] | 0) * 6) | 0 }); } const n = 1 + (h * 13 | 0) % 3, side = [1, -1].find(k => !blockedAt(...at(k * 2.5, .1)) && !blockedAt(...at(k * (2.5 + (n - 1) * .55), .1))); /* whichever end of the rack is clear of walls */ if (h > .45 && side) for (let i = 0; i < n; i++) { const [x, z] = at(side * (2.5 + i * .55), .1); s.push({ x, z, y: T.at(x, z), rot: p[3] + .25 }); } } const ok = (q: { x: number; z: number }) => !G.world.outside(q.x, q.z); this.scooters.set(key, s.filter(ok)); this.bikes.set(key, b.filter(ok)); }
     this.syncSmall(key);
@@ -192,7 +194,7 @@ export class Vehicles {
   update(dt: number) {
     const r = this.cur, I = G.input, P = G.player;
     this.nu.stream(); if (r) this.small(r, dt);
-    if (I.consume('ride') && !P.frozen) { if (r) this.leave(); else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else if (!this.nu.refused()) this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
+    if (I.consume('ride') && !P.frozen) { if (r) { if (!cab.held()) this.leave(); } else if (P.mode === 'foot') { const n = this.nearest(); if (n) n.go(); else if (!this.nu.refused()) this.enter('board', '#7a3b2e', P.p.x, P.p.z, P.yaw); } }
     this.dr.wild.smash.update(dt); this.sig?.update(dt); this.shove?.update(dt); this.taking?.update(dt); this.trafficUpdate(dt); this.drawPools();
   }
   /** Riding along a wall after a jump: n points out of the wall, side is 1 when it is on the left, spent remembers walls used since touching the ground. */
@@ -216,7 +218,7 @@ export class Vehicles {
     if (r.kind === 'board') { if (this.nu.step(r, dt, this.RB.board, this.ride, this.hold)) this.leave(); return; }
     if (r.kind === 'boat') { boats.step(r, dt, this.hold); return; }
     if (r.kind === 'plane') { planes.step(r, dt, this.hold); return; }
-    if (r.kind === 'car') { this.dr.step(r, dt, this.ride, this.hold); return; }
+    if (r.kind === 'car') { if (cab.up) return; /* on a tow truck (src/regions/pa/duty.ts) */ this.dr.step(r, dt, this.ride, this.hold); return; }
     const wall = this.wallride(r, dt), W = this.wr; W.k = wall ? Math.min(1, W.k + dt * 6) : Math.max(0, W.k - dt * 6);
     const tune = G.gear.tune, I = G.input, P = G.player, a = P.frozen ? { x: 0, y: 0 } : this.hold ? { x: 0, y: 0 } : I.axis(), K = r.kind, SP = sprint(REGION.uw), fast = K === 'bike' && I.held('sprint') && (REGION.uw || !P.frozen && !this.hold), max = K === 'bike' ? (fast ? SP.bike : 8) : 13.5 * tune.top, acc = K === 'bike' ? (fast ? SP.bikeAcc : 3.4) : 7 * tune.top, T = G.world.T, f = new THREE.Vector3(Math.sin(r.yaw), 0, Math.cos(r.yaw)), slope = REGION.uw ? T.at(r.pos.x + f.x, r.pos.z + f.z) - T.at(r.pos.x - f.x, r.pos.z - f.z) : rise(r.pos, f, 1); const th = this.hold ? 0 : clamp(a.y + I.pad.rt - I.pad.lt, -1, 1); if (this.hold) r.speed = 0;
     this.driftStep(r, a.x, dt);
@@ -274,6 +276,8 @@ export class Vehicles {
   private closed: ((x: number, z: number) => boolean) | null = null;
   private close() { const R = G.trials.run, c = R ? R.c.c : G.race.mine && G.race.s.phase !== 'over' ? G.race.c : null; this.closed = c ? (x, z) => c.near(x, z).d < 11 : null; }
   private shelters = new Map<string, [number, number, number][]>(); private stopAt = new Map<number, { s: number; lat: number }[]>();
+  /** The bus shelter within r metres of a point, or undefined. */
+  shelterNear(x: number, z: number, r: number) { for (const l of this.shelters.values()) for (const [a, b] of l) if (Math.hypot(a - x, b - z) < r) return { x: a, z: b }; }
   /** Bus shelters on the right of a lane: metres along it, and how far they stand from the middle of the street. One round the corner faces another street and does not count. */
   stopsOn(e: number, d: 1 | -1) {
     const key = e * 2 + (d > 0 ? 1 : 0), had = this.stopAt.get(key); if (had) return had; const E = this.car.e[e], L: { s: number; lat: number }[] = [], o = { x: 0, z: 0, dx: 0, dz: 0 };
