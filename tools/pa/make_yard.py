@@ -1,0 +1,53 @@
+"""Stands what people keep in their yards, on porches and beside shops in Port Angeles where street photos show it: toys, garden furniture, pots, grills, flags and so on (models: src/regions/pa/yard.ts).
+Each area of town has its own list, tools/regions/pa-yard-<area>.json, read by eye from the photos: {"things": [[kind, x, z, facing, colour, size, up], ...]}.
+  facing  the way its front looks, in degrees: 0 north, 90 east, 180 south
+  colour  "#rrggbb" for the kinds that take one, else null or left out
+  size    1 as the model is drawn; .8 is a fifth smaller (left out: 1)
+  up      metres above the ground, for a porch or a flag on a post (left out: on the ground)
+A thing that would stand in a wall, a street, a sidewalk, a parked car or another thing is moved up to 2 m, and left out if there is no room. Never list a name, a number, a plate or a face.
+Run from the repository root after the other tools that stand things (make_carts.py, make_trailers.py, make_fences.py); safe to repeat, all lists are placed afresh.   python tools/pa/make_yard.py"""
+import collections, glob, json, math, re
+import numpy as np
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.affinity import rotate, translate
+from shapely.strtree import STRtree
+
+OUT, CH, FOOT = 'public/data-pa/c', 128, ('foo', 'pat', 'ste', 'ped', 'cyc'); n = collections.Counter(); pairs = lambda p: list(zip(p[::2], p[1::2]))
+SRC = open('src/regions/pa/yard.ts', encoding='utf8').read(); KINDS = {m[1]: m[2] for m in re.finditer(r'^  (\w+): \{( (?:s: (?:\[[^\]]*\]|undefined), )?d: \d+, (?:t: 1, )?(?:m: \d+, )?)f:', SRC, re.M)}
+BOX = {k: json.loads(re.sub(r'(?<![\d])\.', '0.', m[1])) for k, v in KINDS.items() if (m := re.search(r's: (\[[^\]]*\])', v))}; TINT = {k for k, v in KINDS.items() if 't: 1' in v}
+BIG = {'carport': (1.9, 3), 'canopytent': (1.5, 1.5), 'arbor': (.7, .4)}       # walked through, but they need room
+
+
+def main():
+    M = json.load(open('public/data-pa/world.json', encoding='utf8')); H = np.fromfile('public/data-pa/terrain.bin', '<u2').reshape(M['h'], M['w'])
+    def ground(x, z): a, c = (x - M['x0']) / M['cell'], (z - M['z0']) / M['cell']; i, j = int(a), int(c); p, q = a - i, c - j; h = H[j:j + 2, i:i + 2] * M['hs'] + M['hmin']; return float((h[0, 0] * (1 - p) + h[0, 1] * p) * (1 - q) + (h[1, 0] * (1 - p) + h[1, 1] * p) * q)
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(OUT + '/*.json'))}; V = list(C.values())
+    for c in V:
+        if 'p' in c: c['p'] = [p for p in c['p'] if p[0] not in KINDS]
+    L = [(a, t) for a in sorted(glob.glob('tools/regions/pa-yard-*.json')) for t in json.load(open(a, encoding='utf8'))['things']]
+    near = {(math.floor(t[1] / CH) + i, math.floor(t[2] / CH) + j) for _, t in L for i in (-1, 0, 1) for j in (-1, 0, 1)}; N = [c for f, c in C.items() if tuple(map(int, re.findall(r'-?\d+', f.split('/')[-1])[:2])) in near]
+    road = [LineString(pairs(r['p'])).buffer(r['w'] / 2 + .1) for c in N for r in c.get('r', []) if len(r['p']) > 3 and r['c'] not in FOOT]; walk = [LineString(pairs(r['p'])).buffer(r['w'] / 2 - .2) for c in N for r in c.get('r', []) if len(r['p']) > 3 and r['c'] in FOOT and r['w'] > .6]
+    wall = [Polygon(pairs(b['p'])).buffer(.02) for c in N for b in c.get('b', []) if len(b['p']) > 5]; door = [Point(e[0], e[1]).buffer(.6) for c in N for b in c.get('b', []) for e in b.get('en', [])]
+    rest = [Point(p[1], p[2]).buffer(.25) for c in N for p in c.get('p', [])] + [Point(v[0], v[1]).buffer(1.6) for c in N for v in c.get('v', [])] + [Point(t[i], t[i + 1]).buffer(.15) for c in N for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [LineString(pairs(w['p'])).buffer(.06) for c in N for w in c.get('w', []) if len(w['p']) > 3]
+    T = STRtree(road + walk + wall + door + rest); done = collections.defaultdict(list)
+    def shape(k, x, z, yaw, s): a, _, l = BOX.get(k) or (BIG.get(k, (.12, .12))[0], 0, BIG.get(k, (.12, .12))[1]); return translate(rotate(box(-a * s, -l * s, a * s, l * s), -math.degrees(yaw), origin=(0, 0)), x, z)
+    def free(k, x, z, yaw, s):
+        q = shape(k, x, z, yaw, s); return not len(T.query(q, predicate='intersects')) and not any(q.intersects(o) for i in (-1, 0, 1) for j in (-1, 0, 1) for o in done[int(x // 8) + i, int(z // 8) + j])
+    ring = [(0, 0)] + [(r * math.cos(a * math.pi / 6), r * math.sin(a * math.pi / 6)) for r in (.25, .5, .75, 1, 1.35, 1.7, 2) for a in range(12)]
+    for a, (k, x, z, face, *more) in sorted(L, key=lambda q: -math.prod((BOX.get(q[1][0]) or [.1])[::2])):
+        col, size, up = (list(more) + [None, None, None][len(more):])[:3]; yaw = math.pi - math.radians(face); assert k in KINDS, f'{a}: no kind {k}'; assert (k in TINT) == bool(col), f'{a}: {k} at {x}, {z} ' + ('needs a colour' if k in TINT else 'takes no colour')
+        at = (0, 0) if up else next((o for o in ring if free(k, x + o[0], z + o[1], yaw, size or 1)), None)
+        if at is None: n['no room'] += 1; print('   no room:', k, x, z, a.split('-')[-1]); continue
+        x, z = round(x + at[0], 2), round(z + at[1], 2); n['moved'] += at != (0, 0); f = f'{OUT}/{math.floor(x / CH)}_{math.floor(z / CH)}.json'; p = [k, x, z, round(math.remainder(yaw, math.tau), 2)]
+        if col or up or size: p.append(col or '')
+        if up or size: p.append(round(ground(x, z) + up, 2) if up else None)
+        if size: p.append(size)
+        if not up: done[int(x // 8), int(z // 8)].append(shape(k, x, z, yaw, size or 1))
+        C[f].setdefault('p', []).append(p); n['stand'] += 1
+    for f, c in C.items():
+        s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
+        if s != open(f, encoding='utf8').read(): open(f, 'w', encoding='utf8').write(s); n['chunks written'] += 1
+    print(len(KINDS), 'kinds;', ', '.join(f'{v} {k}' for k, v in n.items()))
+
+
+if __name__ == '__main__': main()

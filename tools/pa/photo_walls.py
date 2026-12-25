@@ -4,6 +4,7 @@ stretch the photo (kx, ky) so that it fits the outline and the height of the bui
 Also takes the two-storey front of building 228 off the three storeys behind it. Writes `fa` on the buildings. Run from the repository root after make_motels.py; safe to repeat.   python tools/pa/photo_walls.py"""
 import collections, glob, json, math, os
 import churches
+import south_fronts as south
 
 W = collections.defaultdict(dict); WHITE, DARK = '#e6e2d8', '#2f2a27'
 
@@ -1300,7 +1301,7 @@ def exchange():
 
 
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
             b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
@@ -1311,6 +1312,7 @@ def main():
             if b['i'] in ROOFS:
                 c0, hip = ROOFS[b['i']]; b['rc'] = c0 or b['rc']
                 for k in hip: b['r']['r'][k][6] = 1
+            south.look(b, W)
             if b['i'] not in W: continue
             p = list(zip(b['p'][::2], b['p'][1::2])); turned = sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(p, p[1:] + p[:1])) > 0; b['fa'] = {}; done.add(b['i'])
             for e, q in W[b['i']].items():
@@ -1343,8 +1345,8 @@ def main():
             if len(on) != len(S): print(f'{i} wall {e}: {len(S)} signs in the photo, {len(on)} shops:', *(s['n'] for s in on))
     for f, c in C.items():
         if any(b['i'] in moved for b in c.get('b', [])): open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
-    churches.signs(pois, at)
-    for (i, e), L in {**SHRUBS, **churches.SHRUBS}.items():
+    churches.signs(pois, at); south.signs(pois, at)
+    for (i, e), L in {**SHRUBS, **churches.SHRUBS, **south.SHRUBS}.items():
         p = at[i]['p']; n0 = len(p) // 2; A, D = p[e * 2:e * 2 + 2], p[(e + 1) % n0 * 2:(e + 1) % n0 * 2 + 2]; d = math.dist(A, D); u = [(D[k] - A[k]) / d for k in (0, 1)]
         for a, o, h, r in L:
             x, z = round(A[0] + u[0] * a - u[1] * o, 2), round(A[1] + u[1] * a + u[0] * o, 2); f = next(f for f in C if os.path.basename(f) == f'{math.floor(x / 128)}_{math.floor(z / 128)}.json'); t = C[f]['t']
