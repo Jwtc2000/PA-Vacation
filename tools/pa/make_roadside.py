@@ -5,10 +5,10 @@ after a merge that touched those squares, take main's and run it once more.   py
 import json, math, os, re, struct, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 from roadside_kit import Line, Plan
 import roadside_spit, roadside_trail
-D = 'public/data-pa'; GONE = (3333706, 2015, 2016, 3363999); LOOK = {8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
+D = 'public/data-pa'; GONE = (3333706, 2015, 2016, 3363999); LOOK = {1522: dict(s='shed', c='#9d978a', rc='#8f918e'), 8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
 R = Plan(D); touched = set()
 def trail():
     "The middle of the waterfront trail from the hotel to the east edge of the map, out of the map squares."
@@ -122,6 +122,11 @@ def unlawn(L, a, b, l0, l1):
     for k in squares(L):
         c = R.chunk(*k)
         if 'a' in c: c['a'] = [q for q in c['a'] if q['k'] != 'L' or not (a < sum(q['p'][::2]) / len(q['p'][::2]) < b and l0 < L.where(sum(q['p'][::2]) / len(q['p'][::2]), sum(q['p'][1::2]) / len(q['p'][1::2]))[1] < l1)]
+def undrive(L, *at):
+    "Driveways on the map that are grass in the photos: the ones these places lie in."
+    for k in squares(L):
+        c = R.chunk(*k)
+        if 'a' in c: c['a'] = [q for q in c['a'] if not (q.get('dw') and any(Polygon(list(zip(q['p'][::2], q['p'][1::2]))).buffer(.5).contains(Point(*v)) for v in at))]
 def unstall(L, a, b, l0, l1):
     "Painted parking places where there is only gravel."
     for k in squares(L):
@@ -155,8 +160,11 @@ for q, p in R.shapes:
 for m in R.marks:
     c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
     if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
-for n, a, k in R.edits: {'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'unlawn': unlawn, 'unstall': unstall, 'shoreless': shoreless}[n](*a, **k) if n != 'wide' else wide(T, *a)
-for k, x, z, yaw in R.props: q = (math.floor(x / 128), math.floor(z / 128)); R.chunk(*q).setdefault('p', []).append([k, x, z, yaw]); touched.add(q)
+for n, a, k in R.edits: {'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'shoreless': shoreless}[n](*a, **k) if n != 'wide' else wide(T, *a)
+for k, x, z, yaw in R.props:
+    q = (math.floor(x / 128), math.floor(z / 128)); c = R.chunk(*q)
+    if k == 'stop': c['p'] = [p for p in c.get('p', []) if p[0] != k or math.dist(p[1:3], (x, z)) > 8]                 # the one an earlier run stood here
+    c.setdefault('p', []).append([k, x, z, yaw]); touched.add(q)
 for k, v in WAS.items():
     c = R.chunk(*k)
     for e in ('a', 'pt', 'l'):
@@ -184,6 +192,9 @@ for k in AREA:                                                                  
         if b['i'] in LOOK and any(b.get(q) != v for q, v in LOOK[b['i']].items()): b.update(LOOK[b['i']]); touched.add(k)
     c['b'] = [b for b in c.get('b', []) if b['i'] not in GONE]; touched |= {k} if len(c['b']) != n else set()
 for i, j in sorted(touched): open(f'{D}/c/{i}_{j}.json', 'w', encoding='utf8').write(json.dumps(R.C[f'{i}_{j}'], separators=(',', ':'), ensure_ascii=False))
+J = json.load(open(f'{D}/wires.json', encoding='utf8')); d = J['drops']; walls = [Polygon(list(zip(b['p'][::2], b['p'][1::2]))).exterior for k in AREA for b in R.chunk(*k).get('b', [])]          # and the wires to them
+keep = [v for i in range(0, len(d), 4) for v in d[i:i + 4] if (math.floor(d[i + 1] / 128), math.floor(d[i + 3] / 128)) not in AREA or d[i + 3] > -1800 or any(w.distance(Point(d[i + 1], d[i + 3])) < .3 for w in walls)]
+if len(keep) != len(d): J['drops'] = keep; json.dump(J, open(f'{D}/wires.json', 'w', encoding='utf8'), separators=(',', ':'))
 U = open(f'{D}/uses.json', encoding='utf8').read(); V = re.sub(r'(?<=[\[,"])(?:%s)(?:,|(?=[\]"]))' % '|'.join(map(str, GONE)), '', U)                      # their uses go too
 if V != U: json.loads(V); open(f'{D}/uses.json', 'w', encoding='utf8').write(V)
 S = json.load(open(f'{D}/signs.json', encoding='utf8')); up = {tuple(p[:3]) for i, j in AREA for p in R.chunk(i, j).get('p', [])}; put = [q for q in S['put'] if (math.floor(q[1] / 128), math.floor(q[2] / 128)) not in AREA or tuple(q[:3]) in up]

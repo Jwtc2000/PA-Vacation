@@ -58,7 +58,7 @@ def mill(R, L):
     for x, z, w in ((-2577, -1776, 2.9), (-2569.5, -1766, 2.9)): R.thing('aframe', x, z, w)
     for x, l in ((-2541, -8.3), (-2534, -8.2)): R.thing('aframe', *at(x, l), W(x))
     R.thing('board', -2553.5, -1789, 3.4, [1.7, 1.3], b=[board(3, 1.2, 1.15, '#d5d8d6', '#4f6a78', ['PAPER MILL', 'VISITORS TO THE OFFICE'], 0)])
-    for x, z, h in ((-2559, -1788, 1.8), (-2549, -1791, 2), (-2546, -1788, 1.6), (-2543, -1793, 2.1), (-2538, -1791, 1.7)): R.tree(x, z, h, 3, h * .62)
+    for x, z, h in ((-2559, -1788, 1.8), (-2549, -1791, 2), (-2552.5, -1788.5, 1.6), (-2553, -1795, 2.1), (-2556, -1792, 1.7)): R.tree(x, z, h, 3, h * .62)
     # round pines on both sides of the footpath and beside the road, then the small ones, then the row further south
     for h, P in ((6.4, ((-2558.1, -1750.6), (-2557.4, -1744), (-2558.1, -1738.5), (-2557, -1734.1), (-2555.9, -1728.6), (-2555.9, -1723.1), (-2555.9, -1717.6), (-2555.5, -1713.2), (-2555.9, -1707.7), (-2554.8, -1702.2), (-2553, -1696.7), (-2550, -1686.8), (-2548.6, -1680.2), (-2544.2, -1669.2), (-2544.2, -1661.5), (-2553, -1766), (-2553.7, -1759.4), (-2550.8, -1751.7), (-2550.4, -1741.8), (-2549.3, -1736.3), (-2549.3, -1729), (-2548.2, -1720.2), (-2546.4, -1713.2), (-2546.7, -1706.6), (-2545.3, -1701.1), (-2544.9, -1695.6), (-2544.5, -1690.1), (-2579, -1691.2), (-2579.4, -1696.7), (-2578.6, -1702.9), (-2574.6, -1715.4), (-2574.6, -1720.9), (-2572, -1725.7), (-2569.5, -1731.9))),
                  (2.4, ((-2564.7, -1764.9), (-2558.5, -1694.5), (-2559.9, -1687.9), (-2563.6, -1683.5), (-2566.2, -1680.2), (-2569.1, -1676.5), (-2570.6, -1671.8), (-2574.2, -1668.1), (-2576.4, -1664.8), (-2562.5, -1669.6), (-2556.6, -1670.7), (-2554.1, -1678), (-2571.3, -1658.6), (-2578.6, -1651.2), (-2581.6, -1645.4), (-2590, -1642.4))), (4.6, ((-2593.3, -1637.7), (-2594, -1632.2), (-2595.3, -1626.3), (-2598.4, -1620.4), (-2596.6, -1614.2), (-2599.9, -1608.7), (-2601, -1602.1), (-2603.9, -1596.6)))):
@@ -67,12 +67,30 @@ def mill(R, L):
     M = roads(R); y, w = lambda x: M.along(x, 1), lambda x: M.along(x, -1)      # the road from the foot of the bluff, now x runs with it to the north
     R.paint(M, -2623, -2566, 'ter', lambda a, b: [9, 0, 10, 3.7, 10, -3.7])
     for l in (-6, 6): R.ground(M, 'X', -2622, -2567, l * .7, l, rs=2)
+    R.undrive(M, (-2580, -1700), (-2575, -1720), (-2561.6, -1744))                # grass with the pines on it, between the road and the loop
     R.thing('steelbox', -2596.6, -1714, y(-2590) + math.pi / 2, [24, .9, 3], c='#5f3226')
     for x, z, t in ((-2600.6, -1752, .3), (-2622, -1749, -.1), (-2626, -1748, -.12), (-2630, -1746, -.16)): R.thing('trailer', x, z, t + math.pi / 2, [12.5], c=None if t > 0 else '#bfc0ba')
 
+def launch(R, L):
+    "The parking lot at the boat launch and the rocks, the path and the beach behind it, from 39 photos of May 2023."
+    r = random.Random(23); top = lambda x: -2627 + (x - 140) * .036; A, B = (221.7, -2623.6), (228.7, -2636)      # the path down to the water
+    off = lambda x, z: abs((x - A[0]) * (B[1] - A[1]) - (z - A[1]) * (B[0] - A[0])) / math.dist(A, B) if z > B[1] - 2 else 9
+    R.unlawn(L, 62, 392, -34, 40); R.shoreless(L, 62, 388, -46, -8); lot = [v for x in (62, 140, 260, 386) for v in (x, top(x) + 1)]
+    R.ground(L, 'D', 62, 388, -13, -48); R.ground(L, 'Y', 62, 388, 4.3, 32); R.ground(L, 'X', 62, 388, -4.6, -20, top=True); R.ground(L, 'X', 62, 388, 4.3, 7, rs=2)
+    for i in range(2500):                                                                  # the big rocks, four or five deep
+        x, d = r.uniform(62, 388), r.random(); z = top(x) - .8 - d * 13.5; s = .85 + 1.5 * r.random() ** 1.4 * (1 if d > .15 else .7)
+        if off(x, z) > 1.5 + s * .7: R.rock(x, z, s)
+    for i in range(900): x = r.uniform(165, 245); z = top(x) - r.uniform(9, 19) ; R.rock(x, z, r.uniform(.12, .38) if off(x, z) > 1.3 or r.random() < .2 else .1)       # round stones between them and on the sand
+    for i in range(46): x = r.uniform(66, 384); R.log(x, top(x) - r.uniform(3, 17), (r.random() - .5) * .3 % 1, r.uniform(2.5, 6))
+    n = math.dist(A, B); u = ((B[0] - A[0]) / n, (B[1] - A[1]) / n); side = lambda t, o: (A[0] + u[0] * t - u[1] * o, A[1] + u[1] * t + u[0] * o)
+    R.run('sheet', [*side(.5, 1.75), *side(9.5, 1.75)], h=.22)
+    for a, b in ((63, 170), (180, 219), (225, 300), (300, 385)): R.run('weeds', [v for k in range(int((b - a) / 9) + 2) for x in (min(b, a + k * 9),) for v in (x, top(x) + .3)], s=.9, h=.55)
+    R.thing('board', 213.9, -2624.5, .04, [1.75, 1.25], b=[board(3.3, 1.25, 1.05, "#59645f", "#3d4845", [])]); R.thing('sign', 213.88, -2624.62, .04 + math.pi, [0], b=[board(3.3, 1.25, 1.05, '#343d3b', '#343d3b', [])])
+    R.thing('lid', 173.3, -2620.6, 0, [8.4, 7.2, 2.95], c='#1f3f7a'); R.thing('steelbox', 181.4, -2621.8, 0, [1.2, 1.3, 1.2], c='#c5c7c2')
+
 def spit(R, L):
     "R: the plan being written. L: the middle of the road, from the mill eastward."
-    mill(R, L); at, r = L.at, random.Random(1862); W, E = lambda x: L.along(x, -1), lambda x: L.along(x, 1)            # a board that faces west is read by drivers going out
+    mill(R, L); launch(R, L); at, r = L.at, random.Random(1862); W, E = lambda x: L.along(x, -1), lambda x: L.along(x, 1)            # a board that faces west is read by drivers going out
     # ---- the rock wall: the big ones along the top beside the road, more of them down to the water
     R.rocks(L, *WALL, -7, -9, 1.5, (1.2, 1.9)); R.rocks(L, *WALL, -8.6, -12, 1.8, (1.3, 2.1)); R.rocks(L, *WALL, -11.5, -24, 1.2, (1.2, 2.2)); R.rocks(L, *WALL, -6.4, -7.4, .6, (.4, .9)); R.rocks(L, -200, 60, -16, -26, 1.6, (1.1, 2.2))
     R.shoreless(L, -2215, 60, -30, -5); R.bush(L, ((-2217, 60, -40, -4.5), (-1740, -1600, 4, 40), (-1900, -1870, 6, 20)))
