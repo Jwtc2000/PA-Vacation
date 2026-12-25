@@ -38,7 +38,7 @@ export class Social {
     for (const o of c.members.values()) if (o !== m) { const ok = Social.key(o); if (ok && m.no.has(ok)) this.hide(c, m, o, true); if (o.no?.has(k)) this.hide(c, o, m, true); }
   }
   /** Tells m's browser to hide o (or show them), and the voices to keep apart. */
-  hide(c, m, o, on) { m.socket?.emit('social', { op: on ? 'hide' : 'show', pid: o.pid }); c.voice?.block?.(m.pid, o.pid, on); }
+  hide(c, m, o, on) { m.socket?.emit('social', { op: on ? 'hide' : 'show', pid: o.pid }); c.voice?.block?.(m.pid, o.pid, on); if (c.region === 'pa') c.sendMarket(); /* their shops and homes come and go with them */ }
   /** Has either blocked the other? */
   apart(a, b) { const k = Social.key(a), q = Social.key(b); return !!(q && a.no?.has(q) || k && b.no?.has(k)); }
 
@@ -50,7 +50,7 @@ export class Social {
   /** Passes on a line of chat: to nobody who is apart from its sender, and without swearing to those who asked for that. */
   chat(c, m, t) {
     if (this.muted(m)) { this.hush(m); return; } const now = Date.now(), said = m.said ??= []; if (again(said, t, now)) return; said.push({ t, at: now }); if (said.length > LINES) said.shift();
-    if (this.cfg.ageGate !== false && young(t) && now - (m.flagged ?? -Infinity) > 24 * HOUR && !this.sent.has(`game>${Social.key(m)}`)) { m.flagged = now; this.sent.set(`game>${Social.key(m)}`, now); void this.pause(c, m).catch(e => console.error('pause', e)); return; }
+    if (this.cfg.ageGate !== false && young(t) && now - (m.flagged ?? -Infinity) > 24 * HOUR && !this.sent.has(`game>${Social.key(m)}`)) { /* past the address's share of reports the line is only dropped */ if (this.mayFile(`game ${m.from}`, 10)) { m.flagged = now; this.sent.set(`game>${Social.key(m)}`, now); void this.pause(c, m).catch(e => console.error('pause', e)); } return; }
     const open = contacts(t); let soft = null; for (const o of c.members.values()) if (o.socket && (o === m || !this.apart(m, o))) o.socket.emit('chat', { pid: m.pid, t: o.strict ? soft ??= mild(open) : open });
   }
 
@@ -90,7 +90,7 @@ export class Social {
   }
 
   // ---------------- for the owner
-  /** Each player can send n reports in a row, then n an hour: a flood of made-up ones would push the real ones out of the owner's list. */
+  /** Each player can send n reports in a row, then n an hour: a flood of made-up ones would push the real ones out of the owner's list. What the game files by itself counts for the address, since a guest can come back as somebody new. */
   mayFile(k, n) { let b = this.left.get(k); if (!b) this.left.set(k, b = new Bucket(n / 3600, n)); return b.take(); }
   /** Files a report: who, why, and their last lines of chat. by is null when the game noticed by itself. */
   async file(c, o, by, why, note) {

@@ -113,6 +113,15 @@ try {
     await join(jwt(id)); const kept = { sub: '1', email: 'a@example.com', email_verified: true }; assert.deepEqual(JSON.parse(sql(`select raw_user_meta_data from auth.users where id = '${id}'`)), kept); assert.deepEqual(JSON.parse(sql(`select identity_data from auth.identities where user_id = '${id}'`)), kept);
     await new Promise(r => setTimeout(r, 250)); assert.equal((await S.accounts.enter(jwt(id))).rules, PAPERS.rules); assert.equal(sql(`select rules_at is not null from pa_accounts where id = '${id}'`), 't');
   });
+  await test('whoever deletes their account while playing is put out, and leaves nothing behind', {}, async ({ S, join, api }) => {
+    const id = user(), a = await join(jwt(id)), b = await join(jwt(user())), bye = new Promise(r => a.s.once('bye', r)); assert.equal((await api('', jwt(id), { method: 'DELETE' })).status, 200); assert.equal((await bye).why, 'gone'); assert.equal(S.lobby.players, 1); assert.ok(b.s.connected);
+    assert.equal((await ask(b.s, 'social', { op: 'block', pid: a.r.pid })).ok, false); assert.equal(sql(`select count(*) from pa_blocks where other = 'u:${id}'`), '0'); await new Promise(r => setTimeout(r, 50)); assert.ok(!S.accounts.lines.has(id));
+  });
+  await test('hanging up while a sign-in is being checked does not use up the address', { }, async ({ S, at, join }) => {
+    S.cfg.maxPerIp = 5; const real = S.accounts.enter, t = jwt(user()); S.accounts.enter = async k => { await new Promise(r => setTimeout(r, 120)); return real.call(S.accounts, k); };
+    for (let i = 0; i < 8; i++) { const s = io(at, { transports: ['websocket'], reconnection: false, forceNew: true, auth: { token: t } }); await new Promise(r => s.io.engine.once('open', r)); await new Promise(r => setTimeout(r, 40)); s.io.engine.close(); }
+    await new Promise(r => setTimeout(r, 300)); assert.ok((await join(t)).r.ok);
+  });
   await test('play goes on while the account service is down', {}, async ({ S, join, api, who }) => { const id = user(), t = jwt(id); await S.accounts.enter(t); console.error = () => { }; down = true; const a = await join(t); assert.ok(a.r.ok); assert.equal(who(a.r).uid, id); assert.ok((await join()).r.ok); assert.equal((await api('/save?region=pa', t)).status, 503); down = false; });
   await test('browser roles can reach nothing', {}, async () => { for (const role of ['anon', 'authenticated']) { for (const q of ['select * from pa_accounts', 'select * from pa_saves', 'select * from pa_books', 'select * from pa_friends', 'select * from pa_blocks', 'select * from pa_reports', 'select * from pa_marks', 'select * from pa_log', "insert into pa_closed values ('x','y')"]) assert.throws(() => sql(q + ';', role), /42501/, q); const F = sql("select string_agg(proname, ',') from pg_proc where proname like 'pa\\_%' and has_function_privilege('" + role + "', oid, 'execute')"); assert.equal(F, ''); } });
 } catch (e) { failed++; console.error('FAIL accounts', e.stderr ?? e); }

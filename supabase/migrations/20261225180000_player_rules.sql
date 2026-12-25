@@ -6,7 +6,8 @@ alter table public.pa_closed add column till timestamptz;                       
 alter table public.pa_reports add column hold_till timestamptz;                          -- kept at least until then
 -- One warning not yet read, and one mute, for each player.
 create table public.pa_marks (key text not null, kind text not null check (kind in ('warn', 'mute')), why text not null, at timestamptz not null default now(), till timestamptz, primary key (key, kind));
-create table public.pa_log (n bigint generated always as identity primary key, at timestamptz not null default now(), key text, op text not null, why text, report text, till timestamptz);
+-- No counting column: a backup of one holds a command, and hosting/restore.sh takes nothing but rows.
+create table public.pa_log (id uuid primary key default gen_random_uuid(), at timestamptz not null default clock_timestamp(), key text, op text not null, why text, report text, till timestamptz);
 create index on public.pa_log (key);
 create index on public.pa_log (at);
 alter table public.pa_marks enable row level security;
@@ -36,8 +37,8 @@ create function public.pa_note(p_key text, p_op text, p_why text, p_report text,
   insert into public.pa_log (key, op, why, report, till) values (p_key, p_op, p_why, p_report, public.pa_time(p_till)) $$;
 -- The newest decisions, newest last: about one player, or about everybody.
 create function public.pa_log_of(p_key text) returns jsonb language sql stable set search_path = '' as $$
-  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('at', public.pa_ms(at), 'who', key, 'op', op, 'why', why, 'report', report, 'till', public.pa_ms(till))) order by n), '[]')
-    from (select * from public.pa_log where p_key is null or key = p_key order by n desc limit 100) l $$;
+  select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('at', public.pa_ms(at), 'who', key, 'op', op, 'why', why, 'report', report, 'till', public.pa_ms(till))) order by at), '[]')
+    from (select * from public.pa_log where p_key is null or key = p_key order by at desc limit 100) l $$;
 
 -- A closure can end by itself now. The old one is replaced, or the server's call would fit both.
 drop function public.pa_close(text, text);

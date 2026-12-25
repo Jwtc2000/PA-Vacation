@@ -44,7 +44,7 @@ class Meter {
 const meter = new Meter();
 
 /** The parts of the phone that a page draws with. */
-export interface Tools { ui: { close(): void }; refresh(): void; list(b: HTMLElement, rows: HTMLElement[]): void; li(icon: null, t: string, sub: string, act?: [string, () => void]): HTMLElement }
+export interface Tools { ui: { close(): void }; refresh(): void; list(b: HTMLElement, rows: HTMLElement[]): void; li(icon: null, t: string, sub: string, act?: [string, () => void, boolean?]): HTMLElement }
 /** One page of the Today app, with a button along its top. */
 export interface Page { id: string; n: string; draw(t: Tools, b: HTMLElement): void }
 export const PAGES: Page[] = [];
