@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, clamp } from '../core/ctx';
+import { REGION } from '../core/region';
+import { FALL } from './falls';
 import { overboard } from '../regions/overboard';
 import { landing } from '../regions/stand';
 import { CG, grp } from '../world/world';
@@ -74,7 +76,7 @@ export class Doll {
 }
 
 export class Rags {
-  docs: Doll[] = []; private mine?: Doll; private first = false; /** Seconds before the player can tumble again. */ private cool = 0;
+  docs: Doll[] = []; private mine?: Doll; private first = false; /** Seconds before the player can tumble again. */ private cool = 0; /** Seconds before running into a wall is felt again. */ private hush = 0;
   /** The wet-brick disaster in Red Square. */
   slip = new Slip(this);
   /** True while the player is loose or getting up. */
@@ -116,18 +118,18 @@ export class Rags {
       const dx = p.x - x, dz = p.z - z, fx = Math.sin(yaw), fz = Math.cos(yaw), on = dx * fx + dz * fz; if (dx * dx + dz * dz > reach * reach || Math.abs(p.y - y) > 1.4 || on < -.1) return false;
       G.snd.crash(.5); G.player.shake = .5; this.tumble(new V(fx * speed * 1.1 + dx, 3.2 + speed * .15, fz * speed * 1.1 + dz)); return true;
     };
-    for (const a of G.crowd.mass.list) if (a.on && a.ride && a.far < 2 && at(a.x, a.y, a.z, a.yaw, a.vel, 1.1)) { this.cool = 10; return; }
-    for (const o of G.others.map.values()) { const m = o.s?.mode, w = m === 'scooter' || m === 'bike' || m === 'board'; if (o.pace > (w ? 3.5 : 5.4) && (w || m === 'foot') && at(o.x, o.y, o.z, o.yaw, o.pace, w ? 1.15 : .85)) return; }
+    for (const a of G.crowd.mass.list) if (a.on && a.ride && a.far < 2 && a.vel > FALL.rider && at(a.x, a.y, a.z, a.yaw, a.vel, 1.1)) { this.cool = 10; return; }
+    for (const o of G.others.map.values()) { const m = o.s?.mode, w = m === 'scooter' || m === 'bike' || m === 'board'; if (o.pace > (w ? FALL.player : 5.4) && (w || m === 'foot' && REGION.uw) && at(o.x, o.y, o.z, o.yaw, o.pace, w ? 1.15 : .85)) return; }
   }
   update(dt: number) {
-    this.cool -= dt; const P = G.player; this.slip.update(dt);
+    this.cool -= dt; this.hush -= dt; const P = G.player; this.slip.update(dt);
     // the player's own triggers: a long drop, or a sprint into a wall
     if (!this.mine && this.cool <= 0 && P.mode === 'foot' && !P.rag && this.ok()) {
-      if (!P.ground && P.v.y < -11 && !P.flip.on && P.wr.k < .1) this.tumble(new V(P.v.x * .8, P.v.y * .5, P.v.z * .8)); else if (P.bump) this.tumble(new V(-Math.sin(P.yaw) * 3.4, 3, -Math.cos(P.yaw) * 3.4));
+      if (!P.ground && P.v.y < -FALL.drop && !P.flip.on && P.wr.k < .1) this.tumble(new V(P.v.x * .8, P.v.y * .5, P.v.z * .8)); else if (P.bump) { if (REGION.uw) this.tumble(new V(-Math.sin(P.yaw) * 3.4, 3, -Math.cos(P.yaw) * 3.4)); else if (this.hush <= 0) { /* a sprint into a wall only stops you */ this.hush = 1; G.snd.crash(.2); P.shake = Math.max(P.shake, .3); P.v.x *= .2; P.v.z *= .2; } }
     }
     if (this.open) { this.struck(); if (P.ground && P.speed > 5.4 && !this.mine && this.ram(P.p, new V(Math.sin(P.yaw), 0, Math.cos(P.yaw)), P.speed, .9)) { P.v.x *= .6; P.v.z *= .6; P.shake = Math.max(P.shake, .25); } }
     for (let i = this.docs.length - 1; i >= 0; i--) { const d = this.docs[i], n = d.npc!; if (!n.on || this.step(d, dt, n)) { d.free(); d.phase = 'done'; this.docs.splice(i, 1); } }
-    if (this.mine && this.step(this.mine, dt)) { this.mine = undefined; this.cool = Math.max(4, this.cool); P.rag = false; P.first = this.first; P.bump = false; }
+    if (this.mine && this.step(this.mine, dt)) { this.mine = undefined; this.cool = Math.max(FALL.again, this.cool); P.rag = false; P.first = this.first; P.bump = false; }
   }
   /** Moves one ragdoll along. Returns true when it is over. */
   private step(d: Doll, dt: number, n?: Npc) {
