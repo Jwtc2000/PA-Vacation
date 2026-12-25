@@ -8,7 +8,7 @@ import { mat, Q, Site, type P2 } from './build';
 import { LOTS } from './lots';
 
 const END = 40.3, BAY = END * 2 / 11, WALL = .6, BACK = -2.2, PITCH = .243, DECK = 1.3, ROWS = 14, FOOT = 10.2, OPEN: P2 = [.3, 3.1];
-const BLUE = '#33476a', TRIM = '#3d587e', RAIL = '#9aa0a3', CREAM: V3 = [205, 196, 150], POST = '#d3c69c', WOOD = '#9a8765', BEAM = '#7a644a';
+const BLUE = '#33476a', TRIM = '#3d587e', RAIL = '#9aa0a3', CREAM: V3 = [212, 210, 198], POST = '#d3c69c', WOOD = '#9a8765', BEAM = '#7a644a';
 /** The frames that carry the roof, from the north end to the south end. */ export const FRAMES = Array.from({ length: 12 }, (_, k) => END - k * BAY);
 /** Top of the roof, and the height of a row of seats. */ export const roofY = (z: number) => 9.95 + (z - BACK) * PITCH, rowY = (i: number) => DECK + .4 * (i + 1), AISLES = [33, 18.3, 5.6, -5.6, -18.3, -33];
 /** The light towers: x, z on the map, foot and top of the pole, height of the lamps (above the sea), and the way the crossarms run. */
@@ -32,7 +32,7 @@ export function civic(T: Pick<Terrain, 'at'>) {
   // ---- the side to Race Street: grey wall, blue columns and brackets, yellowed ribbed sheet with the letters
   raw(mat('concrete'), [160, 165, 170], -END, END, -1, 6.05, WALL, WALL + .25);
   for (const [k, x] of FRAMES.entries()) { const e = k === 0 ? -.17 : k === 11 ? .17 : 0, mid = k === 5 || k === 6, o = mid ? -3.5 : BACK - .12; st(x + e - .17, x + e + .17, -1, 5.1, WALL - .32, WALL, BLUE); beam(x + e, [o, 6.35], [WALL, 4.85], .3, .62, BLUE); st(x + e - .15, x + e + .15, 6.1, 9.4, o - .06, o + .16, BLUE); if (k && k < 11) st(x - .15, x + .15, 4.55, 4.75, WALL - .6, WALL - .3, '#4b4f52'); }
-  for (let k = 0; k < 11; k++) { const [a, b] = [FRAMES[k + 1] + .15, FRAMES[k] - .15], z = k === 5 ? -3.4 : BACK; raw(mat('metal'), CREAM, a, b, 6.85, 9.4, z - .05, z + .05); st(a, b, 6.5, 6.88, z - .07, z + .07, '#a9aca6'); for (let x = a + .35; x < b; x += .7) st(x - .03, x + .03, 6.88, 9.4, z - .085, z - .04, '#cfc69c'); }
+  for (let k = 0; k < 11; k++) { const [a, b] = [FRAMES[k + 1] + .15, FRAMES[k] - .15], z = k === 5 ? -3.4 : BACK; raw(mat('metal'), CREAM, a, b, 6.85, 9.4, z - .05, z + .05); st(a, b, 6.5, 6.88, z - .07, z + .07, '#a9aca6'); for (let x = a + .35; x < b; x += .7) st(x - .03, x + .03, 6.88, 9.4, z - .085, z - .04, '#d6d4c8'); }
   { const [a, b] = [FRAMES[6], FRAMES[5]]; for (const x of [a, b]) raw(mat('metal'), CREAM, x - .05, x + .05, 6.5, 9.45, -3.4, BACK); st(a, b, 6.45, 6.6, -3.4, BACK, '#8b8d88');
     s.pic(0, 8.15, -3.49, Math.PI, 1.9, 1.9, 256, (c, w) => { const r = w / 2, disc = (q: number, f: string) => { c.beginPath(); c.arc(r, r, r * q, 0, 7); c.fillStyle = f; c.fill(); }; disc(1, '#2a5f86'); disc(.8, '#cfe0e6'); c.save(); c.clip(); c.fillStyle = '#4f7f5a'; c.beginPath(); c.moveTo(0, r * 1.05); for (const [x, y] of [[.3, .7], [.55, .95], [.95, .5], [1.3, .9], [1.6, .65], [2, 1.05]]) c.lineTo(r * x, r * y); c.closePath(); c.fill(); c.fillStyle = '#3e86ab'; c.fillRect(0, r * 1.05, w, r); c.fillStyle = '#f0f2ee'; c.beginPath(); c.moveTo(r, r * .85); c.lineTo(r * 1.25, r * 1.3); c.lineTo(r, r * 1.3); c.fill(); c.restore(); });
     s.extra.children.forEach(m => { ((m as THREE.Mesh).material as THREE.MeshStandardMaterial).alphaTest = .5; }); }
