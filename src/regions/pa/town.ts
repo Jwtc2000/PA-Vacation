@@ -23,6 +23,7 @@ import { arrival } from './arrive';
 import { finds } from './life/finds';
 import { gather } from './life/gather';
 import { yule } from './yule';
+import { lesson } from './skate/lesson';
 import { boats } from './boats/boating';
 import { errands } from './planes/errands';
 import { jumping } from './planes/jumping';
@@ -31,7 +32,7 @@ import { planes } from './planes/flying';
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
-export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, visit, events, finds, gather, yule, locals, boats, planes, jumping, errands, eggs];
+export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, visit, events, finds, gather, yule, locals, boats, planes, jumping, errands, eggs, lesson];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); },

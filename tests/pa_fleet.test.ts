@@ -11,6 +11,7 @@ import { isRamp } from '../src/regions/pa/fleet/ramps';
 import { graph } from '../src/vehicles/vehicles';
 import { kindOf } from '../src/regions/pa/traffic';
 import { WIRE } from '../src/vehicles/models';
+import { PATROL, PATROL_NO, TRUCK, TRUCK_NO } from '../server/fares.js';
 import { readGrid } from '../server/grid.js';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const H = (h: number, m = 0) => h * 3600 + m * 60, turn = (a: number) => Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
@@ -35,7 +36,7 @@ export function boatsFitTheirSlips() {
 /** Port Angeles parks every kind of car the campus list pools, and the numbers players send each other for cars have not moved. */
 export function carListsAreSafe() {
   const campus = ['sedan', 'wagon', 'hatch', 'hatch', 'hatch2', 'hatch2', 'hatch2', 'compact', 'compact', 'pickup', 'van', 'car0', 'car0', 'car1', 'car2', 'car2', 'car3', 'car4', 'car5', 'car6', 'car8', 'car8', 'car9', 'car9', 'sedan2', 'hatch2', 'car2', 'car8', 'car3', 'boxtruck', 'van', 'car7'];
-  ok(campus.every((c, i) => WIRE[i] === c), 'the order of WIRE changed'); for (const c of new Set(campus.slice(0, 25))) ok(PA_PARKED.includes(c), `no ${c} parked`); for (const c of PA_DRIVING) ok(WIRE.includes(c), `${c} cannot be sent to other players`); ok(WIRE.slice(-PA_WIRE.length).join() === PA_WIRE.join(), 'the Port Angeles cars are not at the end of WIRE'); ok(WIRE.length < 256, 'more cars than fit in a byte');
+  ok(WIRE.indexOf(TRUCK) === TRUCK_NO, 'the server knows the tow truck by another number'); ok(WIRE.indexOf(PATROL) === PATROL_NO, 'the server knows the patrol car by another number'); ok(campus.every((c, i) => WIRE[i] === c), 'the order of WIRE changed'); for (const c of new Set(campus.slice(0, 25))) ok(PA_PARKED.includes(c), `no ${c} parked`); for (const c of PA_DRIVING) ok(WIRE.includes(c), `${c} cannot be sent to other players`); ok(WIRE.slice(-PA_WIRE.length).join() === PA_WIRE.join(), 'the Port Angeles cars are not at the end of WIRE'); ok(WIRE.length < 256, 'more cars than fit in a byte');
 }
 export function logTrucksKeepToMainRoads() {
   const W = JSON.parse(fs.readFileSync('public/data-pa/nav.json', 'utf8')), E: Parameters<typeof kindOf>[0][] = W.car?.e ?? W.e; ok(E.length > 1000, 'no streets'); let main = 0; for (const e of E) { ok(hauls(e, 0) === (kindOf(e) === 0), 'a log truck on a side street'); if (kindOf(e) === 0) main++; ok(!hauls(e, LOGS), 'more than its share'); } ok(main > 50, 'no main roads');

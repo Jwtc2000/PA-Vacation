@@ -114,7 +114,7 @@ class Board implements Rider {
     if (W && dot(W.normal, this.up) < .5 && !(W.ramp && this.space.ramp(W.ramp) && dot(W.normal, this.up) > .05)) {
       const n = unit(along(W.normal, this.up), mul(f, -1)), head = -dot(f, n);
       if (head > .5 && this.take('grind')) { f = unit(add(f, n, 2 * head)); sp = Math.max(5, sp * .95); this.fwd = f; this.vel = mul(f, sp); this.did('wall-push', place(W.point)); this.linkUntil = this.tick + T.link; return; }
-      if (head > .85 && sp > 10 && this.fall('wall')) return;
+      if (head > .85 && sp > T.hitRide && this.fall('wall')) return;
       if (head > .97) sp = 0; else if (head > 0) { f = unit(add(f, n, head)); sp *= 1 - head * .5; if (this.space.ball(c, add(c, f, sp * STEP + .02), .22)) sp = 0; }
     }
     let p = add(this.pos, f, sp * STEP); const v = mul(f, sp);
@@ -154,7 +154,7 @@ class Board implements Rider {
     if (this.has('grind') && this.rail()) return;
     if (this.held('pop') && !this.crouch && this.mem.pop.at > NEVER) this.crouch = 1e-3; if (this.crouch || this.has('pop')) { if (this.held('pop')) this.crouch = Math.min(1, this.crouch + STEP / T.loadTime); else { const v = this.popSpeed(this.crouch); this.mem.pop.at = NEVER; this.pos = add(this.pos, this.up, .02); this.leave(add(mul(f, sp), lean(this.up, UP, .5), v)); this.did('ollie'); return; } }
     sp += (-T.gravity(0) * f[1] - T.manualDrag * sp) * STEP; if (sp <= 0) { this.settle(); return; } sp = Math.min(sp, TOP_SPEED);
-    const c = add(this.pos, this.up, .35), W = this.space.ball(c, add(c, f, sp * STEP + .02), .22); if (W && dot(W.normal, this.up) < .5 && !W.ramp) { const n = unit(along(W.normal, this.up), mul(f, -1)), head = -dot(f, n); if (head > .7) { if (sp > 6 && this.fall('wall')) return; this.vel = [0, 0, 0]; this.settle(); return; } if (head > 0) { f = unit(add(f, n, head)); if (this.space.ball(c, add(c, f, sp * STEP + .02), .22)) { this.vel = [0, 0, 0]; this.settle(); return; } } }
+    const c = add(this.pos, this.up, .35), W = this.space.ball(c, add(c, f, sp * STEP + .02), .22); if (W && dot(W.normal, this.up) < .5 && !W.ramp) { const n = unit(along(W.normal, this.up), mul(f, -1)), head = -dot(f, n); if (head > .7) { if (sp > T.hitManual && this.fall('wall')) return; this.vel = [0, 0, 0]; this.settle(); return; } if (head > 0) { f = unit(add(f, n, head)); if (this.space.ball(c, add(c, f, sp * STEP + .02), .22)) { this.vel = [0, 0, 0]; this.settle(); return; } } }
     const p = add(this.pos, f, sp * STEP), G = this.space.ray(add(p, this.up, T.stepUp), mul(this.up, -1), T.stepUp + T.snap), nf = G && unit(along(f, G.normal), f), R = this.ramp ? this.space.ramp(this.ramp) : null;
     if (vert(R)) { const L = lipAt(R, p); if (p[1] >= L.p[1] - .01 && L.off < .6 && f[1] > .25 && !L.past) { this.launch(R, L, mul(f, sp)); return; } }
     if (!G || dot(G.normal, this.up) < .4 || G.normal[1] < -.05 || dot(sub(f, nf!), UP) * sp > T.crest && !vert(this.space.ramp(G.ramp ?? ''))) { this.drop(p, mul(f, sp)); return; }
@@ -180,7 +180,7 @@ class Board implements Rider {
     if (floor && this.vel[1] <= dot(flat(this.vel), slopeOf(floor.normal)) + .01 && floor.normal[1] > .4) { this.pos = add(this.pos, flat(d)); const G = this.space.ray(add(this.pos, UP, .3), [0, -1, 0], .6); this.land(G && G.normal[1] > .4 ? G : floor); return; }
     if (H) {
       const n = H.normal, into = -dot(this.vel, n); if (n[1] > .5 || H.ramp && n[1] > -.05) { if (into > 0) { this.land(H); return; } }
-      else if (into > 0) { const head = into / Math.max(1e-6, len(this.vel)); if (n[1] < -.5) this.vel = [this.vel[0], Math.min(0, this.vel[1]), this.vel[2]]; else { if (head > .8 && into > 9 && this.fall('wall')) return; this.vel = add(this.vel, n, into * 1.05); }
+      else if (into > 0) { const head = into / Math.max(1e-6, len(this.vel)); if (n[1] < -.5) this.vel = [this.vel[0], Math.min(0, this.vel[1]), this.vel[2]]; else { if (head > .8 && into > T.hitAir && this.fall('wall')) return; this.vel = add(this.vel, n, into * 1.05); }
         const e = mul(this.vel, STEP); if (!this.space.ball(c, add(c, e), .2)) this.pos = add(this.pos, e); return; }
     }
     this.pos = add(this.pos, d);
@@ -276,7 +276,7 @@ class Board implements Rider {
   private stall() {
     const r = this.space.ramp(this.ramp ?? ''); if (!r) { this.leave([0, 0, 0]); return; } const L = lipAt(r, this.pos), t = this.tick - this.since;
     if (!this.steady('lip', this.i.x)) { this.fall('balance'); return; }
-    if (t > 6 && this.has('pop') && !this.held('pop')) { this.mem.pop.at = NEVER; this.release(); this.balance = null; this.vel = [0, 0, 0]; this.launch(r, L, [0, this.popSpeed(0), 0]); this.did('ollie'); return; }
+    if (t > 6 && this.has('pop') && !this.held('pop')) { this.mem.pop.at = this.mem.grind.at = NEVER; /* or the launch would catch the same lip again */ this.release(); this.balance = null; this.vel = [0, 0, 0]; this.launch(r, L, [0, this.popSpeed(0), 0]); this.did('ollie'); return; }
     if (t > T.lipMin && !this.held('grind')) { this.release(); this.balance = null; this.vel = [0, -T.dropIn, 0]; this.spin = 0; this.enter(r, L); }
   }
 
@@ -312,7 +312,7 @@ class Board implements Rider {
       else { const end = tuple(g.curve.getPointAt(o.s < 0 ? 0 : 1)), N = this.joined(end); if (N) { o.rail = N.g; o.s = N.s; o.dir = N.dir; } else { const t = this.fwd; this.pos = add(end, UP, .03); this.leave(mul(t, o.speed)); return; } }
     }
     const u = clamp(o.s / o.rail.length, 0, 1), p = tuple(o.rail.curve.getPointAt(u)), t = mul(tuple(o.rail.curve.getTangentAt(u)), o.dir), c = add(this.pos, UP, .4), H = this.space.ball(c, add(add(p, UP, .4), t, .05), .15);
-    if (H && !H.ramp && H.normal[1] < .4 && dot(H.normal, t) < -.6) { if (o.speed > 5 && this.fall('wall')) return; this.leave(add(mul(H.normal, 1), UP, .5)); return; }
+    if (H && !H.ramp && H.normal[1] < .4 && dot(H.normal, t) < -.6) { if (o.speed > T.hitRail && this.fall('wall')) return; this.leave(add(mul(H.normal, 1), UP, .5)); return; }
     this.pos = p; this.fwd = unit(t); this.up = unit(along(UP, this.fwd), UP); this.vel = mul(this.fwd, o.speed);
   }
   /** The rail that carries on from the end of this one, as when a curb crosses from one map square to the next. */
