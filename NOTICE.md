@@ -58,7 +58,7 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 | Port Angeles pets | "Dog" by Yury Misiyuk, "Cat Low Poly" by lilyjoyhanna and "Crow" by Alexei Ostapenko, all CC BY 4.0; proportions, skeletons, coats and movement by this project | [docs/assets.json](docs/assets.json) |
 | Port Angeles ferry, boats, docks and log trucks | Modelled in code for this game under made-up names; no outside models or textures. Docks and the ferry's route © OpenStreetMap contributors, ODbL, with the rest traced from USGS National Map imagery (public domain). Sailing times from the ferry line's published schedule. Shapes were drawn after photos on Wikimedia Commons by Gordon Leggett and Chris Light (CC BY-SA 4.0, CC BY 4.0); no photo is included | [src/regions/pa/fleet](src/regions/pa/fleet) |
 | Live weather in Port Angeles | National Weather Service observations (public domain); fallback [Weather data by Open-Meteo.com](https://open-meteo.com/), CC BY 4.0 | [src/regions/live.ts](src/regions/live.ts) |
-| Fonts | National Park, Bricolage Grotesque and Figtree, SIL Open Font License | npm packages `@fontsource-variable/*` |
+| Fonts | National Park, Overpass and Bricolage Grotesque, SIL Open Font License | npm packages `@fontsource-variable/*` |
 | Libraries | Their own licenses | [package.json](package.json) |
 
 **The secret car in this fork:** upstream's secret car model is all rights reserved and is not included here. `public/assets/models/x/uwfm.glb` is a repainted copy of a coupe from the "Generic passenger car pack" by Comrade1280 (CC BY 4.0), made by `tools/make_secret_car.mjs`. After merging from upstream, run that script again if the file changed.

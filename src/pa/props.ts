@@ -86,6 +86,14 @@ export function ownProps(put: (n: string, f: (k: Kit) => void) => void) {
     k.box(.11, .3, .06, { p: [0, 1.14, .175], c: '#d8b431', g: .5 }); k.cyl(.034, .034, .02, { p: [0, 1.07, .21], r: [HALF, 0, 0], c: '#b9bec2', m: .8, g: .3 }, 12); k.box(.08, .1, .006, { p: [0, 1.22, .208], c: '#f1f1ec' });
   });
   put('block', k => { k.ext([[-.3, 0], [.3, 0], [.3, .14], [.17, .3], [.13, .62], [-.13, .62], [-.17, .3], [-.3, .14]], 1.5, { p: [-.75, 0, 0], r: [0, HALF, 0], c: '#a7a299', g: .92 }); for (const x of [-.45, .45]) k.box(.22, .09, .62, { p: [x, .045, 0], c: '#4a4844' }); for (const e of [-1, 1]) k.box(.5, .08, .012, { p: [0, .45, e * .152], r: [e * -.12, 0, 0], c: '#c9642f', g: .7 }); });
+  put('plaque', k => { // a sloping panel on two cedar posts, like the ones along the Waterfront Trail
+    for (const x of [-.34, .34]) k.box(.09, 1, .09, { p: [x, .5, -.02], ...CEDAR }); k.box(.9, .03, .56, { p: [0, 1.02, .02], r: [.6, 0, 0], ...SEA }); k.box(.82, .012, .48, { p: [0, 1.04, .032], r: [.6, 0, 0], c: '#dfe6dc', g: .4 }); k.box(.74, .012, .12, { p: [0, 1.135, -.09], r: [.6, 0, 0], c: '#ff8a66', g: .5 }); for (let j = 0; j < 4; j++) k.box(.7 - (j % 2) * .12, .012, .02, { p: [-(j % 2) * .06, 1.075 - j * .034, .0 + j * .05], r: [.6, 0, 0], c: '#36555c' });
+  });
+  put('bookcase', k => { // a little library built like a boat shed: cedar walls, a steep roof, a glass door
+    k.box(.12, .95, .12, { p: [0, .47, 0], ...CEDAR }); k.box(.5, .05, .4, { p: [0, .95, 0], ...CEDAR }); k.box(.56, .62, .36, { p: [0, 1.28, 0], ...CEDAR }); k.box(.44, .5, .012, { p: [0, 1.28, .184], c: '#e9e3d2', g: .7 });
+    ['#1f4e5f', '#ff8a66', '#c9d3c4', '#7a3b2e', '#4f7a4a', '#e0b04c', '#2b3b52'].forEach((c, j) => { for (const y of [1.04, 1.3]) k.box(.042, .17 + ((j * 3 + (y > 1.2 ? 1 : 0)) % 4) * .015, .02, { p: [-.17 + j * .056, y + .1, .192], c, g: .8 }); }); k.box(.44, .02, .03, { p: [0, 1.285, .19], ...CEDAR });
+    for (const e of [-1, 1]) { k.box(.42, .035, .5, { p: [e * .165, 1.7, .02], r: [0, 0, -e * .72], ...SEA }); k.box(.04, .56, .025, { p: [e * .24, 1.28, .2], c: '#dfe6dc' }); k.box(.5, .04, .025, { p: [0, 1.28 + e * .26, .2], c: '#dfe6dc' }); } k.box(.3, .2, .3, { p: [0, 1.64, 0], r: [0, 0, Math.PI / 4], ...CEDAR });
+  });
   put('rock', k => { // two boulders with flat, broken faces
     boulder(k, .82, [0, .24, 0], [1.1, .8, .92], '#6d6b66', 3); boulder(k, .46, [.86, .14, .3], [1, .8, 1.05], '#7a776f', 8); boulder(k, .22, [-.72, .07, .5], [1.2, .7, 1], '#74726c', 5);
   });

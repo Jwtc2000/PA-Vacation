@@ -8,6 +8,7 @@ import type { Prompt } from '../../../game/game';
 import { nowMs, type Tools } from '../life/life';
 import { bar } from '../life/skills';
 import type { Mark, Thing } from '../town';
+import { wild } from './birds';
 import { herons, marmots } from './critters';
 import { HIKES, VIEWS } from './ground';
 import { ANIMALS, around, best, shot, viewBoards, viewMarks } from './photos';
@@ -21,12 +22,14 @@ let up = false;
 export const nature: Thing = {
   init() { if (REGION.id === 'pa') on('photo', shot); },
   prompts(L: Prompt[]) { pools.prompts(L); },
-  update(dt: number) { if (REGION.id !== 'pa') return; if (!up && G.playing) { up = true; G.scene.add(boards([...trails.boards(), ...viewBoards()])); } trails.update(dt); herons.update(dt); marmots.update(dt); pools.update(dt); watch(dt); },
+  update(dt: number) { if (REGION.id !== 'pa') return; if (!up && G.playing) { up = true; G.scene.add(boards([...trails.boards(), ...viewBoards()])); } trails.update(dt); herons.update(dt); marmots.update(dt); wild.update(dt); pools.update(dt); watch(dt); },
   marks(): Mark[] { return [...trails.marks(), ...pools.marks(), ...viewMarks()]; },
 };
 
 const TABS = [['hikes', 'Hikes'], ['photos', 'Photos'], ['pools', 'Pools'], ['orcas', 'Orcas']] as const;
 let tab: typeof TABS[number][0] = 'hikes';
+/** Has the Field Guide open on one of its pages. */
+export const guideAt = (id: string) => { tab = TABS.find(t => t[0] === id)?.[0] ?? 'hikes'; };
 const far = (q: { x: number; z: number }) => Math.hypot(q.x - G.player.p.x, q.z - G.player.p.z);
 function page(t: Tools, b: HTMLElement) {
   const go = (x: number, z: number, n: string): [string, () => void] => ['Map', () => { G.game.mark(x, z, n); t.ui.close(); G.ui.toast(`Marked ${n}`, 'note'); }], lines = (r: HTMLElement) => { for (const e of r.querySelectorAll<HTMLElement>('.lt b,.lt small')) e.style.whiteSpace = 'normal'; return r; }, stars = (n: number) => n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '';

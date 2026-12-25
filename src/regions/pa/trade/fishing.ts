@@ -9,10 +9,11 @@ import { h } from '../../../ui/dom';
 import { REGION } from '../../../core/region';
 import type { Mark, Thing } from '../town';
 import { did, nowMs, today } from '../life/life';
+import { put, st, whole } from '../nature/log';
 import { bobber, buoy, drop, fish, mesh, post, rod, ROD } from './models';
 import { Kit } from '../../../world/kit';
 import { T } from './save';
-import { bite, haul, hooked, kind, lbs, POT, price, reel, SPOTS, weigh, type Fight, type Fish, type Spot, type When } from './sea';
+import { ALL, bite, haul, hooked, kind, lbs, POT, price, reel, SPOTS, weigh, type Fight, type Fish, type Spot, type When } from './sea';
 
 /** Metres from a spot's post at which it can be used, and how far you may shuffle about while fishing. */
 const NEAR = 5, STRAY = 2.6; /** Seconds to answer a bite. */ const STRIKE = 1.5;
@@ -22,9 +23,12 @@ export const when = (): When => ({ month: month(), night: G.world.sky.night > .4
 const use = () => G.input.label('use');
 interface Line { s: Spot; at: THREE.Vector3; st: 'fly' | 'wait' | 'bite' | 'reel' | 'show' | 'rest'; t: number; f?: Fish; lb: number; q?: Fight; from: THREE.Vector3; to: THREE.Vector3; tug: boolean; /** Online: the server has been asked what is biting. */ asked?: boolean }
 
+export const ALL_FISH = 600;
+/** For the Journal: the day each kind was first landed, and the reward for one of everything. */
+function caught(ids: string[]) { for (const id of ids) if (!st('on:f:' + id)) put('on:f:' + id, today()); whole('fish', ALL.every(f => T().best[f.id]), 'One of every catch', ALL_FISH); }
 /** Crabs out of a pot, into the catch: also from a boat (boats/pots.ts). s: where the pot was. */
 export function landed(L: ReturnType<typeof haul>, s: string) {
-  const t = T(); for (const { f, lb } of L) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + lb) * 10) / 10; if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } did('fish', L.length); G.econ.xp(4 * L.length, { t: 'haul', s }); G.snd.ui('good'); const n = (id: string) => L.filter(q => q.f.id === id).length, w = [[n('dungeness'), 'Dungeness'], [n('redrock'), 'red rock']].filter(q => q[0]).map(q => q.join(' ')).join(' and '), day = today();
+  const t = T(); for (const { f, lb } of L) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + lb) * 10) / 10; if (lb > (t.best[f.id] ?? 0)) t.best[f.id] = lb; } did('fish', L.length); G.econ.xp(4 * L.length, { t: 'haul', s }); caught(L.map(q => q.f.id)); G.snd.ui('good'); const n = (id: string) => L.filter(q => q.f.id === id).length, w = [[n('dungeness'), 'Dungeness'], [n('redrock'), 'red rock']].filter(q => q[0]).map(q => q.join(' ')).join(' and '), day = today();
     G.ui.banner(`${L.length} ${L.length > 1 ? 'crabs' : 'crab'}`, `${w}. Worth ${usd(Math.round(L.reduce((a, q) => a + q.lb * price(q.f.id, day), 0)))} at the pier today.`, true); G.ui.redial('trade'); void G.game.save();
 }
 class Fishing implements Thing {
@@ -66,7 +70,7 @@ class Fishing implements Thing {
   private lose(why: string) { const q = this.line!; q.st = 'rest'; q.t = 0; G.snd.ui('bad'); G.ui.toast(why, 'note'); }
   private land() {
     const q = this.line!, f = q.f!, t = T(), first = !t.best[f.id], big = q.lb > (t.best[f.id] ?? 0); q.st = 'show'; q.t = 0; G.s.stats.fished = (G.s.stats.fished ?? 0) + 1; G.snd.ui('good'); const k = new Kit(); fish(k, f.id, clamp(.24 + q.lb ** .45 * .15, .25, .95)); this.prize = mesh(k); G.scene.add(this.prize);
-    if (big) t.best[f.id] = q.lb; if (f.usd) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + q.lb) * 10) / 10; } did('fish', 1); G.econ.xp(first ? 25 : 6, { t: 'land' });
+    if (big) t.best[f.id] = q.lb; if (f.usd) { const o = t.fish[f.id] ??= { n: 0, lb: 0 }; o.n++; o.lb = Math.round((o.lb + q.lb) * 10) / 10; } did('fish', 1); G.econ.xp(first ? 25 : 6, { t: 'land' }); caught([f.id]);
     G.ui.banner(f.n, `${lbs(q.lb)}. ${f.back ?? `Worth ${usd(Math.round(q.lb * price(f.id, today())))} at the pier today.`}${first ? ' Your first!' : big && !f.back ? ' Your biggest yet!' : ''}`, true); G.ui.redial('trade'); void G.game.save();
   }
   // ---------------- crab pots
