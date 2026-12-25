@@ -12,7 +12,8 @@ def look(b, W):
     """The whole building's colours, materials, height and roof. ridge: height of a pitched roof's ridge above the ground, hip: 1 for slopes on all four sides, 0 for gables."""
     L = LOOK.get(b['i'])
     if not L: return
-    for e in range(len(b['p']) // 2): W[b['i']].setdefault(e, [])       # walls no photo shows are plain
+    for e in range(len(b['p']) // 2): W[b['i']].setdefault(e, [['-', 0, 0, 0, 0, WHITE]])       # walls no photo shows are plain
+    if b.get('bk'): b['bk'] = [e for e in b['bk'] if not any(q[0] == 'S' for q in W[b['i']][e])]
     for k, v in L.items():
         if k in ('ridge', 'hip', 'turn', 'flat'): continue
         if v is None: b.pop(k, None)
