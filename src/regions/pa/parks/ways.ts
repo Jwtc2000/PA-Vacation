@@ -20,9 +20,8 @@ export const WAYS: Way[] = [
   { name: 'Lincoln Park, between the east fields', w: 1.4, p: bend([[-3555.5, 351], [-3553, 342], [-3549, 330], [-3544.5, 314], [-3540, 298]]) },
 ];
 const D = (dx: number, dz: number): P2 => { const l = Math.hypot(dx, dz); return [dx / l, dz / l]; };
-/** Benches of the city's list which the map lacks: x, z, and the way a sitter looks, over the water. */
+/** Benches of the city's list which the map lacks: x, z, and the way a sitter looks, over the water. East of the hotel the trail's benches stand where street photos show them (tools/pa/roadside_trail.py). */
 export const BENCHES: { x: number; z: number; to: P2 }[] = [
-  ...[[302.3, -25.5], [328.3, -9.5], [374.5, 19.4], [450, 60], [493, 65.2], [503.3, 66.8], [513.6, 68.5], [541.5, 72.3], [554.6, 73.6], [566.5, 75], [600.6, 79.6], [661.6, 86], [674.4, 86.5], [720.8, 90.8], [1107.8, 195.8], [1120, 200.7], [1164.1, 218.5], [1176.1, 223.6], [1224, 242.2], [1236.2, 246.9], [1281.5, 264.1], [1293.9, 268.1]].map(([x, z]) => ({ x, z, to: x < 400 ? D(.5, -.86) : x < 1000 ? D(.13, -1) : D(.38, -.92) })),
   ...[[-1653, -707.4], [-1709.9, -742.5], [-1793.1, -794.1]].map(([x, z]) => ({ x, z, to: D(.5, -.86) })), ...[[349.8, -2580.1], [357.3, -2579.7], [364, -2579]].map(([x, z]) => ({ x, z, to: D(0, 1) })), ...[[-1723.6, -2347.7], [-1710.6, -2349], [-1784.5, -2331.1], [-1798.8, -2327.1], [-1811.5, -2324.2]].map(([x, z]) => ({ x, z, to: D(.2, 1) })),
   { x: -3088, z: -1489, to: D(-.5, -.86) }, { x: 472, z: 593.5, to: D(-.86, -.5) },
 ];

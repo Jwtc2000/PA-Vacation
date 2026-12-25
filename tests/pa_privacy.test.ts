@@ -30,6 +30,7 @@ export function itsPromisesAreKept() {
   has('supabase/migrations/20261225180000_player_rules.sql', /pa_forget[\s\S]*?delete from public\.pa_friends where key = k or other = k;[\s\S]*?set by_key = 'gone'/, 'Reports you made about others stay for the rest of their time without saying that they came from you');
   has('supabase/migrations/20261225200000_sign_in_and_addresses.sql', /pa_enter[\s\S]*?perform public\.pa_plain\(p_id\)/, 'our server deletes it from the account service as soon as you connect to it');
   has('server/social.js', /q\.why === 'underage' \|\| q\.why === 'check'\) return 0/, 'never for someone closed as under 18'); has('server/social.js', /since < q\.at/, 'accounts made before the closure still work there'); says(`${SHUT / DAY} days, or up to ${SHUT_MOST / DAY} if we decide so`);
+  has('supabase/migrations/20261225220000_undecided_reports.sql', /'underage' and outcome is distinct from 'dismissed'[\s\S]*set codes = null where codes is not null and at < now\(\) - interval '90 days'/, 'We never keep one when the report is about being under 18'); says(`or ${KEEP.days} days after the report at the latest`); has('server/accounts.js', /pa_leaving/, 'the report keeps a code');
   has('server/social.js', /young\(t\)[^\n]*this\.pause\(c, m\)[^\n]*return;/, 'pauses their account until the owner has read it');
   has('src/social/gate.ts', /setPlace\(offered\(s\.value\)\)/, 'Which state it was is not kept and does not leave your device either');
   has('src/account/account.ts', /photos: \[\]/, 'without its photos');
