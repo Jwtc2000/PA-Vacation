@@ -7,6 +7,7 @@ import { CAST } from '../game/data';
 import { ZONE, inside } from '../world/bounds';
 import { teleportButton } from '../regions/teleport';
 import { townMarks } from '../regions/pa/town';
+import { onMap } from '../pa/mapcredit';
 
 import type { UI } from './ui';
 import { btn, h, miles } from './dom';
@@ -39,7 +40,7 @@ export function minimap(c: HTMLCanvasElement) {
 
 export function openMap(ui: UI, pick?: Pick) {
   loadMap(); let sel: Pt | null = null, sure = false, live = 0; const el = ui.modal('map', () => { removeEventListener('resize', draw); clearInterval(live); pick?.ok(sure ? sel : null); }); el.className = 'map';
-  const c = h('canvas'), sd = h('div', 'mside'), q = h('input', 'fld'), res = h('div', 'res'), inf = h('small'), fly = btn('', () => { sure = true; ui.close(); }), x = btn(pick ? 'Never mind' : 'Close map', () => ui.close(), 'btn alt'), tp = pick ? null : teleportButton(ui); q.placeholder = 'Find a building'; q.ariaLabel = q.placeholder; fly.style.display = 'none'; sd.append(h('h2', '', pick?.title ?? 'Map'), q, inf, res, fly, ...tp ? [tp.el] : [], x); el.append(c, sd, h('div', 'credit', REGION.uw ? 'Map data © OpenStreetMap contributors (ODbL), City of Seattle, USGS' : 'Map data © OpenStreetMap contributors (ODbL), USGS'));
+  const c = h('canvas'), sd = h('div', 'mside'), q = h('input', 'fld'), res = h('div', 'res'), inf = h('small'), fly = btn('', () => { sure = true; ui.close(); }), x = btn(pick ? 'Never mind' : 'Close map', () => ui.close(), 'btn alt'), tp = pick ? null : teleportButton(ui); q.placeholder = 'Find a building'; q.ariaLabel = q.placeholder; fly.style.display = 'none'; sd.append(h('h2', '', pick?.title ?? 'Map'), q, inf, res, fly, ...tp ? [tp.el] : [], x); el.append(c, sd, onMap(h('div', 'credit', REGION.uw ? 'Map data © OpenStreetMap contributors (ODbL), City of Seattle, USGS' : 'Map data © OpenStreetMap contributors (ODbL), USGS')));
   const m = G.world.meta, s = G.s, g = tinted(c.getContext('2d')!), reg = G.world.reg.filter(r => r.named && inside(r.x, r.z, ZONE) > -10).sort((a, b) => b.area - a.area), least = () => Math.min((innerWidth - 340) / (BOX[2] - BOX[0]), innerHeight / (BOX[3] - BOX[1])) * .94; let cx = G.player.p.x, cz = G.player.p.z, k = 1.1;
   const keep = () => { const r = 170 / k; cx = clamp(cx, BOX[0] - r, BOX[2]); cz = clamp(cz, BOX[1], BOX[3]);  };
   const draw = () => {

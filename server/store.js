@@ -5,7 +5,7 @@ import fs from 'node:fs';
 
 const DAY = 86400000;
 /** Reports are forgotten after this many days, and only the newest are kept, except those on hold for a case. The record of the owner's decisions is kept for logDays. A closed account stays closed. */
-export const KEEP = { days: 90, reports: 500, friends: 100, blocks: 500, logDays: 730 };
+export const KEEP = { days: 90, reports: 500, friends: 100, blocks: 500, codes: 5, logDays: 730 };
 export class Store {
   /** file: where to keep it all; left out, it is gone when the server stops. */
   constructor(file = '') {
@@ -38,6 +38,14 @@ export class Store {
   /** Closes an account: until then, or for good without a time. A closure that ends keeps the friends. */
   close(key, why, till) { this.c.set(key, { why, at: Date.now(), ...(till ? { till } : {}) }); if (till || why === 'check') { this.save(); return; } this.f.delete(key); for (const [k, q] of this.f) if (q.delete(key) && !q.size) this.f.delete(k); this.save(); }
   closed(key) { const q = this.c.get(key); if (q?.till <= Date.now()) { this.c.delete(key); this.save(); return null; } return q ?? null; }
+  /** Shuts new accounts out at the addresses a closed player comes from, until then; 0 ends it. Only codes made from the addresses are kept (social.js), with the closure, and they go when it does. */
+  shutFor(key, till) { const q = this.closed(key); if (!q) return false; if (till) q.shut = { till, codes: q.shut?.codes ?? [] }; else delete q.shut; this.save(); return true; }
+  shutAt(key, code) { const L = this.closed(key)?.shut?.codes; if (!L || L.includes(code)) return; L.push(code); if (L.length > KEEP.codes) L.shift(); this.save(); }
+  /** The newest closure that shuts this address: { at }. */
+  shutOf(code) { this.tidyShut(); let at = 0; for (const q of this.c.values()) if (q.shut?.codes.includes(code)) at = Math.max(at, q.at); return at ? { at } : null; }
+  /** Opens an address again, by the start of its code. */
+  unshut(n) { let k = 0; for (const q of this.c.values()) if (q.shut?.codes.some(c => c.startsWith(n))) { delete q.shut; k++; } this.save(); return k; }
+  tidyShut(now = Date.now()) { for (const [k, q] of this.c) { if (q.till <= now) { this.c.delete(k); this.save(); } else if (q.shut?.till <= now) { delete q.shut; this.save(); } } }
   reopen(key) { const ok = this.c.delete(key); this.save(); return ok; }
 
   /** A warning or a mute ('warn' or 'mute'), for the player's next visit. till: when it ends by itself. */

@@ -2,7 +2,7 @@
 import fs from 'fs';
 import { KEEP } from '../server/store.js';
 import { RANGE } from '../server/voice.js';
-import { BAN, CONTACT, DAY, HOUR, MUTE, RULES } from '../server/rules.js';
+import { BAN, CONTACT, DAY, HOUR, MUTE, RULES, SHUT, SHUT_MOST, SIGN_IN } from '../server/rules.js';
 import { NOT_HERE } from '../src/social/me';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); }, read = (f: string) => fs.readFileSync(f, 'utf8');
 const words = read('public/privacy.html').replace(/<style>.*?<\/style>/s, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), num = (f: string, r: RegExp) => { const m = read(f).match(r); ok(!!m, `${f} no longer says ${r}`); return +m![1]; };
@@ -17,7 +17,7 @@ export function itsNumbersAreTheGames() {
 export function itNamesWhoElseHears() {
   const hosts: Record<string, string> = { 'api.weather.gov': 'National Weather Service', 'api.open-meteo.com': 'Open-Meteo' }, src = fs.readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(f => f.endsWith('.ts'));
   const seen = new Set(src.flatMap(f => read(`src/${f}`).match(/https:\/\/api\.[a-z.-]+/g) ?? []).map(u => u.slice(8)));
-  for (const s of seen) ok(!!hosts[s] && words.includes(hosts[s]), `${s} is not in the notice`); says('Google', 'Discord', 'Supabase', 'Voice chat', 'under 18', 'under 13', 'Do Not Track', 'jwtc2k@gmail.com'); return [...seen].join(', ');
+  for (const s of seen) ok(!!hosts[s] && words.includes(hosts[s]), `${s} is not in the notice`); const L = Object.values(SIGN_IN); says(`${L.slice(0, -1).join(', ')} or ${L.at(-1)}`, 'Supabase', 'Voice chat', 'under 18', 'under 13', 'Do Not Track', 'jwtc2k@gmail.com'); return [...seen].join(', ');
 }
 /** Each of these sentences is true only while the code beside it stays as it is. When one fails, change the notice or the game, not this test alone. */
 export function itsPromisesAreKept() {
@@ -28,7 +28,9 @@ export function itsPromisesAreKept() {
   has('server/accounts.js', /why === 'underage'[^\n]*dropSignIn/, 'the sign-in with its email address');
   has('server/accounts.js', /if \(me\.closed\) return a\.status\(403\)/, 'It cannot be deleted from inside the game');
   has('supabase/migrations/20261225180000_player_rules.sql', /pa_forget[\s\S]*?delete from public\.pa_friends where key = k or other = k;[\s\S]*?set by_key = 'gone'/, 'Reports you made about others stay for the rest of their time without saying that they came from you');
-  has('supabase/migrations/20261225180000_player_rules.sql', /pa_enter[\s\S]*?perform public\.pa_plain\(p_id\)/, 'our server deletes them from the account service as soon as you connect to it');
+  has('supabase/migrations/20261225200000_sign_in_and_addresses.sql', /pa_enter[\s\S]*?perform public\.pa_plain\(p_id\)/, 'our server deletes it from the account service as soon as you connect to it');
+  has('server/social.js', /q\.why === 'underage' \|\| q\.why === 'check'\) return 0/, 'never for someone closed as under 18'); has('server/social.js', /since < q\.at/, 'accounts made before the closure still work there'); says(`${SHUT / DAY} days, or up to ${SHUT_MOST / DAY} if we decide so`);
+  has('supabase/migrations/20261225220000_undecided_reports.sql', /'underage' and outcome is distinct from 'dismissed'[\s\S]*set codes = null where codes is not null and at < now\(\) - interval '90 days'/, 'We never keep one when the report is about being under 18'); says(`or ${KEEP.days} days after the report at the latest`); has('server/accounts.js', /pa_leaving/, 'the report keeps a code');
   has('server/social.js', /young\(t\)[^\n]*this\.pause\(c, m\)[^\n]*return;/, 'pauses their account until the owner has read it');
   has('src/social/gate.ts', /setPlace\(offered\(s\.value\)\)/, 'Which state it was is not kept and does not leave your device either');
   has('src/account/account.ts', /photos: \[\]/, 'without its photos');
@@ -43,7 +45,7 @@ export function itsPromisesAreKept() {
 /** The player rules: their date is the one the game asks players to agree to, and what they say about places and penalties is what the server does. */
 export function theRulesMatchTheGame() {
   const t = read('public/terms.html').replace(/<style>.*?<\/style>/s, '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), say = (...L: string[]) => { for (const q of L) ok(t.includes(q), `the rules do not say "${q}"`); };
-  say(`version ${RULES}`, `usually for ${MUTE / HOUR} hours`, `usually ${BAN / DAY} days`, 'under 18 is put out at once', CONTACT, 'You are 18 or older', `not from ${[...NOT_HERE].reverse().join(' or ')}`); says(`except in ${[...NOT_HERE].reverse().join(' and ')}`);
+  say(`version ${RULES}`, `usually for ${MUTE / HOUR} hours`, `usually ${BAN / DAY} days`, 'under 18 is put out at once', `usually ${SHUT / DAY} days`, CONTACT, 'You are 18 or older', `not from ${[...NOT_HERE].reverse().join(' or ')}`); says(`except in ${[...NOT_HERE].reverse().join(' and ')}`);
   for (const f of ['src/pa/title.ts', 'src/account/panel.ts', 'src/settings/pages.ts', 'src/social/gate.ts']) ok(read(f).includes("'terms.html'"), `${f} has no way to the rules`); return RULES;
 }
 export function playersCanFindIt() { for (const f of ['src/pa/title.ts', 'src/account/panel.ts', 'src/settings/pages.ts']) ok(read(f).includes("'privacy.html'"), `${f} has no way to the notice`); return 'title, account and settings'; }
