@@ -18,13 +18,22 @@ PARTS = {
     173: [(173, -10.2, 13.5, -14.7, 15.7, 6.4, None, '', ICE, '#8f9090', 'stucco', '#8b9099')],
 }
 SIGNS = {'Otter Gallery': (327, 'W'), 'Hemlock Bistro': (332, 'N'), 'Cormorant Gallery': (1235, 'S'), ('Public Offices', 1235): (1235, 'S', 1), ('Public Offices', 513): (513, 'S'), "Sou'wester Theater": (90412, 'E'), 'Osprey Books': (307, 'S'), 'Ridge Pizza': (173, 'N')}
-SHRUBS = {(299, 3): [(x, 3.1, .8, .5) for x in (1.6, 2.6, 3.7, 4.7, 5.4)], }
+SHRUBS = {(299, 3): [(x, 3.1, .9, .85) for x in (1.6, 2.6, 3.7, 4.7, 5.4)], }
 PAVED = [(327, ((-9.4, -21.8), (.3, -21.8), (.3, -8.2), (-9.4, -8.2)))]      # asphalt where the map has grass: building, corners in its frame
 
 # trees that no photo shows any more: the firs before the county offices, and those on the paved lot by the old service station
 TREES = [(x, z, 0) for x, z in ((-256.5, 143.5), (-252.9, 145.1), (-248.9, 139.8), (-254.7, 138), (14.97, -69.34), (11.5, -66.5), (8.2, -58.3), (15.2, -61.8))]
 # building, kind, height, corner points in its frame: black iron and a concrete wall round the offices' lot, a long concrete planter by the red shops
 FENCES = [(513, 'fence', 1, [(8.5, 22), (-7.5, 22)]), (513, 'wall', 1.5, [(16.4, 5), (16.4, 19)]), (299, 'wall', .45, [(1.8, -11.6), (6.5, -11.6), (6.5, -12.5), (1.8, -12.5), (1.8, -11.6)])]
+
+# footpaths that ran through a wall: the first and last point of the stretch, and the bends that take it round
+BENDS = [((13.01, -198.88), (-.28, -208.7), [13.2, -202.8, 3.9, -208.4]), ((12, -199.62), (-.28, -208.7), [12.9, -200.3, 13.2, -202.8, 3.9, -208.4])]
+
+
+def bend(p):
+    for a, b, q in BENDS:
+        for i in range(0, len(p) - 3, 2):
+            if tuple(p[i:i + 2]) == a and tuple(p[i + 2:i + 4]) == b: p[i + 2:i + 2] = q; return True
 
 
 def walls(Wall, W, long, up, plain, slab, dot):

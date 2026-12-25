@@ -1377,6 +1377,11 @@ def main():
     for i, q in churches.front.PAVED:
         q = [v for t in q for v in churches.world(i, *t)]; f = next(f for f in C if os.path.basename(f) == f'{math.floor(q[0] / 128)}_{math.floor(q[1] / 128)}.json'); a = C[f].setdefault('a', [])
         if not any(o['p'] == q for o in a): a.append({'k': 'P', 'p': q}); open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
+    for f, c in C.items():
+        if any([churches.front.bend(r['p']) for r in c.get('r', []) if r['c'] == 'foo']): open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
+    N = json.load(open('public/data-pa/nav.json', encoding='utf8'))
+    for e in N['ped']['e']:
+        if churches.front.bend(e['p']): e['l'] = round(sum(math.dist(e['p'][i:i + 2], e['p'][i + 2:i + 4]) for i in range(0, len(e['p']) - 2, 2)), 2); json.dump(N, open('public/data-pa/nav.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
     for i, k, h, q in churches.front.FENCES:
         q = [v for t in q for v in churches.world(i, *t)]; f = next(f for f in C if os.path.basename(f) == f'{math.floor(q[0] / 128)}_{math.floor(q[1] / 128)}.json'); w = C[f].setdefault('w', [])
         if not any(o['p'] == q for o in w): w.append({'k': k, 'h': h, 'p': q}); open(f, 'w', encoding='utf8').write(json.dumps(C[f], separators=(',', ':'), ensure_ascii=False))
