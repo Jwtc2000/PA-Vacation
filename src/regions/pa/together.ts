@@ -1,13 +1,16 @@
 /** Races and odd jobs with other players: who has opened what, and the one the player is in, as last heard from the server (server/crew.js), which keeps the clock, the stops and the score.
- *  races.ts and work.ts show them. Without other people here nothing changes: both run on their own as before. */
+ *  races.ts, work.ts and planes/errands.ts show them. Without other people here nothing changes: both run on their own as before. */
 import type { Socket } from 'socket.io-client';
 import type { Crew } from '../../../server/crew.js';
 import { FIELD, JOBS, type JobId } from '../../../server/gigs.js';
 import { G } from '../../core/ctx';
+import { AIR, shared } from './planes/jobs';
 
 type Answer = { ok: boolean; err?: string; id?: number; list?: Crew[] };
 const WHY: Record<string, string> = { far: 'Get closer to the start first.', kind: 'You need the right wheels for that one.', busy: 'Finish the one you are in first.', full: 'That one is full.', gone: 'Too late, that one has gone.', slow: 'Wait a few seconds and try again.' };
-/** What races.ts and work.ts each tell of theirs. */
+/** How many can be in one. */
+const most = (c: Crew) => { const j = c.k === 'air' && AIR.find(q => q.id === c.on); return c.k === 'race' ? FIELD : j ? shared(j).length : JOBS[c.on as JobId]?.most ?? 0; };
+/** What races.ts, work.ts and planes/errands.ts each tell of theirs. */
 export interface Side { /** Its name, and where it starts. */ about(on: string): { n: string; x: number; z: number } | null; /** What to bring. */ bring(c: Crew): string; /** Busy with one alone. */ busy(): boolean }
 
 class Together {
@@ -24,7 +27,7 @@ class Together {
   left(c: Crew) { return (c.startAt - G.net.now()) / 1000; }
   about(c: Crew) { return this.sides[c.k]?.about(c.on) ?? null; }
   /** The player can still get into this one. */
-  free(c: Crew) { return (!this.me(c) || this.quits.has(c.id)) && (c.phase === 'open' || c.phase === 'run' && c.k === 'job' && c.on !== 'ride') && c.who.length < (c.k === 'race' ? FIELD : JOBS[c.on as JobId].most); }
+  free(c: Crew) { return (!this.me(c) || this.quits.has(c.id)) && (c.phase === 'open' || c.phase === 'run' && c.k !== 'race' && c.on !== 'ride') && c.who.length < most(c); }
   private ask(d: Record<string, unknown>): Promise<Answer> { return new Promise(ok => { if (!this.on || !G.net.sock) return ok({ ok: false, err: 'off' }); G.net.sock.timeout(6000).emit('crew', d, (e: unknown, r: Answer) => ok(e ? { ok: false, err: 'off' } : r)); }); }
   private async tell(d: Record<string, unknown>) { if (this.asking) return false; this.asking = true; const r = await this.ask(d); this.asking = false; if (!r.ok) G.ui.toast(WHY[r.err ?? ''] ?? 'That did not work. Try again.', 'warn'); return r.ok; }
   /** Opens one that others can join for a minute. */
@@ -40,7 +43,7 @@ class Together {
   /** In one that isn't over for the player yet. */
   get busy() { const c = this.mine; return c && c.phase !== 'over' && !this.me(c)!.time ? c : undefined; }
   /** The buttons at the start, for whoever opened it and whoever only joined. */
-  async wait(c: Crew) { const lead = c.host === G.net.pid && (c.k === 'job' || c.who.length > 1), i = await G.ui.choose(this.about(c)?.n ?? '', lead ? ['Start now', 'Keep waiting', 'Leave'] : ['Keep waiting', 'Leave']); if (lead && i === 0) void this.go(); else if (i === (lead ? 2 : 1)) this.quit(); }
+  async wait(c: Crew) { const lead = c.host === G.net.pid && (c.k !== 'race' || c.who.length > 1), i = await G.ui.choose(this.about(c)?.n ?? '', lead ? ['Start now', 'Keep waiting', 'Leave'] : ['Keep waiting', 'Leave']); if (lead && i === 0) void this.go(); else if (i === (lead ? 2 : 1)) this.quit(); }
   /** One line for the box on screen while others can still join. */
   waiting(c: Crew) { const s = Math.max(0, Math.ceil(this.left(c))); return { t: `0:${String(Math.min(59, s)).padStart(2, '0')}`, sub: c.who.length > 1 ? this.names(c) : 'Waiting for others to join' }; }
   private hear(L: Crew[]) {
