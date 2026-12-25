@@ -16,7 +16,7 @@ Proximity voice is off (`VOICE_ENABLED=false`). Its sound goes through the serve
 
 - [ ] **City of Port Angeles map data.** The city's map server states no license ([NOTICE.md](../../NOTICE.md)). Ask the city, or leave those shapes out of the public game.
 - [ ] **The age check, report, block and chat filter** are merged and tried by two people.
-- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. Have someone who knows the law check it and the 18+ rule. Then fill in a private contact address and the name of the hosting company, and take off the draft box. `tests/pa_privacy.test.ts` checks its numbers against the code; change the notice whenever the game starts keeping something new.
+- [ ] **The [privacy notice](../../public/privacy.html)** is still a draft. Have someone who knows the law check it and the 18+ rule. Then fill in the name of the hosting company and take off the draft box. `tests/pa_privacy.test.ts` checks its numbers against the code; change the notice whenever the game starts keeping something new.
 - [ ] **Credits** still open from the title screen and name OpenStreetMap, the original game and its author.
 - [ ] **A backup.** Supabase Free makes none. Turn on ours ([Backups](#backups)), copy one to your computer, and put it back once into a spare project to see that it works.
 
