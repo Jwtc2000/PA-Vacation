@@ -10,12 +10,12 @@ import { h } from '../../../ui/dom';
 import { when } from '../events/calendar';
 import { eventMs, trying } from '../events/common';
 import { PAGES, nowMs, roll, today, type Page } from '../life/life';
-import { HIKES, along } from '../nature/ground';
 import { past } from '../past';
 import { parts } from '../shore/things';
 import type { Thing } from '../town';
 import { drop } from '../trade/models';
 import { ALL, CASH, CHAIR, COURT, EGGS, GNOME, GRATE, MAIL, PHONE, POOL, SNOWMAN, SQUEAKS, STROKE, TALL, TROLL, sees, serpentAt, serpentOut, type EggId } from './list';
+import { spotOn } from './where';
 import * as M from './models';
 
 /** Found while trying out another day (`&when`), which is not saved. */
@@ -97,7 +97,6 @@ class Troll extends Odd {
   }
 }
 
-const spotOn = (q: { hike: string; s: number; off: number }) => { const p = along(HIKES.find(k => k.id === q.hike)!.p, q.s); return { x: p.x - p.uz * q.off, z: p.z + p.ux * q.off, yaw: Math.atan2(p.uz * Math.sign(q.off), -p.ux * Math.sign(q.off)) }; };
 /** A pay phone in the forest. It rings when somebody is near enough to hear it. */
 class PayPhone extends Odd {
   protected far = 130; private where = spotOn(PHONE); private t = 2; private off = 0;
