@@ -17,5 +17,6 @@ export { SIGHTS, BONUS as SIGHTS_BONUS } from '../regions/pa/places';
 export { HIKES } from '../regions/pa/nature/ground';
 export { pay as hikePay } from '../regions/pa/nature/trails';
 export { GIGS } from '../regions/pa/work';
+export { AIR, airKm } from '../regions/pa/planes/jobs';
 export { RACES } from '../regions/pa/races';
 export { realClock } from '../regions/live';
