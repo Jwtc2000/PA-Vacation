@@ -4,10 +4,13 @@ import type { Info } from './net';
 import type { Other } from './others';
 import { WORDS } from '../regions/words';
 import { frame } from './frame';
+import { REGION } from '../core/region';
 
 export type Kind = 'chess' | 'mog';
 interface Wire { op: string; id: string; t?: string; n?: number; k?: string; v?: number; from?: string; game?: Kind; why?: string; slot?: 0 | 1; white?: boolean; with?: string; seed?: number }
 const NAME: Record<Kind, string> = { chess: 'chess', mog: 'a mog battle' }, WAIT = 90000;
+/** What players can challenge each other to. The original's mog battle is only on its own map. */
+export const OFFER: [Kind, string][] = REGION.uw ? [['chess', 'Chess'], ['mog', 'Mog battle']] : [['chess', 'Chess']];
 
 /** One running game, as this browser sees it. The other browser has the mirror image. */
 export class Match {
@@ -47,8 +50,8 @@ export class Duels {
     for (const o of G.others.map.values()) { if (!o.s || !o.person || o.s.mode !== 'foot' || o.s.busy || o.taken) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 3.2 && Math.abs(o.y - p.y) < 1.8) L.push({ label: `Challenge ${o.name}`, go: () => void this.pick(o), d: d + .3 }); }
   }
   private async pick(o: Other) {
-    const i = await G.ui.choose(`Challenge ${o.name}`, ['Chess', 'Mog battle', 'Never mind']); if (i < 0 || i > 1 || !G.net.on || G.net.lost || this.match || this.asking) return;
-    const r = await G.net.duel({ op: 'ask', to: o.info.pid, game: i ? 'mog' : 'chess' }); if (r.ok && r.id) { this.asking = r.id; this.askedName = o.name; G.ui.toast(`Asked ${o.name} to play ${NAME[i ? 'mog' : 'chess']}. They have 20 seconds.`, 'note'); return; }
+    const i = await G.ui.choose(`Challenge ${o.name}`, [...OFFER.map(q => q[1]), 'Never mind']), kind = OFFER[i]?.[0]; if (!kind || !G.net.on || G.net.lost || this.match || this.asking) return;
+    const r = await G.net.duel({ op: 'ask', to: o.info.pid, game: kind }); if (r.ok && r.id) { this.asking = r.id; this.askedName = o.name; G.ui.toast(`Asked ${o.name} to play ${NAME[kind]}. They have 20 seconds.`, 'note'); return; }
     G.ui.toast(r.err === 'busy' ? `${o.name} is busy right now.` : r.err === 'slow' ? 'Give it a moment between challenges.' : r.err === 'mode' ? `Challenges are not open ${WORDS.onThis}.` : 'Could not reach them.', 'warn');
   }
   /** What the server says. */
@@ -58,7 +61,7 @@ export class Duels {
     else if (d.op === 'start') this.start(d); else if (d.op === 'msg' && d.id === this.match?.id) this.match.hear(d);
   }
   private async asked(d: Wire) {
-    const who = G.net.members.get(d.from ?? ''); if (!who || !this.free() || this.incoming || this.asking) { void G.net.duel({ op: 'no', id: d.id }); return; }
+    const who = G.net.members.get(d.from ?? ''); if (!who || !OFFER.some(q => q[0] === (d.game ?? 'chess')) || !this.free() || this.incoming || this.asking) { void G.net.duel({ op: 'no', id: d.id }); return; }
     this.incoming = d.id; G.snd.ui('click'); const i = await G.ui.choose(`${who.name} challenges you to ${NAME[d.game ?? 'chess']}`, ['Accept', 'Not now']); if (this.incoming !== d.id) return; this.incoming = '';
     if (i !== 0) { void G.net.duel({ op: 'no', id: d.id }); return; } const r = await G.net.duel({ op: 'yes', id: d.id }); if (!r.ok) G.ui.toast('Too late. They are not waiting any more.', 'warn');
   }
