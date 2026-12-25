@@ -73,7 +73,7 @@
 .pav .veil[data-kind=pause] .pm:before{display:none}.pav #ui .veil[data-kind=pause] .pm .btn:after{content:'';position:absolute;z-index:-1;left:-21.500px;top:0;bottom:0;width:3px;background:#eef3ef99}}
 
 /* the full map */
-.pav .map{background:#a8d1d4}.pav #ui .mside{border-radius:18px;padding:20px 20px 18px;box-shadow:0 10px 34px #0b253059}.pav #ui .mside h2{font-size:calc(28px*var(--k));font-weight:800}.pav .credit{background:#f6f2e3d9;color:var(--ink)}
+.pav .map{background:#a8d1d4}.pav #ui .mside{border-radius:18px;padding:20px 20px 18px;box-shadow:0 10px 34px #0b253059}.pav #ui .mside .res small{display:block}.pav #ui .mside h2{font-size:calc(28px*var(--k));font-weight:800}.pav .credit{background:#f6f2e3d9;color:var(--ink)}
 
 /* the touch layout keeps its own places (src/controls/controls.css) */
 .pav #ui[data-input=touch] .stat{width:200px;transform:scale(.86);transform-origin:100% 0}.pav #ui[data-input=touch] .place{display:none}.pav #ui[data-input=touch] .race{top:158px}.pav #ui[data-input=touch] .feed{top:112px}
@@ -81,3 +81,5 @@
 .pav #ui[data-input=touch]:has(.ph) :is(.race,.prm){visibility:hidden}
 /* solid backgrounds, from the settings: glass becomes paint */
 .pav:has(#ui.solid){--glass:#0b2530}.pav #ui.solid .place{background:var(--board)}.pav #ui.solid .stat{padding:10px 16px 34px}
+/* Mapillary's logo is white: it sits on a dark tile, unchanged (mapcredit.ts) */
+.mly{display:inline-block;background:#05262b;border-radius:4px;padding:3px 7px;line-height:0;vertical-align:middle;pointer-events:auto}.mly img{height:14px;width:61px}.cr .mly{margin:3px 0 5px;padding:6px 10px}.cr .mly img{height:20px;width:87px}

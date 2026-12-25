@@ -4,17 +4,17 @@ set -eu
 [ "$(id -u)" = 0 ] || { echo "Run this as root" >&2; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 unattended-upgrades ufw age openssl
+DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 unattended-upgrades ufw age curl openssl
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443/tcp && ufw --force enable
 systemctl enable --now docker unattended-upgrades
 mkdir -p /opt/pa-vacation
 install -d -o 1000 -g 1000 -m 700 /opt/pa-vacation/data # the game runs as user 1000 inside its container
 cp "$here/compose.yaml" "$here/Caddyfile" /opt/pa-vacation/
-install -m 700 "$here/backup.sh" /opt/pa-vacation/
+install -m 700 "$here/backup.sh" "$here/backup-check.sh" /opt/pa-vacation/
 [ -f /opt/pa-vacation/backup.env ] || install -m 600 "$here/backup.env.example" /opt/pa-vacation/backup.env
 if [ ! -f /opt/pa-vacation/.env ]; then
   install -m 600 "$here/env.example" /opt/pa-vacation/.env
-  sed -i "s/^OWNER_TOKEN=$/OWNER_TOKEN=$(openssl rand -hex 24)/" /opt/pa-vacation/.env
+  sed -i "s/^OWNER_TOKEN=$/OWNER_TOKEN=$(openssl rand -hex 24)/; s/^ADDRESS_KEY=$/ADDRESS_KEY=$(openssl rand -hex 32)/" /opt/pa-vacation/.env
 fi
 
 # Signing in to the server takes a key: passwords get guessed at all day. Only when a key is there, so that nobody is locked out.
@@ -63,6 +63,25 @@ cat > /etc/systemd/system/pa-backup.timer <<'END'
 Description=Back up PA-Vacation accounts every night
 [Timer]
 OnCalendar=*-*-* 11:30:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+END
+# Warns the owner when no backup came. Off until: systemctl enable --now pa-backup-check.timer
+cat > /etc/systemd/system/pa-backup-check.service <<'END'
+[Unit]
+Description=Warn when PA-Vacation accounts were not backed up
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/pa-vacation/backup-check.sh
+END
+cat > /etc/systemd/system/pa-backup-check.timer <<'END'
+[Unit]
+Description=Look every day whether PA-Vacation accounts were backed up
+[Timer]
+OnCalendar=*-*-* 12:00:00 UTC
 Persistent=true
 [Install]
 WantedBy=timers.target
