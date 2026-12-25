@@ -5,12 +5,13 @@ import type { Info } from '../net/net';
 import { btn, h } from '../ui/dom';
 import { face } from '../ui/social';
 import { WORDS } from '../regions/words';
+import { penalty, type Penalty } from './penalty';
 
 export interface Friend { ref: string; name: string; on: boolean; /** Set when they are on this very server. */ pid?: string; /** Set when they can be joined. */ code?: string }
 interface List { ok: boolean; friends: Friend[]; blocks: { ref: string; name: string }[]; /** Who here this player has blocked. */ hide?: string[] }
-type Msg = { op: 'hide'; pid: string } | { op: 'show'; pid: string } | { op: 'ask'; pid: string; name: string } | { op: 'friends'; name?: string };
+type Msg = { op: 'hide'; pid: string } | { op: 'show'; pid: string } | { op: 'ask'; pid: string; name: string } | { op: 'friends'; name?: string } | Penalty;
 /** Reasons for a report, in the order they are offered. The ids are the server's (WHY in server/social.js). */
-export const REASONS: [string, string][] = [['harassment', 'Harassment or threats'], ['hate', 'Hate speech'], ['sexual', 'Sexual content'], ['voice', 'Abuse in voice chat'], ['underage', 'This player seems to be under 18'], ['cheating', 'Cheating'], ['other', 'Something else']];
+export const REASONS: [string, string][] = [['harassment', 'Harassment or bullying'], ['threats', 'Threats or danger to someone'], ['hate', 'Hate speech'], ['sexual', 'Sexual content'], ['private', 'Sharing someone’s private details'], ['voice', 'Abuse in voice chat'], ['underage', 'This player seems to be under 18'], ['cheating', 'Cheating'], ['other', 'Something else']];
 const tone = REGION.id === 'pa' ? 'Meet at City Pier?' : 'Meet up?';
 /** Lines to say with one press. */
 export const QUICK = ['Hi!', 'Follow me', 'Want a ride?', tone, 'Race you!', 'Nice!', 'Thanks!', 'Be right back', 'Bye!'];
@@ -22,7 +23,7 @@ class Friends {
   /** The lists before a seat is taken, for the server list. */
   async hello() { const r = await G.net.hello() as unknown as List; if (r.ok) this.list = r; return this.list; }
   recv(d: Msg) {
-    if (d.op === 'hide') G.others?.hide(d.pid, true); else if (d.op === 'show') G.others?.hide(d.pid, false);
+    if (d.op === 'warn' || d.op === 'mute' || d.op === 'unmute') penalty(d); else if (d.op === 'hide') G.others?.hide(d.pid, true); else if (d.op === 'show') G.others?.hide(d.pid, false);
     else if (d.op === 'ask') { this.wants.set(d.pid, d.name); G.snd.ui('found'); G.ui.soc.say(null, `${d.name} wants to be friends.`, { t: 'Accept', go: () => void this.add({ pid: d.pid, name: d.name }), on: () => this.wants.has(d.pid) && G.net.members.has(d.pid) }); G.ui.soc.again(); }
     else { if (d.name) { G.snd.ui('found'); G.ui.toast(`You and ${d.name} are now friends`); } void this.load(); }
   }
@@ -44,7 +45,7 @@ class Friends {
   report(m: Info) {
     const { b } = G.ui.paper('report', `Report ${m.name}`, true), g = h('div', 'pm'), note = h('input', 'fld'); note.maxLength = 300; note.placeholder = 'Anything to add? (optional)'; note.ariaLabel = 'Anything to add'; note.autocomplete = 'off';
     const send = async (why: string) => { const r = await G.net.social({ op: 'report', pid: m.pid, why, note: note.value }); G.ui.dropTop(); if (!r.ok) { G.ui.toast(r.err === 'slow' ? 'You have sent a lot of reports. Try again later.' : 'Could not send the report. They may have left.', 'warn'); return; } if (!G.others.blocked.has(m.pid) && await G.ui.choose('Thank you. The report was sent.', [`Block ${m.name} too`, 'Close']) === 0) await this.block(m, true); };
-    b.append(h('p', 'sub', 'Their last lines of chat go with it. They are not told who reported them.'), note, g); for (const [k, t] of REASONS) g.append(btn(t, () => void send(k), 'btn alt'));
+    b.append(h('p', 'sub', 'Their last lines of chat go with it. They are not told who reported them. If someone is in danger, call 911 first.'), note, g); for (const [k, t] of REASONS) g.append(btn(t, () => void send(k), 'btn alt'));
   }
   /** The Friends page of the People app. li is the phone's own row. */
   page(li: (icon: HTMLElement | null, t: string, sub: string, act?: [string, () => void]) => HTMLElement): HTMLElement[] {

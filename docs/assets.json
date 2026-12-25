@@ -2014,17 +2014,6 @@
   "changes": "simplified, fitted to our bodies, texture resized"
  },
  {
-  "id": "elvs_scruffy_beard1",
-  "use": "the beard and moustache of the people of Port Angeles",
-  "title": "Scruffy beard (MakeHuman bodyparts06 pack)",
-  "source": "https://static.makehumancommunity.org/assets/assetpacks/bodyparts06.html",
-  "license": "CC BY 4.0",
-  "authors": [
-   "Elvaerwyn"
-  ],
-  "changes": "simplified, fitted to our bodies, trimmed, texture made neutral for dyeing"
- },
- {
   "id": "elvs_hair",
   "use": "hair styles of the people of Port Angeles",
   "title": "Hair: Maxwell, Short Side Do, Braided Rows, Ashley May, Short Daisy, Hazel, Lara, Micky Afro (MakeHuman hair02 pack)",
@@ -2050,7 +2039,7 @@
    "Mindfront",
    "cutoff3d"
   ],
-  "changes": "simplified, fitted to our bodies, skins resized and toned"
+  "changes": "simplified, fitted to our bodies, skins resized, moved to six even tones and painted over where clothes always cover them"
  },
  {
   "id": "dead_tree_trunk",

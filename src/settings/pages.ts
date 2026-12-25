@@ -8,7 +8,7 @@ import { TRACKS } from '../audio/sound';
 import { account } from '../account/account';
 import { panel } from '../account/panel';
 import { friends } from '../social/friends';
-import { answer } from '../social/me';
+import { answer, open } from '../social/me';
 import { WORDS } from '../regions/words';
 import { PACE, ranked, type AccessibilityConfig } from '../skate/contracts/settings';
 import { btn, h, seg } from '../ui/dom';
@@ -117,6 +117,8 @@ const access = (): Group[] => [
     say('', ranked(S()) ? 'With these settings your runs count on shared boards.' : 'Runs with help or another length do not count on shared boards. Stories, goals and unlocks always count.', { w: 'skateboard ranked leaderboard' }) ] },
   { n: 'Skateboard view', rows: [{ t: 'Camera', d: 'Not in use yet.', w: 'skateboard', k: ['skate'], el: some(() => S().camera, v => { S().camera = v as 'near'; }, [['near', 'Near'], ['far', 'Far'], ['low', 'Low']]) }, { t: 'Wider view', d: 'Added to the field of view while skating.', w: 'skateboard fov', k: ['skate'], el: range(() => S().fov, v => { S().fov = v; }, 0, 30, 1, v => `${v}°`) }, skh('Score', 'score'), skh('Balance meter', 'balance'), skh('Special meter', 'special'), skh('Trick names', 'trickNames')] },
 ];
+/** A page of its own, in a new tab. */
+const leaf = (t: string, f: string, w: string): Row => ({ t, w, el: () => { const a = h('a', 'btn alt', 'Read'); a.href = f; a.target = '_blank'; a.rel = 'noopener'; return a; } });
 const online = (): Group[] => [
   { n: 'Chat', rows: [ck('Show chat', 'chat', { d: 'Messages above the small map.', w: 'text messages' }), { ...ck('Profanity filter', 'mild', { d: 'Swear words in chat show as stars, only for you. Slurs, links and phone numbers are hidden either way.', w: 'hide swearing swear bad words language censor' }), el: tick(() => G.set.mild, v => { G.set.mild = v; void G.net.social({ op: 'prefs', strict: v }); }) }, ck('Names above players', 'tags', { w: 'name tags nametags' })] },
   { n: 'Blocked players', d: 'You do not see them, and neither of you gets the other’s chat or voice.', rows: [
@@ -124,9 +126,10 @@ const online = (): Group[] => [
     say(friends.list.ok ? 'Nobody is blocked' : 'Your list is on the server', friends.list.ok ? '' : answer() === 'yes' ? 'It shows here when the server can be reached.' : 'It shows here once you have played online.', { if: () => !friends.list.blocks.length, w: 'block list blocklist' }),
     go('People here', 'Open', x => { x.ui.closeAll(); x.ui.soc.people(); }, { if: () => G.playing && !!G.net?.on, d: 'Mute, block or report someone.', w: 'report mute block players' }) ] },
   { n: 'Privacy', rows: [
-    say('Your age', answer() === 'yes' ? 'You answered the age question. Online play and voice chat are open to you.' : answer() === 'no' ? 'Online play is not open on this device. Playing alone is.' : 'You are asked once, before you first play online.', { w: 'age birthday 18 adult' }),
+    say('Your age and state', open() === 'yes' ? 'You answered the questions about your age and your state. Online play and voice chat are open to you.' : open() === 'no' ? 'Online play is not open on this device. Playing alone is.' : 'Before you play online you are asked for your date of birth and your state, and to agree to the player rules. The state is asked again every three months.', { w: 'age birthday 18 adult state place' }),
+    leaf('Player rules and terms', 'terms.html', 'rules terms conduct ban mute appeal'),
     say('Your voice', 'Goes through the game server and is not recorded there. Other players never see your internet address. Voice chat is under Audio.', { w: 'voice privacy ip microphone' }),
-    { t: 'Privacy notice', w: 'privacy policy data', el: () => { const a = h('a', 'btn alt', 'Read'); a.href = 'privacy.html'; a.target = '_blank'; a.rel = 'noopener'; return a; } } ] },
+    leaf('Privacy notice', 'privacy.html', 'privacy policy data') ] },
 ];
 const acct = (): Group[] => [
   { n: 'You', rows: [
