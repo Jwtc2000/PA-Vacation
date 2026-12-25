@@ -24,9 +24,12 @@ const NEAR = 8, MAX = 1e9, SAVE_MS = 10000, DAY_CASH = 'cash';
 
 /** The townspeople who have a name (src/regions/pa/folk/cast.ts). */
 const FOLK = ['hazel', 'bram', 'mabel', 'desmond', 'ines', 'winslow', 'greta', 'rufus', 'yolanda', 'clement', 'bea', 'otto', 'priscilla', 'hollis', 'vera', 'teo', 'simone', 'percy', 'noreen', 'jasper'];
-/** The most that one report of something only the browser saw may bring. cash, xp: each time. day: times a day. cashDay: the same for money alone. gap: seconds between two. once: only ever once. in: the source has a name after the colon, one of these. */
+/** The odd things hidden around town (src/regions/pa/eggs/list.ts). */
+const ODD = ['duck', 'knock', 'troll', 'phone', 'gnome', 'serpent', 'tall', 'mail', 'chair', 'bell', 'gull', 'snowman'];
+/** The most that one report of something only the browser saw may bring. cash, xp: each time. day: times a day. cashDay: the same for money alone. gap: seconds between two. once: only ever once. in: the source has a name after the colon, one of these. at: the player has to be there. */
 export const EARN = {
   caper: { cash: 250, once: true }, dot: { cash: 50, once: true }, hush: { cash: 60, once: true }, light: { cash: 500, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
+  egg: { cash: 40, once: true, in: ODD, at: (m, id) => id === 'gull' ? byWater(m) : R.EGG_AT[id].some(q => near(m, ...q)) }, eggs: { cash: 600, once: true, if: b => ODD.every(id => b._.once['egg:' + id]) },
   whole: { cash: 600, once: true, in: ['hikes', 'animals', 'views', 'orcas', 'pools'] }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, crow: { cash: 1, day: 60, gap: 40 },
   guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK, if: (b, id) => (b._.folk?.[id] ?? 0) >= 4 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
 };
@@ -74,6 +77,8 @@ function did(b, k, n, now) {
 
 // ---------------- where the player is, from the checked movement (server/move.js)
 const at = m => m.state ? [m.state.readFloatLE(0), m.state.readFloatLE(8)] : null, near = (m, x, z, r = NEAR) => { const p = at(m); return !!p && Math.hypot(p[0] - x, p[1] - z) < r; };
+/** Water within a few steps of a player in Port Angeles. */
+const byWater = m => { const p = at(m), g = ground('pa'); return !!p && [12, 28, 45, R.EGG_WATER].some(r => Array.from({ length: 12 }, (_, i) => i * Math.PI / 6).some(a => g.depth(p[0] + Math.sin(a) * r, p[1] + Math.cos(a) * r) > 0)); };
 const DRIVING = 8, HOW = { 0: 'foot', 1: 'ride', 2: 'ride', 3: 'ride', 8: 'drive' }, went = m => m.went ??= { foot: 0, ride: 0, drive: 0, all: 0, from: {} };
 /** Counts the metres of an accepted movement. Called before m.state becomes q. */
 /** The mode of somebody under a parachute. */ const GLIDE = 6;
@@ -194,7 +199,7 @@ const ANY = {
       const h = R.HIKES.find(q => q.n === id), f = money ? 'guide$' : 'guide'; if (h) { let n = Infinity; const p = at(m); if (p) for (let j = 0; j < h.p.length; j += 2) n = Math.min(n, Math.hypot(h.p[j] - p[0], h.p[j + 1] - p[1])); if (n > 80) return no('far'); const one = may(b, `${f}:${id}`, { once: true }, now); if (!one && !may(b, `${f}:${id}`, { day: 1 }, now)) return no('slow'); take(money ? one ? R.hikePay(h) : Math.round(R.hikePay(h) / 4) : one ? 40 : 10); }
       else { const left = 900 - (b._.n[DAY_CASH] ?? 0); if (money && left <= 0 || !may(b, f, EARN.guide, now)) return no('slow'); const n = money ? Math.min(EARN.guide.cash, left) : EARN.guide.xp; if (money) b._.n[DAY_CASH] = (b._.n[DAY_CASH] ?? 0) + Math.min(d.d, n); take(n); } if (!money) did(b, 'wild', 1, now); return;
     }
-    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b, id)) return no('no'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max); if (k === 'folk') give(b._.folk ??= {}, id, 1); // a present comes only after talks on four days
+    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b, id)) return no('no'); if (q.at && !q.at(m, id)) return no('far'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max); if (k === 'folk') give(b._.folk ??= {}, id, 1); // a present comes only after talks on four days
   },
   /** Things worth nothing by themselves. */
   note(b, m, d) {

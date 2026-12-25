@@ -4947,4 +4947,116 @@ HIKES.flatMap((h) => {
 	});
 });
 const pay = (h) => Math.round((40 + h.len * (h.hard === "Hard" ? .09 : .05)) / 5) * 5;
-export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BACK, BUYER, CARD, DYES, EACH, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, FLOORS, FOREVER, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WALLS, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, earned, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, owns, potPlace, price, realClock, refund, roll, sell, shrink, pay$1 as skillPay, stars, weigh };
+// src/regions/pa/eggs/list.ts
+const POOL = {
+	x: 110.6,
+	z: -70.6,
+	y: 5.27
+};
+const GRATE = {
+	x: -130,
+	z: -158.2
+};
+const TROLL = {
+	x: -1064,
+	z: 317,
+	yaw: 2.58
+};
+const PHONE = {
+	hike: "forest",
+	s: 900,
+	off: -13
+};
+const SNOWMAN = {
+	hike: "high",
+	s: 500,
+	off: 5
+};
+const GNOME = [
+	{
+		x: 716,
+		z: 818,
+		card: "“Gone to see the art. They hang it on trees there. Back never.”"
+	},
+	{
+		x: 952,
+		z: 1506,
+		card: "“Off to the far end of the Hook to watch the ships. Packed a sandwich.”"
+	},
+	{
+		x: 166,
+		z: -2590,
+		card: "“Too much sea. Gone up to walk the rim of the ridge. Mind the deer.”"
+	},
+	{
+		x: -4832.6,
+		z: 16328.2,
+		card: "“You followed me the whole way. Nobody has ever followed me. Thank you.”"
+	}
+];
+const TALL$1 = [
+	{
+		x: -27,
+		z: 8968
+	},
+	{
+		x: -220,
+		z: 5582
+	},
+	{
+		x: 708,
+		z: 6996
+	}
+];
+const MAIL = {
+	x: 2750,
+	z: -2950
+};
+const CHAIR = {
+	x: -500,
+	y: 640,
+	z: -1100
+};
+const COURT = {
+	x: -160,
+	z: 265,
+	r: 170
+};
+// src/regions/pa/eggs/where.ts
+const spotOn = (q) => {
+	const p = along$1(HIKES.find((k) => k.id === q.hike).p, q.s);
+	return {
+		x: p.x - p.uz * q.off,
+		z: p.z + p.ux * q.off,
+		yaw: Math.atan2(p.uz * Math.sign(q.off), -p.ux * Math.sign(q.off))
+	};
+};
+const by = (r, ...L) => L.map((q) => [
+	q.x,
+	q.z,
+	r
+]);
+const EGG_AT = {
+	duck: by(40, POOL),
+	knock: by(30, GRATE),
+	troll: by(40, TROLL),
+	phone: by(40, spotOn(PHONE)),
+	gnome: by(40, GNOME.at(-1)),
+	tall: by(150, ...TALL$1),
+	mail: by(80, MAIL),
+	chair: by(400, CHAIR),
+	bell: by(COURT.r * 1.4 + 60, COURT),
+	snowman: by(140, spotOn(SNOWMAN)),
+	serpent: by(700, ...[
+		-600,
+		-150,
+		300,
+		750,
+		1200
+	].map((x) => ({
+		x,
+		z: -2950
+	})))
+};
+const EGG_WATER = 60;
+export { AIR, TALL as AIR_TALL, WIDE as AIR_WIDE, BACK, BUYER, CARD, DYES, EACH, EGG_AT, EGG_WATER, FEE, KINDS as FIND_KINDS, PAY as FIND_PAY, SET as FIND_SET, XP as FIND_XP, FLOORS, FOREVER, NEAR as GATHER_NEAR, PAY$1 as GATHER_PAY, STAY as GATHER_STAY, XP$1 as GATHER_XP, GIGS, HIKES, HOMES, TARGETS as JUMPS, RINGS as JUMP_RINGS, PAY$2 as PAY, PETS, PIECES, POT, RACES, RESPRAY, RODS, SEA_POT, SHOP, SIGHTS, BONUS as SIGHTS_BONUS, SKILLS, SPOTS, STAMPS, START_MONEY, STAY$1 as STAY, TEND, WALLS, WEEK, XP$2 as XP, airKm, shared as airStops, bite, crate, earned, draw as errands, kind as findKind, draw$1 as findsOn, fits, frame, fulfil, slot as gathering, grow, haul, pay as hikePay, holds, hooked, kind$1 as kind, levelAt, levelOf, book as line, makes, mend, order, over, owns, potPlace, price, realClock, refund, roll, sell, shrink, pay$1 as skillPay, stars, weigh };
