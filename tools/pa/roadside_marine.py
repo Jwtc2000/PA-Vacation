@@ -52,7 +52,7 @@ def marine(R, L, D):
     R.thing('sign', *at(-1298.4, 5.2), E(-1298.4), [2.7], b=[dict(board(.76, .76, 2.25, GOLD, INK, ['TRUCKS', '\u25e3']), f='dia'), board(.3, .42, 1.45, WHITE, RED, ['NO', 'PARKING', 'THIS', 'SIDE'], 1)])
     R.thing('sign', *at(-1295, -2.6), E(-1295), [0], b=[board(.3, .45, 1.7, WHITE, RED, ['NO', 'PARKING', 'BIKE', 'LANE'], 1)])
     for f in (E, W): R.thing('sign', *at(-1273, 2.6), f(-1273), [1.9], b=[board(1.2, .6, 1.55, GOLD, INK, ['<<<' if f is E else '>>>'], 1)])
-    R.thing('slab', *at(-1272, 2.6), E(-1272), [2.2, .22, 7.6], c='#b99a2c')                                                                               # the yellow island between the two halves of the marina road
+    R.thing('slab', *at(-1272, 2.6), E(-1272), [1.3, .2, 6], c='#b99a2c')                                                                               # the yellow island between the two halves of the marina road
     R.thing('board', *at(-1995.5, -5.6), W(-1995.5), [1.5, .5], b=[board(.95, .7, 1.1, '#e3e4df', INK, [])]); R.thing('board', *at(-1994.2, -6.6), W(-1994.2), [1.5, .5], b=[board(.95, .7, 1.1, '#e3e4df', INK, [])])
     R.thing('steelbox', *at(-1300, -11.5), S(-1300), [.95, 4.2, .3], c='#dcdedb')                                                                             # the marina's white sign tower, its words left off
     # ---- single things
