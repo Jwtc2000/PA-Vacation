@@ -13,6 +13,7 @@ import { dormers } from '../regions/pa/dormers';
 import { lampsAround } from '../regions/pa/lamps';
 import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
+import { flares, widthAt } from '../regions/pa/taper';
 import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta, type ChunkData, type BData, type RData, type AData } from './types';
 import { Geo, Col, rgb, type V3, type GeoOut } from './geo';
 import { toned, yardFence } from '../regions/pa/fences';
@@ -271,7 +272,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   const x0 = cx * CH, z0 = cz * CH, mk = () => { const c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!; c.fillStyle = '#000'; c.fillRect(0, 0, n, n); const s = (n - 2) / CH; c.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s); c.lineJoin = 'round'; return c; };
   const a = mk(), b = mk(), p = mk(), path = (c: Ctx, q: number[], close: boolean) => { c.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); if (close) c.closePath(); };
   const both = (k: string, f: (c: Ctx) => void) => { a.fillStyle = a.strokeStyle = K1[k] ?? '#000'; b.fillStyle = b.strokeStyle = (!R.uw && PA_K2[k]) || (K2[k] ?? '#000'); f(a); f(b); };
-  if (!R.uw) for (const r of d.r ?? []) if (!r.sv && r.k === 'A' && !['ser', 'foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) { both('D', c => { c.lineWidth = r.w + .3; c.lineCap = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); }); } // PA-Vacation: grass grows up to the curb, as street photos show, and none shows through the joint
+  if (!R.uw) for (const r of d.r ?? []) if (!r.sv && r.k === 'A' && !['ser', 'foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) { both('D', c => { c.lineWidth = r.w + .3; c.lineCap = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); for (const f of flares(r, .3)) { c.beginPath(); path(c, f, true); c.fill(); } }); } // PA-Vacation: grass grows up to the curb, as street photos show, and none shows through the joint
   for (const r of d.r ?? []) if (r.tn) both('D', c => { c.lineWidth = 11.6; c.lineCap = 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); }); // bare ground in a tunnel
   for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && !q.gr && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
   for (const q of d.b ?? []) { const ov = q.ov ?? recess(q); if (ov) both('C', c => { for (const o of ov.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } }); }
@@ -292,7 +293,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   const road = (r: RData) => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c), rs = (d.r ?? []).slice().sort((u, v) => (road(u) ? 1 : 0) - (road(v) ? 1 : 0) || u.w - v.w);
   // U District shopping streets are paved from the kerb to the shop fronts, with no planting strip
   if (R.uw) for (const r of rs) if (['sec', 'ter', 'pri'].includes(r.c) && r.p[0] < -520 && r.p[1] < 330 && r.p[1] > -760) both('C', c => { c.lineWidth = r.w + 9; c.lineCap = 'butt'; c.lineJoin = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); });
-  for (const r of rs) { if (r.x) continue; both(r.m ? 'M' : r.k, c => { c.lineWidth = r.w; c.lineCap = road(r) ? 'round' : 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); }); if (road(r)) { p.strokeStyle = '#000'; p.lineWidth = r.w - .3; p.beginPath(); path(p, r.p, false); p.stroke(); } }
+  for (const r of rs) { if (r.x) continue; both(r.m ? 'M' : r.k, c => { c.lineWidth = r.w; c.lineCap = road(r) ? 'round' : 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); if (road(r)) for (const f of flares(r)) { c.beginPath(); path(c, f, true); c.fill(); } }); if (road(r)) { p.strokeStyle = '#000'; p.lineWidth = r.w - .3; p.beginPath(); path(p, r.p, false); p.stroke(); p.fillStyle = '#000'; for (const f of flares(r, -.3)) { p.beginPath(); path(p, f, true); p.fill(); } } }
   p.lineCap = 'butt';
   if (d.l) { // stalls: a line between each pair, open towards the aisle
     p.strokeStyle = '#f00'; p.lineWidth = .2; p.beginPath();
@@ -397,20 +398,21 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
   const roads = (d.r ?? []).filter(r => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)), segs = roads.flatMap((r, ri) => { const q = pts(r.p); return q.slice(1).map((b, i) => [q[i][0], q[i][1], b[0], b[1], r.w / 2, ri] as const); });
   const x0 = cx * CH, z0 = cz * CH, drives = (d.a ?? []).filter(a => a.dw), lots = R.uw ? [] : (d.a ?? []).filter(a => a.k === 'P'), kerb = (x: number, z: number) => g.set(P('concrete'), R.uw ? [188, 186, 179] : oldKerb(x, z)); kerb(0, 0);
   roads.forEach((r, ri) => {
-    if (r.sv || r.mt || r.c[0] === 'm' || r.k !== 'A') return; const q = pts(r.p);
+    if (r.sv || r.mt || r.c[0] === 'm' || r.k !== 'A') return; const q = pts(r.p); let run = 0; const long = q.slice(1).reduce((v, b, i) => v + Math.hypot(b[0] - q[i][0], b[1] - q[i][1]), 0);
     for (let i = 0; i + 1 < q.length; i++) {
       const [ax, az] = q[i], [bx, bz] = q[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .4) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, n = Math.ceil(L / 2), s = L / n;
       const ramp = (x: number, z: number) => !!d.cr?.some(c => Math.hypot(c[0] - x, c[1] - z) < 1.05);
       for (const sd of [1, -1]) for (let k = 0; k < n; k++) {
-        const o = (r.w / 2 + .08) * sd, x = ax + ux * s * (k + .5) - uz * o, z = az + uz * s * (k + .5) + ux * o; if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH) continue;
+        const o = (widthAt(r, run + s * (k + .5), long) / 2 + .08) * sd, x = ax + ux * s * (k + .5) - uz * o, z = az + uz * s * (k + .5) + ux * o; if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH) continue;
         let ok = true; for (const e of segs) { if (e[5] === ri && e[0] === ax && e[1] === az) continue; const dx = e[2] - e[0], dz = e[3] - e[1], t = Math.min(1, Math.max(0, ((x - e[0]) * dx + (z - e[1]) * dz) / (dx * dx + dz * dz || 1))), lim = e[4] + (e[5] === ri ? -.02 : 1.1); if ((x - e[0] - dx * t) ** 2 + (z - e[1] - dz * t) ** 2 < lim * lim) { ok = false; break; } }
         if (ok) { for (const c of d.r ?? []) if (c.x) { for (let m = 0; m < c.p.length; m += 2) if (Math.abs(c.p[m] - x) < 1.9 && Math.abs(c.p[m + 1] - z) < 1.9) ok = false; } }
         if (ok && r.c === 'ser' && lots.some(a => inPoly(x - uz * .6 * sd, z + ux * .6 * sd, a.p) && !a.h?.some(h => inPoly(x - uz * .6 * sd, z + ux * .6 * sd, h)))) continue; // PA-Vacation: no curb between an aisle and the stalls beside it
         if (!ok || drives.some(a => inPoly(x - uz * .7 * sd, z + ux * .7 * sd, a.p)) || ramp(x, z)) continue; // PA-Vacation: the kerb is dropped at a driveway and a ramp
         const ya = T.at(x - ux * s / 2, z - uz * s / 2), yb = T.at(x + ux * s / 2, z + uz * s / 2), h = ramp(x - ux * s, z - uz * s) ? 0 : .14, H = ramp(x + ux * s, z + uz * s) ? 0 : .14 /* it comes down to a ramp */, e = (a: number, b: number, y: number): V3 => [x + ux * a * s / 2 - uz * b * sd, y, z + uz * a * s / 2 + ux * b * sd];
-        const paint = d.kp && painted(d.kp, x, z, ux, uz); if (paint === 'n') continue; if (paint) g.set(P('plaster'), worn(paint, x, z)); else kerb(x, z);
+        const paint = d.kp && painted(d.kp, x, z, ux, uz); if (paint === 'n' || paint === 'f') continue; if (paint) g.set(P('plaster'), worn(paint, x, z)); else kerb(x, z);
         g.quad(e(-1, -.08, ya + h), e(1, -.08, yb + H), e(1, .1, yb + H), e(-1, .1, ya + h), [0, 1, 0], [0, 0, s, 0, s, .2, 0, .2]); g.quad(e(-1, -.08, ya - .1), e(1, -.08, yb - .1), e(1, -.08, yb + H), e(-1, -.08, ya + h), [uz * sd, 0, -ux * sd], [0, 0, s, 0, s, .2, 0, .2]);
       }
+      run += L;
     }
   });
   if (!R.uw && near) for (const r of d.r ?? []) if (r.lm?.some((k, i) => i % 2 === 0 && k > 8)) onRoad(r.p, r.lm, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH, (q, c) => { g.set(P('plaster'), c); g.quad(q[0], q[1], q[2], q[3], [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1]); }); // PA-Vacation: crisp edge lines and raised markers

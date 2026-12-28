@@ -27,5 +27,5 @@ if __name__ == '__main__':
     for p in P:
         new = f(p['n'])
         if new != p['n']: n += 1; p['n'] = new
-    json.dump(P, open(path, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    sys.path.insert(0, os.path.join(HERE, 'pa')); from shared_lists import save; save(path, P)      # one sign on each line
     print(f'{n} of {len(P)} names changed in {path}')
