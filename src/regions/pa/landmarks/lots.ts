@@ -22,6 +22,9 @@ export const LOTS = {
   pumphouse: lot(3987187, -520, -360, .526, -.85, 5.35),
   warehouse: lot(457, -475.5, -342.5, .537, -.844, 5.15),
   hobbyshop: lot(270, -224.2, -336.4, .521, -.854, 5),
+  hotel: lot(11520, 201.57, -63.13, .5265, -.8502, 5),
+  hotelWing: lot(11521, 157, -35.8, .4286, -.9035, 5),
+  shingles: lot(100, 110.89, -117.64, -.5013, .8653, 5),
   winebar: lot(479, -230, -319.3, -.854, -.521, 5.5),
 } satisfies Record<string, Lot>;
 /** Wall corners of the landmarks people can walk into, from left to right as seen from outside: the rooms inside (stores/plans.ts) have to fit in them. */
