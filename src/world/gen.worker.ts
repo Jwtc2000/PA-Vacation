@@ -15,16 +15,18 @@ import { regionOf, type Region } from '../core/region';
 import { ShapeUtils, Vector2 } from 'three';
 import { flares, widthAt } from '../regions/pa/taper';
 import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta, type ChunkData, type BData, type RData, type AData } from './types';
-import { Geo, Col, rgb, type V3, type GeoOut } from './geo';
+import { Geo, Col, rgb, casters, type V3, type GeoOut } from './geo';
 import { toned, yardFence } from '../regions/pa/fences';
 import { STYLES, SID, LAYERS, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, hasFront, looks } from './ave';
 import { atFront } from '../game/front/keep';
+import { home } from './homes';
 import { packed, wallTrades } from '../regions/pa/goods';
 import { pierFoot } from '../regions/pa/shopfronts';
 import { BACK, dressBack, dressed, FASCIA, isBack, muralSpan } from '../regions/pa/backs';
 import { THEATER, cornice, theater } from '../regions/pa/oldtown';
 import { campusLooks, extrasOf, sideOf } from './campus';
+import { facOf, facLooks, edges, facade as campusFacade, specialRoof, upper } from './facades';
 import { Patch } from '../regions/pa/ridge';
 import { cleared, paths } from '../regions/pa/nature/ground';
 import { isRamp } from '../regions/pa/fleet/ramps';
@@ -45,7 +47,7 @@ import { cut, deck, openings, porch, recess, shut } from '../regions/pa/fronts';
 import { eaves, moss, roofing } from '../regions/pa/eaves';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; /** Ground under brush: x, z and length of rows 2 m deep (src/regions/pa/thicket.ts). */ shade?: number[]; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number; /** Its trade (src/regions/pa/goods.ts). */ t?: number }[] }
-export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[]; /** Lengths of yard fence, PANEL numbers each (src/regions/pa/fences.ts). */ fences?: number[] }
+export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; /** Index of what casts a shadow, near chunks only. */ cast?: Uint32Array; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[]; /** Lengths of yard fence, PANEL numbers each (src/regions/pa/fences.ts). */ fences?: number[] }
 
 let W: WorldMeta, T: Terrain, R: Region = regionOf(null), data = '', aveSign = 0;
 const CH = 128, CONC: V3 = [176, 172, 163], P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
@@ -117,21 +119,23 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   const steps = !R.uw && b.r.t === 'g' ? rises(b) : null, wallTop = top + parapet, own: number[] = [], ov = b.bg ? undefined : b.ov ?? recess(b, own), gapsAt = openings(b);
   // underside of the storeys that bridge a passage: high enough to walk below wherever the ground rises
   let under = 0; if (ov) { let hiG = -99; for (const o of ov.o) for (const [x, z] of pts(o.p)) hiG = Math.max(hiG, T.at(x, z)); under = b.po ? Math.min(y0 + 2.42, top - .3) : Math.min(Math.max(y0 + ov.n * fh - .3, hiG + 2.9), top - 1); } const high = new Set(ov?.hi);
+  const fac = R.uw ? facOf(b) : null /* PA-Vacation: our towns have their own fronts and houses (src/regions/pa) */, plant = fac ? fac.up ?? upper(fac, b.c) : undefined;
   const ring = (p: number[], low: number, hi: number, y: number, hole: boolean, roofY: number, floors: number, det: boolean, lift?: Set<number>) => {
+    if (fac && low === foot) campusFacade(b, fac, g, col, T, near, p, hole, foot, roofY, hi, lift, under);
     const q = pts(p), s = (areaOf(p) > 0 ? 1 : -1) * (hole ? -1 : 1);
     for (let i = 0; i < q.length; i++) {
       const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < .05 || p === b.p && steps?.whole.has(i) || b.po && p === ov?.p && steps?.whole.has(own[i])) continue;
-      const ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz * s, nz = -ux * s, edge = p === b.p ? i : b.po && p === ov?.p ? own[i] : -1, up = !!lift?.has(i), lo = up ? under : low;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz * s, nz = -ux * s, edge = p === b.p ? i : b.po && p === ov?.p ? own[i] : -1, up = !!lift?.has(i), lo = up ? under : low, done = !!fac && low === foot;
       const alt = R.uw && p === b.p ? sideOf(b.i, i) : undefined, bs = alt?.[1] ?? b.s, sw = STYLES[bs];
-      if (bs === 'finhall') { // Art Building, Stevens Way side: brick between concrete columns, two floors of concrete fins above
+      if (!done && bs === 'finhall') { // Art Building, Stevens Way side: brick between concrete columns, two floors of concrete fins above
         const m = y + fh * Math.ceil(floors / 2); g.set(SID.indexOf('brickmod'), rgb(alt![2]), L, fh, seed, floors); g.wall(ax, az, bx, bz, lo, m, nx, nz, y); g.set(SID.indexOf(bs), [184, 178, 164], L, fh, seed, floors); g.wall(ax + nx * .7, az + nz * .7, bx + nx * .7, bz + nz * .7, m, hi, nx, nz, y);
         g.set(P('concrete'), [184, 178, 164]); g.box((ax + bx) / 2 + nx * .35, m - .3, (az + bz) / 2 + nz * .35, L, .3, .9, ux, uz, true); g.box((ax + bx) / 2 + nx * .5, hi - .5, (az + bz) / 2 + nz * .5, L, .6, 1.4, ux, uz, true);
         if (near) { const k = Math.round(L / 5.8); for (let j = 0; j <= k; j++) { const t = j / k, x = ax + (bx - ax) * t + nx * .45, z = az + (bz - az) * t + nz * .45; g.box(x, foot, z, .55, m - foot, .6, ux, uz); g.box(x, m - 1, z, 1.5, .7, .6, ux, uz, true); } const f = Math.round(L / 1.45); for (let j = 0; j <= f; j++) { const t = j / f; g.box(ax + (bx - ax) * t + nx * .95, m, az + (bz - az) * t + nz * .95, .14, hi - m - .4, .5, ux, uz); } } continue;
       }
-      const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : sid, alt ? rgb(alt[2]) : p === b.p && b.mo?.cs?.[i] ? rgb(b.mo.cs[i]) : c, L, fh, seed + t, floors, b.r.t === 'f' && b.r.u.some(u => u.q && u.p === p) ? BARE : !hole && edge >= 0 && drawn(b, edge) ? siding(b) || plain(b, edge) ? BARE + ownWall(b) : BARE : !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
+      if (!done) { const shops = R.uw || hole || sw.store !== 1 ? [[0, L, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(sw, L)), face = (t: number) => g.set(alt ? SID.indexOf(bs) : low !== foot && plant ? SID.indexOf(plant[0]) : sid, alt ? rgb(alt[2]) : low !== foot && plant ? rgb(plant[1]) : p === b.p && b.mo?.cs?.[i] ? rgb(b.mo.cs[i]) : c, L, fh, seed + t, floors, b.r.t === 'f' && b.r.u.some(u => u.q && u.p === p) ? BARE : !hole && edge >= 0 && drawn(b, edge) ? siding(b) || plain(b, edge) ? BARE + ownWall(b) : BARE : !hole && p === b.p && isBack(b, i) ? BACK + mt : b.mo ? b.mo.flat ? FLATS : REST : mt); const way = near ? gaps(W, b, ax, az, bx, bz) : []; face(shops.length > 1 ? 0 : shops[0][2]);
       if (!hole && p === b.p && openBays(b, i).length) { for (const [p0, p1, h0, h1] of aroundBays(b, i, L, lo, hi, footing(ax, az, bx, bz, nx, nz, (x, z) => T.at(x, z)))) g.wall(ax + ux * p0, az + uz * p0, ax + ux * p1, az + uz * p1, h0, h1, nx, nz, y); }
       else if (way.length) openWall(g, way, ax, az, bx, bz, lo, hi, nx, nz, y); else if (shops.length < 2) g.wall(ax, az, bx, bz, lo, hi, nx, nz, y);
-      else for (const [p0, p1, t] of shops) { const P = (d: number, h: number): V3 => [ax + ux * d, h, az + uz * d]; face(t); g.quad(P(p0, lo), P(p1, lo), P(p1, hi), P(p0, hi), [nx, 0, nz], [p0, lo - y, p1, lo - y, p1, hi - y, p0, hi - y]); }
+      else for (const [p0, p1, t] of shops) { const P = (d: number, h: number): V3 => [ax + ux * d, h, az + uz * d]; face(t); g.quad(P(p0, lo), P(p1, lo), P(p1, hi), P(p0, hi), [nx, 0, nz], [p0, lo - y, p1, lo - y, p1, hi - y, p0, hi - y]); } }
       if (parapet || hi > roofY) {
         const t = .28; g.set(P('concrete'), shade(trim, .92));
         g.wall(bx - nx * t, bz - nz * t, ax - nx * t, az - nz * t, roofY, hi, -nx, -nz, roofY);
@@ -141,7 +145,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       if (FASCIA[b.i] && !hole && p === b.p) { g.set(P('plaster'), rgb(FASCIA[b.i])); g.box((ax + bx) / 2 + nx * .08, hi - .65, (az + bz) / 2 + nz * .08, L + .16, 1.45, .16, ux, uz, true); }
       if (!hole && p === b.p && drawn(b, i)) { facade(b, i, g, col, near, ax, az, bx, bz, nx, nz, lo, (x, z) => T.at(x, z), gaps(W, b, ax, az, bx, bz)); if (b.mo?.gate?.e !== i) continue; }
       if (b.mo && !hole && p === b.p) motelWall(b, i, g, col, near, ax, az, bx, bz, nx, nz, lo, y, hi, (x, z) => T.at(x, z), SIGNS);
-      if (!det || L < 1.2) continue;
+      if (done || !det || L < 1.2) continue;
       // at an inner corner a column as wide as 2w would reach into the building, so it stands clear of the corner
       const pr = q[(i + q.length - 1) % q.length], af = q[(i + 2) % q.length], inA = (ax - pr[0]) * nx + (az - pr[1]) * nz < -.01, inB = (af[0] - bx) * nx + (af[1] - bz) * nz > .01, at = (t: number, w: number) => Math.min(inB ? 1 - w / L : 1, Math.max(inA ? w / L : 0, t));
       if (up && b.po) continue; // porch() has its own
@@ -209,7 +213,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   if (col && b.s !== 'canopy') for (const r of [ov?.p ?? b.p, ...(b.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length], way = gaps(W, b, x, z, x2, z2); if (way.length) openCol(col, way, x, z, x2, z2, foot, wallTop); else if (r === b.p && openBays(b, i).length) { const L = Math.hypot(x2 - x, z2 - z), k = areaOf(r) > 0 ? 1 : -1, ux = (x2 - x) / L, uz = (z2 - z) / L; for (const [p0, p1, h0, h1] of aroundBays(b, i, L, foot, wallTop, footing(x, z, x2, z2, uz * k, -ux * k, (p, q) => T.at(p, q)))) col.wall(x + ux * p0, z + uz * p0, x + ux * p1, z + uz * p1, h0, h1); } else col.wall(x, z, x2, z2, r === ov?.p && high.has(i) ? under : foot, wallTop); }); }
   col?.flat(b.p, b.h, top); // roofs are solid: people land on them
   if (R.uw) extrasOf(b, g, col, T, near);
-  if (b.r.t === 'f') {
+  if (near && b.s === 'house' && fac && !b.uw) home(b, g, col, T, edges(b.p, areaOf(b.p) > 0 ? 1 : -1));
+  if (fac?.barrel && specialRoof(b, fac, g, col)) { /* done */ } else if (b.r.t === 'f') {
     g.set(P('gravelroof'), shade(rc, 1.05)); g.flat(b.p, b.h, top);
     for (const u of b.r.u) {
       const lo = b.g + u.y0, hi = b.g + u.y1, fl = Math.max(1, Math.round((hi - y0) / fh)); g.set(sid, c, 1, fh, seed, fl);
@@ -249,6 +254,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       if (hip) { const run = hw + e - rw, sn = Math.hypot(run, ry - ey); g.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry), [ux * s * (ry - ey) / sn, run / sn, uz * s * (ry - ey) / sn], [-hl, 0, hl, 0, 0, sn]); }
       else {
         if (!R.uw && (b.s === 'house' || siding(b))) clad(); else g.set(mt ? PLAIN + mt / STEP - 1 : P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
+        if (near && b.s === 'house' && ry - top > 1.7) { const w = Math.min(1, l * .14), hh = Math.min(1.15, (ry - top) * .42), y = top + .35, q = (t: number, o: number, yy: number) => { const v = p(s * hw, t, yy); return [v[0] + ux * s * o, yy, v[2] + uz * s * o] as V3; }, n: V3 = [ux * s, 0, uz * s]; g.set(P('plaster'), [232, 230, 221]); g.quad(q(-w / 2 - .13, .03, y - .13), q(w / 2 + .13, .03, y - .13), q(w / 2 + .13, .03, y + hh + .13), q(-w / 2 - .13, .03, y + hh + .13), n, [0, 0, w, 0, w, hh, 0, hh]); g.set(GLASS, [60, 64, 66], w, hh, 2); g.quad(q(-w / 2, .05, y), q(w / 2, .05, y), q(w / 2, .05, y + hh), q(-w / 2, .05, y + hh), n, [0, 0, w, 0, w, hh, 0, hh]); }
         if (near) { g.set(P('concrete'), b.s === 'house' ? [226, 222, 212] : trim); for (const t of [1, -1]) { const A = p(s * (hw + e + .02), t * hl, ey - .12), B = p(s * (hw + e + .02), 0, ry - .12); g.quad(A, B, [B[0], B[1] + .2, B[2]], [A[0], A[1] + .2, A[2]], [ux * s, 0, uz * s], [0, 0, slen, 0, slen, .2, 0, .2]); }
           // the underside of the roof where it reaches past the end wall: without it the sky shows through from below
           if (!R.uw) { g.set(P('siding'), [206, 202, 192]); for (const t of [1, -1]) g.quad(p(s * hw, t * hl, ey - .03), p(s * (hw + e), t * hl, ey - .03), p(s * (hw + e), 0, ry - .03), p(s * hw, 0, ry - .03), [-vx * t * nh, -ny, -vz * t * nh], [0, 0, e, 0, e, slen, 0, slen]); } }
@@ -446,7 +452,7 @@ async function open(cx: number, cz: number): Promise<ChunkData> {
   return { r, t, a, ...park };
 }
 async function gen(q: GenReq): Promise<GenRes> {
-  const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); dress(d, q.cx, q.cz); }
+  const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); facLooks(d); dress(d, q.cx, q.cz); }
   for (const r of d.r ?? []) if (r.k === 'C' && (R.uw || r.sv !== 'dri') /* PA-Vacation: a drive across a concrete plaza stays concrete */ && !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) r.k = 'A';
   if (R.id === 'pa' && Math.abs(q.cx * CH + CH / 2 - TEMPLE.x) < CH && Math.abs(q.cz * CH + CH / 2 - TEMPLE.z) < CH) (d.a ??= []).push(...underSteps());
   if (R.id === 'pa') lay(d, q.cx, q.cz, CH);
@@ -472,13 +478,14 @@ async function gen(q: GenReq): Promise<GenRes> {
       g.set(P('carpet'), c); const p = (a: number, o: number, yy: number): V3 => [s.x + ux * a + s.nx * o, yy, s.z + uz * a + s.nz * o]; col?.quad(p(-2.2, .2, y + 2.8), p(2.2, .2, y + 2.8), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35)); g.quad(p(-2.2, .2, y + 2.8), p(2.2, .2, y + 2.8), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35), [s.nx * .39, .92, s.nz * .39], [0, 0, 4.4, 0, 4.4, 1.1, 0, 1.1]); g.quad(p(-2.2, .2, y + 2.78), p(2.2, .2, y + 2.78), p(2.2, 1.25, y + 2.33), p(-2.2, 1.25, y + 2.33), [0, -1, 0], [0, 0, 4.4, 0, 4.4, 1.1, 0, 1.1]); g.quad(p(-2.2, 1.25, y + 2.15), p(2.2, 1.25, y + 2.15), p(2.2, 1.25, y + 2.35), p(-2.2, 1.25, y + 2.35), [s.nx, 0, s.nz], [0, 0, 4.4, 0, 4.4, .2, 0, .2]);
     }
   }
-  return { id: q.id, cx: q.cx, cz: q.cz, near: q.near, data: d, terrain: terrainMesh(q.cx, q.cz, q.near ? 64 : 16), tn: n, ...m, arch: g.out(), col: col ? { v: new Float32Array(col.v), i: new Uint32Array(col.i) } : undefined, scatter, ranges, ...fences?.length ? { fences } : {} };
+  const arch = g.out();
+  return { id: q.id, cx: q.cx, cz: q.cz, near: q.near, data: d, terrain: terrainMesh(q.cx, q.cz, q.near ? 64 : 16), tn: n, ...m, arch, cast: q.near ? casters(arch.pos, arch.idx) : undefined, col: col ? { v: new Float32Array(col.v), i: new Uint32Array(col.i) } : undefined, scatter, ranges, ...fences?.length ? { fences } : {} };
 }
 const post = postMessage as (m: unknown, t?: Transferable[]) => void;
 let around: ReturnType<typeof lampsAround> | undefined;
 onmessage = async (e: MessageEvent) => {
   if (e.data.init) { W = e.data.meta; T = new Terrain(W, e.data.h, e.data.o, new Relief(e.data.ri, e.data.rd, W.outer), e.data.p && new Patch(W.ridge!, e.data.p)); R = regionOf(e.data.region); data = e.data.base + R.data; aveSign = e.data.aveSign; if (!R.uw) around = lampsAround(new Set(e.data.has), (cx, cz) => fetch(`${data}c/${cx}_${cz}.json`).then(r => r.json())); return; } if ('site' in e.data) { T.site = e.data.site ?? undefined; return; }
   const q = e.data as GenReq;
-  try { const r = await gen(q); post(r, [r.terrain.pos.buffer, r.terrain.nor.buffer, r.terrain.idx.buffer, r.t1.buffer, r.t2.buffer, r.t3.buffer, ...Object.values(r.arch).map(a => a.buffer), ...(r.col ? [r.col.v.buffer, r.col.i.buffer] : [])]); }
+  try { const r = await gen(q); post(r, [r.terrain.pos.buffer, r.terrain.nor.buffer, r.terrain.idx.buffer, r.t1.buffer, r.t2.buffer, r.t3.buffer, ...Object.values(r.arch).map(a => a.buffer), ...(r.cast ? [r.cast.buffer] : []), ...(r.col ? [r.col.v.buffer, r.col.i.buffer] : [])]); }
   catch (err) { post({ id: q.id, cx: q.cx, cz: q.cz, error: String(err) + (err as Error).stack }); }
 };

@@ -19,6 +19,8 @@ const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : { ch
 /** Runs in the page before the game does. The game shows its insides (G, D) to an address with ?debug; trips between maps drop that, so the page is told it is always there. */
 function inside() {
   const has = URLSearchParams.prototype.has; URLSearchParams.prototype.has = function (k, ...a) { return k === 'debug' || has.call(this, k, ...a); };
+  // the sky's clouds are marched a tile a frame whether or not the picture is drawn, which without a graphics card piles up minutes of work; they wait for a picture too, and then the whole sky is drawn at once
+  const sky = setInterval(() => { const c = window.G?.world?.sky?.clouds; if (!c) return; clearInterval(sky); const draw = c.draw.bind(c); let first = true; c.draw = t => { if (first || window.drawOne) { first = false; draw(t); } }; window.skyNow = () => { c.c = -1; }; }, 20);
   let D; Object.defineProperty(window, 'D', { configurable: true, get: () => D, set: v => { D = v; const P = v.post, draw = P.render; P.render = (...a) => { if (!window.drawOne) return; window.drawOne = false; draw.apply(P, a); window.drawn = true; }; } });
   /** The ways from here to a place ahead, to either side and behind (turns, in radians). For a car they start with the one that needs the least steering. */
   window.waysOut = (p, yaw, roads, enough, turns) => {
@@ -75,7 +77,7 @@ async function player(name, f) {
     /** Waits for an action to be offered and presses its key. */
     async offered(label, key) { await page.waitForFunction(l => G.game.prompts.some(p => p.label.startsWith(l)), label, { timeout: 0, polling: 100 }); await page.keyboard.press(key); },
     /** One real picture, which must have something in it. */
-    async picture(n) { await page.evaluate(() => { window.drawn = false; window.drawOne = true; }); await page.waitForFunction(() => window.drawn, null, { timeout: 0 }); const b = await page.locator('#c').screenshot({ path: path.join(OUT, `${name}-${n}.png`), timeout: 60000 }), { channels } = await sharp(b).stats(); if (Math.max(...channels.map(c => c.stdev)) < 12) throw new Error('the picture is blank'); },
+    async picture(n) { await page.evaluate(() => { window.drawn = false; window.skyNow?.(); window.drawOne = true; }); await page.waitForFunction(() => window.drawn, null, { timeout: 0 }); const b = await page.locator('#c').screenshot({ path: path.join(OUT, `${name}-${n}.png`), timeout: 60000 }), { channels } = await sharp(b).stats(); if (Math.max(...channels.map(c => c.stdev)) < 12) throw new Error('the picture is blank'); },
   };
   try { await f(it); console.log(`${clock()} ok     ${name}`); return true; }
   catch (e) {
