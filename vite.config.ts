@@ -11,7 +11,7 @@ const OUT = process.env.OUT_DIR ?? 'dist';
 /** Packs the height grids (server/grid.js), then leaves a .br and a .gz next to every large text, map or model file, so the game server never has to compress while people play. */
 const gz: Plugin = { name: 'gz', apply: 'build', async closeBundle() {
   // PA-Vacation: the original's campus map and its news pictures stay in the source, for its tests, and out of the game.
-  for (const d of ['data', 'news', 'assets/suzzallo']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
+  for (const d of ['data', 'news', 'assets/suzzallo', 'assets/pnw']) fs.rmSync(path.join(OUT, d), { recursive: true, force: true });
   // And its textures with a version of ours (src/regions/pa/surfaces.ts).
   { const D = path.join(OUT, 'assets/tex'); for (const f of fs.readdirSync(D)) if (fs.existsSync(path.join(D, 'pa_' + f))) fs.rmSync(path.join(D, f)); }
   // And its four skies (tools/pa/make_skies.py).

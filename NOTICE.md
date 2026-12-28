@@ -73,6 +73,10 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 
 **The club wordmark in this fork:** upstream's Costco Club at UW wordmark is all rights reserved by that student club and is not included here. `public/assets/tex/costco_club_logo.webp` is a plain grey square made by `tools/pa/blank_reserved.mjs`, kept only so that upstream's code finds a file; the mission that shows it is switched off in this game. After merging from upstream, run that script again if the file changed.
 
+**The club crest in this fork:** upstream's Peaks and Professors UW crest is all rights reserved by that student club and is not included here. `public/assets/tex/pnp_logo.webp` is a plain grey square made by `tools/pa/blank_reserved.mjs`, kept only so that upstream's code finds a file; the mission that shows it is switched off in this game. After merging from upstream, run that script again if the file changed.
+
+The Mount Pilchuck zone uses OpenStreetMap data (ODbL) for the trail, road, parking lot and lookout, and USGS 3DEP elevation and USGS imagery (public domain) for the ground, the country around it and the volcanoes on the horizon (`public/data/pilchuck*`, made by `tools/fetch_pilchuck.py`, `tools/fetch_pilchuck_ring.py` and `tools/fetch_pilchuck_peaks.py`). Its textures in `public/assets/pnw` are painted by `tools/make_pnw.py`.
+
 Three licenses ask something of you:
 
 - **CC BY** needs credit to the author.
