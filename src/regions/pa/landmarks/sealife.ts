@@ -1,12 +1,12 @@
 /** The marine life center by the city pier: a long low hall whose two ends are cut at 45 degrees, blue-green walls, a white metal roof, windows all along the plaza, and two big murals on the end that faces the beach.
- *  Outline, roof and heights come from the 2017 lidar (the map had it 2 m off); walls, doors and windows from photos on Wikimedia Commons. The back and the north end are a guess. The murals are our own: see murals.ts.
+ *  Outline, roof and heights come from the 2017 lidar (the map had it 2 m off); walls, doors and windows from photos on Wikimedia Commons. The back from a street photo of 2026; the north end is a guess. The murals are our own: see murals.ts.
  *  Local frame: x along the plaza side, z out towards the plaza and the beach, y up from the paving. */
 import type * as THREE from 'three';
 import type { V3 } from '../../../world/geo';
 import type { Terrain } from '../../../world/types';
 import { mat, Q, Site, type P2, type Side } from './build';
 import { LOTS, SHELLS, WAYS } from './lots';
-import { shipyard, village } from './murals';
+import { shipyard, village, wayin } from './murals';
 
 const RIDGE = 2.8, TOP = 5.1, PITCH = .2502, TEAL = '#24494d', TEAL2 = '#2f5c5e', WHITE = '#dcdedd', RED = '#7a2f24', EDGE = '#b9b9b5', GLASS = '#1c2427';
 /** Height of the roof over the paving. */
@@ -34,8 +34,11 @@ export function sealife(T: { at(x: number, z: number): number }) {
   hs.forEach(([a, b]) => glaze(f, a, b, .62, 2.6, -.12)); for (const [a, b] of [[x0, E.x0], [E.x1, x1]]) { const c = s.W((a + b) / 2, foot, z - .1); s.col.box(c[0], c[1], c[2], b - a, yt - foot, .22, s.lot.dx, s.lot.dz); f.p((a + b) / 2, .3, .02, b - a, .5, .05, '#1c3a3e'); }
   { const r = s.side(0, z - E.deep, 0), m = (E.x0 + E.x1) / 2; const O = WAYS.sealife; r.cut(rect(E.x0, E.x1, foot, 3.2), -.1, .1, TEAL, box, [rect(m - O.half, m + O.half, 0, O.top)]); for (const e of [-1, 1]) r.p(m + e * (O.half - .02), O.top / 2, .04, .08, O.top, .1, WHITE); r.p(m, O.top + .04, .04, 2 * O.half + .1, .09, .1, WHITE); for (const e of [-1, 1]) { s.side(e < 0 ? E.x0 : E.x1, z - E.deep / 2, -e * Q).p(0, 1, 0, E.deep, 3.6, .06, TEAL); f.p(m + e * 2.6, 1.35, -.02, .3, 2.75, .3, RED, 0, { g: .6 }); s.hit(m + e * 2.6, 0, z - .02, .3, 2.7, .3); glaze(r, m + (e < 0 ? -2.45 : 1.1), m + (e < 0 ? -1.1 : 2.45), .5, 2.4, .03); } const part = (a: number, b: number, y: number) => { const c = s.W((a + b) / 2, y, z - E.deep - .1); s.col.box(c[0], c[1], c[2], b - a, 4 + foot - y, .2, s.lot.dx, s.lot.dz); }; part(E.x0, m - O.half, foot); part(m + O.half, E.x1, foot); part(m - O.half, m + O.half, O.top); s.st(m, 2.7, z - E.deep / 2, E.x1 - E.x0, .06, E.deep, '#9aa09e'); s.st(m, -.4, z - E.deep / 2, E.x1 - E.x0, .42, E.deep + .2, '#a7a59f', .95); }
   f.p((x0 + x1) / 2, 2.98, .03, x1 - x0, .2, .1, RED); s.pic((E.x0 + E.x1) / 2, 2.98, z + .1, 0, 5.2, .5, 1200, (c, w, h) => { c.fillStyle = TEAL; c.fillRect(0, 0, w, h); c.fillStyle = '#d9b25a'; c.font = `700 ${h * .62}px Georgia, "Times New Roman", serif`; c.letterSpacing = `${h * .06}px`; c.fillText('MARINE LIFE CENTER', w / 2, h * .54, w * .94); }, .15);
-  // ---- the pier end and the back, plain, with a few high windows and service doors
-  for (const u of [-Ln / 4, Ln / 4]) glaze(n0, u - 1.1, u + 1.1, 1.1, 2.5, .01); glaze(n1, -1.4, 1.4, 1.1, 2.5, .01); for (const u of [-9, -3, 3, 9]) glaze(k0, u * Lk / 28 - .8, u * Lk / 28 + .8, 1.5, 2.6, .01); for (const u of [-6.2, 6.4]) { k0.p(u, 1.05, .02, 1, 2.1, .05, '#8e9896'); k0.p(u + .36, 1, .06, .05, .12, .05, '#3a3d3e'); }
+  // ---- the pier end, plain, with a few high windows
+  for (const u of [-Ln / 4, Ln / 4]) glaze(n0, u - 1.1, u + 1.1, 1.1, 2.5, .01); glaze(n1, -1.4, 1.4, 1.1, 2.5, .01); 
+  // ---- the back, toward the street: the wall with the arrow, and at its north end an open porch with windows between red posts
+  s.paint(k0, [[-3.4, .08], [Lk / 2 - .04, .08], [Lk / 2 - .04, 3.33], [-3.4, 3.33]], .03, 2048, wayin); k0.p(-3.4, 1.6, .06, .16, 3.4, .16, RED); k0.p((Lk / 2 - 3.4) / 2, .1, .04, Lk / 2 + 3.4, .4, .06, '#1c3a3e');
+  for (let i = 0; i < 6; i++) { const u = -13.2 + i * 1.62; glaze(k0, u - .72, u + .72, .7, 2.5, .01); } k0.p(-9, 2.95, .03, 10.2, .3, .08, RED); for (const u of [-13.9, -10.6, -7.2]) { k0.p(u, 1.4, 1.35, .16, 3.6, .16, RED); const p = k0.L(u, 1.35); s.hit(p[0], foot, p[1], .16, 4, .16); } k0.p(-8.8, 3.18, .75, 10.6, .16, 1.5, '#8a9094');
   // ---- the roof: white metal in two slopes, its edge a pale metal band, with vents on the back
   const at = (x: number, zz: number, d = 0): V3 => [x, roofAt(zz) + d, zz], R = mat('metal'), W3: V3 = [168, 184, 200], o: P2[] = [[-21.4, -4.15], [-14.6, 3.4], [-11.3, 3.4], [-5, 9.85], [24.3, 9.85], [16.7, 2.35], [13.9, 2.35], [7.4, -4.15]], parts: P2[][] = [[[-5, 9.85], [24.3, 9.85], [17.76, 3.4], [-11.3, 3.4]], [[-14.6, 3.4], [17.76, 3.4], [17.15, RIDGE], [-15.15, RIDGE]], [[16.7, 2.35], [-15.55, 2.35], [-15.15, RIDGE], [17.15, RIDGE]], [[7.4, -4.15], [-21.4, -4.15], [-15.55, 2.35], [13.9, 2.35]]];
   for (const p of parts) { s.slope(R, W3, p.map(([x, q]) => at(x, q))); s.face(p.map(([x, q]) => at(x, q, -.13)), '#8f9593'); }
