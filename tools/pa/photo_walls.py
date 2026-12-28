@@ -1127,6 +1127,8 @@ def sheds():
     Wall(90437, 1).panel(0, 12.8, 0, 4, WH, 'siding').win(3, 4.2, 1, 2.2, 1, 2); Wall(90437, 3).panel(0, 12.8, 0, 4, WH, 'siding').win(5, 6.2, 1, 2.2, 1, 2)
 
 
+# buildings that are whole models by now (src/regions/pa/landmarks), so their drawn walls below stay out of the map
+MODELS = {100, 11520, 11521}
 # 86 and 11521: roofs that slope down over the end walls as well; colour of the roof where the aerial photo has it wrong
 ROOFS = {86: ('#8a6655', (0, 1)), 460: ('#5a5d48', ()), 505: ('#5c6349', ()), 99: ('#3d3f43', ()), 100: ('#4a4a4b', ()), 11521: (None, (0, 1, 2, 3))}
 
@@ -1416,7 +1418,8 @@ def main():
                 for k in hip: b['r']['r'][k][6] = 1
             south.look(b, W)
             if b['i'] in DOORS: b['en'] = [DOORS[b['i']]]
-            if b['i'] not in W: continue
+            if b['i'] in MODELS: done.add(b['i'])
+            if b['i'] not in W or b['i'] in MODELS: continue
             p = list(zip(b['p'][::2], b['p'][1::2])); turned = sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(p, p[1:] + p[:1])) > 0; b['fa'] = {}; done.add(b['i'])
             for e, q in W[b['i']].items():
                 L = math.dist(p[e], p[(e + 1) % len(p)]); assert not turned, b['i']; out = []

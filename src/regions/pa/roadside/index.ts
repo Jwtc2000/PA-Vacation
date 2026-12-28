@@ -13,7 +13,9 @@ import { THINGS, plates } from './things';
 /** Squares are built within SEE metres and dropped past GONE; their solid parts exist within SOLID. One square is built at a time. */
 const SEE = 340, GONE = 430, SOLID = 90;
 /** How thick each kind of run is to someone who walks into it, and how high at least: nobody steps over a guard rail by accident. */
-const THICK: Record<string, number> = { link: .05, guard: .1, timber: .12, lattice: .14, pipe: .5, blocks: .48, sheet: .17, curb: .08, rope: .06, wall: .16, slats: .06, cable: .06, glass: .08, bars: .05, spear: .06, planter: .14 }, HIGH: Record<string, number> = { guard: .8, rope: .9, pipe: .75, curb: .15, sheet: .85, cable: 1.05 };
+const THICK: Record<string, number> = { link: .05, guard: .1, timber: .12, lattice: .14, pipe: .5, blocks: .48, sheet: .17, curb: .08, rope: .06, wall: .16, slats: .06, cable: .06, glass: .08, bars: .05, spear: .06, planter: .14, navy: .06, windwall: .05, split: .1 }, HIGH: Record<string, number> = { guard: .8, rope: .9, pipe: .75, curb: .15, sheet: .85, cable: 1.05 };
+/** Clear glass, as in a wall against the wind. */
+const clearMat = () => new THREE.MeshStandardMaterial({ color: '#b9ced4', transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide, roughness: .06, metalness: .15 });
 
 /** Chain link: a picture of crossed wires that lets the light through between them. */
 function wireMat() {
@@ -26,16 +28,16 @@ function wires(q: Mesh4) {
 }
 interface Built { q: Square; g: THREE.Group; own: THREE.BufferGeometry[]; far: boolean }
 class Roadside {
-  private map: Map<string, Square> | null = null; private asked = false; private built = new Map<string, Built>(); private solid = new Map<string, RAPIER.Collider[]>(); private tick = 0; private wire?: THREE.MeshStandardMaterial; private boards!: Boards; private high = new Set<string>();
+  private map: Map<string, Square> | null = null; private asked = false; private built = new Map<string, Built>(); private solid = new Map<string, RAPIER.Collider[]>(); private tick = 0; private wire?: THREE.MeshStandardMaterial; private clear?: THREE.MeshStandardMaterial; private boards!: Boards; private high = new Set<string>();
   private async load() {
-    const r = await fetch(REGION.data + 'roadside.json'); if (!r.ok) throw new Error('roadside.json ' + r.status); const p = await r.json() as Plan, T = G.world.T; this.boards = new Boards(p.things.flatMap(plates)); this.map = squares(p, (x, z) => T.at(x, z)); this.wire = wireMat();
+    const r = await fetch(REGION.data + 'roadside.json'); if (!r.ok) throw new Error('roadside.json ' + r.status); const p = await r.json() as Plan, T = G.world.T; this.boards = new Boards(p.things.flatMap(plates)); this.map = squares(p, (x, z) => T.at(x, z)); this.wire = wireMat(); this.clear = clearMat();
     for (const [k, s] of this.map) if (s.things.some(t => THINGS[t.k]?.far)) this.high.add(k);
   }
   private build(s: Square) {
-    const k = new Kit(), wire: Mesh4 = [], g = new THREE.Group(), own: THREE.BufferGeometry[] = [], T = G.world.T, put = (geo: THREE.BufferGeometry, m: THREE.Material, shade = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = shade; o.receiveShadow = true; g.add(o); own.push(geo); };
-    for (const q of s.pieces) MODELS[q.r.k](k, q, wire);
+    const k = new Kit(), wire: Mesh4 = [], clear: Mesh4 = [], g = new THREE.Group(), own: THREE.BufferGeometry[] = [], T = G.world.T, put = (geo: THREE.BufferGeometry, m: THREE.Material, shade = true) => { const o = new THREE.Mesh(geo, m); o.castShadow = shade; o.receiveShadow = true; g.add(o); own.push(geo); };
+    for (const q of s.pieces) MODELS[q.r.k](k, q, wire, clear);
     for (const t of s.things) { const M = THINGS[t.k]; if (!M) continue; const from = k.parts.length; M.make(k, t.n ?? [], t); const m = new THREE.Matrix4().makeRotationY(t.yaw).setPosition(t.x, t.y ?? T.at(t.x, t.z), t.z); for (const q of k.parts.slice(from)) q.applyMatrix4(m); }
-    if (k.parts.length) { put(k.geo(), KM); for (const q of k.parts) q.dispose(); } if (wire.length) put(wires(wire), this.wire!, false);
+    if (k.parts.length) { put(k.geo(), KM); for (const q of k.parts) q.dispose(); } if (wire.length) put(wires(wire), this.wire!, false); if (clear.length) put(wires(clear), this.clear!, false);
     const b = this.boards.geo(s.things, t => t.y ?? T.at(t.x, t.z)); if (b) put(b, this.boards.mat); return { q: s, g, own, far: false };
   }
   /** What a player bumps into in a square. */
