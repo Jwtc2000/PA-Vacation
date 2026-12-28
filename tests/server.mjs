@@ -177,7 +177,7 @@ await test('Gubby: one player starts, another joins, and they fill 20 cups betwe
   for (const [q, w] of [[a, 1], [b, 2], [a, 3], [b, 4], [a, 0]]) { await at(q, WELLS[w]); for (let i = 0; i < 4; i++) assert.ok((await op(q, { op: 'fill', i: w })).ok); assert.equal((await op(q, { op: 'fill', i: w })).ok, false, 'the tray is full'); if (w === 1) { assert.ok((await op(q, { op: 'spill', n: 1 })).ok); await wait(40); assert.equal(seen.gubby.team[0].c, 3); } await at(q, GUBBY); assert.ok((await op(q, { op: 'give' })).ok); }
   await wait(60); assert.equal(seen.gubby.cups, 19); await at(b, WELLS[1]); assert.equal((await op(b, { op: 'fill', i: 1 })).ok, false, 'that fountain is empty for a while');
 });
-await test('Rainier: everyone must skip the opening, beams break rocks, and damage is limited by time', { moveCheck: false }, async ({ join, S }) => {
+await test('Rainier: more than half must vote to skip the opening, beams break rocks, and damage is limited by time', { moveCheck: false }, async ({ join, S }) => {
   const a = await join({ name: 'Ann' }), b = await join({ name: 'Ben' }), op = (q, o) => ask(q.s, 'mis', { k: 'rainier', ...o }); a.s.emit('m', state(SCOPE.x, 50, SCOPE.z)); b.s.emit('m', state(SCOPE.x, 50, SCOPE.z)); await wait(60); let m = null; b.s.on('mis', q => { m = q.rainier; });
   assert.ok((await op(a, { op: 'start' })).ok); assert.ok((await op(b, { op: 'join' })).ok); await op(a, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'intro'); await op(b, { op: 'skip' }); await wait(60); assert.equal(m.phase, 'run');
   const M = [...S.lobby.all.values()][0].mis, r = M.plan[0]; M.m.rainier.runAt = Date.now() - r.at - r.fly * .75; const p = rockAt(r, .75); a.s.emit('m', state(p[0], p[1] - 40, p[2])); await wait(60); await op(a, { op: 'zap', r: 0, ms: 600 }); await op(a, { op: 'zap', r: 0, ms: 9999 }); assert.ok(!M.m.rainier.gone[0], 'asking for more does not help'); for (let i = 0; i < 40 && !M.m.rainier.gone[0]; i++) { await wait(130); await op(a, { op: 'zap', r: 0, ms: 130 }); } assert.equal(M.m.rainier.gone[0], 1); assert.equal(M.m.rainier.team[0].c, 1);
@@ -238,7 +238,17 @@ await test('web answers carry security headers and floods get 429', { httpRate: 
 });
 await test('hashed scripts stay cached forever, whichever compression is sent', {}, async ({ url }) => {
   const dir = new URL('../dist/assets/', import.meta.url), js = fs.existsSync(dir) && fs.readdirSync(dir).find(f => /^index-[\w-]{8}\.js$/.test(f) && fs.existsSync(new URL(f + '.br', dir)) && fs.existsSync(new URL(f + '.gz', dir))); if (!js) return console.log('     (no build in dist: run npm run build first. Skipped)');
-  for (const enc of ['br', 'gzip', 'identity']) { const r = await fetch(`${url}/assets/${js}`, { headers: { 'accept-encoding': enc } }); assert.equal(r.status, 200); assert.equal(r.headers.get('content-encoding') ?? 'identity', enc); assert.match(r.headers.get('cache-control'), /immutable/, enc); await r.arrayBuffer(); }
+  for (const enc of ['br', 'gzip', 'identity']) {
+    const headers = { 'accept-encoding': enc }, r = await fetch(`${url}/assets/${js}`, { headers });
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-encoding') ?? 'identity', enc);
+    assert.match(r.headers.get('cache-control'), /immutable/, enc);
+    assert.equal(r.headers.get('vary'), 'Accept-Encoding', enc);
+    await r.arrayBuffer();
+    const cached = await fetch(`${url}/assets/${js}`, { headers: { ...headers, 'cache-control': 'max-age=0', 'if-none-match': r.headers.get('etag') } });
+    assert.equal(cached.status, 304, enc);
+    assert.equal(cached.headers.get('vary'), 'Accept-Encoding', enc);
+  }
 });
 // ---------------- regions (PA-Vacation): each map has its own campuses, lists, codes and ground
 await test('each map keeps its own campuses, lists and codes', { maxServers: 4 }, async ({ join, dial, S }) => {
