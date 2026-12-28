@@ -61,6 +61,7 @@ class Plan:
     def shoreless(s, *a): s.edits.append(('shoreless', a, {}))
     def paint(s, *a): s.edits.append(('paint', a, {}))
     def ground(s, *a, **k): s.edits.append(('ground', a, k))
+    def patch(s, *a, **k): s.edits.append(('patch', a, k))
     def unlawn(s, *a): s.edits.append(('unlawn', a, {}))
     def unstall(s, *a): s.edits.append(('unstall', a, {}))
     def undrive(s, *a): s.edits.append(('undrive', a, {}))

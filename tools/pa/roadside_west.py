@@ -49,4 +49,4 @@ def drive(R, L):
                   (1.4, [-638, -383.5, -631, -395, -624, -398.5, -619, -392, -611, -397.5, -604.5, -397, -602, -391, -600, -385, -608, -381.5, -630, -377.5])))
     R.swap(L, -620, -488, 7, 'lamp', 'hooklamp', 1)
     R.thing('domecan', *at(-595, 2.2), S(-595)); R.thing('domecan', *at(-546, -2.2), S(-546))
-    R.thing('kiosk', -493.6, -402.6, L.along(-494, -1), [1.1])                                                                     # the park's map board, where the trail meets the sidewalk again
+    R.thing('kiosk', -492.3, -404.8, -.905, [1.1])                                                                     # the park's map board, where the trail meets the sidewalk again

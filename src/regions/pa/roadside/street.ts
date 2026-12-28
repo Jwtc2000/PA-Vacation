@@ -18,6 +18,10 @@ export const STREET: Record<string, [number, number, (k: Kit) => void]> = {
   }],
   /** The same lamp on a plain steel post, by the hotel and downtown. */
   hooklamp: [420, 60, k => { k.cyl(.055, .075, 5.4, { p: [0, 2.7, 0], ...DARK }, 12); k.cyl(.12, .14, .5, { p: [0, .25, 0], ...DARK }, 12); bell(k, 5.3); }],
+  /** The lamp of West End Park: a tall pale steel pole on a flared foot, a ribbed glass drum under a wide flat disc. */
+  disclamp: [420, 60, k => { const P = { c: '#b9bebf', m: .35, g: .45 }; k.lathe([[.27, 0], [.27, .05], [.2, .09], [.18, .17], [.11, .22]], P, 18); k.cyl(.07, .105, 5.9, { p: [0, 3.1, 0], ...P }, 14); for (const y of [6.02, 6.12, 6.22]) k.cyl(.15, .13, .055, { p: [0, y, 0], ...P }, 16); k.cyl(.16, .12, .26, { p: [0, 6.42, 0], c: '#ffeccb', g: .3, e: 5 }, 16); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; k.box(.018, .34, .018, { p: [Math.cos(a) * .17, 6.42, Math.sin(a) * .17], ...P }); } k.lathe([[0, 6.68], [.2, 6.66], [.44, 6.6], [.44, 6.57], [.2, 6.58], [0, 6.58]], P, 26); k.cyl(.05, .09, .07, { p: [0, 6.7, 0], ...P }, 12); }],
+  /** The park's bench: pale painted slats on two steel legs. */
+  parkbench: [180, 60, k => { const W = { c: '#cfd0ca', g: .6 }, F = { c: '#8d9394', m: .4, g: .5 }; for (const x of [-.68, .68]) { k.box(.06, .42, .07, { p: [x, .21, .02], ...F }); k.box(.07, .03, .42, { p: [x, .015, 0], ...F }); k.box(.05, .05, .46, { p: [x, .42, 0], ...F }); bar(k, [x, .42, -.2], [x, .86, -.3], .026, F); } for (let i = 0; i < 4; i++) k.rbox(1.95, .04, .095, .01, { p: [0, .465, -.15 + i * .115], ...W }); for (let i = 0; i < 2; i++) k.rbox(1.95, .13, .04, .01, { p: [0, .62 + i * .17, -.235 - i * .038], r: [-.22, 0, 0], ...W }); }],
   /** The two blocks where the lamp is gone. */
   trailblocks: [160, 40, k => { for (const x of [.64, -.64]) { k.box(1.2, .56, .56, { p: [x, .22, 0], ...WHITE }); k.box(1.02, .1, .38, { p: [x, .54, 0], ...WHITE }); } }],
   /** The trail's bench: dark boards on two grey legs that curve up behind the back. */
