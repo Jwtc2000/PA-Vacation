@@ -234,7 +234,10 @@ def benches(c, G):
 def piers(G):
     """The heavy timber along the edge of each pier, and the railing above it."""
     D = json.load(open('src/regions/pa/fleet/decks.json'))
+    for r in json.load(open('src/regions/pa/fleet/citypier.json', encoding='utf8'))['rails']:                     # City Pier's rails do not follow the edge of its decks
+        for up, kind in ((r['curb'] + .075, 'ledge'), (1.155, 'rail')): yield kind, [(x, r['y'] + up, z) for x, z in pts(r['p'])], 0
     for d in D:
+        if d.get('city'): continue
         o = pts(d['p']); top = d['top']
         for up, kind in ((.345, 'ledge'), (1.155, 'rail')):
             run = []

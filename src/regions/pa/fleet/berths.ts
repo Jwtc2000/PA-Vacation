@@ -32,10 +32,12 @@ const LINKS: Float[] = [
   { a: [-1934, -926], b: [-1906, -970], w: 2.4 }, { a: [-1906, -970], b: [-1886, -1012], w: 2.4 },
   ...COVERED.map(c => ({ a: c.a, b: c.b, w: 2.2 })), { a: [-1725, -789], b: [-1661.8, -753.5], w: 2.2 },
   // City Pier's visitor floats
-  { a: [189.4, -283.2], b: [244.9, -296.7], w: 2.4 }, { a: [195.7, -284.7], b: [198.4, -273.4], w: 1.6 }, { a: [205.7, -287.1], b: [208.6, -275.3], w: 1.6 }, { a: [215.1, -289.4], b: [221.3, -264.3], w: 1.6 }, { a: [224.9, -291.8], b: [231.2, -266.3], w: 1.6 }, { a: [235.2, -294.3], b: [241.5, -268.5], w: 1.6 },
+  { a: [195.2, -284.6], b: [246.4, -296.9], w: 2.4 }, { a: [196.6, -284], b: [199.3, -273], w: 1.4 }, { a: [206.4, -286.6], b: [209.2, -275.2], w: 1.4 }, { a: [217, -289.2], b: [222.2, -264.4], w: 1.4 }, { a: [226.6, -291.4], b: [232, -266.3], w: 1.4 }, { a: [236.6, -293.8], b: [242.1, -268.4], w: 1.4 }, { a: [266, -289.4], b: [278.8, -281.6], w: 2.4 },
 ];
+/** City Pier's guide piles, red with white caps: at the ends of the finger floats and along the arm. */
+export const RED: XZ[] = [[198.7, -272.4], [208.9, -274.6], [221.6, -263.8], [231.5, -265.7], [241.8, -267.8], [201.9, -287.9], [211.6, -290.2], [222.4, -292.8], [233.6, -295.5], [244.6, -298.1], [264.9, -291.8], [279.3, -282.6]];
 /** The piles that hold the main floats in place, along their left edge. */
-export const piles = (floats: Float[]): XZ[] => floats.filter(f => f.w > 1.5).flatMap(f => { const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1], l = Math.hypot(dx, dz), n = Math.floor(l / 18), s = f.w / 2 + .2; return Array.from({ length: n + 1 }, (_, i): XZ => { const u = n ? i / n : .5; return [f.a[0] + dx * u + dz / l * s, f.a[1] + dz * u - dx / l * s]; }); });
+export const piles = (floats: Float[]): XZ[] => floats.filter(f => f.w > 1.5 && f.a[0] < 0).flatMap(f => { const dx = f.b[0] - f.a[0], dz = f.b[1] - f.a[1], l = Math.hypot(dx, dz), n = Math.floor(l / 18), s = f.w / 2 + .2; return Array.from({ length: n + 1 }, (_, i): XZ => { const u = n ? i / n : .5; return [f.a[0] + dx * u + dz / l * s, f.a[1] + dz * u - dx / l * s]; }); });
 export interface Slip { kind: Kind; x: number; z: number; yaw: number; tint: number }
 
 const SMALL: Kind[] = ['sailWhite', 'sailBlue', 'sailGreen', 'cruiser', 'cruiser', 'dayboat', 'dayboat', 'flybridge', 'skiff', 'skiff', 'troller', 'trollerGreen'], WORK: Kind[] = ['troller', 'trollerGreen', 'trollerRed', 'trollerRed', 'seiner', 'cruiser', 'flybridge', 'sailBlue', 'troller', 'skiff'];
@@ -54,7 +56,7 @@ export function layout() {
     }
   }
   // visitors at City Pier, on the side of each float with room
-  boats.push({ kind: 'cruiser', x: 215.2, z: -276, yaw: Math.atan2(6.2, 25.1), tint: .2 }, { kind: 'sailWhite', x: 233.4, z: -276, yaw: Math.atan2(6.2, 25.1) + Math.PI, tint: .6 });
+  boats.push({ kind: 'sailWhite', x: 240.5, z: -287.7, yaw: Math.atan2(5.5, 25.4) + Math.PI, tint: .3 }, { kind: 'sailBlue', x: 233.4, z: -273.0, yaw: Math.atan2(5.4, 25.1) + Math.PI, tint: .6 }, { kind: 'cruiser', x: 271.0, z: -282.7, yaw: Math.atan2(12.8, 7.8), tint: .2 });
   return { boats, floats };
 }
 /** The big ones: the log ship at Terminal 3, the tug on the far side of Terminal 1, and a tanker at anchor inside the Hook. */

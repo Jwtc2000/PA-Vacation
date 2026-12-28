@@ -4,7 +4,7 @@ export interface Place {
   /** Benches: one person each. Whoever finds theirs taken stands in front of it. */ seat?: [number, number][]; /** The way in for those who go inside. */ door?: [number, number]; /** Open ground to cross between the mapped paths and here. */ via?: [number, number][];
 }
 export const PLACES = {
-  pier: { n: 'City Pier', look: [190, -330], at: [[176, -246], [179, -250.5], [172, -249]], seat: [[193.1, -250.1], [195, -239.6], [190.8, -232.1]], via: [[130, -232.5], [147, -231], [160, -236]] },
+  pier: { n: 'City Pier', look: [190, -330], at: [[176, -246], [179, -250.5], [172, -249]], seat: [[193.4, -249.6], [195.2, -239.4], [191.2, -231.6]], via: [[130, -232.5], [147, -231], [160, -236]] },
   plaza: { n: 'the plaza by the marine life center', look: [128, -215], at: [[118, -196], [120.5, -196], [116, -194.5]], door: [141.4, -225.1] },
   beach: { n: 'Hollywood Beach', look: [120, -190], at: [[128, -143], [130.5, -143], [126, -141.5]], seat: [[121.1, -144], [112.9, -165.6]] },
   picnic: { n: 'the tables by Hollywood Beach', look: [110, -175], at: [[100, -158], [98, -156.5]], seat: [[104.5, -174.8], [88.8, -166.7]] },
