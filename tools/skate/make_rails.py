@@ -204,7 +204,7 @@ def walls(c, G):
         cut = [[]]
         for p in run:
             if p is None: cut.append([]); continue
-            if p[1] - G.at(p[0], p[2]) < .22: cut.append([]); continue      # the middle way can come down to the ground too
+            if (up := p[1] - G.at(p[0], p[2])) < .22 or up > 1.72 and not wet: cut.append([]); continue      # the middle way can come down to the ground too, and nobody jumps onto a wall as tall as a person
             if cut[-1] and abs(p[1] - cut[-1][-1][1]) > .4: cut.append([])
             cut[-1].append(p)
         for P in cut:
