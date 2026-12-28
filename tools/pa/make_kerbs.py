@@ -1,5 +1,5 @@
 """Puts the red and yellow painted curbs of Port Angeles (tools/regions/pa-kerbs.json, read from street photos by read_kerbs.py) in the chunks as `kp`: [colour, x, z, x, z], one per
-straight piece, `c` for a raised yellow curb down the middle of a street and `n` where the street has no curb at all, and takes away the cars parked along a red one. src/world/gen.worker.ts paints the curb that lies along each.
+straight piece, `c` for a raised yellow curb down the middle of a street, `n` where the street has no curb at all and `f` where its paving runs on into more paving, and takes away the cars parked along a red one. src/world/gen.worker.ts paints the curb that lies along each.
 `none` in the list was read from the same photos, as the share of outlines (Mapillary's own: road, curb, grass, soil) with a curb between the road and what is beside it, then looked at one by one: 28 stretches, 1.7 km.
 Run from the repository root after paint_lanes.py; safe to repeat.   python tools/pa/make_kerbs.py"""
 import glob, json, math
@@ -15,7 +15,7 @@ def main():
     for ax, az, bx, bz in K['middle']:      # laid on the game's own middle line, in lengths of 2 m
         m = max(2, round(math.dist((ax, az), (bx, bz)) / 2)); q = [Point(ax + (bx - ax) * i / m, az + (bz - az) * i / m) for i in range(m + 1)]; own = lambda p: (lambda l: l.interpolate(l.project(p)))(min(big, key=lambda l: l.distance(p)))
         at.append(['c', *[round(v, 2) for p in map(own, q) for v in (p.x, p.y)]])
-    for col, *p in at + [['n', *q] for q in K['none']]:
+    for col, *p in at + [['n', *q] for q in K['none']] + [['f', *q] for q in K.get('flush', [])]:
         q = list(zip(p[::2], p[1::2]))
         for a, b in zip(q, q[1:]):
             n += 1

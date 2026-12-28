@@ -10,6 +10,7 @@ from shapely.strtree import STRtree
 sys.path.insert(0, 'tools')
 hsh = lambda i: int(hashlib.md5(str(i).encode()).hexdigest()[:8], 16); g = types.ModuleType('geo'); g.hsh = hsh; sys.modules['geo'] = g   # the real one opens the lidar, which is not needed here
 from trades import CIVIC, LAST, name, trade
+from shared_lists import save
 
 O, RAW, ROOM = 'public/data-pa', 'data/raw-pa/', 836      # signs the sheet holds (materials.ts), less a few
 HOUSE = ['#8fa0a6', '#c9c3b2', '#6d7f72', '#b9a488', '#7a5f52', '#dcd8cc', '#556573', '#a77b5d', '#8a8f7d', '#e3dccb', '#4d5a55', '#b0b7b5', '#7d8ea3', '#c2b280']   # as in refine_buildings.py
@@ -147,8 +148,8 @@ def main():
         if not w: n['no wall for sign'] += 1; continue
         p = dict(n=name(q, seen, real), k='trade', b=B[k]['i'], x=w[0], z=w[1], nx=w[2], nz=w[3], uw=0, lu=1); pois.append(p); have[k].append(p); n['new signs'] += 1
     for f, c in C.items(): json.dump(c, open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    json.dump(pois, open(O + '/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    json.dump({k: sorted(v) for k, v in sorted(use_of.items())}, open(O + '/uses.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    save(O + '/pois.json', pois)
+    save(O + '/uses.json', {k: sorted(v) for k, v in sorted(use_of.items())})
     print('styles', dict(before), '->', dict(collections.Counter(b['s'] for b in B))); print('signs', len(old), '->', len(pois)); print('types', len(use_of), {k: len(v) for k, v in sorted(use_of.items(), key=lambda t: -len(t[1]))})
     for k, v in sorted(n.items()): print('  ', k, v)
 

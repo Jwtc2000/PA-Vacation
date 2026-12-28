@@ -5,6 +5,7 @@ import { toss } from './toss.js';
 import { moved } from './book.js';
 import { trade } from './market.js';
 import { cleanRegion, offMap } from './regions.js';
+import { FIELD } from './paint.js';
 import { cleanMode } from './modes.js';
 import { onDuty } from './duty.js';
 import { together } from './crew.js';
@@ -26,7 +27,7 @@ export function registerSockets(io, lobby, cfg, social, accounts, books) {
     perIp.set(s.data.ip, (perIp.get(s.data.ip) ?? 0) + 1); if (s.data.account) accounts?.line(s);
     // Everything one connection sends, whatever it is called: a flood is dropped before any handler runs.
     const all = new Bucket(150, 400); s.use((_p, next) => { if (all.take()) next(); });
-    const B = { /* one trip announces itself twice, and move.js counts the trips */ tp: new Bucket(1, 12), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), social: new Bucket(1, 12), look: new Bucket(.3, 4), voice: new Bucket(2, 12), vc: new Bucket(18, 24), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10), market: new Bucket(3, 12), book: new Bucket(12, 60), crew: new Bucket(4, 16), duty: new Bucket(4, 16), ferry: new Bucket(3, 10), ferryh: new Bucket(12, 24) };
+    const B = { /* one trip announces itself twice, and move.js counts the trips */ tp: new Bucket(1, 12), join: new Bucket(.5, 6), ask: new Bucket(2, 10), move: new Bucket(cfg.tickRate * 1.6, 40), pose: new Bucket(20, 40), chat: new Bucket(.7, 5), social: new Bucket(1, 12), look: new Bucket(.3, 4), voice: new Bucket(2, 12), vc: new Bucket(18, 24), race: new Bucket(2, 8), pizza: new Bucket(2, 8), barber: new Bucket(2, 8), snip: new Bucket(10, 20), foot: new Bucket(6, 20), kit: new Bucket(10, 30), kitp: new Bucket(24, 48), footin: new Bucket(32, 60), roy: new Bucket(5, 16), duel: new Bucket(8, 24), pal: new Bucket(2, 8), palp: new Bucket(12, 24), mis: new Bucket(10, 24), misb: new Bucket(12, 24), toss: new Bucket(3, 10), market: new Bucket(3, 12), book: new Bucket(12, 60), crew: new Bucket(4, 16), paint: new Bucket(8, 24), duty: new Bucket(4, 16), ferry: new Bucket(3, 10), ferryh: new Bucket(12, 24) };
     /** Wraps a handler: rate limit, no exceptions out, and an answer when the browser asked for one. */
     const on = (ev, bucket, fn) => s.on(ev, (...a) => { const ack = typeof a.at(-1) === 'function' ? a.pop() : null; if (!B[bucket].take()) return ack?.({ ok: false, err: 'slow' }); if (offMap(ev, s.data.campus)) return ack?.({ ok: false, err: 'map' }); const no = e => { console.error(ev, e); ack?.({ ok: false, err: 'server' }); }; try { const r = fn(a[0]); if (r instanceof Promise) r.then(q => ack?.(q ?? { ok: true }), no); else ack?.(r ?? { ok: true }); } catch (e) { no(e); } });
     const me = () => s.data.member, here = () => s.data.campus;
@@ -98,6 +99,13 @@ export function registerSockets(io, lobby, cfg, social, accounts, books) {
     on('market', 'market', d => { const m = me(), c = here(); if (!m || !c || c.roy || c.region !== 'pa') return { ok: false }; m.activeAt = Date.now(); const [r, changed] = trade(c, m, d, (a, b) => social.apart(a, b), books); if (changed) c.sendMarket(); return r; });
     // Port Angeles: races and odd jobs done together (server/crew.js).
     on('crew', 'crew', d => { const m = me(), c = here(); if (!m || !c?.crews) return { ok: false }; m.activeAt = Date.now(); const [r, changed] = together(c, m, d, c.apart, Date.now()); if (changed) c.sendCrews(); return r; });
+    const near = w => !!w && Math.hypot(w.x - FIELD.x, w.z - FIELD.z) < 70;
+    // Port Angeles: paintball at Splat Creek (server/paint.js). A shot is checked against where the server has the shooter.
+    on('paint', 'paint', d => { const m = me(), c = here(), P = c?.paint; if (!m || !P || !isObj(d)) return; const now = Date.now(); m.activeAt = now;
+      if (d.op === 'shoot') { if (Array.isArray(d.o) && Array.isArray(d.d) && d.o.length === 3 && d.d.length === 3) P.shoot(m.pid, d.o, d.d, now, c.painter(m.pid)); return; }
+      if (d.op === 'low') { m.low = d.v === true; return; }
+      if (d.op === 'state') { s.emit('paint', { s: P.state(), ev: [] }); return; }
+      if (d.op === 'join' ? near(c.painter(m.pid)) && P.join(m.pid, now, m.name, d.team) : d.op === 'go' ? P.go(m.pid, now) : d.op === 'quit' && P.leave(m.pid)) c.sendPaint(); });
     // Town Roleplay servers: jobs, and what others ask of them (server/duty.js).
     on('duty', 'duty', d => { const m = me(), c = here(); if (!m || !c?.duty) return { ok: false }; m.activeAt = Date.now(); const [r, changed] = onDuty(c, m, d, Date.now()); if (changed) c.sendDuty(); return r; });
     // PA-Vacation: money, belongings and progress (server/book.js).

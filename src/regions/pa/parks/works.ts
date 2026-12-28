@@ -4,18 +4,20 @@ import { Gear, STEEL, WOOD } from './gear';
 import type { P2 } from './lots';
 import { FOOTBRIDGE, LOOKOUT, PLANKS, TANK, WORKS } from './ways';
 
-const DECK = { c: '#8f7a5d', g: .85 }, BEAM = { c: '#6f5338', g: .8 }, SHAKE = { c: '#5b5a50', g: .9 }, RUST = { c: '#8a4f2c', g: .75, m: .3 }, STONE = { c: '#8b8a84', g: .95 };
+const DECK = { c: '#8f7a5d', g: .85 }, BEAM = { c: '#6f5338', g: .8 }, RUST = { c: '#8a4f2c', g: .75, m: .3 }, STONE = { c: '#8b8a84', g: .95 };
+/** The footbridge's own timber: street photos of April 2026 show it weathered dark grey under near black roofs. */
+const GREY = { c: '#4f463d', g: .92 }, SHAKE = { c: '#34332f', g: .92 }, WORN = { c: '#77695a', g: .9 };
 export function footbridge(G: Gear) {
   const F = FOOTBRIDGE, L = Math.hypot(F.b[0] - F.a[0], F.b[1] - F.a[1]), d: P2 = [(F.b[0] - F.a[0]) / L, (F.b[1] - F.a[1]) / L], n: P2 = [-d[1], d[0]], y = F.y, p = (s: number, t: number, h = 0): V3 => [F.a[0] + d[0] * s + n[0] * t, y + h, F.a[1] + d[1] * s + n[1] * t], W = 1.35;
-  for (let s = .1; s < L; s += .2) { const c = p(s, 0, -.06); G.slab(c[0], c[1], c[2], W * 2, .06, .17, d, DECK); } G.col.quad(p(0, -W), p(L, -W), p(L, W), p(0, W));
-  for (const t of [-1, 1]) { for (const e of [-W + .15, 0]) if (e || t > 0) { const c = p(L / 2, e * t, -.42); G.slab(c[0], c[1], c[2], .22, .36, L + .6, d, BEAM); } for (const h of [.45, 1.05]) G.bar(p(0, t * W, h), p(L, t * W, h), .045, BEAM, 6); for (let s = .15; s < L; s += .22) G.bar(p(s, t * W, .1), p(s, t * W, 1.05), .014, BEAM, 4); G.col.quad(p(0, t * W), p(L, t * W), p(L, t * W, 1.1), p(0, t * W, 1.1));
-    for (const s of [1.8, 5.1, 10.4, 13.6].filter(q => q < L)) { const c = p(s, t * W, -.3), top = s > 5 && s < 10.5 ? 3.75 : 3.15; G.slab(c[0], c[1], c[2], .16, top + .3, .16, d, BEAM); } }
+  for (let s = .1; s < L; s += .2) { const c = p(s, 0, -.06); G.slab(c[0], c[1], c[2], W * 2, .06, .17, d, WORN); } G.col.quad(p(0, -W), p(L, -W), p(L, W), p(0, W));
+  for (const t of [-1, 1]) { for (const e of [-W + .15, 0]) if (e || t > 0) { const c = p(L / 2, e * t, -.42); G.slab(c[0], c[1], c[2], .22, .36, L + .6, d, GREY); } for (const h of [.45, 1.05]) G.bar(p(0, t * W, h), p(L, t * W, h), .045, GREY, 6); for (let s = .15; s < L; s += .22) G.bar(p(s, t * W, .1), p(s, t * W, 1.05), .014, GREY, 4); G.col.quad(p(0, t * W), p(L, t * W), p(L, t * W, 1.1), p(0, t * W, 1.1));
+    for (const s of [1.8, 5.1, 10.4, 13.6].filter(q => q < L)) { const c = p(s, t * W, -.3), top = s > 5 && s < 10.5 ? 3.75 : 3.15; G.slab(c[0], c[1], c[2], .16, top + .3, .16, d, GREY); } }
   for (const [s0, o] of [[0, -1], [L, 1]]) { const R = 2.4, e = p(s0 + o * R, 0), h = Math.min(0, G.at(e[0], e[2]) + .02 - y); // the bank is a little lower: a short ramp of planks down to the path
-    for (let u = .1; u < R; u += .2) { const c = p(s0 + o * u, 0, h * u / R - .5); G.slab(c[0], c[1], c[2], W * 2, .5, .19, d, DECK); } G.col.quad(p(s0, -W), p(s0 + o * R, -W, h), p(s0 + o * R, W, h), p(s0, W)); }
+    for (let u = .1; u < R; u += .2) { const c = p(s0 + o * u, 0, h * u / R - .5); G.slab(c[0], c[1], c[2], W * 2, .5, .19, d, WORN); } G.col.quad(p(s0, -W), p(s0 + o * R, -W, h), p(s0 + o * R, W, h), p(s0, W)); }
   for (const s of [0, L]) { const c = p(s, 0, -1.5); G.slab(c[0], c[1], c[2], 2.9, 1.38, .5, d, { c: '#7d7a72', g: .95 }, true); }
   for (const R of F.roofs) { const s1 = Math.min(R.s1, L - .3), e = R.eave - y, t = R.top - y; for (const k of [-1, 1]) for (let i = 0; i < 4; i++) { const a = i / 4, b = (i + 1) / 4 + .03, lift = (u: number) => t + (e - t) * (1 - (1 - u) ** 1.6); // sweeps out flatter to the eaves
       const mid = p((R.s0 + s1) / 2, k * R.half * (a + b) / 2, (lift(a) + lift(Math.min(1, b))) / 2), w = R.half * (b - a), tilt = Math.atan2(lift(Math.min(1, b)) - lift(a), w) * k; G.k.box(Math.hypot(w, lift(b > 1 ? 1 : b) - lift(a)), .07, s1 - R.s0, { ...SHAKE, p: G.l(mid), r: roll(d, tilt) }); }
-    G.bar(p(R.s0 - .05, 0, t + .05), p(s1 + .05, 0, t + .05), .09, BEAM, 8); for (const s of [R.s0 + .15, s1 - .15]) { G.bar(p(s, -R.half + .3, e + .02), p(s, R.half - .3, e + .02), .07, BEAM, 6); G.bar(p(s, 0, e), p(s, 0, t), .05, BEAM, 6); } for (const k of [-1, 1]) G.bar(p(R.s0, k * W, e + .1), p(s1, k * W, e + .1), .07, BEAM, 6); }
+    G.bar(p(R.s0 - .05, 0, t + .05), p(s1 + .05, 0, t + .05), .09, GREY, 8); for (const s of [R.s0 + .15, s1 - .15]) { G.bar(p(s, -R.half + .3, e + .02), p(s, R.half - .3, e + .02), .07, GREY, 6); G.bar(p(s, 0, e), p(s, 0, t), .05, GREY, 6); } for (const k of [-1, 1]) G.bar(p(R.s0, k * W, e + .1), p(s1, k * W, e + .1), .07, GREY, 6); }
 }
 /** A plain plank bridge with a rail each side, from bank to bank. */
 export function planks(G: Gear) {

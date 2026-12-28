@@ -1,6 +1,7 @@
 // Port Angeles's odd jobs (src/regions/pa/work.ts): where they start and stop, what they pay, and a delivery from start to finish.
 import { GIGS, RING, houses, litter, work } from '../src/regions/pa/work';
 import type { NavEdge } from '../src/vehicles/vehicles';
+import { TOWN } from '../server/crew.js';
 import { ground, LAKE, NAV, street, wall } from './pa_ground';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); }, E = NAV.car.e as unknown as NavEdge[];
 
@@ -16,7 +17,7 @@ export function jobsStartAndStopInTheOpen() {
 /** Pizza goes to three different streets near the shop, each stop on the pavement edge of a real one; litter lies on the sand, clear of the water. */
 export function deliveriesAndLitterAreScattered() {
   const from: [number, number] = [-28.6, -75]; for (let i = 0; i < 20; i++) {
-    const L = houses(3, from, 250, 900, E); ok(L.length === 3 && new Set(L.map(s => s.n)).size === 3, `houses: ${L.map(s => s.n)}`); for (const s of L) ok(street(s.x, s.z) < -1 && Math.hypot(s.x - from[0], s.z - from[1]) < 910, `${s.n} at ${s.x.toFixed()}, ${s.z.toFixed()}`);
+    const L = houses(3, from, 250, 900, E); ok(L.length === 3 && new Set(L.map(s => s.n)).size === 3, `houses: ${L.map(s => s.n)}`); for (const s of L) ok(TOWN.houses.some(h => Math.hypot(h[0] - s.x, h[1] - s.z) < 1), `the server does not know ${s.n} (run tools/make_pa_crew.mjs)`); for (const s of L) ok(street(s.x, s.z) < -1 && Math.hypot(s.x - from[0], s.z - from[1]) < 910, `${s.n} at ${s.x.toFixed()}, ${s.z.toFixed()}`);
     const B = litter(10, ground, LAKE); ok(B.length === 10 && B.every(s => ground(s.x, s.z) > LAKE + .3 && wall(s.x, s.z) > 1 && street(s.x, s.z) > 1), `litter: ${B.length}`);
   }
 }
