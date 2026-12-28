@@ -13,6 +13,7 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely import STRtree
 from shapely.ops import substring, unary_union
+from shared_lists import save
 
 OUT, CH, NT, CELL = 'public/data-pa', 128, 65, 2
 # each district: the ids its buildings start from, and the box in map metres that players may roam
@@ -130,7 +131,7 @@ def uses(new, mine):
     for i, j in sorted(ks):
         for b in jl(f'{OUT}/c/{i}_{j}.json').get('b', []):
             U.setdefault(plain(b), []).append(b['i'])
-    jd(OUT + '/uses.json', {k: v for k, v in U.items() if v})
+    save(OUT + '/uses.json', {k: v for k, v in U.items() if v})
 
 
 def main():
@@ -193,7 +194,7 @@ def main():
     M['chunks'] = [c for c in M['chunks'] if c not in [list(k) for k in new]] + [list(k) for k in new]; cut = lambda names: {k: {i: e for n in reversed(list(names)) for i, e in cuts[n][k].items()} for k in ('car', 'ped')}
     M['joined'] = {**whole, **({} if only else {'cut': cut([n for n in todo if n != before['name']])}), 'chunks': kept + [list(k) for k in new], 'last': {**(was if only else {**before, 'chunks': []}), 'chunks': [list(k) for k in ks], 'cut': cut([name])}}
     clear(new); uses(new, lambda i: i >= min(f for f, _ in todo.values())); print('evergreens 1, round garden ones 3, the rest 0:', kinds(play, new))
-    np.concatenate([rb] + [t.ravel() for t in tiles]).tofile(OUT + '/ridge.bin'); jd(OUT + '/world.json', M); jd(OUT + '/nav.json', nav); jd(OUT + '/pois.json', pois)
+    np.concatenate([rb] + [t.ravel() for t in tiles]).tofile(OUT + '/ridge.bin'); jd(OUT + '/world.json', M); jd(OUT + '/nav.json', nav); save(OUT + '/pois.json', pois)
     f = 'src/regions/pa/reach.ts'; s = open(f, encoding='utf8').read(); m = re.search(r'pa: (\[\[.*?\]\])', s); z = unary_union([Polygon(json.loads(m.group(1))).buffer(0)] + [q.union(play.intersection(q.buffer(60))) for q in zones])
     assert z.geom_type == 'Polygon', 'a district does not touch the town'
     ring = [[round(x), round(y)] for x, y in z.exterior.coords[:-1]]; ring = [p for k, p in enumerate(ring) if p != ring[k - 1]]      # an edge of no length has no direction

@@ -5,6 +5,7 @@ import type { Terrain, WorldMeta } from '../../../world/types';
 import type { Geo, Col } from '../../../world/geo';
 import type { StoreId } from './names';
 import { LOTS, place, SHELLS, WAYS } from '../landmarks/lots';
+import { FUEL, fuelId } from './fuel';
 
 export interface Plan {
   id: StoreId; /** The building's number in the map data. */ b: number;
@@ -35,11 +36,13 @@ export const PLANS: Plan[] = [
   { id: 'theater', b: 246, wall: [-97.15, .63, -108.81, -6.68], at: 6.88, left: 6.4, right: 6.4, deep: 37, door: 3.6, high: 5.6, paint: '#2e487a', ink: '#ffffff', out: [[4.1, 6.4, 9.4, 37]], bare: true, head: 2.35, reach: 2.8 },
   { id: 'grocery2', b: 9000197, wall: [3759.71, 1418.07, 3773.19, 1418.37], at: 6.74, left: 23, right: 12.2, deep: 42, door: 6, high: 5, paint: '#1f6a54', ink: '#ffffff', was: 'Probablysafe', out: [[-23, -6.5, 0, 3.6], [6.5, 12.2, 0, .9]] },
   // the bars. The night club's room is the size its owners gave a newspaper, 2,900 square feet with the pool room at the back; the other two are as wide as their fronts on Lincoln Street
-  { id: 'nightbar', b: 247, wall: [-457.84, -250.92, -444.95, -242.73], at: 2.95, left: 2.46, right: 11.8, deep: 19.5, door: 1.9, high: 3.5, paint: '#1f4157', ink: '#ffb3e6', was: 'Tidewater Diner', bare: true, head: 2.3, reach: 2.8, blade: [1.35, 2.55, 1.1, .7, .08] },
+  { id: 'nightbar', b: 247, wall: [-457.84, -250.92, -444.95, -242.73], at: 2.95, left: 2.46, right: 11.8, deep: 19.5, out: [[-2.46, 1.2, 14.1, 19.5], [7.4, 11.8, 14.1, 19.5]], door: 1.9, high: 3.5, paint: '#1f4157', ink: '#ffb3e6', was: 'Tidewater Diner', bare: true, head: 2.3, reach: 2.8, blade: [1.35, 2.55, 1.1, .7, .08] },
   { id: 'tavern', b: 231, wall: [-47.22, -52.66, -24.96, -89.13], at: 23.03, left: 4.4, right: 3.3, deep: 12.8, door: 1.9, high: 3.2, paint: '#23453c', ink: '#ffe08a', was: "Sou'wester Pub", bare: true, head: 2.3, reach: 2.8, blade: [-1.76, 3.42, 1.08, 2.16, .16] },
   { id: 'taproom', b: 268, wall: [-132.64, 86.06, -109.97, 50.18], at: 4.8, left: 2.6, right: 7.4, deep: 14.5, door: 1.9, high: 3.4, paint: '#7d3727', ink: '#bfe8ff', was: 'Ferry Dock Lounge', bare: true, head: 2.3, reach: 4.2, blade: [1.2, 2.16, .92, 1.42, .52] },
   { id: 'library', ...way('library'), left: 17.8, right: 9.2, deep: 34, high: 3.7, paint: '#2f4a4b', ink: '#dfe0da', out: [[-17.8, -3.6, 0, 5.4], [3.6, 9.2, 0, 5.4]] },
   { id: 'sealife', ...way('sealife'), left: 23.2, right: 7.4, deep: 11.5, high: 3.15, paint: '#24494d', ink: '#d9b25a', out: [[-23.2, -14.5, 0, 5.3], [1.5, 7.4, 5.3, 11.5], [-1.9, 1.5, 8.4, 11.5]] },
+  // the shop at each fuel station (fuel.ts)
+  ...FUEL.map((f, i): Plan => ({ id: fuelId(i), ...f, door: 2.2, high: 3.2, paint: '#2f5d50', ink: '#ffe9a8', bare: true, head: 2.3, reach: 2.8 })),
 ];
 /** Thickness of the front wall: the room's own front wall stands this far in. */
 export const SKIN = .3;

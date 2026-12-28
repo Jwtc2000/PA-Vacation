@@ -13,7 +13,7 @@ import { THINGS, plates } from './things';
 /** Squares are built within SEE metres and dropped past GONE; their solid parts exist within SOLID. One square is built at a time. */
 const SEE = 340, GONE = 430, SOLID = 90;
 /** How thick each kind of run is to someone who walks into it, and how high at least: nobody steps over a guard rail by accident. */
-const THICK: Record<string, number> = { link: .05, guard: .1, timber: .12, lattice: .14, pipe: .5, blocks: .48, sheet: .17, curb: .08, rope: .06, wall: .16 }, HIGH: Record<string, number> = { guard: .8, rope: .9, pipe: .75, curb: .15, sheet: .85 };
+const THICK: Record<string, number> = { link: .05, guard: .1, timber: .12, lattice: .14, pipe: .5, blocks: .48, sheet: .17, curb: .08, rope: .06, wall: .16, slats: .06 }, HIGH: Record<string, number> = { guard: .8, rope: .9, pipe: .75, curb: .15, sheet: .85 };
 
 /** Chain link: a picture of crossed wires that lets the light through between them. */
 function wireMat() {

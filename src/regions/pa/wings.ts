@@ -3,6 +3,7 @@
 import type { BData } from '../../world/types';
 import type { Geo } from '../../world/geo';
 import { GLASS, layer, PLAIN } from '../../world/spec';
+import { known } from './facades';
 const PLASTER = PLAIN + layer('plaster');
 
 /** A piece of wall: its ends, the way out, the edge of the outline it lies on (or -1 for one that rises out of a lower roof), and how high it goes above b.g. */
@@ -45,7 +46,7 @@ export function attic(b: BData, r: number[], g: Geo, seed: number) {
   const ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, tall = Math.min(1.25, rise * .42), sill = e + Math.min(.55, rise * .16), room = l * (1 - (sill + tall - e) / rise), two = room > 3 && seed > .3, W = two ? .85 : Math.min(1.1, room - .5); if (W < .5) return;
   for (const s of [1, -1]) for (const o of two ? [-.75, .75] : [0]) {
     const X = cx + ux * s * (w / 2) + vx * o, Z = cz + uz * s * (w / 2) + vz * o, over = (k: number) => roofAt(b, X + ux * s * k, Z + uz * s * k, r) > sill - .15; if (over(.1) || over(.6)) continue;
-    const y = b.g + sill, q = (t: number, out: number): [number, number] => [X + vx * t * W / 2 + ux * s * out, Z + vz * t * W / 2 + uz * s * out], [px, pz] = q(-1, .05), [qx, qz] = q(1, .05);
+    if (known(b, X, Z, ux * s, uz * s)) continue; const y = b.g + sill, q = (t: number, out: number): [number, number] => [X + vx * t * W / 2 + ux * s * out, Z + vz * t * W / 2 + uz * s * out], [px, pz] = q(-1, .05), [qx, qz] = q(1, .05);
     g.set(PLASTER, [232, 229, 220]); g.box(X, y - .1, Z, W + .22, tall + .2, .08, vx, vz, true); g.set(GLASS, [54, 60, 64], W, tall, 1.7); g.wall(px, pz, qx, qz, y, y + tall, ux * s, uz * s, y); g.set(PLASTER, [232, 229, 220]); g.box(X, y + tall / 2 - .025, Z, W, .05, .13, vx, vz, true);
   }
 }

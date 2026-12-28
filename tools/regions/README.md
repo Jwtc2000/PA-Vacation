@@ -149,6 +149,10 @@ stalls in every lot with the parked cars standing in them; a car dealer's lot is
 the kind and the words of the real name, and makes up a name that says the same (something Pizza, something Tires). Real names never reach
 the game. The sign sheet holds 840 names; offices give way to shops when it is full.
 
+Port Angeles keeps `pois.json`, `uses.json` and `wires.json` with one entry on each line (one sign, one building number under its type,
+one pole or wire), so that two changes to different entries merge by themselves. A tool that writes one of them calls `save(path, data)`
+from `tools/pa/shared_lists.py`; `python3 tools/pa/shared_lists.py` puts all three back in that form, and `tests/pa_lists` checks it.
+
 ## Sea and creeks
 
 `REGION=pa python ../../tools/fetch_creeks.py` (from the raw folder) writes `tools/regions/pa-creeks.json`, which is kept in the
@@ -226,6 +230,7 @@ made the same way, and then `place_business.py` was run in `data/raw-pa-east` wi
 python tools/pa/join_districts.py    # chunks, ground (ridge.bin), streets (nav.json), shop signs, building types and where players may go (reach.ts)
                                      # with `pa-east` behind it, only that district is joined again and the others stay as they are; make_airports.py is not needed then
 python tools/pa/make_airports.py     # runways, taxiways, paint, lights, hangars, planes and the hospital's helipad
+python tools/pa/taper_roads.py       # streets draw in where the district's are narrower
 python tools/pa/make_wires.py
 python tools/pa/road_rules.py
 REGION=pa REGION_ANY_DIR=1 python tools/make_far_buildings.py

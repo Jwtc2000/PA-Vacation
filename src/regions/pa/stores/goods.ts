@@ -1,6 +1,7 @@
 /** What each store sells at the till and what its people say. Prices are in dollars. Things with an id come from the game's own shop list (src/game/econ.data.ts), at its price and level. */
 import type { Counter } from './layout';
 import type { StoreId } from './names';
+import { FUEL, FUEL_CLERKS, fuelId } from './fuel';
 
 export interface Ware { n: string; /** Dollars. */ price?: number; /** Said when you have bought it. */ say?: string; how?: 'eat' | 'drink' | /** Only borrowed. */ 'read'; /** An item of the game's shop. */ id?: string; /** How strong a drink is: 1 for a pint (drinks.ts). */ proof?: number }
 export const WARES: Record<StoreId | Counter, Ware[]> = {
@@ -59,7 +60,7 @@ export const STAFF: Record<string, { n: string; role: string; chat: string[] }> 
   'grocery2-barista': { n: 'Fitz', role: 'Coffee counter', chat: ['Small, medium, or driving to the coast?', 'I put a lid on it. The lid is a suggestion.', 'You look like an oat milk person. That is not an insult.'] },
   'grocery2-rx': { n: 'Dr. Henrike Whitfield', role: 'Pharmacist. Reads tiny print.', chat: ['Drink water. That is not from the label. That is from me.', 'For the motion sickness: look at the horizon. If there is fog, look at the pills.', 'It should be ready. It should always be ready. Give me five minutes.'] },
   'nightbar-clerk': { n: 'Dezi Marlowe', role: 'Bartender. Reads lips over the bass.', chat: ['What? WHAT? Oh. Lager. Got it.', 'We are called that because there were nine once. Do not ask about the ninth.', 'The fishbowl is for sharing. Nobody has ever shared it.', 'Need a ride? The bus is on the board by the door. So is a cab.'] },
-  'nightbar-bar2': { n: 'Tomasina Reyes', role: 'Bar, nachos, crowd control', chat: ['It gets loud at nine. It gets louder at nine oh one.', 'See your ID? I can see your knees are tired. Fine.', 'The bamboo painting stays. It has more fans than the band.'] },
+  'nightbar-bar2': { n: 'Tomasina Reyes', role: 'Bar, nachos, crowd control', chat: ['It gets loud at nine. It gets louder at nine oh one.', 'See your ID? I can see your knees are tired. Fine.', 'Stage is over there. Regrets are over here.'] },
   'nightbar-mc': { n: 'DJ Lowell Tide', role: 'Host, DJ, brave', chat: ['You. You have a song in you. I can hear it from here.', 'No, I do not have that one. I have it, but no.', 'Lights down at nine. Dignity down at ten.'] },
   'tavern-clerk': { n: 'Pat Skjelstad', role: 'Has poured since the old dock', chat: ['Missed it, did you? Sit down. There is another one.', 'Regulars get the good stool. There is no good stool.', 'I do not do blended. I do not own anything that spins.', 'Water? It is free. It is also what I would order.'] },
   'taproom-clerk': { n: 'Casper Osterhaus', role: 'Knows all twenty-three taps', chat: ['Tell me what you hate and we will work backward.', 'Tap nine is resting. We do not talk about tap nine.', 'You can taste two. If you taste six, that is a beer.'] },
@@ -78,3 +79,8 @@ export const VISITORS: Partial<Record<StoreId, { role: string; chat: string[] }>
 };
 /** Shoppers say one of these. */
 export const SHOPPERS = ['I came in for eggs. It has been two hours.', 'Do you work here? You have the look.', 'I am just browsing. Intensely.', 'My list says "the thing". I wrote that. Me.', 'There is a better parking spot now. I can feel it.', 'Somebody moved the good cookies.'];
+
+/** The same shelf at every fuel station, and somebody different behind each till. */
+const PUMPED: Ware[] = [{ n: 'Coffee, since this morning', price: 2, how: 'drink', say: 'It has opinions. You are awake now.' }, { n: 'Roller hot dog', price: 3, how: 'eat', say: 'It has been turning since the ferry left. So have you.' }, { n: 'Blue slush, large', price: 3, how: 'drink', say: 'Your tongue is blue. Your thoughts are blue.' }, { n: 'Jerky, family size', price: 7, how: 'eat', say: 'The family is you.' }, { n: 'Bag of ice', price: 4, say: 'It is 40 degrees and raining. You have ice now.' }, { n: 'Pine tree air freshener', price: 2, say: 'It smells like a pine tree that works in an office.' }];
+const SAYS = [['Pump four? There is no pump four. Nice try.', 'The squeegee water is older than me.', 'Receipt? It prints one for every snack.'], ['The slush machine only does blue. We asked.', 'Bathroom key is on the hubcap. Bring back the hubcap.', 'You can hear the hot dogs turning if it is quiet.'], ['Rain makes people buy jerky. Nobody knows why.', 'That coffee was made today. I will not say when.', 'Air is free. The hose is shy.']];
+FUEL.forEach((_, i) => { const id = fuelId(i); WARES[id] = PUMPED; STAFF[`${id}-clerk`] = { n: FUEL_CLERKS[i], role: 'Behind the till', chat: SAYS[i % SAYS.length] }; });
