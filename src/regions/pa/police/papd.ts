@@ -1,7 +1,7 @@
 /** The PAPD, in place of campus security (src/game/security.ts), with the same doors for the rest of the game: stars, crime(), near() and update().
  *  Officers walk a beat downtown and patrol cars drive in traffic. What one of them sees counts (rules.ts): first a warning, then a star. What only a passer-by sees is phoned in, and somebody comes to look a little later.
  *  On foot officers run, but not for ever; from the second star on, and after anybody on wheels, patrol cars come and try to box the player in.
- *  While they are close a timer fills, and a full one ends in the county jail (jail.ts). Getting away from them empties it again.
+ *  While they are close a timer fills (in a car only once it has stopped; driving on empties it), and a full one ends in the county jail (jail.ts). Getting away from them empties it again.
  *  Out of sight they look around where the player was last seen. A bush, a crowd, other clothes or another car help. Somebody with one star who stops by themselves gets off with half a fine.
  *  Nobody turns up out of nowhere: only officers who were there already run after the player. Everybody else is sent after a while, drives in from down the street and gets out.
  *  Local to each player: everyone has their own officers and their own stars. */
@@ -169,11 +169,11 @@ export class Papd {
   }
   /** Close for too long, and it is off to jail. The timer needs somebody of theirs near who can see the player; getting clear empties it again. */
   private seize(dt: number, wheels: boolean) {
-    const P = G.player, pp = P.p, sp = Math.abs(G.veh.cur?.speed ?? P.speed), down = G.rag.down, cop = this.cops.find(c => c.p.root.visible && !c.away && !c.flat && !c.leap && Math.abs(c.y - pp.y) < 2.2 && gap(c, pp) < (wheels ? 6 : 4.2)), car = wheels ? this.cars.find(c => !c.home && gap(c, pp) < (sp < 3 ? 13 : 9.5)) : undefined, near = this.seen && !!(cop || car) && G.veh.cur?.type !== SECRET, pinned = down || sp < (wheels ? 3 : 1) || !wheels && !!cop && gap(cop, pp) < 1.5;
+    const P = G.player, pp = P.p, sp = G.veh.cur ? Math.hypot(G.veh.cur.speed, G.veh.shove?.side ?? 0) : P.speed, down = G.rag.down, cop = this.cops.find(c => c.p.root.visible && !c.away && !c.flat && !c.leap && Math.abs(c.y - pp.y) < 2.2 && gap(c, pp) < (wheels ? 6 : 4.2)), car = wheels ? this.cars.find(c => !c.home && gap(c, pp) < (sp < 3 ? 13 : 9.5)) : undefined, near = this.seen && !!(cop || car) && G.veh.cur?.type !== SECRET, pinned = down || sp < 1 || !!cop && gap(cop, pp) < 1.5;
     // who stops with the officers still a few steps away came quietly
     if (sp > 1.2 || down) { this.still = 0; this.quiet = false; } else { if (!this.still) this.quiet = !cop && !this.cars.some(c => !c.home && gap(c, pp) < 7); this.still += dt; }
-    const was = this.timer.k; if (this.timer.step(dt, this.stars, near, pinned, wheels && sp > 8 ? this.cars.filter(c => !c.home && gap(c, pp) < 12).length > 1 ? 2 : 4 : 1)) { this.caught(cop ?? this.cops[0]); return; }
-    if (this.timer.k > .04 && !this.held) { this.held = true; if (!this.quiet && !this.warned) { this.warned = true; G.ui.toast(wheels ? 'Shake them off! If they stay this close, you go to jail.' : 'Get away from them! If they stay this close, you go to jail.', 'warn'); } } else if (was && !this.timer.k) this.held = false;
+    const was = this.timer.k; if (wheels ? this.timer.drive(dt, this.stars, near, sp) : this.timer.step(dt, this.stars, near, pinned)) { this.caught(cop ?? this.cops[0]); return; }
+    if (this.timer.k > .04 && !this.held) { this.held = true; if (!this.quiet && !this.warned) { this.warned = true; G.ui.toast(wheels ? 'Keep moving! If they hold you here, you go to jail.' : 'Get away from them! If they stay this close, you go to jail.', 'warn'); } } else if (was && !this.timer.k) this.held = false;
   }
   private meter() {
     const b = this.bar, f = this.fill, t = this.words; if (!b || !f || !t) return; const near = this.timer.k > .02, k = near ? this.timer.k : this.stars && !this.seen ? this.search.k : 0; b.style.display = k > 0 ? '' : 'none'; if (k <= 0) return; f.style.width = `${Math.round(k * 100)}%`; f.style.background = near ? '#ff5a4a' : '#7fd0f0'; const w = near ? this.quiet && this.stars === 1 ? 'Waiting for the officer' : 'They’ve almost got you' : 'Losing them'; if (t.textContent !== w) t.textContent = w;
