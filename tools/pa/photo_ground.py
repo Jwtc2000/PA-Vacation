@@ -69,6 +69,9 @@ def alleys():
         if 't' in c: c['t'] = o
         if c.get('v'):
             v = [v for v in c['v'] if not any(new[k][1].distance(Point(v[:2])) < new[k][2] / 2 + .9 for k in TS.query(Point(v[:2]).buffer(1)))]; n['parked cars gone'] += len(c['v']) - len(v); c['v'] = v
+    G = 'public/data-pa/signs.json'; sg = json.load(open(G, encoding='utf8')); old = json.dumps(sg)      # the plates go with their posts
+    for p in sg['at'] + sg['put']: i = 0 if p in sg['at'] else 1; p[i:i + 2] = went.get((p[i], p[i + 1])) or p[i:i + 2]
+    if json.dumps(sg) != old: json.dump(sg, open(G, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
     for f, k, v in far:
         g = C[home(*(v[1:3] if k == 'p' else v[:2]), f)].setdefault(k, [])
         if k == 'p': C[f]['p'].remove(v); g.append(v)
