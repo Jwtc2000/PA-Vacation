@@ -1,4 +1,5 @@
 /** Boot, main loop and quality control. */
+import { startCounting } from './net/counts';
 import { Gear } from './game/gear';
 import { trails } from './vehicles/trail';
 import { Trials } from './game/trials';
@@ -163,4 +164,5 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
   Object.assign(window, { G, D: { post, THREE, perf, U, frame, async pump(ms = 1000) { const e = performance.now() + ms; let n = 0; while (performance.now() < e) { frame(performance.now()); n++; await tick(); } return { n, ...perf, ...G.world.stats() }; }, /** Deterministic stepping at a fixed rate, for tests. */ async step(sec: number, hz = 30) { const n = Math.round(sec * hz); for (let i = 0; i < n; i++) { last = performance.now() - 1000 / hz; frame(performance.now()); if (i % 4 === 0) await tick(); } return n; } } });
 }
 offCampus(); // PA-Vacation: campus-only jobs, missions and props stay on the campus
+startCounting();
 void boot();
