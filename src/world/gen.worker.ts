@@ -362,8 +362,16 @@ function terrainMesh(cx: number, cz: number, n: number) {
   const mesh = { pos, nor, idx: new Uint32Array(idx) }; return n === 64 && T.walls ? T.walls.refine(mesh, cx, cz, n, s, T) : mesh; // PA-Vacation: a sharp step at a retaining wall
 }
 
+/** The footbridge to the Loop's station by the stadium was surveyed before its last span: it runs level to the upper doors, and the stairs beside it reach the deck. Returns which sides are open. */
+function loopDeck(b: { p: number[]; w: number; c: string }): ((i: number, s: number) => boolean) | null {
+  const n = b.p.length, x = b.p[n - 3], z = b.p[n - 1]; if (Math.abs(x - 138.4) < .3 && Math.abs(z - 878.4) < .5) { b.w = 10; for (let i = 0; i < n; i += 3) if (b.p[i + 2] > 851) b.p[i + 1] = 27.6 - (27.6 - UP) * Math.min(1, (b.p[i + 2] - 851) / 14); b.p[n - 3] = 138.7; b.p[n - 1] = 876.35; const w = b.p; return (i, s) => s > 0 && w[i * 3 + 2] > 853 && w[i * 3 + 2] < 860; }
+  if (b.c === 'ste' && Math.abs(x - 131) < .3 && Math.abs(z - 858.1) < .5) { const y0 = b.p[1], z0 = b.p[2]; for (let i = 0; i < n; i += 3) { b.p[i] = 130.95; b.p[i + 1] = y0 + (27.2 - y0) * (z0 - b.p[i + 2]) / (z0 - z); } return (i, s) => s > 0 && i * 3 >= n - 6; }
+  return null;
+}
+const UP = 26.75;
 function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: number[], cx: number, cz: number, fences: number[] | null = null) {
   for (const b of d.d ?? []) { // bridge decks
+    const stn = R.uw ? loopDeck(b) : null; // PA-Vacation: a campus footbridge, found by where it stands
     if (R.id === 'pa' && (isRamp(b) || ownDeck(b))) continue; // the harbour builds these as ramps, and the college has a bridge of its own
     const n = b.p.length / 3, hw = b.w / 2, foot = b.w < 6, rd = !foot && ['pri', 'sec', 'ter', 'unc', 'res', 'mot'].includes(b.c), q = Array.from({ length: n }, (_, i): V3 => [b.p[i * 3], b.p[i * 3 + 1] + .05, b.p[i * 3 + 2]]);
     const nrm = q.map((_, i) => { const A = q[Math.max(0, i - 1)], B = q[Math.min(n - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [-(B[2] - A[2]) / l, (B[0] - A[0]) / l]; });
@@ -380,7 +388,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
         if (pv) for (const s of [1, -1]) { g.set(P('concrete'), [176, 173, 166]); const a = s * half, c = s * (hw - .25), [k0, k1] = R.uw ? [.16, .16] : kerbs(i, n) /* PA-Vacation: its ends come down to the street, and it is solid (src/regions/pa/decks.ts) */, top = [e(i, Math.min(a, c), k0), e(i + 1, Math.min(a, c), k1), e(i + 1, Math.max(a, c), k1), e(i, Math.max(a, c), k0)] as const; g.quad(...top, [0, 1, 0], [0, 0, L, 0, L, pv, 0, pv]); if (!R.uw) { col?.quad(...top); if (near) handrail(g, e(i, s * (hw - .125)), e(i + 1, s * (hw - .125)), L, i === 0); g.set(P('concrete'), [176, 173, 166]); } g.quad(e(i, a, 0), e(i + 1, a, 0), e(i + 1, a, k1), e(i, a, k0), [-nrm[i][0] * s, 0, -nrm[i][1] * s], [0, 0, L, 0, L, .16, 0, .16]); }
         g.set(P('concrete'), CONC);
       }
-      for (const s of [1, -1]) {
+      for (const s of [1, -1]) { if (stn && stn(i, s)) continue;
         const nx = nrm[i][0] * s, nz = nrm[i][1] * s; g.quad(e(i, s * hw, -th), e(i + 1, s * hw, -th), e(i + 1, s * hw, .02), e(i, s * hw, .02), [nx, 0, nz], [0, 0, L, 0, L, th, 0, th]);
         if (b.nr) { /* PA-Vacation: its railing is in src/regions/pa/roadside/ */ } else if (foot && near) { // two rails on posts every few feet
           g.set(P('metal'), [70, 74, 78]); const A = e(i, s * (hw - .05)), B = e(i + 1, s * (hw - .05)), m = Math.max(1, Math.round(L / 1.8)); for (const y of [.5, .78, 1.06]) g.beam([A[0], A[1] + y, A[2]], [B[0], B[1] + y, B[2]], y > 1 ? .07 : .04); for (let k = i ? 1 : 0; k <= m; k++) { const t = k / m; g.box(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - .1, A[2] + (B[2] - A[2]) * t, .06, 1.17, .06); } }
@@ -479,6 +487,7 @@ async function gen(q: GenReq): Promise<GenRes> {
   const m = masks(q.cx, q.cz, d, n, await around?.(q.cx, q.cz), q.shade), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];
   const soil = (x: number, z: number, r: number) => { const at = (u: number, v: number) => { const i = Math.floor((u - q.cx * CH) * (n - 2) / CH) + 1, j = Math.floor((v - q.cz * CH) * (n - 2) / CH) + 1; if (i < 0 || j < 0 || i >= n || j >= n) return false; const k = (j * n + i) * 4; return m.t1[k] < 70 && m.t1[k + 1] < 70 && m.t1[k + 2] < 70; }; for (let i = 0; i < 12; i++) if (!at(x + Math.cos(i * .524) * r, z + Math.sin(i * .524) * r)) return false; return at(x, z); };
   if (d.r) d.r.length = roads; ROADS = d.r ?? []; BUILT = (d.b ?? []).map(b => b.p); if (!R.uw) q.signs = q.signs.filter(s => !q.skip.includes(s.b)); SIGNS = [...q.signs, ...doorSigns(W, d.b)];
+  for (const b of d.b ?? []) if (b.i === 4119) b.p = [-647.35, -286.3, -647.76, -231.72, -616.31, -231.4, -615.53, -318.7, -634.55, -318.86, -634.55, -286.3]; // the north entrance of U District station stands in its corner (loop/heads.ts)
   for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { const k = g.idx.length, c = col?.i.length ?? 0; building(b, g, col, q.near && !b.bg); if (q.near && !R.uw) { const at = (x: number, z: number) => T.at(x, z); if (!b.mo || b.mo.flat) frontDoor(b, g, col, levels(b, T).y0, b.g + b.e, at, SIGNS, d.r); if (!q.signs.some(s => s.b === b.i)) garageDoor(b, g, b.g + b.e, at); /* a shop has its front there */ } ranges.push(b.i, k, g.idx.length - k, c, (col?.i.length ?? 0) - c); }
   if (R.uw && !q.wild) { const k = new UvKit(T, g, col, q.near, q.cx, q.cz); village(k); if (q.cx < -2) for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { fronts(k, b); sides(k, b, d.b!); } }
   const fences: number[] | null = q.near ? [] : null; extras(d, g, col, q.near, scatter, q.cx, q.cz, fences); T.walls?.build(g, col, (x, z) => Math.floor(x / CH) === q.cx && Math.floor(z / CH) === q.cz, q.near, (x, z) => T.at(x, z)); if (!R.uw) townRails((x, z) => T.at(x, z), g, col, (x, z) => Math.floor(x / CH) === q.cx && Math.floor(z / CH) === q.cz, q.near); if (q.wild && land && d.r!.length) { const { ridge } = await land; if (ridge) ridgeRoad(ridge, T, g, col, q.cx, q.cz, q.near); }
