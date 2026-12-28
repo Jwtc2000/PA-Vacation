@@ -2,7 +2,7 @@
  *  All of them are made up. Keep it that way: no real store's name, logo or slogan (CONTRIBUTING-PA.md rule 14). */
 import { SHOPS } from '../../../pa/brands';
 import { FUEL, FUEL_SHOP, fuelId, type FuelId } from './fuel';
-export type StoreId = 'grocery' | 'grocery2' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife' | 'nightbar' | 'tavern' | 'taproom' | FuelId;
+export type StoreId = 'grocery' | 'grocery2' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife' | 'nightbar' | 'tavern' | 'taproom' | 'temple' | FuelId;
 export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ name: string; /** Under it. */ line: string }> = {
   grocery: { name: 'Probablysafe', line: 'Food. Almost certainly.' },
   grocery2: { name: 'Probablysafer', line: 'The other one. More parking.' },
@@ -19,6 +19,7 @@ export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ na
   nightbar: { name: 'Bar Ate', line: 'One less than you expected' },
   tavern: { name: 'The Missed Ferry', line: 'Tavern. Next sailing: another round.' },
   taproom: { name: 'The Barking Seal', line: 'Twenty-three taps & a small stage' },
+  temple: { name: 'Masonic Temple', line: 'Ballroom for rent. Bring your own band.' },
   sealife: { name: 'Marine Life Center', line: 'Touch gently. They were here first.' },
 };
 FUEL.forEach((_, i) => { STORE_NAMES[fuelId(i)] = FUEL_SHOP; });
