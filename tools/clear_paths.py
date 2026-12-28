@@ -26,7 +26,7 @@ def f(a):
     while par[a] != a: par[a] = par[par[a]]; a = par[a]
     return a
 for e in keep: par[f(e['a'])] = f(e['b'])
-big = collections.Counter(f(e['a']) for e in keep).most_common(1)[0][0]
+big = collections.Counter(f(e['a']) for e in keep).most_common(1)[0][0] if keep else -1
 n['stranded'] = sum(f(e['a']) != big for e in keep); G['e'] = [e for e in keep if f(e['a']) == big]
 json.dump(nav, open(O + '/nav.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
 print(dict(n), 'ped edges', len(G['e']))
