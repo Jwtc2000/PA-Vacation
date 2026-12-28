@@ -1028,6 +1028,9 @@ def shops():
     w.panel(10.4, 11.3, 0, 1.9, '#e6e6e2').panel(11.3, 16.8, 0, 2.2, '#8c8676', 'rubble', .12).box(11.9, 13.1, .3, 1.75, '#2b2622', .12, .15).box(14.6, 16, .3, 1.75, '#2b2622', .12, .15).door(13.5, 14.2, 0, 1.9, '#6e2a22').skirt(11.2, 16.9, 2.2, 3.3, ORG, .9, 11.5, 16.6).box(13.3, 16.8, 3.3, 4.4, ORG, -.3, .1, 'stucco').box(11.3, 13.3, 3.3, 3.75, ORG, -.3, .1, 'stucco').box(13.95, 14.55, 3.4, 5.4, '#2a2624', .1, .35)
     w = Wall(3877, 2, 1.2, 0, 1.24); w.panel(1.2, 3.1, 0, 3.24, '#8c8676', 'rubble', .05).panel(3.1, 21.5, 0, 3.24, PINK, 'siding').win(16.2, 17.9, 1.9, 2.95, 2, frame='#b9857a', glass=GLS).win(20, 20.7, 1.8, 2.4, frame='#b9857a', glass=GLS).box(3.1, 21.5, 3.1, 3.24, '#d8dcd8', 0, .3).hedge(5, 12, 0, 1.6, '#4a5a3a', .4, 1.6).hedge(13.5, 16, 0, .9, '#3f5a36', .4, 1.4)
     w = Wall(3877, 3); w.panel(0, 7.9, 0, 4.02, PINK, 'siding').win(2.7, 5.2, .6, 2.1, 3, frame='#b9857a', glass=GLS)
+    # ---- 1230: the pale blue metal furniture hall on US 101: a low glazed front under a deep white canopy, round shrubs before it
+    w = Wall(1230, 7, -1.3, 0, 1.1, 1.25); w.panel(-1.3, 22.2, 0, 2.3, '#b4bec6').win(.2, 8.6, .45, 2.1, 6, frame='#3a4046', glass='#39434b').door(8.8, 9.9, .15, 2.1, '#3a4046', 1).win(10.2, 21.6, .45, 2.1, 8, frame='#3a4046', glass='#39434b').box(-1.3, 22.2, 2.3, 3, '#e6eaec', 0, 1.6).hedge(5, 8, 0, 1.1, '#2f4a2c', .7, 1.9).hedge(10.4, 12.2, 0, 1, '#2f4a2c', .7, 1.9).hedge(16, 19, 0, 1.1, '#2f4a2c', .7, 1.9)
+    PAINT[1230] = '#a3b9ca'
 
 
 def split(C):
