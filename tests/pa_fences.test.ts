@@ -1,11 +1,11 @@
 // Back-yard fences in Port Angeles (tools/pa/make_fences.py, src/regions/pa/fences.ts).
 import fs from 'fs';
 import { drawn, GIVE, gives, touched } from '../src/regions/pa/fencecrash';
-import { PANEL, toned, yardFence } from '../src/regions/pa/fences';
+import { KINDS, PANEL, toned, yardFence } from '../src/regions/pa/fences';
 import { Geo } from '../src/world/geo';
 import { inPoly, type ChunkData } from '../src/world/types';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
-const D = 'public/data-pa/c/', C = fs.readdirSync(D).map(f => JSON.parse(fs.readFileSync(D + f, 'utf8')) as ChunkData), K = ['board', 'link', 'picket'];
+const D = 'public/data-pa/c/', C = fs.readdirSync(D).map(f => JSON.parse(fs.readFileSync(D + f, 'utf8')) as ChunkData), K: readonly string[] = KINDS;
 const mids = (d: ChunkData) => (d.w ?? []).filter(w => K.includes(w.k)).flatMap(w => { const o: [number, number][] = []; for (let i = 0; i + 3 < w.p.length; i += 2) for (const t of [.05, .5, .95]) o.push([w.p[i] + (w.p[i + 2] - w.p[i]) * t, w.p[i + 1] + (w.p[i + 3] - w.p[i + 1]) * t]); return o; });
 const near = (x: number, z: number, p: number[]) => { let m = 1e9; for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], t = Math.min(1, Math.max(0, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t)); } return m; };
 
@@ -16,7 +16,7 @@ export function fencesKeepClear() {
 }
 /** Each kind is drawn and stops people, and far away it costs a fraction. */
 export function fencesAreSolidAndCheap() {
-  for (const k of K as ('board' | 'link' | 'picket')[]) { const near = new Geo(0, 0), far = new Geo(0, 0), list: number[] = []; yardFence(k, near, list, true, 5, 5, 1, 0, 2.4, 1.5, 0, 3); yardFence(k, far, null, false, 5, 5, 1, 0, 2.4, 1.5, 0, 3); ok(near.idx.length > 0 && list.length === PANEL && list[10] === near.idx.length, `${k}: nothing there`); ok(far.idx.length <= 36, `${k}: ${far.idx.length / 3} triangles far away`); }
+  for (const k of KINDS) for (const seed of [3, toned(3)]) { const near = new Geo(0, 0), far = new Geo(0, 0), list: number[] = []; yardFence(k, near, list, true, 5, 5, 1, 0, 2.4, 1.5, 0, seed); yardFence(k, far, null, false, 5, 5, 1, 0, 2.4, 1.5, 0, seed); ok(near.idx.length > 0 && list.length === PANEL && list[10] === near.idx.length, `${k}: nothing there`); ok(far.idx.length <= 36, `${k}: ${far.idx.length / 3} triangles far away`); }
 }
 /** A car touches the lengths in front of it and no others, whichever way the fence runs; chain link holds longer than boards. */
 export function carsTouchWhatTheyHit() {
@@ -35,15 +35,17 @@ export function brokenLengthsAreSkipped() {
 }
 /** Fences measured from photos stand in the chunks, and places that photos show open have no made-up fence. */
 export function fencesStandWherePhotosShowThem() {
-  const J = JSON.parse(fs.readFileSync('tools/regions/pa-fences.json', 'utf8')) as { open: number[]; fences: number[][] }, all = C.flatMap(d => (d.w ?? []).filter(w => K.includes(w.k) || (w as { q?: number }).q)), G = new Map<string, typeof all>();
+  const read = (n: string) => JSON.parse(fs.readFileSync(`tools/regions/${n}.json`, 'utf8')) as { open: number[]; area: number[][]; fences: number[][] }, J = read('pa-fences'), S = read('pa-fences-south'), all = C.flatMap(d => (d.w ?? []).filter(w => K.includes(w.k) || (w as { q?: number }).q)), G = new Map<string, typeof all>();
   for (const w of all) { const seen = new Set<string>(); for (let i = 0; i + 3 < w.p.length; i += 2) for (let t = 0; t <= 1; t += .1) seen.add(`${Math.floor((w.p[i] + (w.p[i + 2] - w.p[i]) * t) / 16)}_${Math.floor((w.p[i + 1] + (w.p[i + 3] - w.p[i + 1]) * t) / 16)}`); for (const k of seen) G.set(k, [...G.get(k) ?? [], w]); }
   const far = (x: number, z: number, q: number) => { let m = 99; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const w of G.get(`${Math.floor(x / 16) + i}_${Math.floor(z / 16) + j}`) ?? []) if (((w as { q?: number }).q ?? 0) === q) m = Math.min(m, near(x, z, w.p)); return m; };
-  let there = 0, n = 0; for (const [a, b, c, d] of J.fences) for (const t of [.2, .5, .8]) { n++; if (far(a + (c - a) * t, b + (d - b) * t, 1) < 2.5) there++; }
+  let there = 0, n = 0; for (const [a, b, c, d] of [...J.fences, ...S.fences]) for (const t of [.2, .5, .8]) { n++; if (far(a + (c - a) * t, b + (d - b) * t, 1) < 2.5) there++; }
+  for (const [a, b, c, d] of J.fences) ok(!S.area.some(p => inPoly((a + c) / 2, (b + d) / 2, p)), `an old fence at ${a}, ${b}, where the south list counts`);
   let shut = 0; for (let i = 0; i < J.open.length; i += 2) if (far(J.open[i], J.open[i + 1], 0) < 1) shut++;
   ok(there / n > .75, `only ${(there / n * 100).toFixed(0)}% of the measured fences are there`); ok(shut < J.open.length / 2 * .01, `${shut} made-up fences where photos show none`); return `${(there / n * 100).toFixed(0)}% of ${n} places`;
 }
 /** A fence with a colour from photos is painted in it; the others keep the colour of their place. */
 export function photoColoursAreUsed() {
+  const slats = (t?: number) => { const g = new Geo(0, 0); yardFence('link', g, null, false, 5, 5, 1, 0, 2.4, 1.8, 0, t === undefined ? 3 : toned(t)); return g.idx.length; }; ok(slats(15) > 0 && !slats() && !slats(8), 'only slats show far away');
   const paint = (seed: number) => { const g = new Geo(0, 0); yardFence('board', g, null, false, 5, 5, 1, 0, 2.4, 1.8, 0, seed); return g.col.slice(0, 3).join(); };
-  ok(new Set([0, 1, 2, 3, 4, 5].map(t => paint(toned(t)))).size === 6, 'six colours');
+  ok(new Set([...Array(16).keys()].map(t => paint(toned(t)))).size === 16, 'sixteen colours');
 }
