@@ -21,6 +21,8 @@ export const LOTS = {
   pavilion: lot(277, -451.4, -392.9, 0, 1, 4.93),
   pumphouse: lot(3987187, -520, -360, .526, -.85, 5.35),
   warehouse: lot(457, -475.5, -342.5, .537, -.844, 5.15),
+  hobbyshop: lot(270, -224.2, -336.4, .521, -.854, 5),
+  winebar: lot(479, -230, -319.3, -.854, -.521, 5.5),
 } satisfies Record<string, Lot>;
 /** Wall corners of the landmarks people can walk into, from left to right as seen from outside: the rooms inside (stores/plans.ts) have to fit in them. */
 export const SHELLS: Record<'library' | 'sealife', [number, number][]> = {

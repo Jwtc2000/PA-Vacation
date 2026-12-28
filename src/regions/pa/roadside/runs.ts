@@ -4,13 +4,14 @@ import type { Kit, PO } from '../../../world/kit';
 import { hash } from '../../../world/types';
 import { pole } from '../fleet/hull';
 import type { Piece } from './plan';
+import { TERRACE } from './terrace';
 
 type P3 = [number, number, number];
 /** Corners of wire mesh: x, y, z and how far along and up, four for each panel. */
 export type Mesh4 = number[];
 const TIMBER = ['#4b3729', '#543e2f', '#443329'], CONC = '#a5a29a';
 /** Places a box along a piece: u from 0 to 1 along it, v to its right, y above its foot. It follows the slope. */
-function rig(k: Kit, q: Piece) {
+export function rig(k: Kit, q: Piece) {
   const dx = q.b[0] - q.a[0], dy = q.b[1] - q.a[1], dz = q.b[2] - q.a[2], l = q.l, ux = dx / l, uz = dz / l, yaw = Math.atan2(ux, uz), pitch = -Math.atan2(dy, l), R = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'))), r: P3 = [R.x, R.y, R.z];
   const at = (u: number, v: number, y: number): P3 => [q.a[0] + dx * u - uz * v, q.a[1] + dy * u + y, q.a[2] + dz * u + ux * v];
   return { at, l: Math.hypot(l, dy), yaw,
@@ -22,7 +23,7 @@ function tris(k: Kit, p: number[], o: PO) {
   const n = p.length / 9, q: number[] = []; for (let i = 0; i < n; i++) { const t = p.slice(i * 9, i * 9 + 9); q.push(...t, ...t.slice(0, 3), ...t.slice(6, 9), ...t.slice(3, 6)); }
   const g = new THREE.BufferGeometry(), N = new Float32Array(q.length); for (let i = 1; i < N.length; i += 3) N[i] = 1; g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); k.add(g, o);
 }
-export const MODELS: Record<Piece['r']['k'], (k: Kit, q: Piece, wire: Mesh4) => void> = {
+export const MODELS: Record<Piece['r']['k'], (k: Kit, q: Piece, wire: Mesh4) => void> = { ...TERRACE,
   link: (k, q, wire) => { // galvanized posts gone dull, a top rail and the mesh
     const h = q.r.h ?? 2.3, c = { c: q.r.c ?? '#8a9091', m: .45, g: .6 }, A = rig(k, q), end = q.first ? .05 : .03; k.cyl(end, end, h + .3, { p: A.at(0, 0, h / 2 - .1), ...c }, 7); if (q.last) k.cyl(.05, .05, h + .3, { p: A.at(1, 0, h / 2 - .1), ...c }, 7); pole(k, A.at(0, 0, h), A.at(1, 0, h), .022, c, 5);
     if (q.r.s === 2) for (const y of [.12, .22, .32]) pole(k, A.at(0, y * .4, h + y), A.at(1, y * .4, h + y), .008, c, 3);                       // barbed wire

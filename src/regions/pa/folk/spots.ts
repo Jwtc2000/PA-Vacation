@@ -9,7 +9,7 @@ export const PLACES = {
   beach: { n: 'Hollywood Beach', look: [120, -190], at: [[128, -143], [130.5, -143], [126, -141.5]], seat: [[121.1, -144], [112.9, -165.6]] },
   picnic: { n: 'the tables by Hollywood Beach', look: [110, -175], at: [[100, -158], [98, -156.5]], seat: [[104.5, -174.8], [88.8, -166.7]] },
   landing: { n: 'the ferry landing', look: [-60, -300], at: [[-93.2, -242.1], [-91.9, -244.2], [-94.7, -240.1]] },
-  trail: { n: 'the waterfront trail', look: [-180, -400], at: [[-190, -343], [-187.5, -343]], seat: [[-187.6, -346.3], [-156.2, -327.6], [-203.2, -356.4]] },
+  trail: { n: 'the waterfront trail', look: [-180, -400], at: [[-190, -343], [-187.5, -343]], seat: [[-187.42, -347.66], [-156.46, -328.49], [-202.9, -357.25]] },
   pebble: { n: 'Pebble Beach Park', look: [-335, -400], at: [[-337, -368], [-334.5, -368], [-336.2, -365.6]] },
   estuary: { n: 'the benches by Pebble Beach Park', look: [-425, -410], at: [[-420, -376], [-417.5, -376]], seat: [[-417, -371], [-409, -375.5]] },
   fountain: { n: 'the fountain at the foot of the big stairs', look: [-217, -66], at: [[-211.5, -54], [-213.2, -51.6], [-216, -52.5]], seat: [[-217.1, -56.4]] },
