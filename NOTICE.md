@@ -69,6 +69,8 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 
 **The secret car in this fork:** upstream's secret car model is all rights reserved and is not included here. `public/assets/models/x/uwfm.glb` is a repainted copy of a coupe from the "Generic passenger car pack" by Comrade1280 (CC BY 4.0), made by `tools/make_secret_car.mjs`. After merging from upstream, run that script again if the file changed.
 
+**The club wordmark in this fork:** upstream's Costco Club at UW wordmark is all rights reserved by that student club and is not included here. `public/assets/tex/costco_club_logo.webp` is a plain grey square made by `tools/pa/blank_reserved.mjs`, kept only so that upstream's code finds a file; the mission that shows it is switched off in this game. After merging from upstream, run that script again if the file changed.
+
 Three licenses ask something of you:
 
 - **CC BY** needs credit to the author.
