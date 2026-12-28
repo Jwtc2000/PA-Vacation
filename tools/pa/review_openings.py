@@ -14,7 +14,7 @@ Porches: copy fronts/all.txt to data/cache/openings/west/porches.txt, add to eac
 takes away what the map had made up there. Metres from the wall's left end, * = its end (P *,0: the whole wall).      P from,to,style      D from,to,colour      H along,kind (numbers: see pa-porches.json)      ok  as the map has it
   brick  stucco  up   what the whole house is clad with (up: upright boards)
 Never note a face, a name, a number plate, a house number or anything else private. Photos: Mapillary contributors, CC BY-SA 4.0; only measurements are kept."""
-import collections, glob, json, math, multiprocessing as mp, os, re, sys
+import collections, glob, json, math, multiprocessing as mp, os, re, sys, types
 import numpy as np, cv2
 import read_openings as o, read_walls as r, aim_photos as aim
 
@@ -149,8 +149,8 @@ def front(k, w=484, h=232, side=1.0, under=1.3):
 
 def fronts(name, area, photos, moves):
     """Sheets of one or two walls of each house, for the porches, after `read`. Houses in pa-porches.json are left out."""
-    global B, T, I, MV, WW, Z
-    B, T, I, MV, WW = load(name, area, photos, moves); S.F = f'{o.D}/{name}'; S.R = {(x['b'], x['e'], x['r']): x for x in json.load(open(S.F + '/cuts.json'))}; Z = json.load(open(S.F + '/boxes.json')); seen = set(json.load(open('tools/regions/pa-porches.json'))['seen']); H = collections.defaultdict(dict)
+    global S, B, T, I, MV, WW, Z
+    B, T, I, MV, WW = load(name, area, photos, moves); S = types.SimpleNamespace(); S.F = f'{o.D}/{name}'; S.R = {(x['b'], x['e'], x['r']): x for x in json.load(open(S.F + '/cuts.json'))}; Z = json.load(open(S.F + '/boxes.json')); seen = set(json.load(open('tools/regions/pa-porches.json'))['seen']); H = collections.defaultdict(dict)
     for k, w in json.load(open(f'tools/regions/openings/{name}.json'))['walls'].items():
         b, e = map(int, k.split(':'))
         if (b, e) in WW and b not in seen and B[b]['s'] == 'house' and not B[b].get('fa') and not B[b].get('mo'): H[b][e] = w
