@@ -25,7 +25,7 @@ jobs:
       # of the required `test` check, so a pull request that restores it cannot merge. It checks a fixed list of reserved
       # blobs, then upstream's current file; if upstream can't be reached it warns and relies on the list.
       - name: Reserved-asset guard
-        run: node tools/pa/check_reserved.mjs --upstream
+        run: node tools/pa/check_reserved.mjs --upstream && node tools/pa/check_reserved.mjs public/assets/tex/costco_club_logo.webp --upstream
       - run: npm ci
       - run: npm run build
       # tests/backup.mjs locks and opens backups with it

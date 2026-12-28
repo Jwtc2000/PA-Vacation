@@ -238,6 +238,7 @@ const XP$2 = {
 	bob: [300, 0],
 	jerimiah: [400, 0],
 	rainier: [400, 80],
+	costco: [350, 70],
 	wsu: [600, 150],
 	job: [80, 25],
 	help: [40, 10]
@@ -252,6 +253,7 @@ const PAY$2 = {
 	bob: [200, 0],
 	jerimiah: [300, 0],
 	rainier: [400, 90],
+	costco: [200, 50],
 	wsu: [600, 150],
 	help: [25, 10]
 };

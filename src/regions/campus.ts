@@ -32,6 +32,7 @@ import { Tumbling } from '../titan/tumbling';
 import { Gubby } from '../mission/gubby';
 import { Rainier } from '../mission/rainier';
 import { Wsu } from '../mission/wsu';
+import { Costco } from '../mission/costco';
 import { Undead } from '../undead/undead';
 import { Slip } from '../ragdoll/slip';
 import { Kart } from '../game/kart';
@@ -62,7 +63,7 @@ export function offCampus() {
   // the mog rivals and chess players on the Quad, the geese and their Goosefather, and the seagulls that stole the player's money anywhere, pizza runs, the barbershop, football at the stadium, street races
   off(Mog, 'place'); off(Chess as unknown as { prototype: { hint(): void } }, 'hint'); off(Geese, 'init'); off(Thieves, 'init', 'update', 'prompts'); off(PizzaRun, 'init', 'prompts', 'marks'); off(Barber, 'init', 'prompts', 'marks'); off(Foot, 'init', 'prompts', 'mapMarks'); off(Races, 'prompts', 'toggle');
   // Zoke Jogger and the Tumbling, the side missions (Gubby's cups by the fountain, the Rainier viewfinder, the paint that starts Bring Back Husk), the Undead's dance and the wet-brick fall on Red Square
-  off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Wsu, 'update', 'late', 'prompts', 'marks') /* Bring Back Husk: its painted wall on the campus is hung by update */; off(Undead, 'init', 'prompts'); off(Slip, 'update');
+  off(Tumbling, 'init', 'prompts'); off(Gubby, 'init', 'prompts', 'marks'); off(Rainier, 'init', 'prompts', 'marks'); off(Costco, 'init', 'update', 'prompts', 'marks') /* the hot dog drop: its stall on the campus */; off(Wsu, 'update', 'late', 'prompts', 'marks') /* Bring Back Husk: its painted wall on the campus is hung by update */; off(Undead, 'init', 'prompts'); off(Slip, 'update');
   // the race items and ramps (races and trials are off above), the Pets ’R’ Ours stall (a pet bought in the shop app still follows you), Husk and Bob, who stroll the Quad and Red Square
   off(Kart, 'init'); off(Pets, 'stall'); off(Pals, 'init', 'call');
   // the pet crow finds shiny things on the ground, where the original's stole fries from passers-by
