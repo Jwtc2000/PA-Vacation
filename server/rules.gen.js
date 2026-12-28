@@ -584,7 +584,7 @@ const SHOP = [
 		kind: "tune",
 		price: 900,
 		lvl: 7,
-		note: REGION.uw ? "Your cars: +20% top speed" : "Your cars: 20% more pull to their top speed"
+		note: REGION.uw ? "Your cars: +20% top speed" : "Your cars: 20% more power, for hills and for getting going"
 	},
 	{
 		id: "car-hydro",

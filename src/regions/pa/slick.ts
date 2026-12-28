@@ -48,8 +48,8 @@ export const ease = (r: Road) => 1 - .1 * r.w - .38 * r.s;
 export const loose = (r: Road) => 1 / (1 + .35 * r.w + 1.5 * r.s);
 /** The marks and the sound of a car sliding: tracks down to the road in snow, a short squeal in the wet. Says once a session why the car behaves like this. */
 export function show(r: Road, c: { x: number; y: number; z: number; yaw: number; len: number }, speed: number, side: number, ground: boolean) {
-  const slip = Math.abs(side), on = ground && slip > (r.s > .3 ? .8 : 1.6) && r.w + r.s > .1, fx = Math.sin(c.yaw) * c.len * .31, fz = Math.cos(c.yaw) * c.len * .31;
-  for (const e of [1, -1]) if (on && r.s > .3) skids.wheels('tyre' + e, c.x + fx * e, c.y, c.z + fz * e, c.yaw + Math.PI / 2); else skids.lift('tyre' + e);
+  const slip = Math.abs(side), thrown = !!G.veh.shove?.thrown, on = ground && slip > (r.s > .3 ? .8 : 1.6) && (thrown /* by a blow, on a dry road too */ || r.w + r.s > .1), fx = Math.sin(c.yaw) * c.len * .31, fz = Math.cos(c.yaw) * c.len * .31;
+  for (const e of [1, -1]) if (on && (thrown || r.s > .3)) skids.wheels('tyre' + e, c.x + fx * e, c.y, c.z + fz * e, c.yaw + Math.PI / 2); else skids.lift('tyre' + e);
   G.snd.skid(on ? clamp((slip - 1) / 7, 0, .5) * (1 - .8 * r.s) : 0);
   const kind = r.s > .5 ? 2 : r.w > .6 ? 1 : 0; if (kind && !(told & kind) && Math.abs(speed) > 5) { told |= kind; G.ui.toast(kind === 2 ? 'Brake early and turn gently. You can turn this off in Settings, under Game.' : 'Fast bends slide a little and braking takes longer. You can turn this off in Settings, under Game.', 'note', kind === 2 ? 'Snow on the road' : 'Wet road'); }
 }

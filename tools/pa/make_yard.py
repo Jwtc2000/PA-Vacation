@@ -30,9 +30,11 @@ def main():
     wall = [Polygon(pairs(b['p'])).buffer(.02) for c in N for b in c.get('b', []) if len(b['p']) > 5]; door = [Point(e[0], e[1]).buffer(.6) for c in N for b in c.get('b', []) for e in b.get('en', [])]
     rest = [Point(p[1], p[2]).buffer(.25) for c in N for p in c.get('p', [])] + [Point(v[0], v[1]).buffer(1.6) for c in N for v in c.get('v', [])] + [Point(t[i], t[i + 1]).buffer(.15) for c in N for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [LineString(pairs(w['p'])).buffer(.06) for c in N for w in c.get('w', []) if len(w['p']) > 3]
     T = STRtree(road + walk + wall + door + rest); done = collections.defaultdict(list)
+    TR = json.loads(re.sub(r'(\w+):', r'"\1":', re.sub(r'(?<![\d])\.', '0.', re.search(r'TRAILERS[^=]*= (\{[^}]*\})', open('src/regions/pa/trailers.ts', encoding='utf8').read())[1])))     # trailers and boats: nothing stands inside their box
+    park = [translate(rotate(box(-TR[p[0]][0] - .1, -TR[p[0]][2] - .1, TR[p[0]][0] + .1, TR[p[0]][2] + .1), -math.degrees(p[3]), origin=(0, 0)), p[1], p[2]) for c in N for p in c.get('p', []) if p[0] in TR]; PT = STRtree(park) if park else None
     def shape(k, x, z, yaw, s): a, _, l = BOX.get(k) or (BIG.get(k, (.12, .12))[0], 0, BIG.get(k, (.12, .12))[1]); return translate(rotate(box(-a * s, -l * s, a * s, l * s), -math.degrees(yaw), origin=(0, 0)), x, z)
     def free(k, x, z, yaw, s):
-        q = shape(k, x, z, yaw, s); return not len(T.query(q, predicate='intersects')) and not any(q.intersects(o) for i in (-1, 0, 1) for j in (-1, 0, 1) for o in done[int(x // 8) + i, int(z // 8) + j])
+        q = shape(k, x, z, yaw, s); return not len(T.query(q, predicate='intersects')) and not (PT and len(PT.query(Point(x, z), predicate='intersects'))) and not any(q.intersects(o) for i in (-1, 0, 1) for j in (-1, 0, 1) for o in done[int(x // 8) + i, int(z // 8) + j])
     ring = [(0, 0)] + [(r * math.cos(a * math.pi / 6), r * math.sin(a * math.pi / 6)) for r in (.25, .5, .75, 1, 1.35, 1.7, 2) for a in range(12)]
     for a, (k, x, z, face, *more) in sorted(L, key=lambda q: -math.prod((BOX.get(q[1][0]) or [.1])[::2])):
         col, size, up = (list(more) + [None, None, None][len(more):])[:3]; yaw = math.pi - math.radians(face); assert k in KINDS, f'{a}: no kind {k}'; assert (k in TINT) == bool(col), f'{a}: {k} at {x}, {z} ' + ('needs a colour' if k in TINT else 'takes no colour')

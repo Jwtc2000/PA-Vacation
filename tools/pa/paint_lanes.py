@@ -99,16 +99,25 @@ def beside(e, o):
     for q in ('lf',) if e.get('o') else ('lf', 'lb'): e[q] = [v for v in e.get(q, []) if v < o - 2.6] + [o]
 
 
+# Pieces of US 101 where the highway lost a lane and found it again a block on. Three were far too narrow on the map, and one counted a turn pocket as a second lane east.
+# A point on each, its width between the kerbs on the county's aerial photo of 2021-22, and the lane tags to set right. The sidewalks already stood at the real kerbs.
+FIX = [((-3366, 1403.5), 15.5, {}), ((-3433, 1413), 18, {'lanes': '4', 'lanes:forward': '1', 'lanes:backward': '2', 'lanes:both_ways': '1'}),
+       *(((x, z), 17, {'lanes': '5', 'lanes:forward': '2', 'lanes:backward': '2', 'lanes:both_ways': '1'}) for x, z in ((2129, 1300.5), (2172, 1306.8)))]
+fixed = {}
 key = lambda r: (r['c'], tuple(r['p'])); roads = {}
 for c in files.values():
     c.pop('mk', None)
-    for r in c.get('r', []): r.pop('lm', None); roads.setdefault(key(r), r)
+    for r in c.get('r', []):
+        r.pop('lm', None); roads.setdefault(key(r), r)
+        for at, wide, tags in FIX:
+            if r['c'] == 'pri' and len(r['p']) > 3 and line(r['p']).distance(Point(at)) < 1.5: r['w'] = wide; r['la'] = int(tags.get('lanes', r.get('la', 2))); fixed[key(r)] = tags
 CAR = {k: r for k, r in roads.items() if r['c'] not in ('foo', 'pat', 'ste', 'ped', 'cyc') and not r.get('sv') and r['k'] in 'AM' and len(r['p']) > 3}
 plan = {}; L = {k: line(k[1]) for k in CAR}
 for k, r in CAR.items():
     if r['c'] not in MAIN or r['w'] <= 6 or r.get('mt'): continue
     q = way(L[k])
     if not q or L[k].length < 1: n['streets with no lane tags'] += 1; continue
+    if k in fixed: q = ({**q[0], **fixed[k]}, q[1]); n['pieces set right by hand'] += 1
     g = lanes(r, *q)
     if not g: n['too narrow for its tags'] += 1; continue
     plan[k] = g; n['streets painted'] += 1; n['with bike lanes'] += bool(g[2]); n['with a turn lane'] += any(a == TURN_L for a, _ in g[0])
