@@ -25,5 +25,7 @@ export const CLAD_BOARDS = ON ? `if(brd>.5&&brd!=${SMOOTH}.&&lay==${SIDE}){float
  float pb=max(fwidth(q.y),.001),fd=1.-smoothstep(.12,.45,pb/bh),up=bh-fract(q.y/bh)*bh,sh=(brd<1.5?.3:.42)*(1.-smoothstep(.007,.007+pb*1.5,up));
  if(brd>16.5&&h21(vec2(vA.w*19.,7.))<.4){float rw=floor(q.y/bh),jx=q.x/.21+h21(vec2(rw,vA.w*31.))*9.,pj=max(fwidth(q.x),.001);sh=max(sh,.2*step(.3,h21(vec2(floor(jx+.5),rw)))*(1.-smoothstep(.002,.002+pj*1.2,abs(fract(jx+.5)-.5)*.21)));}
  base*=1.-sh*fd*texAmt;}` : '';
+/** Upstream draws the laps of siding itself; not on a house whose boards are drawn above. */
+export const CLAD_OWN = ON ? '&&brd<.5' : '';
 /** For the bumps of upright boards. */
 export const CLAD_BUMP = ON ? `if(brd>.5&&brd<1.5&&lay==${SIDE})nn.xy=nn.yx;` : '';
