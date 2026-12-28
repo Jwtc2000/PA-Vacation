@@ -257,7 +257,7 @@ def pits(at):
             for j in (-1, 0, 1):
                 k = (math.floor(x / 128) + i, math.floor(z / 128) + j); c = R.chunk(*k); out = []
                 for q in (c or {}).get('a', []):
-                    P = Polygon(list(zip(q['p'][::2], q['p'][1::2]))).buffer(0) if q['k'] in 'CD' else None
+                    P = Polygon(list(zip(q['p'][::2], q['p'][1::2]))).buffer(0) if q['k'] in 'CD' or q.get('dw') else None
                     if not P or not P.contains(Point(x, z)): out.append(q); continue
                     n = P.exterior.interpolate(P.exterior.project(Point(x, z))); d = math.dist((x, z), (n.x, n.y)) or 1; e = (n.x + (n.x - x) / d * .1, n.y + (n.y - z) / d * .1)
                     whole = Polygon(P.exterior, [list(zip(h[::2], h[1::2])) for h in q.get('h', [])]).buffer(0); g = whole.difference(S.union(LineString([(x, z), e]).buffer(.03)))
