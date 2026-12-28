@@ -2,7 +2,7 @@
  *  All of them are made up. Keep it that way: no real store's name, logo or slogan (CONTRIBUTING-PA.md rule 14). */
 import { SHOPS } from '../../../pa/brands';
 import { FUEL, FUEL_SHOP, fuelId, type FuelId } from './fuel';
-export type StoreId = 'grocery' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife' | 'nightbar' | 'tavern' | 'taproom' | FuelId;
+export type StoreId = 'grocery' | 'natural' | 'general' | 'hardware' | 'drugs' | 'bigbox' | 'tools' | 'cafe' | 'diner' | 'theater' | 'library' | 'sealife' | 'nightbar' | 'tavern' | 'taproom' | 'corner' | 'rental' | FuelId;
 export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ name: string; /** Under it. */ line: string }> = {
   grocery: { name: 'Probablysafe', line: 'Food. Almost certainly.' },
   natural: { name: 'Granola Acres', line: 'Natural foods & strong opinions' },
@@ -18,10 +18,13 @@ export const STORE_NAMES: Record<StoreId, { /** On the sign over the door. */ na
   nightbar: { name: 'Bar Ate', line: 'One less than you expected' },
   tavern: { name: 'The Missed Ferry', line: 'Tavern. Next sailing: another round.' },
   taproom: { name: 'The Barking Seal', line: 'Twenty-three taps & a small stage' },
+  // the lost corner at Front and Laurel (corner.ts)
+  corner: { name: 'Corner Table Restaurant', line: 'Family dining in front, low light in back' },
+  rental: { name: 'Shoestring Truck Rental', line: 'Trucks, storage & whatever is under the tarp' },
   sealife: { name: 'Marine Life Center', line: 'Touch gently. They were here first.' },
 };
 FUEL.forEach((_, i) => { STORE_NAMES[fuelId(i)] = FUEL_SHOP; });
 /** The coffee counter inside the grocery store. */
 export const KIOSK = 'Bean There';
 /** The counters inside the grocery store that have a till of their own. */
-export const COUNTERS = { kiosk: KIOSK, deli: 'The Deli Counter', bakery: 'Rise & Whine Bakery', floral: 'Sorry Flowers', rx: 'Pharmacy, Probably', cellar: 'The Grown-Up Aisle' } as const;
+export const COUNTERS = { kiosk: KIOSK, deli: 'The Deli Counter', bakery: 'Rise & Whine Bakery', floral: 'Sorry Flowers', rx: 'Pharmacy, Probably', cellar: 'The Grown-Up Aisle', lounge: 'The Low Light Lounge' } as const;

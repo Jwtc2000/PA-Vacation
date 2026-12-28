@@ -34,21 +34,22 @@ export function around(b: BData, i: number, L: number, low: number, hi: number, 
 type Mat = Parameters<typeof layer>[0];
 const P = (l: string) => PLAIN + layer(l as Mat), UV: [number, number, number, number, number, number, number, number] = [0, 0, 1, 0, 1, 1, 0, 1];
 /** The pieces without what would stand in a doorway you can walk through (a store's, stores/plans.ts), each as from, to and up to which height. Doors, arches and lettering there are left out; the rest is cut round the opening. */
-export function clearOf(P: Piece[], holes: [number, number, number][]): Piece[] {
-  for (const [s, e, h] of holes) P = P.flatMap((p): Piece[] => {
-    const [k, a, c, lo, hi, tone, ...m] = p; if (k === '-' || k === 'E' || k === 'M' || k === 'G' || a >= e || c <= s || Math.min(lo, hi) >= h) return [p]; if (!'PWBTRH'.includes(k)) return []; const least = k === 'W' ? .5 : .05, out: Piece[] = [];
+/** A hole may start above the ground too (a real window): what is under it stays. */
+export function clearOf(P: Piece[], holes: [number, number, number, number?][]): Piece[] {
+  for (const [s, e, h, sill = -99] of holes) P = P.flatMap((p): Piece[] => {
+    const [k, a, c, lo, hi, tone, ...m] = p; if (k === '-' || k === 'E' || k === 'M' || k === 'G' || a >= e || c <= s || Math.min(lo, hi) >= h || hi <= sill) return [p]; if (!'PWBTRH'.includes(k)) return []; const least = k === 'W' ? .5 : .05, out: Piece[] = [];
     const part = (a1: number, c1: number, lo1: number) => { if (c1 - a1 < least || hi - lo1 < least) return; const n = [...m]; if (k === 'W') { n[0] = Math.max(1, Math.round((m[0] as number) * (c1 - a1) / (c - a))); if (lo1 > lo) n[1] = 1; } out.push([k, a1, c1, lo1, hi, tone, ...n]); };
-    part(a, Math.min(c, s), lo); part(Math.max(a, e), c, lo); if (k !== 'R' && k !== 'H') part(Math.max(a, s), Math.min(c, e), Math.max(lo, h)); return out;
+    part(a, Math.min(c, s), lo); part(Math.max(a, e), c, lo); if (sill > lo + .05 && k !== 'W') out.push([k, Math.max(a, s), Math.min(c, e), lo, sill, tone, ...m]); if (k !== 'R' && k !== 'H') part(Math.max(a, s), Math.min(c, e), Math.max(lo, h)); return out;
   }); return P;
 }
 /** The wall from (ax, az) to (bx, bz), outward (nx, nz); low: foot of the building; ways: the doorways to walk through, from, to and top. */
-export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boolean, ax: number, az: number, bx: number, bz: number, nx: number, nz: number, low: number, ground: (x: number, z: number) => number, ways: { s: number; e: number; hi: number }[] = []) {
+export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boolean, ax: number, az: number, bx: number, bz: number, nx: number, nz: number, low: number, ground: (x: number, z: number) => number, ways: { s: number; e: number; lo?: number; hi: number; sill?: boolean }[] = []) {
   const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, base = baseOf(ax, az, bx, bz, nx, nz, ground), top = b.g + b.e - base, any = (k: number) => { const s = Math.sin(k * 127.1 + b.i * 3.7 + i) * 43758.5453; return s - Math.floor(s); };
   let f: [number, number, number, number] | null = null; const lean = (a: number) => f ? f[1] + (a - f[0]) * (f[3] - f[1]) / (f[2] - f[0]) : 0;
   const at = (a: number, h: number, o: number): V3 => { const q = o + lean(a); return [ax + ux * a + nx * q, h <= -9 ? low : base + h, az + uz * a + nz * q]; };
   /** Outward of a face that goes w along the wall and d away from it. */
   const normal = (w: number, d: number): V3 => { const l = Math.hypot(w, d); return [(nx * w - ux * d) / l, 0, (nz * w - uz * d) / l]; };
-  for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(piecesOf(b, i)!, ways.map(q => [q.s - .1, q.e + .1, q.hi - base + .1])) : piecesOf(b, i)!) {
+  for (const [k, a, c, lo, hi, tone, ...m] of ways.length ? clearOf(piecesOf(b, i)!, ways.map(q => q.sill ? [q.s - .01, q.e + .01, q.hi - base, q.lo! - base] : [q.s - .1, q.e + .1, q.hi - base + .1])) : piecesOf(b, i)!) {
     if (k === '-') { f = null; continue; }
     if (k === 'N') { const d = -(m[0] as number); f = d ? [a, d, c, d] : null; continue; }
     if (!near && (k === 'L' && (m[0] as number ?? .1) < .12 || k === 'B' && Math.min(c - a, hi - lo) < .12)) continue; // ribs, bars and thin edges are not seen from afar

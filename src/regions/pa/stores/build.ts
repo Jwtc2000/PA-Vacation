@@ -5,6 +5,8 @@ import { FLAGS } from './bars';
 import { half, type Facing, type Fixture, type Layout } from './layout';
 import { doorH, frame, roomWalls, SKIN, strips } from './plans';
 import { hash } from '../../../world/types';
+import { garageThing } from './garage';
+import { viewsOf, type View } from './views';
 
 /** A solid box: middle, half sizes. */
 export interface Box { u: number; v: number; y: number; hu: number; hv: number; hy: number }
@@ -14,7 +16,7 @@ const LOOK: [number, number][] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 export const GAP = 1.7;
 const FLAT: Rect = [0, 0, 1, 1], ONE: [number, number, number] = [1, 1, 1], GLOOM: [number, number, number] = [.3, .3, .3];
 
-class Mesh {
+export class Mesh {
   pos: number[] = []; uv: number[] = []; col: number[] = []; idx: number[] = []; at: Record<string, Rect[]> = {};
   /** How much of the room's light gets to a place, in red, green and blue; `glows` for things that shine by themselves. */ dim: (u: number, v: number) => [number, number, number] = () => ONE; glows = false; /** Paint over the picture's own colours. */ hue = ONE; /** Metres everything is raised by. */ lift = 0;
   /** A flat rectangle seen from its front: middle of its foot (u, v), underside y, facing (du, dv). Light runs from `lo` at the bottom to `hi` at the top; `lean` moves the top edge toward the viewer. */
@@ -57,17 +59,28 @@ export function build(L: Layout, ceil: number, seed: number): Built {
   // walls: the front one stands a little inside the building's own, with the doorway left out
   const wall = (u: number, v: number, y: number, w: number, h: number, r: Facing) => { const n = Math.max(1, Math.round(w / 2.5)), q = one('wall'); for (let i = 0; i < n; i++) { const t = (i + .5) / n - .5; m.face(u - LOOK[r][1] * t * w, v + LOOK[r][0] * t * w, y, w / n, h, LOOK[r], y ? [q[0], q[3] - (q[3] - q[1]) * .1, q[2], q[3]] : q, .86, 1); } };
   const D = p.door / 2, T = .3;
-  for (const w of roomWalls(p)) for (const [a, b] of w.r === 2 && w.at === 0 ? [[w.a, -D], [D, w.b]] : [[w.a, w.b]]) { const c = (a + b) / 2, l = b - a, front = w.r === 2 && w.at === 0; if (front) { wall(c, SKIN, 0, l, ceil, 2); solid(c, SKIN / 2, 0, l, SKIN, ceil); } else if (w.r % 2) { wall(w.at, c, 0, l, ceil, w.r); solid(w.at - LOOK[w.r][0] * T / 2, c, 0, T, l, ceil); } else { wall(c, w.at, 0, l, ceil, w.r); solid(c, w.at - LOOK[w.r][1] * T / 2, 0, l, T, ceil); } }
+  const V = viewsOf(p), panes: View[] = [];
+  /** A stretch of wall with the real windows in it left out. The glass stops people as the wall does. */
+  const pierced = (r: Facing, at: number, a: number, b: number, y0 = 0) => { const run = (a: number, b: number, lo: number, hi: number) => { if (b - a > .01 && hi - lo > .01) wall(r % 2 ? at : (a + b) / 2, r % 2 ? (a + b) / 2 : at, lo, b - a, hi - lo, r); }; let s = a; for (const w of V.filter(w => w.r === r && w.a >= a - .01 && w.b <= b + .01).sort((p, q) => p.a - q.a)) { run(s, w.a, y0, ceil); run(w.a, w.b, y0, w.lo); run(w.a, w.b, w.hi, ceil); casing(w, at); panes.push(w); s = w.b; } run(s, b, y0, ceil); };
+  /** The sill, the sides and the bars of a real window; the building's own wall is outside at `at` less its thickness. */
+  const casing = (w: View, at: number) => { const s = w.r % 2, o = LOOK[w.r], mid = at - (s ? o[0] : o[1]) * SKIN / 2, out = at - (s ? o[0] : o[1]) * (SKIN - .02), B = (t: number, l: number, c: number, th: number, y: number, h: number, q: Rect, k: number) => s ? m.box(c, t, y, th, l, h, q, k, undefined, true) : m.box(t, c, y, l, th, h, q, k, undefined, true), c = (w.a + w.b) / 2, l = w.b - w.a, q = one('metal');
+    B(c, l, mid, SKIN + .06, w.lo - .05, .06, one('wood'), .95); B(c, l, mid, SKIN, w.hi - .05, .06, one('wall'), .9); for (const e of [w.a + .025, w.b - .025]) B(e, .05, mid, SKIN, w.lo, w.hi - w.lo, one('wall'), .85); m.hue = w.lo > 1 ? [1, .98, .92] : [.3, .33, .35];
+    const n = w.lo > 1 ? 2 : Math.round(l / 1.4); for (let i = 0; i <= n; i++) B(Math.min(w.b - .06, Math.max(w.a + .06, w.a + l * i / n)), .07, out, .06, w.lo, w.hi - w.lo, q, .9); for (const y of [w.lo, w.hi - .1]) B(c, l, out, .06, y, .09, q, .9); if (w.lo > 1) B(c, l, out, .05, (w.lo + w.hi) / 2, .05, q, .9); m.hue = ONE; };
+  for (const w of roomWalls(p)) for (const [a, b] of w.r === 2 && w.at === 0 ? [[w.a, -D], [D, w.b]] : [[w.a, w.b]]) { const c = (a + b) / 2, l = b - a, front = w.r === 2 && w.at === 0; if (l < .01) continue; if (front) { pierced(2, SKIN, a, b); solid(c, SKIN / 2, 0, l, SKIN, ceil); } else if (w.r % 2) { pierced(w.r, w.at, a, b); solid(w.at - LOOK[w.r][0] * T / 2, c, 0, T, l, ceil); } else { wall(c, w.at, 0, l, ceil, w.r); solid(c, w.at - LOOK[w.r][1] * T / 2, 0, l, T, ceil); } }
   wall(0, SKIN, H, p.door, ceil - H, 2);
   // the doorway: a painted surround standing out from the wall, a lit sign above it, glass on both sides of a sliding door
-  if (p.bare) { for (const s of [-1, 1]) { m.box(s * (D + .03), SKIN / 2, 0, .06, SKIN + .02, H, one('metal'), .7); solid(s * (D + .1), SKIN / 2, 0, .2, SKIN, H); } m.box(0, SKIN / 2, H, p.door + .1, SKIN + .02, .06, one('metal'), .7, undefined, true); solid(0, SKIN / 2, H, p.door, SKIN, ceil - H); }
+  if (p.arch) { // an archway: the corners over its curve filled in outside and inside, and the reveal between
+    const [rise, tint] = p.arch, n = 14, A2 = (i: number): [number, number] => { const e = Math.PI * i / n; return [-Math.cos(e) * D, H - rise + Math.sin(e) * rise]; }, f0 = -.12, f1 = SKIN + .02, q = one('white'); m.hue = new THREE.Color(tint).toArray() as [number, number, number];
+    for (const s of [-1, 1]) { m.box(s * (D + .09), (f0 + f1) / 2, -.6, .2, f1 - f0, H + .72, q, .9); solid(s * (D + .1), SKIN / 2, 0, .2, SKIN, H); } m.box(0, (f0 + f1) / 2, H, p.door + .3, f1 - f0, .12, q, .9, undefined, true); solid(0, SKIN / 2, H, p.door, SKIN, ceil - H);
+    for (let i = 0; i < n; i++) { const [a, y] = A2(i), [b, z] = A2(i + 1); m.quad([a, y, f0], [b, z, f0], [b, H, f0], [a, H, f0], q, [.95, .95, .95, .95]); m.quad([b, z, f1], [a, y, f1], [a, H, f1], [b, H, f1], q, [.95, .95, .95, .95]); m.quad([a, y, f1], [b, z, f1], [b, z, f0], [a, y, f0], q, [.6, .6, .75, .75]); } m.hue = ONE;
+  } else if (p.bare) { for (const s of [-1, 1]) { m.box(s * (D + .03), SKIN / 2, 0, .06, SKIN + .02, H, one('metal'), .7); solid(s * (D + .1), SKIN / 2, 0, .2, SKIN, H); } m.box(0, SKIN / 2, H, p.door + .1, SKIN + .02, .06, one('metal'), .7, undefined, true); solid(0, SKIN / 2, H, p.door, SKIN, ceil - H); }
   else {
   const pq = one('paint'), out = .45, big = Math.min(W - 1, p.door + (p.id === 'cafe' ? 3 : 4.2)), sh = big / 7;
   for (const s of [-1, 1]) { m.box(s * (D + .15), (SKIN - out) / 2 + .001, -.5, .34, SKIN + out, H + .5 + .3, pq, .85); solid(s * (D + .15), -out / 2, -.5, .34, out, H + .8); }
   m.box(0, (SKIN - out) / 2, H, p.door + .3, SKIN + out - .02, .32, pq, .95, undefined, true); solid(0, -out / 2, H, p.door + .6, out, .32);
   const sy = H + .36; m.box(0, -.16, sy, big, .3, sh, one('paint'), .7); m.face(0, -.32, sy + .02, big - .04, sh - .04, LOOK[0], one('front'), 1.05);
   }
-  for (const s of [-1, 1]) { m.box(s * GAP / 2, 0, 0, .09, .1, H, one('metal'), .6); m.box(s * (D / 2 + GAP / 4), 0, 0, D - GAP / 2, .1, .12, one('metal'), .6); solid(s * (D / 2 + GAP / 4), 0, 0, D - GAP / 2, .1, H); }
+  if (!p.arch) for (const s of [-1, 1]) { m.box(s * GAP / 2, 0, 0, .09, .1, H, one('metal'), .6); m.box(s * (D / 2 + GAP / 4), 0, 0, D - GAP / 2, .1, .12, one('metal'), .6); solid(s * (D / 2 + GAP / 4), 0, 0, D - GAP / 2, .1, H); }
   if (p.blade) { const [u, y, w, h, t] = p.blade; m.glows = true; m.box(u, -.12 - w / 2, y, t, w, h, one('black'), 1, undefined, true); for (const i of [1, 3] as const) m.face(u + LOOK[i][0] * (t / 2 + .006), -.12 - w / 2, y + .02, w - .04, h - .04, LOOK[i], one('blade'), 1.15); m.glows = false; }
   for (const x of L.fix) { fixture(x); m.hue = ONE; m.lift = 0; }
 
@@ -81,6 +94,7 @@ export function build(L: Layout, ceil: number, seed: number): Built {
   function fixture(x: Fixture) {
     const [a, b] = half(x), d = LOOK[x.r], y0 = x.y ?? 0, id = Math.round((x.u + 50) * 13 + x.v * 7), r = x.r, bu = x.u - d[0] * x.d / 2, bv = x.v - d[1] * x.d / 2, fu = x.u + d[0] * x.d / 2, fv = x.v + d[1] * x.d / 2, ru = -d[1], rv = d[0], K = x.k;
     if (x.solid) solid(x.u, x.v, y0, a * 2, b * 2, K === 'rack' ? 1.3 : K === 'booth' ? .85 /* low, so that the view behind somebody who sits here can look over it */ : x.h); const g: string[] = x.goods ?? [], text = x.text ? one('t:' + x.text) : FLAT, dye = x.tint ? new THREE.Color(x.tint).toArray() as [number, number, number] : ONE;
+    if (garageThing(m, x, d, one, dye, ceil, text)) return;
     if (K === 'gondola') { const o = ((r + 2) % 4) as Facing; shelf(x.u, x.v, x.w, x.d / 2, x.h, r, g, id); shelf(x.u, x.v, x.w, x.d / 2, x.h, o, [...g].reverse(), id + 5); }
     else if (K === 'shelf') { m.lift = y0; shelf(bu, bv, x.w, x.d, x.h, r, g, id); if (y0) m.top(x.u, x.v, 0, a * 2, b * 2, one('black'), .8, false); }
     else if (K === 'block') { m.hue = dye; m.box(x.u, x.v, y0, a * 2, b * 2, x.h, one('white'), 1, undefined, y0 > .3); m.hue = ONE; if (x.cap) m.box(x.u, x.v, y0 + x.h, a * 2 + .1, b * 2 + .1, .05, one('wood'), .6, undefined, true); }
@@ -158,7 +172,8 @@ export function build(L: Layout, ceil: number, seed: number): Built {
   const lidM = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
   const group = new THREE.Group(); group.add(new THREE.Mesh(g, mat)); const yaw = Math.atan2(-f.uz, f.ux), pane = (w: number) => { const o = new THREE.Group(), a = new THREE.Mesh(new THREE.PlaneGeometry(w, H - .1), glass); a.position.y = H / 2; o.add(a); o.rotation.y = yaw; return o; }, put = (o: THREE.Object3D, u: number, v: number) => { o.position.set(f.ux * u + f.vx * v, 0, f.uz * u + f.vz * v); group.add(o); return o; };
   for (const z of rows) { const lid = new THREE.Mesh(new THREE.BoxGeometry(z.b - z.a, .1, z.v1 - z.v0), lidM); lid.castShadow = true; lid.rotation.y = yaw; put(lid, (z.a + z.b) / 2, (z.v0 + z.v1) / 2); lid.position.y = ceil + .1; }
-  for (const s of [-1, 1]) put(pane(D - GAP / 2), s * (D / 2 + GAP / 4), 0);
-  const doors = [-1, 1].map(s => { const o = pane(GAP / 2); for (const t of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.05, H - .06, .05), bar); b.position.set(t * (GAP / 4 - .025), H / 2, 0); o.add(b); } return put(o, s * GAP / 4, .1); });
+  if (!p.arch) for (const s of [-1, 1]) put(pane(D - GAP / 2), s * (D / 2 + GAP / 4), 0);
+  for (const w of panes) { const s = w.r % 2, o = new THREE.Mesh(new THREE.PlaneGeometry(w.b - w.a, w.hi - w.lo), glass), at = (s ? (w.r === 1 ? -p.left : p.right) : SKIN) - (s ? LOOK[w.r][0] : LOOK[w.r][1]) * (SKIN - .03), c = (w.a + w.b) / 2; put(o, s ? at : c, s ? c : at); o.position.y = (w.lo + w.hi) / 2; o.rotation.y = yaw + (s ? Math.PI / 2 : 0); }
+  const doors = (p.arch ? [] : [-1, 1]).map(s => { const o = pane(GAP / 2); for (const t of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.05, H - .06, .05), bar); b.position.set(t * (GAP / 4 - .025), H / 2, 0); o.add(b); } return put(o, s * GAP / 4, .1); });
   return { group, boxes, doors, dispose: () => { group.traverse(o => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); mat.dispose(); lidM.dispose(); glass.dispose(); bar.dispose(); tex.dispose(); } };
 }

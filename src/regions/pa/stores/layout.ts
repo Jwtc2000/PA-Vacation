@@ -3,12 +3,14 @@
 import { COUNTERS, STORE_NAMES, KIOSK, type StoreId } from './names';
 import { PLANS, type Plan } from './plans';
 import { isFuel } from './fuel';
+import { corner, rental } from './corner';
 
 /** What a shelf holds; drawn in art.ts. */
 export type Goods = 'cans' | 'cereal' | 'bottles' | 'jars' | 'chips' | 'bread' | 'rolls' | 'soap' | 'pills' | 'makeup' | 'books' | 'toys' | 'games' | 'paint' | 'boxes' | 'tools' | 'bulbs' | 'coffee' | 'pets' | 'garden' | 'shoes' | 'towels' | 'bait' | 'mugs' | 'bins' | 'novels' | 'spirits';
 export type Kind = 'gondola' | 'shelf' | 'cooler' | 'chest' | 'peg' | 'produce' | 'checkout' | 'counter' | 'case' | 'rack' | 'lumber' | 'pallet' | 'table' | 'chair' | 'sofa' | 'sign' | 'board' | 'menu' | 'tank' | 'carts' | 'plant' | 'chips' | 'bench' | 'mat' | 'tvs' | 'bulk' | 'machine' | 'canoe'
   /** For the diner, the movie house, the library and the marine life center. */ | 'partition' | 'screen' | 'seats' | 'drape' | 'glow' | 'booth' | 'stool' | 'jukebox' | 'poster' | 'mural' | 'aquarium' | 'pool' | 'desk' | 'rug' | 'bones' | 'pendant' | 'lamp' | 'popcorn'
   /** For the bars. */ | 'pooltable' | 'dartboard' | 'cues' | 'tv' | 'stage' | 'dance' | 'speaker' | 'mic' | 'neon' | 'flags' | 'taps'
+  /** For the old garage (garage.ts). */ | 'boxtruck' | 'shrouded' | 'boat' | 'tires' | 'drum' | 'pump' | 'truss'
   | 'block' | 'planks' | 'dartcab' | 'trestle' | 'curtain' | 'keg'
   /** For the grocery store's counters. */ | 'selfcheck' | 'flowers';
 /** Which way a fixture's front looks: 0 toward the door, 1 right, 2 away from the door, 3 left (as seen by someone walking in). */
@@ -21,7 +23,7 @@ export type Lamp = [u: number, v: number, reach: number, color: string, k: numbe
 export interface Body { id: string; u: number; v: number; r: Facing; role: 'staff' | 'shopper'; anim: string; /** Paces between here and there. */ to?: [number, number] }
 export interface Layout { plan: Plan; name: string; /** Look of the room. */ floor: 'tile' | 'wood' | 'concrete' | 'checker' | 'carpet'; wall: string; trim: string; /** Colours of the floor and the ceiling, where they are not the usual ones; such a room has no rail painted round its walls either. */ tones?: [floor: string, ceiling: string]; /** The room is dark from this far in. */ dark?: number; /** A dim room with pools of light: how light it is away from them, and how light the people in it are. */ mood?: { base: number; env: number; lamps: Lamp[] }; fix: Fixture[]; spots: Spot[]; people: Body[] }
 
-class Room {
+export class Room {
   fix: Fixture[] = []; spots: Spot[] = []; people: Body[] = [];
   constructor(public p: Plan) { }
   add(k: Kind, u: number, v: number, w: number, d: number, h: number, r: Facing, more: Partial<Fixture> = {}) { this.fix.push({ k, u, v, w, d, h, r, solid: true, ...more }); return this; }
@@ -209,6 +211,7 @@ const make: Record<StoreId, (r: Room) => Pick<Layout, 'floor' | 'wall' | 'trim' 
     r.body('clerk', -1.75, 6.9, 1, 'staff').body('mc', 2.9, 11.5, 0, 'staff', 'Idle_Talking_Loop').body('s1', 2.2, 10.2, 2, 'shopper', 'Dance_Loop').body('s2', 3.7, 9.9, 3, 'shopper', 'Dance_Loop').body('s3', -.15, 8.9, 3, 'shopper', 'Sitting_Idle_Loop').body('s4', 2.48, 6.8, 1, 'shopper', 'Sitting_Idle_Loop').body('s5', 3.92, 6.8, 3, 'shopper', 'Sitting_Idle_Loop').body('s6', 4.98, 4.1, 1, 'shopper', 'Sitting_Idle_Loop'); r.taken();
     return { floor: 'wood', wall: '#cfc39a', trim: '#5a3a22', tones: ['#6b5748', '#a88763'], mood: { base: .58, env: 1, lamps: [[-.85, 4.6, 2, '#ffd9a0', .6], [-.85, 7.1, 2, '#ffd9a0', .6], [-.85, 9.6, 2, '#ffd9a0', .6], [3.9, 13.2, 2.4, '#ffb060', .9], [3.2, 4.1, 1.7, '#ffe6c0', .4], [5.7, 4.1, 1.7, '#ffe6c0', .4], [3.2, 6.8, 1.7, '#ffe6c0', .4], [5.7, 6.8, 1.7, '#ffe6c0', .4], [7, 10.4, 1.6, '#fff0cf', .5], [0, 1.4, 1.9, '#ffe6c0', .4], [5, 1.6, 1.7, '#ffe6c0', .4]] } };
   },
+  corner, rental,
   sealife(r) {
     r.add('mat', 0, 1.5, 2.4, 1.6, .01, 0, { solid: false }).add('counter', 4.2, 2.9, 2.8, .8, 1.05, 3).wall('R', 'shelf', .6, 5, .45, 1.9, { goods: ['toys', 'mugs', 'novels'] }).board('R', 2.8, 4, 2.2, 'Gifts with fins', .5);
     // two touch pools with room to walk all the way round

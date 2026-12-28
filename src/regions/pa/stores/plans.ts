@@ -20,7 +20,13 @@ export interface Plan {
   /** A lit sign that hangs out over the sidewalk: how far to the right of the door, how high its foot is, how wide, high and thick it is. */ blade?: [number, number, number, number, number];
   /** The walls of a hand-made landmark, which stands in for the map's building. */ shell?: number[];
   /** How far round the room the ground is brought down to the floor, where the usual 4.3 m would dig a pit into the slope next door. */ reach?: number;
+  /** Real windows: the wall each is in (its two corners as in the map data), from where to where along it, and from which to which height over the floor. */ views?: { wall: [number, number, number, number]; s: number; e: number; lo: number; hi: number }[];
+  /** Other buildings of the map the room runs on into: the walls between them are open inside. */ through?: number[];
+  /** An open archway with no doors or glass in it: how high its arch is, and the colour of the wall round it. */ arch?: [rise: number, tint: string];
 }
+/** The corner block that stood at Front and Laurel until 2019 (tools/pa/old_corner.py): the walls of the hotel and of the garage beside it that have windows. */
+const FRONT: Plan['wall'] = [-127.4, -182.1, -114.14, -173.87], LAUREL: Plan['wall'] = [-109.89, -210.31, -127.4, -182.1], TILED: Plan['wall'] = [-114.14, -173.87, -94.69, -161.8];
+const views = (wall: Plan['wall'], lo: number, hi: number, ...at: [number, number][]) => at.map(([s, e]) => ({ wall, s, e, lo, hi }));
 /** The wall and door of a landmark's way in, and the landmark's outline, in game metres. */
 const way = (k: keyof typeof WAYS): Pick<Plan, 'b' | 'wall' | 'at' | 'door' | 'head' | 'bare' | 'shell'> => { const l = LOTS[k], w = WAYS[k], s = k === 'library' ? -1 : 1, [a, b] = [-3, 3].map(e => place(l, w.x + e * s, w.z)); return { b: l.id, wall: [a[0], a[1], b[0], b[1]], at: 3, door: w.half * 2, head: w.top, bare: true, shell: SHELLS[k].flatMap(([x, z]) => place(l, x, z)) }; };
 export const PLANS: Plan[] = [
@@ -40,6 +46,9 @@ export const PLANS: Plan[] = [
   { id: 'taproom', b: 268, wall: [-132.64, 86.06, -109.97, 50.18], at: 4.8, left: 2.6, right: 7.4, deep: 14.5, door: 1.9, high: 3.4, paint: '#7d3727', ink: '#bfe8ff', was: 'Ferry Dock Lounge', bare: true, head: 2.3, reach: 4.2, blade: [1.2, 2.16, .92, 1.42, .52] },
   { id: 'library', ...way('library'), left: 17.8, right: 9.2, deep: 34, high: 3.7, paint: '#2f4a4b', ink: '#dfe0da', out: [[-17.8, -3.6, 0, 5.4], [3.6, 9.2, 0, 5.4]] },
   { id: 'sealife', ...way('sealife'), left: 23.2, right: 7.4, deep: 11.5, high: 3.15, paint: '#24494d', ink: '#d9b25a', out: [[-23.2, -14.5, 0, 5.3], [1.5, 7.4, 5.3, 11.5], [-1.9, 1.5, 8.4, 11.5]] },
+  // the corner restaurant under the old hotel, and the old garage next door. The hotel's street door and stairs take the corner cut out of the restaurant
+  { id: 'corner', b: 2019101, wall: FRONT, at: 7.3, left: 7, right: 8, deep: 32.9, out: [[4.4, 8, 0, 7.5]], door: 1.9, high: 3.3, paint: '#22262a', ink: '#e6e2d8', bare: true, head: 2.3, reach: 2.8, clear: .1, views: [...views(FRONT, .6, 2.6, [.5, 3.3], [3.6, 6.1], [8.5, 11.4]), ...views(LAUREL, .6, 2.6, [22.63, 26.87], [28.07, 32.3]), ...views(LAUREL, 1.15, 2.7, [1.6, 3.1], [7.03, 8.53], [12.47, 13.97])] },
+  { id: 'rental', b: 2019102, through: [2019112, 2019122], wall: TILED, at: 3.975, left: 3.675, right: 18.6, deep: 42.9, door: 6.05, high: 4.5, paint: '#402725', ink: '#f2e3c2', bare: true, arch: [.55, '#402725'], head: 3.4, reach: 2.8, clear: .1, views: views(TILED, .45, 2.95, [8.2, 11.3], [11.6, 14.7]) },
   // the shop at each fuel station (fuel.ts)
   ...FUEL.map((f, i): Plan => ({ id: fuelId(i), ...f, door: 2.2, high: 3.2, paint: '#2f5d50', ink: '#ffe9a8', bare: true, head: 2.3, reach: 2.8 })),
 ];
@@ -71,12 +80,12 @@ export const doorH = (ceil: number, p?: Plan) => p?.head ?? Math.min(2.9, ceil -
 export function levelStores(T: Terrain, feet: Map<number, number[]>) {
   const m = T.m, c = m.cell, step = PLANS.map(p => { const f = frame(p); return Math.round((T.at(f.x - f.vx * 1.2, f.z - f.vz * 1.2) - m.hmin) / m.hs); }), floors = step.map(h => m.hmin + m.hs * h);
   PLANS.forEach((p, k) => {
-    const f = frame(p), foot = p.shell ?? feet.get(p.b), REACH = p.reach ?? 4.3, h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
+    const f = frame(p), feetOf = p.shell ? [p.shell] : [p.b, ...(p.through ?? [])].flatMap(b => feet.get(b) ? [feet.get(b)!] : []), REACH = p.reach ?? 4.3, h = step[k], q = [[-p.left, 0], [p.right, 0], [p.right, p.deep], [-p.left, p.deep]].map(([u, v]) => toWorld(f, u, v)), xs = q.map(e => e[0]), zs = q.map(e => e[1]);
     const i0 = Math.floor((Math.min(...xs) - 6 - m.x0) / c), i1 = Math.ceil((Math.max(...xs) + 6 - m.x0) / c), j0 = Math.floor((Math.min(...zs) - 6 - m.z0) / c), j1 = Math.ceil((Math.max(...zs) + 6 - m.z0) / c);
     const next = PLANS.map((q, i) => [q, frame(q), step[i] < h] as const).filter(([q]) => q.b !== p.b).filter(([, g]) => Math.hypot(g.x - f.x, g.z - f.z) < 60); // a neighbor's floor is its own, and between two the lower one wins
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const x = m.x0 + (i + .5) * c, z = m.z0 + (j + .5) * c, [u, v] = toLocal(f, x, z); if (within(p, u, v) < -REACH || next.some(([q, g, lower]) => { const w = within(q, ...toLocal(g, x, z)); return w > 0 || (w > -1.5 * c && lower); })) continue; const n = j * m.w + i;
-      if (T.d[n] > h || !foot || inRing(x, z, foot)) T.d[n] = h;
+      const x = m.x0 + (i + .5) * c, z = m.z0 + (j + .5) * c, [u, v] = toLocal(f, x, z); if (within(p, u, v) < -REACH || next.some(([q, g, lower]) => { const w = within(q, ...toLocal(g, x, z)); return w > 0 && (lower || within(p, u, v) < -1.5 * c) /* right behind a shared wall the lower floor wins */ || (w > -1.5 * c && lower); })) continue; const n = j * m.w + i;
+      if (T.d[n] > h || !feetOf.length || feetOf.some(q => inRing(x, z, q))) T.d[n] = h;
     }
   });
   m.stores = floors;
@@ -84,11 +93,14 @@ export function levelStores(T: Terrain, feet: Map<number, number[]>) {
 function inRing(x: number, z: number, p: number[]) { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }
 
 /** The doorways in the wall of building b from a to c: where each starts and ends along the wall, and the heights it is open between. */
-export interface Gap { s: number; e: number; lo: number; hi: number }
+export interface Gap { s: number; e: number; lo: number; hi: number; /** A window, with wall under it. */ sill?: boolean }
 export function gaps(W: WorldMeta, b: { i: number; g: number; e: number }, ax: number, az: number, bx: number, bz: number): Gap[] {
   if (!W.stores) return []; const o: Gap[] = [];
-  PLANS.forEach((p, k) => { if (p.b !== b.i) return; const [x, z, X, Z] = p.wall, near = (a: number, c: number, d: number, e: number) => Math.abs(a - d) < .1 && Math.abs(c - e) < .1, same = near(x, z, ax, az) && near(X, Z, bx, bz), back = near(x, z, bx, bz) && near(X, Z, ax, az); if (!same && !back) return;
-    const L = Math.hypot(bx - ax, bz - az), t = same ? p.at : L - p.at, lo = W.stores![k]; o.push({ s: t - p.door / 2, e: t + p.door / 2, lo, hi: lo + doorH(ceilOf(p, lo, b), p) }); });
+  const L = Math.hypot(bx - ax, bz - az), near = (a: number, c: number, d: number, e: number) => Math.abs(a - d) < .1 && Math.abs(c - e) < .1, side = ([x, z, X, Z]: Plan['wall']) => near(x, z, ax, az) && near(X, Z, bx, bz) ? 1 : near(x, z, bx, bz) && near(X, Z, ax, az) ? -1 : 0;
+  PLANS.forEach((p, k) => { const on = p.b === b.i; if (!on && !p.through?.includes(b.i)) return; const lo = W.stores![k], way = on ? side(p.wall) : 0, put = (d: number, s: number, e: number, y0: number, y1: number, sill?: boolean) => o.push({ s: d > 0 ? s : L - e, e: d > 0 ? e : L - s, lo: y0, hi: y1, ...(sill && { sill }) });
+    if (way) put(way, p.at - p.door / 2, p.at + p.door / 2, lo, lo + doorH(ceilOf(p, lo, b), p));
+    if (on) for (const v of p.views ?? []) { const d = side(v.wall); if (d) put(d, v.s, v.e, lo + v.lo, lo + v.hi, true); }
+    if (p.through && within(p, ...toLocal(frame(p), (ax + bx) / 2, (az + bz) / 2)) > 1) put(1, 0, L, lo, lo + p.high); });
   return o.sort((a, c) => a.s - c.s);
 }
 /** Height of the ceiling over the floor: under the building's own roof. */
