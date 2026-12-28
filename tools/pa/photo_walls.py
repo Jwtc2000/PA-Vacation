@@ -1031,6 +1031,12 @@ def shops():
     # ---- 1230: the pale blue metal furniture hall on US 101: a low glazed front under a deep white canopy, round shrubs before it
     w = Wall(1230, 7, -1.3, 0, 1.1, 1.25); w.panel(-1.3, 22.2, 0, 2.3, '#b4bec6').win(.2, 8.6, .45, 2.1, 6, frame='#3a4046', glass='#39434b').door(8.8, 9.9, .15, 2.1, '#3a4046', 1).win(10.2, 21.6, .45, 2.1, 8, frame='#3a4046', glass='#39434b').box(-1.3, 22.2, 2.3, 3, '#e6eaec', 0, 1.6).hedge(5, 8, 0, 1.1, '#2f4a2c', .7, 1.9).hedge(10.4, 12.2, 0, 1, '#2f4a2c', .7, 1.9).hedge(16, 19, 0, 1.1, '#2f4a2c', .7, 1.9)
     PAINT[1230] = '#a3b9ca'
+    # ---- 1344: the six-sided bank: grey pebble piers at the corners, tan walls, windows with pale blinds, a deep roof edge with fins all round
+    for e, L in enumerate([10.09, 10.28, 9.76, 10.41, 9.82, 10.57]):
+        w = Wall(1344, e); w.panel(0, 1.5, 0, 5.5, '#7f7c74', 'concrete', .08).panel(L - 1.5, L, 0, 5.5, '#7f7c74', 'concrete', .08).win(L / 2 - 1.6, L / 2 + 1.6, 3.7, 4.4, 3, frame='#4a4238', glass='#59636a').box(-.87, L + .87, 5.45, 6.5, '#a8946f', 0, 1.5, 'stucco').hedge(1.5, L - 1.5, 0, .8, '#3a5231', .5, 1.6)
+        if e == 5: w.win(2, L / 2 - 1.3, .9, 2.5, 2, frame='#4a4238', glass='#c3cace').door(L / 2 - .9, L / 2 + .9, 0, 2.4, '#4a4238', 1).win(L / 2 + 1.3, L - 2, .9, 2.5, 2, frame='#4a4238', glass='#c3cace')
+        else: w.win(2, L - 2, .9, 2.5, 5, frame='#4a4238', glass='#c3cace')
+        for k in range(int(L + 1.6)): w.box(-.8 + k, -.68 + k, 5.5, 6.45, '#8a7856', 1.5, 1.56)
 
 
 def split(C):
@@ -1126,6 +1132,9 @@ ROOFS = {86: ('#8a6655', (0, 1)), 460: ('#5a5d48', ()), 505: ('#5c6349', ()), 99
 
 # Colours of the edge of the roof, where it is not the pale one of the building's style
 # houses that only need their real colour
+south.PARTS[1344] = ((-475, 598), (.4475, .8943), [(0, [(1.79, 4.52), (11.86, 3.92), (16.39, -5.31), (11.09, -13.5), (0.68, -13.5), (-3.51, -4.62)], {}), (101344, [0, 1, 2, 9, 10, 11], dict(s='canopy', e=3.8, c='#b9a27c', rc='#8f8d86', r={'t': 'f', 'u': []}))])      # the bank on Lincoln Street: a six-sided hall set back under its roof edge, and the drive-through canopy
+DOORS = {1344: [-475.34, 597.2, -.836, -.549, 1]}      # a door that goes to a wall of the new outline
+south.LOOK[1344] = dict(c='#b9a27c', mt='stucco', tr='#9c8a66', rc='#8f8d86', e=5.5, tp=6.5, flat=1, rest=1)
 PAINT = {1692: '#a8683c', 1693: '#a5c283'}
 TRIMS = {1692: '#8a3c35', 99: '#2b2f3a', 505: '#3a3d42', 100: '#56657c', 460: '#94321f', 400: '#4a3c32'}
 
@@ -1406,6 +1415,7 @@ def main():
                 c0, hip = ROOFS[b['i']]; b['rc'] = c0 or b['rc']
                 for k in hip: b['r']['r'][k][6] = 1
             south.look(b, W)
+            if b['i'] in DOORS: b['en'] = [DOORS[b['i']]]
             if b['i'] not in W: continue
             p = list(zip(b['p'][::2], b['p'][1::2])); turned = sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(p, p[1:] + p[:1])) > 0; b['fa'] = {}; done.add(b['i'])
             for e, q in W[b['i']].items():
