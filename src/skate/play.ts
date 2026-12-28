@@ -10,7 +10,7 @@ import type { Ride } from '../vehicles/vehicles';
 import { CG, grp } from '../world/world';
 import { focus, makeRules, newFocus } from '../../server/skate/score.js';
 import { meterOf, trick as trickOf } from '../../server/skate/tricks.js';
-import { bit, idle, newAccess, newStats, type AccessibilityConfig, type Hit, type Rider, type SkaterState, type TrickEvent, type Vec3 } from './contracts';
+import { bit, idle, newAccess, newStats, type AccessibilityConfig, type ComboSnapshot, type Hit, type Rider, type SkaterState, type TrickEvent, type Vec3 } from './contracts';
 import { Clock, between, makeRider } from './core';
 import { SkateHud } from './hud';
 import { SkateInput, buttonName } from './input';
@@ -39,7 +39,8 @@ export class Play {
   /** The player's own settings, once the settings page has them; the usual ones till then. Read again each time they get on. */ access: AccessibilityConfig = newAccess(); readonly stats = newStats(); /** Points of the named gaps that are standing now. */ private gaps: Record<string, number> = {}; rules = makeRules({ gaps: this.gaps });
   private space?: Town; private map?: SkateMap; private spots: Place[] = []; private built = new Map<string, () => void>(); private asked = false;
   rider?: Rider; private src?: SkateInput; private clock = new Clock(); private a!: SkaterState; private b!: SkaterState; private foc = newFocus(); private hud?: SkateHud; private told = false;
-  /** Banked since getting on. */ total = 0;
+  /** Banked since getting on. */ total = 0; /** Someone who follows what the rider does: the lesson at the skate park. */ watch?: (e: TrickEvent, c: ComboSnapshot) => void; /** Set while the lesson explains the controls, so they are not told twice. */ quiet = false;
+  /** What the rider is doing, or null off the board. */ get now(): SkaterState | null { return this.rider ? this.b : null; }
   /** Where the player was put last frame: anyone else moving them restarts the ride there. */ private at = new THREE.Vector3(); private seen = 0; private locked = false;
   private pos = new THREE.Vector3(); private rot = new THREE.Quaternion(); private off = new THREE.Vector3(); private turn = new THREE.Quaternion(); private ease = 0; private kind = '';
   private push = 0; private popT = -1; private land = 0; private lean = 0; private brake = 0; private airT = 0; private roll = 0; private pitch = 0; private yaw = 0;
@@ -66,7 +67,7 @@ export class Play {
   start(r: Ride) {
     this.access = { ...newAccess(), ...(G.set as { skate?: Partial<AccessibilityConfig> }).skate }; this.rules = makeRules({ ...this.access, gaps: this.gaps });
     this.rider = makeRider(this.ready(), this.rules, { stats: this.stats, access: this.access, goofy: this.goofy }); this.src ??= new SkateInput(G.input); this.src.theirs = a => a === 'use' && this.b?.k === 'GroundedRiding' && G.game.prompts.some(p => p.key !== 'ride'); this.clock = new Clock(); this.foc = newFocus(); this.total = 0; this.place(r); r.camH = 1.35; r.camD = 4.6;
-    this.hud ??= new SkateHud(G.ui.root); if (!this.told) { this.told = true; const n = (b: Parameters<typeof buttonName>[0]) => buttonName(b, G.input); G.ui.toast(`Hold and let go of ${n('pop')} to ollie. In the air: ${n('flip')} flips, ${n('grab')} grabs, ${n('grind')} grinds a rail, curb or wall. Down then up quickly for a manual.`, 'note', 'Skating'); }
+    this.hud ??= new SkateHud(G.ui.root); if (!this.told && !this.quiet) { this.told = true; const n = (b: Parameters<typeof buttonName>[0]) => buttonName(b, G.input); G.ui.toast(`Hold and let go of ${n('pop')} to ollie. In the air: ${n('flip')} flips, ${n('grab')} grabs, ${n('grind')} grinds a rail, curb or wall. Down then up quickly for a manual.`, 'note', 'Skating'); }
   }
   private place(r: Ride) {
     const P = G.player, R = this.rider!; R.place([P.p.x, P.p.y, P.p.z], P.yaw); this.src!.reset(); this.a = this.b = R.state; this.pos.set(...R.state.pos); this.rot.set(...R.state.rot); this.at.copy(P.p); r.pos.copy(this.pos); r.yaw = P.yaw; r.slip = 0; this.ease = 0; this.kind = R.state.k; this.push = this.land = this.lean = this.brake = this.airT = 0; this.popT = -1; this.yaw = P.yaw;
@@ -95,7 +96,7 @@ export class Play {
   private lost() { const [x, y, z] = this.b.pos, ty = G.world.T.at(x, z), lake = G.world.meta.lake; if (y < lake - .6) return true; if (y < ty - .35 && y > ty - 4 && ty > lake - .5 && this.b.k !== 'RailGrinding') { this.rider!.place([x, ty + .02, z], this.yaw); this.a = this.b = this.rider!.state; } return y < ty - 60; }
 
   private heard(e: TrickEvent) {
-    const c = this.rider!.combo; if (e.k === 'trick') { if (e.trick === 'ollie' || e.trick === 'nollie') { this.popT = 0; G.snd.foot('jump', 1); } else if (trickOf(e.trick)?.family === 'wall') G.snd.foot('land', .6); }
+    const c = this.rider!.combo; this.watch?.(e, c); if (e.k === 'trick') { if (e.trick === 'ollie' || e.trick === 'nollie') { this.popT = 0; G.snd.foot('jump', 1); } else if (trickOf(e.trick)?.family === 'wall') G.snd.foot('land', .6); }
     else if (e.k === 'hold') { if (trickOf(e.trick)?.family !== 'grab') G.snd.foot('land', .7); }
     else if (e.k === 'gap') { const g = this.space!.gaps(this.rider!.state.pos).find(q => q.id === e.gap); if (g) G.ui.toast(g.n, 'note', 'Gap'); }
     else if (e.k === 'bail') { G.snd.crash(.35); G.snd.foot('land', 1); G.player.shake = .35; }

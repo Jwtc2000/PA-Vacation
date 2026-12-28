@@ -73,7 +73,7 @@
 .pav .veil[data-kind=pause] .pm:before{display:none}.pav #ui .veil[data-kind=pause] .pm .btn:after{content:'';position:absolute;z-index:-1;left:-21.500px;top:0;bottom:0;width:3px;background:#eef3ef99}}
 
 /* the full map */
-.pav .map{background:#a8d1d4}.pav #ui .mside{border-radius:18px;padding:20px 20px 18px;box-shadow:0 10px 34px #0b253059}.pav #ui .mside h2{font-size:calc(28px*var(--k));font-weight:800}.pav .credit{background:#f6f2e3d9;color:var(--ink)}
+.pav .map{background:#a8d1d4}.pav #ui .mside{border-radius:18px;padding:20px 20px 18px;box-shadow:0 10px 34px #0b253059}.pav #ui .mside .res small{display:block}.pav #ui .mside h2{font-size:calc(28px*var(--k));font-weight:800}.pav .credit{background:#f6f2e3d9;color:var(--ink)}
 
 /* the touch layout keeps its own places (src/controls/controls.css) */
 .pav #ui[data-input=touch] .stat{width:200px;transform:scale(.86);transform-origin:100% 0}.pav #ui[data-input=touch] .place{display:none}.pav #ui[data-input=touch] .race{top:158px}.pav #ui[data-input=touch] .feed{top:112px}

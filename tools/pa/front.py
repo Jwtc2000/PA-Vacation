@@ -1,6 +1,6 @@
 """Downtown buildings made of parts, drawn from street photos: the numbers for churches.py, which explains the frame and the walls."""
 FRAMES = {327: (-9, -56, .8536, .521), 332: (-2, -193, .8495, .5276), 1235: (-63, -294, .8501, .5265), 173: (-185, -298, .8525, .5228),
-          299: (-295, -111, .8515, .5243), 307: (-172, -230, .8526, .5226), 412: (-121, -255, .8527, .5225), 513: (-258, 116, .8514, .5246)}
+          299: (-295, -111, .8515, .5243), 307: (-172, -230, .8526, .5226), 412: (-121, -255, .8527, .5225), 513: (-258, 116, .8514, .5246), 379: (-263, -18, .8471, .5314)}
 PAINT, DUSK, INK = '#d3d6da', '#76818e', '#25282c'      # 327: white walls, blue-grey pillars and edges
 TAR, CHALK = '#25272a', '#d6d3c8'      # 332: black and cream
 DUNE, MOSS = '#968a72', '#4d5a4f'      # 1235: beige ribbed boards, green shingles
@@ -8,7 +8,9 @@ ICE, PLUM, RUST, CEDAR, PITCH = '#94a3b5', '#482e2b', '#b4603f', '#8a5230', '#2c
 SKY, RIB, SANDSTONE, BLOCK = '#8597a2', '#73858f', '#8f8075', '#8b8a86'      # 412: blue-grey metal, tan brick, concrete block
 CLAY, HOOD = '#5d4034', '#33383b'      # 513: red brick under a dark metal band
 ROSE, LIME, SOOTY = '#ab9391', '#8d9a34', '#6b4c40'      # 307: faded pink front, lime trim, old brick
+SAGE, HONEY, BARK, UMBER = '#687066', '#c39a61', '#523c2e', '#4a3426'      # 379: grey-green blocks, honey boards, a brown stair tower and roof edges
 PARTS = {
+    379: [(379, -7.9, 8.3, -6.6, 7, 9.1, None, '', SAGE, '#77787a', 'stucco', UMBER)],
     307: [(307, -3.7, 4.7, -16.9, 17.2, 6.35, None, '', SOOTY, '#77787a', 'brick', '#8f918f')],
     412: [(412, -10.6, 7, -12.8, 13.3, 6.6, None, '', SKY, '#a5a9ab', 'siding', '#a9b6bd'), (90412, 7, 12.3, -12.4, 12.8, 3.95, None, '', SANDSTONE, '#9b9a96', 'brick', '#6e6259')],
     513: [(513, -13.9, 15.5, -9.1, 5.3, 7.1, None, '', CLAY, '#8b8c8a', 'brick', HOOD), (90513, -13.9, -9.2, -13.1, -9.1, 7.1, None, '', CLAY, '#8b8c8a', 'brick', HOOD), (91513, 10.6, 15.5, -13.1, -9.1, 7.1, None, '', CLAY, '#8b8c8a', 'brick', HOOD)],
@@ -19,12 +21,12 @@ PARTS = {
 }
 SIGNS = {'Otter Gallery': (327, 'W'), 'Hemlock Bistro': (332, 'N'), 'Cormorant Gallery': (1235, 'S'), ('Public Offices', 1235): (1235, 'S', 1), ('Public Offices', 513): (513, 'S'), "Sou'wester Theater": (90412, 'E'), 'Osprey Books': (307, 'S'), 'Ridge Pizza': (173, 'N')}
 SHRUBS = {(299, 3): [(x, 3.1, .9, .85) for x in (1.6, 2.6, 3.7, 4.7, 5.4)], }
-PAVED = [(327, ((-9.4, -21.8), (.3, -21.8), (.3, -8.2), (-9.4, -8.2)))]      # asphalt where the map has grass: building, corners in its frame
+PAVED = [(327, [(7.4, -21.6), (21.8, -21.6), (21.8, -8.4), (7.4, -8.4)]), (327, ((-9.4, -21.8), (.3, -21.8), (.3, -8.2), (-9.4, -8.2)))]      # asphalt where the map has grass: building, corners in its frame
 
 # trees that no photo shows any more: the firs before the county offices, and those on the paved lot by the old service station
-TREES = [(x, z, 0) for x, z in ((-256.5, 143.5), (-252.9, 145.1), (-248.9, 139.8), (-254.7, 138), (14.97, -69.34), (11.5, -66.5), (8.2, -58.3), (15.2, -61.8))]
+TREES = [(x, z, 0) for x, z in ((-256.5, 143.5), (-252.9, 145.1), (-248.9, 139.8), (-254.7, 138), (14.97, -69.34), (11.5, -66.5), (8.2, -58.3), (15.2, -61.8))] + [(-27.4, -206.9, 1), (-34.2, -194.7, 1), (-39.5, -184.5, 1), (-44.6, -178.7, 1), (-50.8, -168.0, 1), (-57.6, -157.7, 1)]      # street trees by the buses, bare in winter
 # building, kind, height, corner points in its frame: black iron and a concrete wall round the offices' lot, a long concrete planter by the red shops
-FENCES = [(513, 'fence', 1, [(8.5, 22), (-7.5, 22)]), (513, 'wall', 1.5, [(16.4, 5), (16.4, 19)]), (299, 'wall', .45, [(1.8, -11.6), (6.5, -11.6), (6.5, -12.5), (1.8, -12.5), (1.8, -11.6)])]
+FENCES = [(327, 'wall', 3.4, [(7.6, -8.7), (22, -8.7)]), (327, 'link', 1.5, [(7.6, -7.2), (22, -7.2)]), (513, 'fence', 1, [(8.5, 22), (-7.5, 22)]), (513, 'wall', 1.5, [(16.4, 5), (16.4, 19)]), (299, 'wall', .45, [(1.8, -11.6), (6.5, -11.6), (6.5, -12.5), (1.8, -12.5), (1.8, -11.6)])]
 
 # footpaths that ran through a wall: the first and last point of the stretch, and the bends that take it round
 BENDS = [((13.01, -198.88), (-.28, -208.7), [13.2, -202.8, 3.9, -208.4]), ((12, -199.62), (-.28, -208.7), [12.9, -200.3, 13.2, -202.8, 3.9, -208.4])]
@@ -231,3 +233,29 @@ def walls(Wall, W, long, up, plain, slab, dot):
     w.box(9.05, 14.5, 0, 3.25, BARN, .03, .06).sign(9.4, 11, 2.55, 3.05, .13)
     for a, b, n in ((9.25, 11.05, 2), (11.85, 14.4, 3)): w.win(a, b, 1.8, 3.1, n, 1, BARN, '#323b40', .08).box(a, b, .3, 1.8, PAPER, .06, .1)
     w.door(11.15, 11.75, .03, 2.2, '#4f3a30', 1); w = Wall(299, 0); w.panel(0, 17.7, 0, 11, '#a0452f').box(0, 17.7, 9.72, 9.92, '#4a4543', -.3, .1).bar(0, 9, 6, 5.8, '#6d2417', .05, .05).bar(9, 17.7, 5.8, 6.1, '#6d2417', .05, .05)
+
+    # ---- 379: three-storey flats: grey-green end blocks, honey board bays with wide windows, a brown boarded tower on the south side, butterfly roof edges, an open stair on the east and balconies to the north
+    w = W(379, 'S'); L = 16.2; H = up(379, 'S', 9.1); y = lambda f: round(H * (1 - f), 2)
+    w.panel(0, L, 0, H, SAGE).panel(3.2, 13, 0, H - 1.35, HONEY, 'siding').box(3.2, 5.4, H - 1.35, H, '#39424a', .03, .05).box(8.55, 13, H - 1.35, H, '#39424a', .03, .05).box(5.4, 8.55, 0, H + .65, BARK, 0, .45, 'siding').box(5.4, 8.55, H + .65, H + .72, UMBER, -.05, .5)
+    for x in (5.9, 6.4, 6.9, 7.4, 7.9): w.box(x, x + .04, 0, H + .65, '#5a3d2a', .45, .47)
+    for a, b in ((3.3, 5.3), (8.7, 10.7), (10.9, 12.9)):
+        for f0, f1 in ((.22, .4), (.55, .71)): w.win(a, b, y(f1), y(f0), 2 if b - a > 1.9 else 1, 1, '#d9d2c0', '#39424a', .06)
+    for f in (.47, .78): w.box(3.2, 5.4, y(f) - .12, y(f), '#b08a55', .03, .08).box(8.55, 13, y(f) - .12, y(f), '#b08a55', .03, .08)
+    w.door(3.5, 4.3, 0, y(.9), '#3a3531').box(10.9, 12.9, 0, y(.9), '#2a2826', .03, .05).box(13.4, 15.6, y(.44), y(.2), '#2b2e2f', .03, .05).rail(13.4, 15.6, y(.44), y(.44) + .9, '#3b3d3e', .08)
+    w.bar(2.4, 5.4, H - .3, H - 1.35, UMBER, .16, .7).bar(8.55, 10.7, H - .55, H - 1.35, UMBER, .16, .7).bar(10.7, L + .4, H - 1.35, H - .2, UMBER, .16, .7)
+    w = W(379, 'E'); L = 13.6; H = up(379, 'E', 9.1); y = lambda f: round(H * (1 - f), 2)
+    w.panel(0, L, 0, H, HONEY, 'siding').box(3.9, 10.1, 0, H + .95, SAGE, 0, .12, 'stucco').box(0, 2.6, 0, H - .25, '#2d2a27', .03, .05).box(-.3, 3.9, H - .25, H, UMBER, 0, .5).box(10.1, L + .4, H - .25, H, UMBER, 0, .5)
+    for f in (.32, .66): w.box(0, 2.6, y(f) - .18, y(f), '#9a7a4c', .05, .2).rail(0, 2.6, y(f), y(f) + .95, '#4a3a2c', .2); w.bar(.3, 2.3, y(f + .32 if f < .6 else 1), y(f), '#7a5c3c', .16, .12)
+    for x in (.06, 2.5): w.box(x, x + .12, 0, H - .25, UMBER, .1, .22)
+    for f0, f1 in ((.07, .24), (.4, .58), (.72, .9)): w.win(2.75, 3.75, y(f1), y(f0), 1, 2, '#d9d2c0', '#39424a', .06).win(10.25, 11.3, y(f1 + .04), y(f0), 1, 2, '#d9d2c0', '#39424a', .06)
+    for f in (0, .33, .66): w.box(11.4, L, y(f + .29), y(f + .02), '#2b2e2f', .03, .05).box(11.4, L + .1, y(f + .33), y(f + .29), '#8d7a5c', .03, .25).rail(11.4, L, y(f + .29), y(f + .29) + .95, '#3b3d3e', .22)
+    w = W(379, 'N'); L = 16.2; H = up(379, 'N', 9.1); y = lambda f: round(H * (1 - f), 2)
+    w.panel(0, L, 0, H, HONEY, 'siding').box(0, 2.9, 0, H + .95, SAGE, 0, .1, 'stucco').box(13.3, L, 0, H + .95, SAGE, 0, .1, 'stucco').box(2.6, 13.6, H - .2, H, UMBER, 0, 1.1)
+    for f in (0, .33, .66):
+        w.win(3.1, 13.1, y(f + .29), y(f + .04), 6, 1, '#d9d2c0', '#3b4750', .06).box(2.9, 13.3, y(f + .33), y(f + .29), '#8d7a5c', 0, 1.2).rail(2.9, 13.3, y(f + .29), y(f + .29) + .95, '#3b3d3e', 1.15)
+    for x in (2.9, 8.05, 13.2): w.box(x, x + .1, 0, H - .2, UMBER, 1.05, 1.15)
+    w = W(379, 'W'); L = 13.6; H = up(379, 'W', 9.1); y = lambda f: round(H * (1 - f), 2)      # no photo shows this side squarely: the east side mirrored, without its stair
+    w.panel(0, L, 0, H, HONEY, 'siding').box(3.5, 9.7, 0, H + .95, SAGE, 0, .12, 'stucco').box(-.4, 3.5, H - .25, H, UMBER, 0, .5).box(9.7, L + .3, H - .25, H, UMBER, 0, .5)
+    for f0, f1 in ((.07, .24), (.4, .58)): w.win(2.3, 3.35, y(f1), y(f0), 1, 2, '#d9d2c0', '#39424a', .06).win(9.85, 10.85, y(f1), y(f0), 1, 2, '#d9d2c0', '#39424a', .06)
+    for f in (0, .33): w.box(0, 2.2, y(f + .29), y(f + .02), '#2b2e2f', .03, .05).box(-.1, 2.2, y(f + .33), y(f + .29), '#8d7a5c', .03, .25).rail(0, 2.2, y(f + .29), y(f + .29) + .95, '#3b3d3e', .22)
+

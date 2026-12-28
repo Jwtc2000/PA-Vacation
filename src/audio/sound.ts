@@ -62,7 +62,7 @@ export class Sound {
   fall(v = 1) { this.smp('body_fall', v); this.smp('land', v * .6); }
   foot(s: string, v: number) {
     if (!this.ctx || this.ctx.currentTime - this.lastFoot < .08) return; this.lastFoot = this.ctx.currentTime; if (this.pa?.foot(s, v)) return; const wet = G.world.sky.cur.wet > .4, snow = U.uSnow.value > .3 && (s === 'grass' || s === 'dirt' || s === 'hard') /* Port Angeles, src/regions/pa/snow.ts */;
-    if (s === 'land') this.smp('land', Math.min(1.2, v)); else if (s === 'jump') this.smp('cloth', .6 * v); else { if (snow) this.smp('step_snow', v * (s === 'hard' ? .6 : 1)); if (!snow || s === 'hard') this.smp('step_' + (this.buf['step_' + s] ? s : 'concrete'), v * (.8 + Math.random() * .3) * (snow ? .5 : 1)); } if (wet && !snow) this.smp('step_wet', .6 * v);
+    if (s === 'land') this.smp('land', Math.min(1.2, v)); else if (s === 'jump') this.smp('jump', v, undefined, 1, .05); else { if (snow) this.smp('step_snow', v * (s === 'hard' ? .6 : 1)); if (!snow || s === 'hard') this.smp('step_' + (this.buf['step_' + s] ? s : 'concrete'), v * (.8 + Math.random() * .3) * (snow ? .5 : 1)); } if (wet && !snow) this.smp('step_wet', .6 * v);
   }
   ui(n: string) { if (this.pa && !this.pa.ui(n)) return; this.smp('ui_' + n, 1, this.bus.ui, 1, this.pa ? .03 : .01); }
   /** Port Angeles's events: a recording at volume v, played at rate and starting after `at` seconds. */

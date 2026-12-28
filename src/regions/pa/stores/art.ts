@@ -69,13 +69,16 @@ const MENUS: Partial<Record<Layout['plan']['id'], [string, string][]>> = {
 export interface Art { canvas: HTMLCanvasElement; at: Record<string, Rect[]> }
 export function paint(L: Layout, seed: number): Art {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = SHEET; let deep = SHEET; const x = canvas.getContext('2d')!, at: Art['at'] = {}, r = rng(seed * 977 + 5), N = STORE_NAMES[L.plan.id], { paint: P, ink: I } = L.plan;
-  let cx = 0, cy = 0, rh = 0; const G = 8;
+  let cx = 0, cy = 0, rh = 0; const G = 8, one = document.createElement('canvas');
   /** Notes down a picture of w × h pixels to draw; put draws a picture of w × h pixels, with its edge pixels repeated around it so that neighbours do not show from far away. */
   const jobs: (() => void)[] = [], tall: number[] = [], wide: number[] = [], cell = (n: string, w: number, h: number, draw: (x: X, w: number, h: number) => void, back: string | null = '#ffffff') => { tall.push(h); wide.push(w); jobs.push(() => put(n, w, h, draw, back)); };
   const put = (n: string, w: number, h: number, draw: (x: X, w: number, h: number) => void, back: string | null) => {
     if (cx + w + G > SHEET) { cx = 0; cy += rh + G; rh = 0; } if (cy + h + G > deep) throw new Error(`${L.plan.id}: the picture sheet is full at ${n}`); const px = cx + G / 2, py = cy + G / 2;
-    x.save(); x.beginPath(); x.rect(px, py, w, h); x.clip(); x.translate(px, py); if (back) { x.fillStyle = back; x.fillRect(0, 0, w, h); } draw(x, w, h); x.restore();
-    if (back) { const e = G / 2; x.drawImage(canvas, px, py, w, 1, px, py - e, w, e); x.drawImage(canvas, px, py + h - 1, w, 1, px, py + h, w, e); x.drawImage(canvas, px, py, 1, h, px - e, py, e, h); x.drawImage(canvas, px + w - 1, py, 1, h, px + w, py, e, h); }
+    if (!back) { x.save(); x.beginPath(); x.rect(px, py, w, h); x.clip(); x.translate(px, py); draw(x, w, h); x.restore(); }
+    else { // drawn on a small sheet of its own first: copying a canvas onto itself makes the browser copy the whole sheet every time, a second's stall for one store
+      one.width = w; one.height = h; const o = one.getContext('2d')!; o.fillStyle = back; o.fillRect(0, 0, w, h); o.save(); o.beginPath(); o.rect(0, 0, w, h); o.clip(); draw(o, w, h); o.restore();
+      const e = G / 2; x.drawImage(one, px, py); x.drawImage(one, 0, 0, w, 1, px, py - e, w, e); x.drawImage(one, 0, h - 1, w, 1, px, py + h, w, e); x.drawImage(one, 0, 0, 1, h, px - e, py, e, h); x.drawImage(one, w - 1, 0, 1, h, px + w, py, e, h);
+    }
     if (w === 24) { const u = (px + 12) / SHEET, v = 1 - (py + 12) / deep; (at[n] ??= []).push([u, v, u, v]); } // a plain colour: read from its middle, so no neighbour ever shows
     else (at[n] ??= []).push([(px + .5) / SHEET, 1 - (py + h - .5) / deep, (px + w - .5) / SHEET, 1 - (py + .5) / deep]); cx += w + G; rh = Math.max(rh, h);
   };

@@ -5,7 +5,7 @@ import { drawn } from './facades';
 import { behind, doorAt, hood } from './fronts';
 import { railing } from './stoop';
 import type { BData, ChunkData } from '../../world/types';
-import type { Col, Geo, V3 } from '../../world/geo';
+import { type Col, type Geo, rgb, type V3 } from '../../world/geo';
 import { GLASS, PLAIN, STYLES, bays, layer } from '../../world/spec';
 import { hash, inPoly, pts } from '../../world/types';
 
@@ -47,9 +47,9 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
   const box = (a: number, out: number, y: number, w: number, h: number, d: number, under = false) => { const [x, z] = at(a, out); g.box(x, y, z, w, h, d, ux, uz, under); }, [fx, fz] = at(0, 1), y = Math.max(floor, ground(fx, fz) + .03), tall = top - y; if (tall < 2.2) return;
   const r = (k: number) => hash(b.i, k), trim: V3 = [232, 228, 218];
   if (home) {
-    const c = PAINT[(r(31) * PAINT.length) | 0]; g.set(P('plaster'), trim); box(0, .03, y, 1.16, 2.18, .1); g.set(P('plaster'), c); box(0, .05, y + .01, .92, 2.05, .1);
+    const c = b.dc ? rgb(b.dc[0]) : PAINT[(r(31) * PAINT.length) | 0]; g.set(P('plaster'), trim); box(0, .03, y, 1.16, 2.18, .1); g.set(P('plaster'), c); box(0, .05, y + .01, .92, 2.05, .1);
     g.set(P('plaster'), [c[0] * .8, c[1] * .8, c[2] * .8]); for (const a of [-.21, .21]) box(a, .07, y + .2, .3, .62, .08);
-    if (r(32) < .5) { const [x0, z0] = at(-.34, .115), [x1, z1] = at(.34, .115); g.set(GLASS, [60, 62, 64], .7, .62, 1.7); g.wall(x0, z0, x1, z1, y + 1.2, y + 1.82, nx, nz, y + 1.2); } else for (const a of [-.21, .21]) box(a, .07, y + 1.02, .3, .8, .08);
+    if (b.dc ? b.dc[1] : r(32) < .5) { const [x0, z0] = at(-.34, .115), [x1, z1] = at(.34, .115); g.set(GLASS, [60, 62, 64], .7, .62, 1.7); g.wall(x0, z0, x1, z1, y + 1.2, y + 1.82, nx, nz, y + 1.2); } else for (const a of [-.21, .21]) box(a, .07, y + 1.02, .3, .8, .08);
     g.set(P('metal'), [186, 160, 96]); box(.37, .13, y + .98, .06, .06, .06, true);
   } else { // a bay of dark metal with two glass doors
     const W = Math.min(o.room - .1, 3.6), H = Math.min(tall - .2, 2.95); g.set(P('panel'), [62, 66, 70]); box(0, .06, y - .05, W, H, .16); g.set(P('metal'), METAL); box(0, .09, y, 2.1, 2.45, .16);
@@ -79,11 +79,11 @@ export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top:
   } else if (home) { g.set(P('metal'), METAL); box(.78, .08, y + 1.72, .12, .24, .14, true); }
 }
 const areaOf = (p: number[]) => { let a = 0; for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length; a += p[i] * p[j + 1] - p[j] * p[i + 1]; } return Math.abs(a) / 2; };
-/** The wall of a garage or garden shed that faces the way in, and what hangs on it. Null for lean-tos and anything too small to have a door. */
+/** The wall of a garage or garden shed that faces the way in, and what hangs on it. Null for lean-tos and anything too small to have a door, and for a wall whose doors are known from a photo. */
 export function garageOf(b: BData): (Door & { w: number; h: number }) | null {
   const e = b.en?.[0]; if (b.s !== 'shed' || b.gh || !e || b.bg || b.e < 2.2) return null; const q = pts(b.p), A = areaOf(b.p);
   for (let i = 0; i < q.length; i++) {
-    const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < 1.7) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = (e[0] - ax) * ux + (e[1] - az) * uz; if (t < 0 || t > L || Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]) > .4 || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
+    const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < 1.7) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = (e[0] - ax) * ux + (e[1] - az) * uz; if (t < 0 || t > L || Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]) > .4 || Math.abs(ux * e[2] + uz * e[3]) > .3) continue; if (drawn(b, i)) return null;
     const car = A > 17 && L > 3.3, w = !car ? 1.1 : L > 5.9 && A > 34 ? 4.9 : 2.6, at = Math.min(L - w / 2 - .3, Math.max(w / 2 + .3, L / 2 + (car && L > 9 ? (hash(b.i, 41) - .5) * (L - w - 1) : 0))); return { x: ax + ux * at, z: az + uz * at, ux, uz, nx: e[2], nz: e[3], room: L, lo: -at, hi: L - at, w, h: Math.min(car ? 2.15 : 1.95, b.e - .2) };
   } return null;
 }

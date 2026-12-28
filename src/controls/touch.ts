@@ -1,4 +1,5 @@
 /** Touch controls: a stick under the left thumb, dragging anywhere else to look, and buttons that change with what the player is doing. */
+import { isCopter } from '../regions/pa/planes/flight';
 import { G, clamp } from '../core/ctx';
 import type { Action } from '../core/input';
 import { h } from '../ui/dom';
@@ -14,13 +15,13 @@ const REACH = 52, RUN = 1.5, /** Fingers move less than mice. */ LOOK = 2.6;
 export function tilt(dx: number, dy: number) { const l = Math.hypot(dx, dy), m = clamp((l / REACH - .12) / .88, 0, 1); return { x: l ? dx / l * m : 0, y: l ? dy / l * m : 0, run: l > REACH * RUN }; }
 
 type Pedal = 'gas' | 'brake';
-interface Now { mode: string; kind?: string; use?: boolean; ride?: boolean; sab?: string; held?: boolean; /** On a board with the new skating (src/skate/play.ts). */ skate?: boolean; low?: boolean; fly?: boolean; photo?: boolean }
+interface Now { mode: string; kind?: string; use?: boolean; ride?: boolean; sab?: string; held?: boolean; /** On a board with the new skating (src/skate/play.ts). */ skate?: boolean; low?: boolean; fly?: boolean; photo?: boolean; /** In a helicopter. */ rotor?: boolean }
 /** The buttons on show, and what each says. */
 export function buttons(n: Now): Partial<Record<Action | Pedal, string>> {
   if (n.photo) return { use: 'Shoot', photo: 'Done' };
   if (n.mode === 'sit') return { jump: 'Stand' };
   if (n.mode === 'vehicle' && n.kind === 'car') return { gas: 'Gas', brake: 'Brake', jump: 'Hand­brake', sprint: 'Fast', horn: 'Horn', ride: 'Exit' };
-  if (n.mode === 'vehicle' && n.kind === 'plane') return { gas: 'Gas', brake: 'Brake', jump: 'Up', crouch: 'Down', ...n.ride ? { ride: 'Exit' } : {} };
+  if (n.mode === 'vehicle' && n.kind === 'plane') return { gas: n.rotor ? 'Ahead' : 'Gas', brake: n.rotor ? 'Back' : 'Brake', jump: 'Up', crouch: 'Down', ...n.ride ? { ride: 'Exit' } : {} };
   if (n.mode === 'vehicle' && n.kind === 'boat') return { sprint: 'Fast', ...n.use ? { use: 'Use' } : {}, ...n.ride ? { ride: 'Ashore' } : {} };
   if (n.mode === 'vehicle' && n.kind === 'board' && n.skate) return touchButtons();
   if (n.mode === 'vehicle' && n.kind === 'board') return { jump: 'Ollie', use: 'Trick', flip: 'Flip', sprint: 'Push', ride: 'Exit' };
@@ -67,7 +68,7 @@ export class Touch {
   update() {
     const I = G.input, touch = I.mode === 'touch', ui = this.ui, on = touch && G.playing && !ui.window && !ui.hidden && !G.game?.scene && !G.chess?.on && !G.mog?.on && !G.foot?.on;
     if (on !== this.shown) { this.shown = on; this.el.hidden = !on; if (!on) this.drop(); } this.turn.hidden = !(touch && G.playing && innerHeight > innerWidth && innerWidth < 600); if (!on) return;
-    const P = G.player, pr = G.game.prompts, W = buttons({ mode: P.mode, kind: G.veh.cur?.kind, skate: !!G.veh.nu, use: pr.some(p => p.key !== 'ride'), ride: pr.some(p => p.key === 'ride'), sab: G.carry.prompt(), held: !!G.carry.kind, low: P.crouch?.want, fly: fly.on, photo: ui.photoMode });
+    const P = G.player, pr = G.game.prompts, W = buttons({ mode: P.mode, kind: G.veh.cur?.kind, skate: !!G.veh.nu, use: pr.some(p => p.key !== 'ride'), ride: pr.some(p => p.key === 'ride'), sab: G.carry.prompt(), held: !!G.carry.kind, low: P.crouch?.want, fly: fly.on, photo: ui.photoMode, rotor: isCopter(G.veh.cur?.type ?? '') });
     this.el.classList.toggle('skate', !!G.veh.nu && G.veh.cur?.kind === 'board'); this.el.classList.toggle('plane', G.veh.cur?.kind === 'plane'); for (const [a, k] of this.b) { const t = W[a]; if (k.hidden !== !t) { k.hidden = !t; if (!t) this.free(a); } if (t && k.textContent !== t) k.textContent = t; } this.base.hidden = ui.photoMode; arrange(this.el, this.b, W, G.veh.cur?.kind, !!G.veh.nu);
   }
 }

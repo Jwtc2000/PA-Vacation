@@ -23,17 +23,17 @@ class Line:
         d = s.l.project(Point(x, z)); c = s.l.interpolate(d); t = s.dir(d); return d, (x - c.x) * -t[1] + (z - c.y) * t[0]
 class Plan:
     def __init__(s, D):
-        s.D, s.runs, s.things, s.stones, s.props, s.trees, s.edits, s.C = D, [], [], [], [], [], [], {}; s.r = random.Random(7)
+        s.D, s.runs, s.things, s.stones, s.props, s.trees, s.edits, s.shapes, s.marks, s.C = D, [], [], [], [], [], [], [], [], {}; s.r = random.Random(7)
     def chunk(s, i, j):
         k = f'{i}_{j}'
         if k not in s.C: f = f'{s.D}/c/{k}.json'; s.C[k] = json.load(open(f, encoding='utf8')) if os.path.exists(f) else None
         return s.C[k]
     def run(me, k, p, **o): me.runs.append(dict(k=k, p=[round(v, 2) for v in p], **{a: b for a, b in o.items() if b is not None}))
     def thing(s, k, x, z, yaw=0, n=None, c=None, b=None, y=None): s.things.append({a: v for a, v in dict(k=k, x=x, z=z, yaw=yaw, n=n, c=c, b=b, y=y).items() if v is not None})
-    def prop(s, k, x, z, yaw): s.props.append((k, x, z, yaw))
+    def prop(s, k, x, z, yaw, reach=8): "A `stop` takes the place of one within `reach`."; s.props.append((k, x, z, yaw, reach))
     def tree(s, x, z, h, k, c, room=0): s.trees.append((x, z, round(h, 1), k, round(c, 1), room))
     def rock(s, x, z, size): s.stones.append((x, z, s.r.randrange(3, 9), s.r.random(), size))
-    def log(s, x, z, turn): s.stones.append((x, z, s.r.randrange(0, 3), turn, 1))
+    def log(s, x, z, turn, size=1): s.stones.append((x, z, s.r.randrange(0, 3), turn, size))
     def rocks(s, L, a, b, l0, l1, each, size):
         "Heaps rocks beside a line: `each` of them for a metre of it, of these sizes, the big ones first."
         A, B = L.s_of(a), L.s_of(b); n = round(abs(B - A) * each)
@@ -55,3 +55,15 @@ class Plan:
     def ramp(s, *a): s.edits.append(('ramp', a, {}))
     def pave(s, *a): s.edits.append(('pave', a, {}))
     def wide(s, *a): s.edits.append(('wide', a, {}))
+    def shoreless(s, *a): s.edits.append(('shoreless', a, {}))
+    def paint(s, *a): s.edits.append(('paint', a, {}))
+    def ground(s, *a, **k): s.edits.append(('ground', a, k))
+    def unlawn(s, *a): s.edits.append(('unlawn', a, {}))
+    def unstall(s, *a): s.edits.append(('unstall', a, {}))
+    def undrive(s, *a): s.edits.append(('undrive', a, {}))
+    def aside(s, *a): s.edits.append(('aside', a, {}))
+    def clear(s, *a): s.edits.append(('clear', a, {}))
+    def unmark(s, *a): s.edits.append(('unmark', a, {}))
+    def cut(s, *a): s.edits.append(('cut', a, {}))
+    def shape(s, colour, p): s.shapes.append((colour, [round(v, 2) for v in p]))
+    def mark(s, k, x, z, yaw, w): s.marks.append([k, x, z, yaw, w])

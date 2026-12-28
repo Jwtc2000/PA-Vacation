@@ -4,6 +4,8 @@ import { readGrid } from '../server/grid.js';
 import { Terrain, type ChunkData, type WorldMeta } from '../src/world/types';
 import type { Site } from '../src/regions/pa/landmarks/build';
 import { church, Y as QY } from '../src/regions/pa/landmarks/church';
+import { civic } from '../src/regions/pa/landmarks/civic';
+import { garage } from '../src/regions/pa/landmarks/garage';
 import { hall, students, Y as SY } from '../src/regions/pa/landmarks/college';
 import { federal, Y as FY } from '../src/regions/pa/landmarks/federal';
 import { carnegie, Y as CY } from '../src/regions/pa/landmarks/carnegie';
@@ -26,6 +28,8 @@ const ALL: [string, Lot, () => Site, [number, number, number, number][], number]
   ['Public library', LOTS.library, () => library(T), [[-49, -31, -36, 7], [-34, -19, -12, 1], [-9, -18, 9, 19], [11, -21, 28, 20]], 40000],
   ['College students', LOTS.students, () => students(T), [[-10, -8, 9, 3], [-36, -8, -12, 2]], 40000],
   ['College hall', LOTS.hall, () => hall(T), [[-26, -28, -4, 3], [0, -16, 24, 15]], 40000],
+  ['Parking garage', LOTS.garage, () => garage(T), [[-7.5, -43, 6.8, 43]], 40000],
+  ['Civic Field grandstand', LOTS.civic, () => civic(T), [[-40, -2, 40, 11]], 40000],
   ['Gateway Transit Center', LOTS.transit, () => transitcenter(T), [[-21, -10, -11, 11], [-11, -7.5, 13, 5]], 40000],
 ];
 /** Most of the model lies on the building it stands in for, and no other building, tree or street is in the way. */

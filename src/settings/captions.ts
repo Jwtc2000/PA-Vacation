@@ -7,7 +7,7 @@ import { h } from '../ui/dom';
 export const WORDS: Record<string, string> = {
   horn: 'Car horn', ferryhorn: 'Ferry horn', foghorn: 'Foghorn', buoy: 'Bell buoy', rigging: 'Ropes tapping on masts', airbrake: 'Air brakes', busdoor: 'Bus doors', crash: 'Crash', smash: 'Something breaks', thud: 'Thud', skid: 'Tires squeal', bikebell: 'Bike bell', starter: 'An engine starts',
   gull: 'Gulls', crow: 'Crow', songbird: 'Birdsong', eagle: 'Eagle', owl: 'Owl', fardog: 'Dog barks far away', dog_bark: 'Dog barks', dog_howl: 'Dog howls', dog_whine: 'Dog whines', roy_honk: 'Honk', body_fall: 'Someone falls', crowd_cheer: 'Cheering', crowd_ooh: 'The crowd gasps',
-  ref_whistle: 'Whistle', roy_firework: 'Fireworks', roy_fanfare: 'Fanfare', plunge: 'A big splash', spray: 'Spray', geyser: 'Water shoots up', quake: 'Rumbling', erupt: 'A loud blast', rock_break: 'Rock breaks', impact_heavy: 'A heavy thump', crack: 'A crack',
+  ref_whistle: 'Whistle', roy_firework: 'Fireworks', roy_fanfare: 'Fanfare', plunge: 'A big splash', spray: 'Spray', geyser: 'Water shoots up', quake: 'Rumbling', erupt: 'A loud blast', rock_break: 'Rock breaks', impact_heavy: 'A heavy thump', crack: 'A crack', paint_shot: 'Paintball shots', paint_horn: 'Air horn',
 };
 /** Too quiet to be noticed; seconds before the same thing is written again; seconds a line stays; lines at once. */
 export const FAINT = .03, AGAIN = 6, STAY = 3.2, LINES = 3;

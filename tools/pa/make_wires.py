@@ -10,6 +10,7 @@ import collections, glob, json, math
 import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
+from shared_lists import save
 
 OUT = 'public/data-pa'; NEAR = 6; ON = 1.2          # how far from its pole a line may be drawn, and how near counts as touching
 LONG = {'t': 330, 'p': 160, 's': 75, 'd': 60}   # the longest believable span of each kind, in metres; more than this is a gap in the record
@@ -117,7 +118,7 @@ def main():
         drops=[v for j, x, y, z in sorted(drops.values()) for v in (at[j], round(x, 1), round(y, 1), round(z, 1))],
         cans=[v for j, c in sorted(cans.items()) for v in (at[j], c, r2(P[j][2]))],
         guys=[v for j, x, z in sorted(guys) for v in (at[j], round(x, 1), round(z, 1))])
-    json.dump(J, open(OUT + '/wires.json', 'w'), separators=(',', ':'))
+    save(OUT + '/wires.json', J)
     n.update({'poles with wires': len(use), 'of poles': len(P), 'spans': len(E), 'drops': len(drops), 'poles with transformers': len(cans), 'guy wires': len(guys)})
     for q in 'tps': n['km ' + q] = round(sum(G[a].distance(G[b]) for (a, b), e in E.items() if q in e) / 1000)
     for k, v in n.items(): print('  ', k, v)

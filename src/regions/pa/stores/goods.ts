@@ -1,6 +1,7 @@
 /** What each store sells at the till and what its people say. Prices are in dollars. Things with an id come from the game's own shop list (src/game/econ.data.ts), at its price and level. */
 import type { Counter } from './layout';
 import type { StoreId } from './names';
+import { FUEL, FUEL_CLERKS, fuelId } from './fuel';
 
 export interface Ware { n: string; /** Dollars. */ price?: number; /** Said when you have bought it. */ say?: string; how?: 'eat' | 'drink' | /** Only borrowed. */ 'read'; /** An item of the game's shop. */ id?: string; /** How strong a drink is: 1 for a pint (drinks.ts). */ proof?: number }
 export const WARES: Record<StoreId | Counter, Ware[]> = {
@@ -72,3 +73,8 @@ export const VISITORS: Partial<Record<StoreId, { role: string; chat: string[] }>
 };
 /** Shoppers say one of these. */
 export const SHOPPERS = ['I came in for eggs. It has been two hours.', 'Do you work here? You have the look.', 'I am just browsing. Intensely.', 'My list says "the thing". I wrote that. Me.', 'There is a better parking spot now. I can feel it.', 'Somebody moved the good cookies.'];
+
+/** The same shelf at every fuel station, and somebody different behind each till. */
+const PUMPED: Ware[] = [{ n: 'Coffee, since this morning', price: 2, how: 'drink', say: 'It has opinions. You are awake now.' }, { n: 'Roller hot dog', price: 3, how: 'eat', say: 'It has been turning since the ferry left. So have you.' }, { n: 'Blue slush, large', price: 3, how: 'drink', say: 'Your tongue is blue. Your thoughts are blue.' }, { n: 'Jerky, family size', price: 7, how: 'eat', say: 'The family is you.' }, { n: 'Bag of ice', price: 4, say: 'It is 40 degrees and raining. You have ice now.' }, { n: 'Pine tree air freshener', price: 2, say: 'It smells like a pine tree that works in an office.' }];
+const SAYS = [['Pump four? There is no pump four. Nice try.', 'The squeegee water is older than me.', 'Receipt? It prints one for every snack.'], ['The slush machine only does blue. We asked.', 'Bathroom key is on the hubcap. Bring back the hubcap.', 'You can hear the hot dogs turning if it is quiet.'], ['Rain makes people buy jerky. Nobody knows why.', 'That coffee was made today. I will not say when.', 'Air is free. The hose is shy.']];
+FUEL.forEach((_, i) => { const id = fuelId(i); WARES[id] = PUMPED; STAFF[`${id}-clerk`] = { n: FUEL_CLERKS[i], role: 'Behind the till', chat: SAYS[i % SAYS.length] }; });

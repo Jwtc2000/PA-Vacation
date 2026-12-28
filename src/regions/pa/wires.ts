@@ -41,7 +41,7 @@ export function string(d: WireData, at: (x: number, z: number) => number) {
   return { wires: Float32Array.from(wires), arms, pins, tall, cans };
 }
 
-const WD = { c: '#6b5a48', g: .95 }, GLASS = { c: '#7f8a8c', g: .3 }, TIN = { c: '#8d9596', g: .5, m: .35 };
+const WD = { c: '#4c4843', g: .95 }, GLASS = { c: '#7f8a8c', g: .3 }, TIN = { c: '#8d9596', g: .5, m: .35 };
 const model = (f: (k: Kit) => void) => { const k = new Kit(); f(k); return k.geo(); };
 /** The arm runs along z. */
 const armKit = () => model(k => { k.box(.1, .11, 2.3, { p: [.16, 10.2, 0], ...WD }); for (const z of ARM) k.cyl(.045, .06, .2, { p: [.16, 10.36, z], ...GLASS }, 8); });

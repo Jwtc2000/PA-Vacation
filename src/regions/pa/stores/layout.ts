@@ -2,6 +2,7 @@
  *  u is metres to the right of the door as you walk in, v is metres into the store. */
 import { COUNTERS, STORE_NAMES, KIOSK, type StoreId } from './names';
 import { PLANS, type Plan } from './plans';
+import { isFuel } from './fuel';
 
 /** What a shelf holds; drawn in art.ts. */
 export type Goods = 'cans' | 'cereal' | 'bottles' | 'jars' | 'chips' | 'bread' | 'rolls' | 'soap' | 'pills' | 'makeup' | 'books' | 'toys' | 'games' | 'paint' | 'boxes' | 'tools' | 'bulbs' | 'coffee' | 'pets' | 'garden' | 'shoes' | 'towels' | 'bait' | 'mugs' | 'bins' | 'novels' | 'spirits';
@@ -210,7 +211,18 @@ const make: Record<StoreId, (r: Room) => Pick<Layout, 'floor' | 'wall' | 'trim' 
     return { floor: 'concrete', wall: '#bcd3d2', trim: '#24494d' };
   },
 };
+/** A fuel station's shop, whatever the size of its room: the till beside the door on the wider side, coolers across the back, shelves down the other side and as many rows between as fit. */
+function station(r: Room): ReturnType<typeof make[StoreId]> {
+  const p = r.p, s = p.right >= p.left ? 1 : -1, wide = Math.max(p.left, p.right), slim = Math.min(p.left, p.right), D = p.deep, side = s > 0 ? 'R' : 'L', other = s > 0 ? 'L' : 'R', toMid: Facing = s > 0 ? 3 : 1;
+  r.add('mat', 0, 1.2, 1.8, 1.4, .01, 0, { solid: false }).wall('B', 'cooler', -p.left + .15, p.right - .15, .9, 2.2).board('B', s * (wide - slim) / 2, Math.min(5, p.left + p.right - 2), 2.32, 'Cold drinks. Colder than outside.', .42);
+  r.add('counter', s * (wide - 1.5), 2.9, 3, .8, 1.05, toMid).wall(side, 'shelf', 5, D - 1.1, .45, 2, { goods: ['bottles', 'jars', 'coffee'] }).board(side, 2.9, 2.6, 2.3, 'Pay here. Pump first, snack second.', .42);
+  r.wall(other, 'shelf', slim < 3 ? 2.2 : 1, D - 1.1, .5, 1.9, { goods: ['chips', 'cereal', 'soap'] });
+  const lo = -s * slim + s * 2.4, hi = s * (wide - 4.2), n = Math.max(0, Math.floor(Math.abs(hi - lo) / 2.5) + ((hi - lo) * s >= 0 ? 1 : 0)), G: Goods[][] = [['chips', 'bottles', 'chips'], ['cans', 'boxes', 'jars'], ['cereal', 'rolls', 'bulbs'], ['toys', 'games', 'towels']];
+  for (let i = 0; i < Math.min(n, 4); i++) r.add('gondola', lo + s * i * 2.5, (3 + D - 2.5) / 2, D - 5.5, 1, 1.5, i % 2 ? 1 : 3, { goods: G[i] });
+  r.spot('till', s * (wide - 2.45), 2.9, 'Pay', 'pay').body('clerk', s * (wide - .65), 2.9, toMid, 'staff'); if (n > 1) r.body('s1', lo + s * 1.25, D - 1.7, 0, 'shopper', 'Idle_FoldArms_Loop');
+  return { floor: 'tile', wall: '#eef0ea', trim: '#2f5d50' };
+}
 /** Every store's room, by its place in PLANS. */
-export const LAYOUTS: Layout[] = PLANS.map(p => { const r = new Room(p), look = make[p.id](r); return { plan: p, name: STORE_NAMES[p.id].name, ...look, fix: r.fix, spots: r.spots, people: r.people }; });
+export const LAYOUTS: Layout[] = PLANS.map(p => { const r = new Room(p), look = (isFuel(p.id) ? station : make[p.id])(r); return { plan: p, name: STORE_NAMES[p.id].name, ...look, fix: r.fix, spots: r.spots, people: r.people }; });
 /** The ground a fixture covers: half its size along u and along v. */
 export const half = (f: Fixture): [number, number] => f.r % 2 ? [f.d / 2, f.w / 2] : [f.w / 2, f.d / 2];

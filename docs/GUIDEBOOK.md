@@ -104,7 +104,7 @@ Most things are shared with everyone on the campus: the clock, weather, rides, r
 
 ### Skateboard
 
-Press `F` with nothing nearby.
+Press `F` with nothing nearby. The skate park by Erickson Playfield in Port Angeles gives a short lesson, one task at a time. Press `G` to skip a step or all of it.
 
 | Key | On the board | Controller |
 |---|---|---|

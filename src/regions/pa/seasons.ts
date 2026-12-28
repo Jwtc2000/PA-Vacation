@@ -13,7 +13,7 @@ export const seasonOn = (m: number, d: number): Season => { const q = m * 100 + 
 const last = { min: NaN, s: 'winter' as Season };
 /** Today's season where the region really is, or null on the campus, which keeps its own look. */
 export function season(now = new Date(soloMs()), search = typeof location === 'undefined' ? '' : location.search): Season | null {
-  if (!REGION.live) return null; const w = new URLSearchParams(search).get('season'); if (w === 'winter' || w === 'spring' || w === 'summer' || w === 'autumn') return w;
+  if (!REGION.live) return null; const w = search.includes('season') ? new URLSearchParams(search).get('season') : null; if (w === 'winter' || w === 'spring' || w === 'summer' || w === 'autumn') return w;
   const min = Math.floor(+now / 60000); if (min === last.min) return last.s; // asked for every tree of every block that loads, and a date formatter is slow to make
   const p = new Intl.DateTimeFormat('en-US', { timeZone: REGION.live.tz, month: 'numeric', day: 'numeric' }).formatToParts(now), n = (t: string) => +(p.find(q => q.type === t)?.value ?? 1); last.min = min; return last.s = seasonOn(n('month'), n('day'));
 }

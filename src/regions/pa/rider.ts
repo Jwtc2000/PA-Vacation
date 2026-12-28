@@ -1,14 +1,19 @@
 /** Riding Clam Transit: get on at a stop while the bus waits, walk the aisle, sit, and get off at any stop on the map. The buses keep the real timetable (transit.ts),
  *  so a ride takes as long as it does in life; on your own you can nap to a later stop instead. buses.ts draws the buses and hands them to this file.
+ *  Any stop also takes you straight to any other (hop.ts), at any hour.
  *  It works as the campus bus does (vehicles/transit.ts) and is sent to other players the same way: mode 'transit', a number for the bus, the seat, and the place in the bus. */
 import * as THREE from 'three';
 import { G, clamp } from '../../core/ctx';
 import type { Prompt } from '../../game/game';
 import type { State } from '../../net/proto';
 import { manifest, Person, type Look } from '../../npc/chars';
+import { idle } from '../teleport';
 import { inside, ZONE } from '../../world/bounds';
 import { DOORS, FLOOR, LAP, SEATS, type BusView } from '../../vehicles/busmodel';
+import { AT_STOP, places, ride, stopAt, type Place } from './hop';
 import { stopName, type Bus, type Pattern, type TransitData } from './transit';
+import { races } from './races';
+import { together } from './together';
 import { work } from './work';
 
 /** A bus as drawn: its model, and where its timetable has it. */
@@ -34,7 +39,8 @@ export class Riding {
   /** On board: which bus, local x and z, seat or -1. */
   on: { key: string; x: number; z: number; seat: number; yaw: number } | null = null;
   private want = 4.2; private at = -2; private napping = false;
-  constructor(private d: TransitData, private drawn: () => Drawn[]) {}
+  private all?: Place[]; /** facing: which way the sign of a stop faces, toward its street. */
+  constructor(private d: TransitData, private drawn: () => Drawn[], private facing: (stop: number) => number = () => 0) {}
 
   private name(i: number) { return stopName(this.d.stops[i]?.[1] ?? '').replace(/^Port Angeles /, ''); }
   /** Stops still to come, from where the timetable has the bus: it can be drawn a little behind that. */
@@ -76,6 +82,7 @@ export class Riding {
     const P = G.player, o = this.on;
     if (!o) {
       if (P.mode !== 'foot' || G.veh.cur) return false;
+      const here = this.here(); if (here && this.canHop()) { L.push({ label: 'Use the bus stop', go: () => void this.use(here), d: .2 }); return false; }
       for (const q of this.drawn()) { const b = q.bus; if (!q.key || !b || !this.stopped(b) || b.leaves < 2) continue; const d = this.world(q, -1.6, 0, 4.7), [, , x, z] = this.d.stops[b.at], g = q.v.g.position; if (Math.hypot(d.x - P.p.x, d.z - P.p.z) > 3 && (Math.hypot(x - P.p.x, z - P.p.z) > 3.5 || Math.hypot(x - g.x, z - g.z) > SIGN)) continue; /* by the door, or at the stop's sign */ const to = this.to(b); L.push(to.length ? { label: `Board the ${b.sign}`, go: () => this.board(q), d: .2 } : { label: `${b.sign}: leaves the map`, go: () => G.ui.toast('This one goes straight out of town, off the map. Try another bus.', 'note', 'Clam Transit'), d: .25 }); }
       return false;
     }
@@ -84,6 +91,21 @@ export class Riding {
     let bi = -1, bd = .75; for (const [i, s] of SEATS.entries()) { if (this.taken(q, i)) continue; const d = Math.hypot(o.x - s[0] * .45, o.z - s[1] - .25); if (d < bd) { bd = d; bi = i; } } if (bi >= 0) L.push({ label: 'Sit down', go: () => { o.seat = bi; }, d: .3 });
     if (this.stopped(b) && b.leaves > 1 && DOORS.some(([x, z]) => Math.hypot(o.x - x * .9, o.z - z) < 1.2)) L.push({ label: `Get off at ${this.name(b.at)}`, go: () => this.off(), d: .2 });
     return true;
+  }
+  /** The open stop the player is at: by its sign, or in its shelter. */
+  private here() { const p = G.player.p; return stopAt(this.all ??= places(this.d, i => this.open(i)), p.x, p.z, G.veh.shelterNear(p.x, p.z, AT_STOP)); }
+  /** Not in the middle of a job or a race: those are about getting there yourself. */
+  private canHop() { return idle() && !work.run && !races.run && !together.busy; }
+  /** Straight to another stop, or onto a bus that is waiting at this one. */
+  private async use(here: Place['at'][0]) {
+    const wait = this.drawn().filter(q => { const b = q.bus; if (!q.key || !b || !this.stopped(b) || b.leaves < 2 || !this.to(b).length) return false; const [, , x, z] = this.d.stops[b.at], g = q.v.g.position; return Math.hypot(x - here.x, z - here.z) < AT_STOP && Math.hypot(x - g.x, z - g.z) <= SIGN; });
+    const p = G.player.p, seat = G.crowd.seatNear(p.x, p.z), sit = !!seat && G.others.free(seat.x, seat.z), beside = Math.hypot(here.x - p.x, here.z - p.z) < SIGN ? wait : []; // the bench in the shelter would otherwise be out of reach: one key does both
+    if (beside.length || sit) {
+      const n = await G.ui.choose('Clam Transit', ['Go straight to another stop', ...beside.map(q => `Board the ${q.bus!.sign}`), ...sit ? ['Sit down and wait'] : []]); if (n < 0) return;
+      if (n > beside.length) { G.player.sit(seat!.x, seat!.y, seat!.z, seat!.yaw); return; }
+      if (n) { const q = beside[n - 1]; if (q.bus && this.stopped(q.bus) && q.bus.leaves > 1) this.board(q); else G.ui.toast('That bus has just left.', 'note', 'Clam Transit'); return; }
+    }
+    await ride(this.all!, here, () => this.canHop() && G.player.mode === 'foot' && !G.veh.cur && this.here() === here, this.facing);
   }
   private board(q: Drawn) {
     const P = G.player; if (G.veh.cur || !q.bus) return; if (G.carry.busy) G.carry.drop(false); this.on = { key: q.key, x: -.8, z: 4.4, seat: -1, yaw: Math.PI / 2 }; this.at = q.bus.at; P.mode = 'busy'; P.v.set(0, 0, 0); P.speed = 0; P.col.setEnabled(false); this.want = P.want; P.want = 2.2; G.snd.ui('click');

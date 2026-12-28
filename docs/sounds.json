@@ -1570,17 +1570,6 @@
   ]
  },
  {
-  "file": "Footsteps; running; wood; sneakers; consistently close.wav",
-  "author": "TylerAM",
-  "license": "CC0 1.0",
-  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-  "page": "https://freesound.org/s/389658/",
-  "used": [
-   "ours/step_floor",
-   "ours/land"
-  ]
- },
- {
   "file": "Body fall_04.wav",
   "author": "Adam_N",
   "license": "CC0 1.0",
@@ -2131,6 +2120,18 @@
   "page": "https://freesound.org/s/372897/",
   "used": [
    "ours/birds"
+  ]
+ },
+ {
+  "file": "Footsteps; running; wood; sneakers; consistently close.wav",
+  "author": "TylerAM",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "page": "https://freesound.org/s/389658/",
+  "used": [
+   "ours/step_floor",
+   "ours/land",
+   "ours/jump"
   ]
  }
 ]
