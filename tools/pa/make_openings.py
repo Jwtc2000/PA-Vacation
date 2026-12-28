@@ -9,6 +9,8 @@ GLASS, WHITE, DARK = '#4a5258', '#e6e3da', '#1d1f22'
 ROOFS = {      # roofs the lidar tools could not make out, from the photos: wings as in BData.r; DORMERS on them as in BData.dm
     149: [[-1546.04, -401.17, 10, 6, .538, 6.9, 0, 4.6], [-1541.75, -395.97, 10, 5.2, -1.03, 6.95, 0, 4.6], [-1546.03, -402.39, 19.15, 11.8, .538, 4.4, 1]], 1841: [[-2190.38, -270.94, 11.19, 8.4, .511, 7.0, 0], [-2186.07, -276.48, 5.66, 12.25, .511, 2.55, 2]], 1950: [[-2019.9, -692.91, 11.4, 9.6, .543, 4.7, 0]]}
 DORMERS = {1841: [[0, 1, -2.14, 1.9, 3.3, 0, 1., 5.4], [0, 1, 2.46, 1.9, 3.3, 0, 1., 5.4]]}
+PHOTO = {int(k): v for k, v in json.load(open('tools/regions/pa-roofs-photos.json', encoding='utf8'))['roofs'].items()}      # the same, measured on the photos: r = wings, dm = all dormers of the house, e = height of its walls
+ROOFS.update({k: v['r'] for k, v in PHOTO.items() if 'r' in v}); DORMERS.update({k: v['dm'] for k, v in PHOTO.items() if v['dm']})
 STUFF = {'brick': ('brick', '#96705f'), 'stone': ('stone', '#8f8c86')}
 
 
@@ -24,7 +26,7 @@ def faces(b, e):
         for dx, dz, half, side in ((c, s, w / 2, l / 2), (-c, -s, w / 2, l / 2), (-s, c, l / 2, w / 2), (s, -c, l / 2, w / 2)):
             if dx * nn[0] + dz * nn[1] < .97: continue
             back = -((cx + dx * half - a[0]) * nn[0] + (cz + dz * half - a[1]) * nn[1]); mid = (cx + dx * half - a[0]) * u[0] + (cz + dz * half - a[1]) * u[1]; end = half == w / 2 and (dx, dz) in ((c, s), (-c, -s)) and hip == 0
-            if -.6 < back < 14 and (end or eave > b['e'] + .25): out.append((max(0, round(back, 2)), mid - side, mid + side, (lambda q, mid=mid, side=side, eave=eave, rh=rh, end=end: eave + (rh - eave) * max(0, 1 - abs(q - mid) / side) if end else eave)))
+            if -.8 < back < 14 and (end or eave > b['e'] + .25): out.append((max(0, round(back, 2)), mid - side, mid + side, (lambda q, mid=mid, side=side, eave=eave, rh=rh, end=end: eave + (rh - eave) * max(0, 1 - abs(q - mid) / side) if end else eave)))
     return sorted(out, key=lambda q: q[0])
 
 
@@ -103,7 +105,9 @@ def main():
                         b['en'] = [to(e, wall(b, e)[3] * .5) + [main_[4]]] + [q for q in en if q is not main_]; n['ways in moved to a side not seen'] += 1
                     elif home:      # between the windows
                         L = wall(b, here)[3]; O = [p for p in V[here]['o'] if p[0] in 'WGDP' and p[3] < 2.2]; at = min((abs(x - along(here)), x) for x in np.arange(.7, L - .65, .1) for s in [min([max(p[1] - x, x - p[2]) for p in O] + [9])] if s > .55 or x == .7)[1]; b['en'] = [to(here, at) + [1]] + [q for q in en if q is not main_]; n['front doors between the windows'] += 1
+            if 'e' in PHOTO.get(i, {}): b['e'] = PHOTO[i]['e']
             if i in ROOFS: b['r'] = dict(t='g', r=[list(q) for q in ROOFS[i]]); b['tp'] = max(q[5] for q in ROOFS[i]); b.pop('dm', None); b.update({'dm': DORMERS[i]} if i in DORMERS else {})
+            elif i in PHOTO: b.pop('dm', None); b.update({'dm': DORMERS[i]} if i in DORMERS else {})
             for e, v in V.items():      # a window high up in the end of a hipped wing: it is a gable
                 a, u, nn, L = wall(b, e); up = b['g'] - ground(a[0] + u[0] * L / 2 + nn[0], a[1] + u[1] * L / 2 + nn[1])
                 for r in b['r']['r'] if b['r']['t'] == 'g' else []:
