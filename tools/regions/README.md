@@ -149,6 +149,10 @@ stalls in every lot with the parked cars standing in them; a car dealer's lot is
 the kind and the words of the real name, and makes up a name that says the same (something Pizza, something Tires). Real names never reach
 the game. The sign sheet holds 840 names; offices give way to shops when it is full.
 
+Port Angeles keeps `pois.json`, `uses.json` and `wires.json` with one entry on each line (one sign, one building number under its type,
+one pole or wire), so that two changes to different entries merge by themselves. A tool that writes one of them calls `save(path, data)`
+from `tools/pa/shared_lists.py`; `python3 tools/pa/shared_lists.py` puts all three back in that form, and `tests/pa_lists` checks it.
+
 ## Sea and creeks
 
 `REGION=pa python ../../tools/fetch_creeks.py` (from the raw folder) writes `tools/regions/pa-creeks.json`, which is kept in the
