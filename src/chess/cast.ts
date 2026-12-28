@@ -20,6 +20,8 @@ export const SPOTS = [{ x: -131.5, z: 76.5, yaw: .5 }, { x: -138.5, z: 71.5, yaw
 /** Keeps picnics and strollers off the tables. */
 /** The table with no one sitting at it. Two players who challenge each other sit down here. */
 export const OPEN = 4;
+/** PA-Vacation: every table after the players' own is free, and there is one in each park. Two players sit down at the one nearest to them. */
+export const openAt = (x: number, z: number) => { let b = PLAYERS.length; for (let i = b; i < SPOTS.length; i++) if (Math.hypot(SPOTS[i].x - x, SPOTS[i].z - z) < Math.hypot(SPOTS[b].x - x, SPOTS[b].z - z)) b = i; return b; };
 export const onLawn = (x: number, z: number) => SPOTS.some(s => Math.abs(s.x - x) < 3.2 && Math.abs(s.z - z) < 3.2);
 export const START_RATING = 800;
 /** New rating after a game. score is 1 for a win, half for a draw, 0 for a loss. */

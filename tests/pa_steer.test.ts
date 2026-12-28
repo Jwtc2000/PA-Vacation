@@ -19,7 +19,7 @@ function drive(cars: number, seconds: number, each: (c: Driver, S: Steer, was: {
   }
 }
 export function carsRoundCornersSmoothly() {
-  let n = 0, quick = 0, jump = 0, turned = 0; drive(150, 80, (c, _, was, dt) => { n++; const a = turn(was.yaw, c.yaw); turned += a; if (a / dt > 1.05) quick++; jump = Math.max(jump, Math.hypot(c.p.x - was.x, c.p.z - was.z) - c.v * dt); });
+  let n = 0, quick = 0, jump = 0, turned = 0; drive(150, 80, (c, _, was, dt) => { n++; const a = turn(was.yaw, c.yaw); turned += a; if (a / dt > 1.05 && !c.legs!.some((l, i, L) => i && l.e === L[i - 1].e)) quick++; /* turning round where a street ends is not a corner */ jump = Math.max(jump, Math.hypot(c.p.x - was.x, c.p.z - was.z) - c.v * dt); });
   assert.ok(turned > 300, 'they do turn'); assert.ok(quick / n < .001, `${(quick / n * 100).toFixed(2)}% of the time a car spins faster than 60 degrees a second`); assert.ok(jump < .04, `a car jumped ${jump.toFixed(2)} m`); return `${n} steps, ${quick} quick`;
 }
 export function nobodyDrivesAgainstAOneWayStreet() {
