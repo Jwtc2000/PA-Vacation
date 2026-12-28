@@ -10,6 +10,7 @@ import collections, glob, hashlib, json, math, os, re, sys
 import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
+from shared_lists import save
 
 OUT, CH, NT, CELL = 'public/data-pa', 128, 65, 2
 # each district: the ids its buildings start from, and the box in map metres that players may roam
@@ -108,7 +109,7 @@ def uses(new, firsts):
         for b in jl(f'{OUT}/c/{i}_{j}.json').get('b', []):
             a = Polygon(list(zip(b['p'][::2], b['p'][1::2]))).area; k = 'shed' if b['s'] == 'shed' or b['s'] == 'house' and a < 40 else 'home' if b['s'] == 'house' and a < 330 else 'warehouse' if b['s'] in ('industrial', 'workshop') else 'commercial'
             U.setdefault(k, []).append(b['i'])
-    jd(OUT + '/uses.json', {k: v for k, v in U.items() if v})
+    save(OUT + '/uses.json', {k: v for k, v in U.items() if v})
 
 
 def main():

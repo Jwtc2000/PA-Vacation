@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { ok } from 'node:assert/strict';
 import { CEDAR, CLEAR, conifer, FIR, frost, keepClear, matte, shrubTree } from '../src/regions/pa/conifers';
+import { shorePine } from '../src/regions/pa/plants/shorepine';
 
 const D = 'public/data-pa/c/', SEEN: number[][] = JSON.parse(fs.readFileSync('tools/regions/pa-trees.json', 'utf8')).trees;
 /** Trees the photos show stand in the map as the photos show them, and most of the town's trees are green in winter. */
@@ -13,10 +14,12 @@ export function photosDecide() {
 }
 /** The small trees of yards and streets are mostly bare in winter, and most of the green ones are round (tools/pa/read_small_trees.py). */
 export function smallTreesAreNotAllFirs() {
-  const seen: number[][] = JSON.parse(fs.readFileSync('tools/regions/pa-small-trees.json', 'utf8')).trees, at = new Map<string, number>(), n = [0, 0, 0, 0, 0]; for (const f of fs.readdirSync(D)) { const t: number[] = JSON.parse(fs.readFileSync(D + f, 'utf8')).t ?? []; for (let i = 0; i < t.length; i += 5) { at.set(`${t[i].toFixed(1)},${t[i + 1].toFixed(1)}`, t[i + 3]); if (t[i + 2] <= 6 && Math.round(t[i + 4] * 100) % 10 !== 1) n[t[i + 3]]++; } }
+  const seen: number[][] = JSON.parse(fs.readFileSync('tools/regions/pa-small-trees.json', 'utf8')).trees, at = new Map<string, number>(), n = [0, 0, 0, 0, 0, 0]; for (const f of fs.readdirSync(D)) { const t: number[] = JSON.parse(fs.readFileSync(D + f, 'utf8')).t ?? []; for (let i = 0; i < t.length; i += 5) { at.set(`${t[i].toFixed(1)},${t[i + 1].toFixed(1)}`, t[i + 3]); if (t[i + 2] <= 6 && Math.round(t[i + 4] * 100) % 10 !== 1) n[t[i + 3]]++; } }
   const q = seen.map(([x, z, k]) => [k, at.get(`${x.toFixed(1)},${z.toFixed(1)}`)]).filter(([, g]) => g !== undefined), right = q.filter(([k, g]) => k === g).length, all = n.reduce((a, b) => a + b); ok(q.length > 800, `${q.length} found`); ok(right / q.length > .98, `run tools/pa/tree_kinds.py: ${right} of ${q.length}`);
   ok(n[0] / all > .5 && n[0] / all < .75 && n[1] < n[3], n.join()); return `bare ${n[0]}, conifers ${n[1]}, round ${n[3]}`;
 }
+/** The shore pine (tree kind 5): a whole tree of unit height, its crown inside the width the map scales it by, and light enough for a row of them. */
+export function shorePinesAreWhole() { const c = shorePine(); for (const g of [c.wood, c.leaf]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) ok(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i)) && p.getY(i) > -.1 && p.getY(i) < 1.03 && Math.hypot(p.getX(i), p.getZ(i)) < c.cr * 1.4); } ok(c.leaf.index!.count / 3 < 6000 && c.leaf.index!.count / 3 > 1000, `${c.leaf.index!.count / 3} triangles`); }
 export function gardenEvergreensAreWhole() { const c = shrubTree(); for (const g of [c.wood, c.leaf]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) ok(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i)) && p.getY(i) > -.1 && p.getY(i) < 1.03 && Math.hypot(p.getX(i), p.getZ(i)) < c.cr * 1.4); } ok(c.leaf.index!.count / 3 < 1500); }
 export function conifersAreWhole() {
   for (const S of [FIR, CEDAR]) { const c = conifer(S); for (const g of [c.wood, c.leaf]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) ok(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i)) && p.getY(i) < 1.03 && Math.hypot(p.getX(i), p.getZ(i)) < S.r * 1.6); } ok(c.leaf.index!.count / 3 < 1500, 'too many needles for a street full of them'); }
