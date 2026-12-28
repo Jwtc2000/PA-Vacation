@@ -831,5 +831,10 @@
 {"n":"Salmonberry Chiropractic","k":"trade","b":1706,"x":-596.025,"z":574.519,"nx":-0.847,"nz":-0.532,"uw":0,"lu":1},
 {"n":"Lantern Car Rental","k":"trade","b":1707,"x":-566.367,"z":592.426,"nx":-0.52,"nz":0.854,"uw":0,"lu":1},
 {"n":"Sea Otter Realty","k":"trade","b":2608,"x":-347.297,"z":785.928,"nx":-0.849,"nz":-0.529,"uw":0,"lu":1},
-{"n":"Sandpiper Hearing Center","k":"trade","b":102957,"x":-57.75,"z":955.385,"nx":0.53,"nz":-0.848,"uw":0,"lu":1}
+{"n":"Sandpiper Hearing Center","k":"trade","b":102957,"x":-57.75,"z":955.385,"nx":0.53,"nz":-0.848,"uw":0,"lu":1},
+{"n":"Midtown Hotel","k":"trade","b":2019101,"x":-111.873,"z":-177.524,"nx":0.85,"nz":0.527,"uw":0},
+{"n":"Corner Table Restaurant","k":"trade","b":2019101,"x":-122.897,"z":-179.305,"nx":-0.527,"nz":0.85,"uw":0},
+{"n":"Wants & Needs Gifts","k":"trade","b":2019103,"x":-77.004,"z":-254.865,"nx":0.527,"nz":-0.85,"uw":0},
+{"n":"Tideline Art Gallery","k":"trade","b":2019104,"x":-50.244,"z":-238.725,"nx":0.527,"nz":-0.85,"uw":0},
+{"n":"Shoestring Truck Rental","k":"trade","b":2019112,"x":-85.881,"z":-175.99,"nx":0.85,"nz":0.527,"uw":0}
 ]
