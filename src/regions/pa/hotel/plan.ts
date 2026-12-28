@@ -1,8 +1,9 @@
 /** The two upper floors of the old hotel at Front and Laurel, torn down in October 2019, as numbers only: walls, doors, windows, stairs and furniture. build.ts draws it, hotel.ts lets people in, tests/pa_hotel.test.ts walks it.
- *  From newspapers, the hotel's own page and guests' reviews: a plain street door and a flight of stairs up to a lobby on the second floor with a front desk, a small library with a computer, a small breakfast room, more stairs to the third floor,
- *  17 rooms on two floors of which twelve shared four bathrooms along the hall of the third, washbasins in the rooms, queen beds, imitation antiques, wardrobes, writing desks, metal blinds, worn carpet; room 1 a suite with a kitchenette
- *  and a breakfast corner in the sun, room 10 a studio with a loveseat, room 15 with a small window on the roof next door, room 17 with its own bath, room 18 the largest, with two beds and a kitchen.
- *  The windows stand where street photographs have them (tools/pa/old_corner.py). Where each room was and the way the halls ran are guesses. The hotel's name is made up. */
+ *  From newspaper and guests' photographs and words: a plain street door and carpeted stairs with a rail on both sides up to the second floor; a lobby there with a paneled desk under a clock, a small library with a computer, a small breakfast room;
+ *  on the third floor an open stairwell in the middle of the hall, with a dark wooden railing round it, a skylight over it, doors on both sides, room 5 beside the landing, and a hall running on to a window; charcoal carpet, beige walls, white trim and
+ *  white two-panel doors with numbers on them; bathrooms along the hall with a shower stall; white bedspreads, wall basins, wicker chairs, imitation antiques; two tall windows side by side at the end of a room with two beds, three with a harbor view in another.
+ *  From guests' words only: 17 rooms, room 1 a suite with a kitchenette and a breakfast corner in the sun, 10 a studio with a loveseat, 15 with a small window on the roof next door, 17 with its own bath, 18 the largest, with two beds and a kitchen.
+ *  The windows stand where street photographs have them (tools/pa/old_corner.py). Where most rooms were is a guess. The hotel's name is made up. */
 import { PIECES } from '../trade/rooms';
 
 /** The building's number in the map data; its corner at Front and Laurel; x along Front Street and z away from it, both in metres from there. y is up from the sidewalk at the hotel's door. */
@@ -18,9 +19,9 @@ export const F2 = 3.55, F3 = 6.55, CEIL = 2.72, T = .1, HEAD = 2.06;
 export const floorY = (f: 2 | 3) => f === 2 ? F2 : F3;
 /** A flight of stairs, climbing away from Front Street: across, from and to, foot and top. */
 export interface Flight { x0: number; x1: number; z0: number; z1: number; y0: number; y1: number; n: number }
-export const FLIGHTS: Flight[] = [{ x0: 12.1, x1: 13.6, z0: 1.5, z1: 6.9, y0: 0, y1: F2, n: 20 }, { x0: 13.95, x1: 15.3, z0: 7.9, z1: 12.7, y0: F2, y1: F3, n: 17 }];
+export const FLIGHTS: Flight[] = [{ x0: 12.1, x1: 13.6, z0: 1.5, z1: 6.9, y0: 0, y1: F2, n: 20 }, { x0: 7.3, x1: 8.7, z0: 7.9, z1: 12.7, y0: F2, y1: F3, n: 17 }];
 /** The holes in the floors over the stairs. The first is open from the street door on. */
-export const HOLES: { f: 2 | 3; x0: number; x1: number; z0: number; z1: number }[] = [{ f: 2, x0: 12.1, x1: 13.6, z0: Z0, z1: 6.9 }, { f: 3, x0: 13.95, x1: 15.3, z0: 7.9, z1: 12.7 }];
+export const HOLES: { f: 2 | 3; x0: number; x1: number; z0: number; z1: number }[] = [{ f: 2, x0: 12.1, x1: 13.6, z0: Z0, z1: 6.9 }, { f: 3, x0: 7.3, x1: 8.7, z0: 7.9, z1: 12.7 }];
 /** The street door: where on the front, and where to stand outside it. */
 export const DOOR = { x: 12.85, out: -.9 };
 
@@ -32,19 +33,18 @@ const wall = (f: 2 | 3, way: 'x' | 'z', at: number, a: number, b: number, ...gap
 const door = (a: number, k: Gap['k'], n?: string, s: Gap['s'] = 1): Gap => ({ a, b: a + .86, k, n, s });
 const [B1, B2, B3, B4] = [11.17, 16.6, 22.03, 27.47]; // the piers between the bays on Laurel Street
 export const WALLS: Wall[] = [
-  // second floor: room 1 on the corner, the breakfast room, the top of the stairs with the library beside it, the lobby
-  wall(2, 'z', 5.35, Z0, B1, { a: 7.05, b: 8.5, k: 'arch' }), wall(2, 'x', 6.95, 5.35, 10.3, { a: 8.3, b: 9.7, k: 'arch' }), wall(2, 'z', 10.3, Z0, 6.95), wall(2, 'x', 8.6, 5.35, 7.95, door(6.2, 'ajar')),
-  wall(2, 'z', 7.95, 6.95, Z1, door(7.4, 'ajar', '1'), door(14.5, 'ajar', '2'), door(17, 'shut', '3'), door(22.4, 'shut', '4'), door(28, 'ajar', '5')),
-  wall(2, 'x', B1, X0, 7.95), wall(2, 'x', B2, X0, 7.95), wall(2, 'x', B3, X0, 7.95), wall(2, 'x', B4, X0, 7.95),
-  wall(2, 'x', 14.05, 7.95, X1, { a: 8.05, b: 9.45, k: 'arch' }), wall(2, 'z', 9.55, 14.05, Z1, door(15.2, 'shut', 'Linen', -1), door(18.6, 'shut', 'Staff', -1), door(24.7, 'ajar', '18', -1)),
-  wall(2, 'x', 13.75, 5.35, 7.95, door(5.6, 'ajar')), wall(2, 'z', 5.35, B1, 13.75), wall(2, 'x', 30.3, 5.35, 7.95, door(6.9, 'ajar')), wall(2, 'z', 5.35, 30.3, Z1),
-  wall(2, 'x', 23.5, 9.55, X1), wall(2, 'z', 12.85, 23.5, 26.25, door(24.9, 'ajar')), wall(2, 'x', 26.25, 12.85, X1),
-  // third floor: small rooms round a hall, most of them without a bath of their own
-  wall(3, 'z', 5.35, Z0, 7.05, door(5.95, 'ajar', '6')), wall(3, 'x', 5.75, 5.35, 10.3, door(8.9, 'ajar', '7')), wall(3, 'z', 10.3, Z0, 7.35), wall(3, 'x', 7.35, 10.3, X1, door(11.2, 'shut', '8')),
-  wall(3, 'x', 7.05, X0, 7.95), wall(3, 'x', B1, X0, 7.95), wall(3, 'x', B2, X0, 7.95), wall(3, 'x', B3, X0, 7.95), wall(3, 'x', B4, X0, 7.95),
-  wall(3, 'z', 7.95, 7.05, Z1, door(7.3, 'ajar', '9'), door(9.5, 'ajar', 'Bath'), door(11.45, 'ajar', '10'), door(14.6, 'shut', 'Bath'), door(16.9, 'shut', '11'), door(20, 'ajar', 'Bath'), door(22.3, 'shut', '12'), door(25.4, 'shut', 'Bath'), door(28, 'ajar', '14')),
-  wall(3, 'z', 5.35, 8.6, B1), wall(3, 'x', 8.6, 5.35, 7.95), wall(3, 'z', 5.35, 12.7, B2), wall(3, 'x', 12.7, 5.35, 7.95), wall(3, 'z', 5.35, 18.1, B3), wall(3, 'x', 18.1, 5.35, 7.95), wall(3, 'z', 5.35, 23.5, B4), wall(3, 'x', 23.5, 5.35, 7.95),
-  wall(3, 'x', 14.05, 9.55, X1), wall(3, 'z', 9.55, 14.05, Z1, door(15, 'ajar', '15', -1), door(21, 'shut', '16', -1), door(27, 'ajar', '17', -1)), wall(3, 'x', 20, 9.55, X1), wall(3, 'x', 26.05, 9.55, X1), wall(3, 'z', 12.75, 26.05, 28.7, door(27.6, 'ajar')), wall(3, 'x', 28.7, 12.75, X1),
+  // second floor: room 18 on the corner, the breakfast room, the top of the street stairs with the library beside it, the lobby, and the next stairs between two walls
+  wall(2, 'z', 5.35, Z0, B1, { a: 7.05, b: 8.5, k: 'arch' }), wall(2, 'x', 6.95, 5.35, 10.3, { a: 8.3, b: 9.7, k: 'arch' }), wall(2, 'z', 10.3, Z0, 6.95), wall(2, 'x', 8.6, 5.35, 7.25, door(6.2, 'ajar')),
+  wall(2, 'z', 7.25, 6.95, 14.05, door(7.02, 'ajar', '18')), wall(2, 'z', 8.75, 7.9, 12.75), wall(2, 'x', 12.75, 7.25, 8.75), wall(2, 'x', 14.05, 7.25, X1, { a: 8.05, b: 9.45, k: 'arch' }),
+  wall(2, 'z', 7.95, 14.05, Z1, door(14.5, 'ajar', '11'), door(17, 'shut', '12'), door(22.4, 'shut', '16'), door(28, 'ajar', '14')), wall(2, 'x', B1, X0, 7.25), wall(2, 'x', B2, X0, 7.95), wall(2, 'x', B3, X0, 7.95), wall(2, 'x', B4, X0, 7.95),
+  wall(2, 'z', 9.55, 14.05, Z1, door(15.2, 'shut', 'Linen', -1), door(18.6, 'shut', 'Staff', -1), door(24.7, 'ajar', '17', -1)),
+  wall(2, 'x', 13.75, 5.35, 7.25, door(5.6, 'ajar')), wall(2, 'z', 5.35, B1, 13.75), wall(2, 'x', 30.3, 5.35, 7.95, door(6.9, 'ajar')), wall(2, 'z', 5.35, 30.3, Z1), wall(2, 'x', 23.5, 9.55, X1), wall(2, 'z', 12.85, 23.5, 26.25, door(24.9, 'ajar')), wall(2, 'x', 26.25, 12.85, X1),
+  // third floor: a hall four metres wide round the open stairs, then a narrow one back to the window
+  wall(3, 'z', 5.95, 5.25, 14.05, door(5.6, 'ajar', '1'), door(8.4, 'shut', '4'), door(12.3, 'ajar', '5')), wall(3, 'z', 5.35, Z0, 5.25), wall(3, 'x', 5.25, 5.35, 10.05, door(6.05, 'ajar', '2')), wall(3, 'z', 10.05, Z0, 14.05, door(5.75, 'ajar', '3', -1), door(8.35, 'ajar', 'Bath', -1), door(12.2, 'shut', 'Linen', -1)),
+  wall(3, 'x', 7.35, 10.05, X1), wall(3, 'x', 9.7, 10.05, X1), wall(3, 'z', 12.6, 7.35, 9.7), wall(3, 'x', 14.05, 5.95, X1, { a: 8, b: 9.5, k: 'arch' }),
+  wall(3, 'x', 7.05, X0, 5.95), wall(3, 'x', B1, X0, 5.95), wall(3, 'x', B2, X0, 7.95), wall(3, 'x', B3, X0, 7.95), wall(3, 'x', B4, X0, 7.95), wall(3, 'z', 5.95, 14.05, B2),
+  wall(3, 'z', 7.95, 14.05, Z1, door(14.8, 'shut', 'Bath'), door(16.9, 'shut', '6'), door(20, 'ajar', 'Bath'), door(22.3, 'shut', '7'), door(25.4, 'shut', 'Bath'), door(28, 'ajar', '8')), wall(3, 'z', 5.35, 18.1, B3), wall(3, 'x', 18.1, 5.35, 7.95), wall(3, 'z', 5.35, 23.5, B4), wall(3, 'x', 23.5, 5.35, 7.95),
+  wall(3, 'z', 9.55, 14.05, Z1, door(15, 'ajar', '15', -1), door(21, 'shut', '9', -1), door(27, 'ajar', '10', -1)), wall(3, 'x', 20, 9.55, X1), wall(3, 'x', 26.05, 9.55, X1), wall(3, 'z', 12.75, 26.05, 28.7, door(27.6, 'ajar')), wall(3, 'x', 28.7, 12.75, X1),
 ];
 
 /** A window: its wall, the middle and width along it, foot and top over the floor, panes across. */
@@ -55,12 +55,13 @@ export const WINDOWS: Window[] = [
   { f: 3, s: 'E', at: 17, w: .6, lo: 1, hi: 1.7, n: 1 }, // the small window of room 15, onto the roof next door
 ];
 
-/** Furniture: a piece of trade/rooms.ts, or one of OWN. Its middle, and its turn: 0 looks toward Front Street, a quarter turn more toward the garage. c is a dye of its own, as there. */
+/** Furniture: a piece of trade/rooms.ts, or one of OWN. Its middle, and its turn: 0 looks toward Front Street, a quarter turn more toward the garage. c is a dye of its own, as there; for a sink 1 puts its towels on the other side and 2 leaves them out. */
 export interface Item { f: 2 | 3; k: string; x: number; z: number; r: number; c?: number; w?: number }
 /** What only the hotel has, and what comes from the house rooms (indoors/plan.ts): along its back, out from it, up. */
-export const OWN: Record<string, [number, number, number]> = { fridge: [.7, .66, 1.75], counter: [2.4, .64, .92], tub: [1.6, .75, .56], toilet: [.42, .66, .8], basin: [.6, .46, .88], frontdesk: [2.8, .75, 1.12], keys: [1.5, .06, .9], pc: [.44, .3, .42], rack: [1.1, .42, 1.7], urn: [.3, .3, .45], stand: [.5, .5, 1.05], writing: [1.15, .55, .76], loveseat: [1.45, .85, .8] };
+export const OWN: Record<string, [number, number, number]> = { fridge: [.7, .66, 1.75], counter: [2.4, .64, .92], shower: [.9, .86, 2.1], toilet: [.42, .66, .8], sink: [.55, .46, .9], frontdesk: [3, .8, 1.12], wallclock: [.6, .06, .6], pc: [.44, .3, .42], urn: [.3, .3, .45], stand: [.5, .5, 1.05], loveseat: [1.6, .88, .85],
+  writing: [1.15, .55, .76], queen: [1.6, 2.08, .75], wicker: [.72, .72, .95], armoire: [1.15, .6, 2.15], rattan: [1.1, .42, .52], torch: [.34, .34, 1.72], crt: [.95, .5, 1.3], ficus: [.8, .8, 2.15], hooks: [.9, .2, .3], swing: [.2, .4, .4], uppers: [1.9, .32, .72], dressers: [.95, .48, 1.1] };
 /** Hangs on a wall or stands on something, so it is not in anybody's way. */
-export const AIR = new Set(['keys', 'pc', 'urn']);
+export const AIR = new Set(['wallclock', 'pc', 'urn', 'hooks', 'swing', 'uppers']);
 export const size = (q: Pick<Item, 'k' | 'w'>): [number, number, number] => { const o = OWN[q.k]; if (o) return [q.w ?? o[0], o[1], o[2]]; const p = PIECES[q.k]; return [p.w, p.d, p.h]; };
 type Cell = [f: 2 | 3, x0: number, z0: number, x1: number, z1: number];
 const PI = Math.PI;
@@ -68,57 +69,55 @@ const PI = Math.PI;
 const put = ([f, x0, z0, x1, z1]: Cell, s: 'N' | 'S' | 'E' | 'W', at: number, k: string, more: Partial<Item> = {}): Item => { const d = size({ k, ...more })[1] / 2 + .03; return { f, k, ...(s === 'N' ? { x: at, z: z1 - d, r: 0 } : s === 'S' ? { x: at, z: z0 + d, r: PI } : s === 'W' ? { x: x0 + d, z: at, r: PI / 2 } : { x: x1 - d, z: at, r: -PI / 2 }), ...more }; };
 const free = (f: 2 | 3, k: string, x: number, z: number, r: number, more: Partial<Item> = {}): Item => ({ f, k, x, z, r, ...more });
 const cell = (f: 2 | 3, x0: number, z0: number, x1: number, z1: number): Cell => [f, x0 + (x0 === X0 ? 0 : T / 2), z0 + (z0 === Z0 ? 0 : T / 2), x1 - (x1 === X1 ? 0 : T / 2), z1 - (z1 === Z1 ? 0 : T / 2)];
-const R1 = cell(2, X0, Z0, 5.35, B1), BATH1 = cell(2, 5.35, 8.6, 7.95, B1), EAT = cell(2, 5.35, Z0, 10.3, 6.95), BOOKS = cell(2, 10.3, Z0, 12.1, 6.95), LOBBY = cell(2, 7.95, 6.95, X1, 14.05), R2 = cell(2, X0, B1, 5.35, B2), BATH2 = cell(2, 5.35, B1, 7.95, 13.75), R5 = cell(2, X0, B4, 5.35, Z1), IN5 = cell(2, 5.35, B4, 7.95, 30.3), BATH5 = cell(2, 5.35, 30.3, 7.95, Z1), R18 = cell(2, 9.55, 23.5, X1, Z1), BATH18 = cell(2, 12.85, 23.5, X1, 26.25);
-const R6 = cell(3, X0, Z0, 5.35, 7.05), R7 = cell(3, 5.35, Z0, 10.3, 5.75), R9 = cell(3, X0, 7.05, 5.35, B1), R10 = cell(3, X0, B1, 5.35, B2), R14 = cell(3, X0, B4, 7.95, Z1), R15 = cell(3, 9.55, 14.05, X1, 20), R17 = cell(3, 9.55, 26.05, X1, Z1), BATH17 = cell(3, 12.75, 26.05, X1, 28.7), HALL3 = cell(3, 9.55, 7.35, X1, 14.05), H1 = cell(3, 5.35, 8.6, 7.95, B1), H3 = cell(3, 5.35, 18.1, 7.95, B3);
-const bath = (c: Cell, side: 'N' | 'S', tubAt: number, basin: number, loo: number): Item[] => [put(c, side, tubAt, 'tub'), put(c, side === 'N' ? 'S' : 'N', basin, 'basin'), put(c, side === 'N' ? 'S' : 'N', loo, 'toilet')];
+const R18 = cell(2, X0, Z0, 5.35, B1), BATH18 = cell(2, 5.35, 8.6, 7.25, B1), EAT = cell(2, 5.35, Z0, 10.3, 6.95), BOOKS = cell(2, 10.3, Z0, 12.1, 6.95), LOBBY = cell(2, 8.75, 6.95, X1, 14.05), R11 = cell(2, X0, B1, 5.35, B2), BATH11 = cell(2, 5.35, B1, 7.25, 13.75), R14 = cell(2, X0, B4, 5.35, Z1), IN14 = cell(2, 5.35, B4, 7.95, 30.3), BATH14 = cell(2, 5.35, 30.3, 7.95, Z1), R17 = cell(2, 9.55, 23.5, X1, Z1), BATH17 = cell(2, 12.85, 23.5, X1, 26.25);
+const R1 = cell(3, X0, Z0, 5.35, 7.05), R2 = cell(3, 5.35, Z0, 10.05, 5.25), R3 = cell(3, 10.05, Z0, X1, 7.35), R5 = cell(3, X0, B1, 5.95, B2), R8 = cell(3, X0, B4, 7.95, Z1), R15 = cell(3, 9.55, 14.05, X1, 20), R10 = cell(3, 9.55, 26.05, X1, Z1), BATH10 = cell(3, 12.75, 26.05, X1, 28.7), HALL3 = cell(3, 5.95, 5.25, 10.05, 14.05), H2 = cell(3, 10.05, 7.35, 12.6, 9.7), H3 = cell(3, 5.35, 18.1, 7.95, B3);
+const bath = (c: Cell, side: 'N' | 'S', shower: number, sink: number, loo: number): Item[] => [put(c, side, shower, 'shower'), put(c, side === 'N' ? 'S' : 'N', sink, 'sink', { c: side === 'N' ? 1 : 0 }), put(c, side, loo, 'toilet')];
+/** A bed with its head against a wall, and the lamp on an arm beside it. */
+const bed = (c: Cell, s: 'N' | 'S' | 'E' | 'W', at: number, lamp = 1): Item[] => [put(c, s, at, 'queen'), put(c, s, at + lamp * .98, 'swing')];
 export const ITEMS: Item[] = [
-  // room 1: the kitchenette and the breakfast corner at the sunny front, the bed at the back
-  put(R1, 'E', 2, 'counter', { w: 2 }), put(R1, 'E', 3.6, 'fridge'), free(2, 'table', 2, 1.6, PI / 2, { c: 6 }), free(2, 'chair', 2, .8, PI), free(2, 'chair', 2, 2.58, 0), put(R1, 'W', 4.6, 'loveseat'), put(R1, 'N', 1.7, 'bed', { c: 1 }), put(R1, 'N', .62, 'nightstand'), put(R1, 'N', 2.78, 'nightstand'), put(R1, 'E', 10.2, 'wardrobe'), put(R1, 'W', 7.6, 'writing'), free(2, 'chair', 1.35, 7.6, -PI / 2), put(R1, 'E', 5.7, 'tv'), ...bath(BATH1, 'N', 6.9, 7.5, 5.75),
+  // room 18: two beds at the back, the kitchen along the inner wall, a table in the sunny window
+  ...bed(R18, 'N', 1.3), ...bed(R18, 'N', 3.7, -1), put(R18, 'E', 1.75, 'counter', { w: 2.2 }), put(R18, 'E', 1.75, 'uppers'), put(R18, 'E', 3.35, 'fridge'), free(2, 'table', 2, 1.6, PI / 2), free(2, 'chair', 2, .8, PI), free(2, 'chair', 2, 2.58, 0), put(R18, 'W', 4.6, 'loveseat'), put(R18, 'E', 4.6, 'crt'), put(R18, 'E', 6.1, 'armoire'), put(R18, 'W', 7.2, 'writing'), free(2, 'chair', 1.3, 7.2, -PI / 2), ...bath(BATH18, 'N', 6.7, 5.75, 5.75),
   // breakfast
   free(2, 'table', 7.2, 1.9, 0), free(2, 'chair', 6.75, 1.12, PI), free(2, 'chair', 7.65, 1.12, PI), free(2, 'chair', 6.75, 2.68, 0), free(2, 'chair', 7.65, 2.68, 0), free(2, 'table', 7.2, 4.9, 0), free(2, 'chair', 6.75, 4.12, PI), free(2, 'chair', 7.65, 4.12, PI), free(2, 'chair', 7.2, 5.68, 0), put(EAT, 'E', 2.4, 'counter', { w: 2.6 }), put(EAT, 'E', 4.4, 'fridge'), free(2, 'urn', 9.95, 2, -PI / 2), put(EAT, 'W', 3.4, 'console'),
   // the library beside the stairs, with the computer
-  put(BOOKS, 'W', .85, 'shelf'), put(BOOKS, 'W', 1.85, 'shelf'), put(BOOKS, 'W', 3.4, 'desk'), free(2, 'pc', 10.62, 3.98, PI / 2), free(2, 'chair', 11.35, 3.4, -PI / 2), put(BOOKS, 'W', 5.1, 'armchair', { c: 1 }), put(cell(2, 13.65, Z0, X1, 6.95), 'E', 1.4, 'console'), put(cell(2, 13.65, Z0, X1, 6.95), 'E', 3.4, 'plant'),
-  // the lobby
-  free(2, 'frontdesk', 11.6, 11.6, 0), put(LOBBY, 'N', 11.6, 'keys'), free(2, 'desklamp', 10.55, 11.55, 0), free(2, 'stand', 10.6, 7.5, PI), put(LOBBY, 'W', 10.4, 'console'), put(LOBBY, 'W', 12.2, 'plant'),
-  // room 2, room 5 on the back corner, room 18
-  put(R2, 'S', 2.4, 'bed', { c: 3 }), put(R2, 'S', 1.32, 'nightstand'), put(R2, 'S', 3.48, 'nightstand'), put(R2, 'N', 1.4, 'writing'), free(2, 'chair', 1.4, 15.55, PI), put(R2, 'N', 3.1, 'tv'), put(R2, 'E', 12.4, 'wardrobe'), put(R2, 'W', 14.4, 'armchair', { c: 2 }), ...bath(BATH2, 'S', 6.4, 7.5, 6.75),
-  put(R5, 'S', 2.4, 'bed', { c: 2 }), put(R5, 'S', 1.32, 'nightstand'), put(R5, 'S', 3.48, 'nightstand'), put(R5, 'N', 1.5, 'writing'), free(2, 'chair', 1.5, 31.9, PI), put(R5, 'N', 3.3, 'dresser'), put(R5, 'E', 31.4, 'wardrobe'), put(R5, 'W', 30.8, 'armchair', { c: 4 }), put(IN5, 'S', 6.3, 'rack'), ...bath(BATH5, 'N', 6.9, 5.7, 6.35),
-  put(R18, 'E', 27.4, 'bed', { c: 5 }), put(R18, 'E', 28.45, 'nightstand'), put(R18, 'E', 29.5, 'bed', { c: 5 }), put(R18, 'W', 30.7, 'counter', { w: 2.6 }), put(R18, 'W', 29, 'fridge'), free(2, 'table', 11.7, 31.7, 0), free(2, 'chair', 11.25, 30.95, PI), free(2, 'chair', 12.15, 30.95, PI), free(2, 'chair', 11.7, 32.5, 0), put(R18, 'W', 27.5, 'sofa', { c: 8 }), put(R18, 'S', 11, 'dresser'), put(R18, 'E', 31.5, 'wardrobe'), ...bath(BATH18, 'S', 14.4, 14.9, 14.1),
-  // third floor
-  put(R6, 'N', 1.6, 'bed', { c: 1 }), put(R6, 'N', 2.68, 'nightstand'), put(R6, 'E', 1.2, 'wardrobe'), put(R6, 'S', 2.8, 'writing'), free(3, 'chair', 2.8, 1.25, 0), put(R6, 'E', 3, 'basin'), put(R6, 'E', 4.5, 'tv'), put(R6, 'W', 3, 'armchair', { c: 7 }),
-  put(R7, 'W', 3.6, 'bed', { c: 4 }), put(R7, 'W', 2.52, 'nightstand'), put(R7, 'E', 4, 'wardrobe'), put(R7, 'E', 1.6, 'writing'), free(3, 'chair', 9.3, 1.6, PI / 2), put(R7, 'E', 2.75, 'basin'), put(R7, 'N', 7.8, 'rack'),
-  put(R9, 'N', 2, 'bed', { c: 2 }), put(R9, 'N', .92, 'nightstand'), put(R9, 'E', 10.3, 'wardrobe'), put(R9, 'S', 1.5, 'writing'), free(3, 'chair', 1.5, 8, 0), put(R9, 'S', 3, 'basin'),
-  put(R10, 'N', 2, 'bed', { c: 3 }), put(R10, 'N', 3.08, 'nightstand'), put(R10, 'S', 1.6, 'counter', { w: 1.8 }), put(R10, 'S', 2.95, 'fridge'), put(R10, 'W', 13.4, 'loveseat'), put(R10, 'E', 15.6, 'wardrobe'), put(R10, 'E', 13.8, 'basin'),
-  put(R14, 'S', 2.4, 'bed', { c: 6 }), put(R14, 'S', 1.32, 'nightstand'), put(R14, 'S', 3.48, 'nightstand'), put(R14, 'N', 1.6, 'writing'), free(3, 'chair', 1.6, 31.9, PI), put(R14, 'N', 4, 'dresser'), put(R14, 'S', 5.2, 'wardrobe'), put(R14, 'E', 30.6, 'basin'), put(R14, 'W', 30.8, 'armchair', { c: 1 }), put(R14, 'S', 6.55, 'rack'),
-  put(R15, 'E', 18.6, 'bed', { c: 7 }), put(R15, 'E', 17.5, 'nightstand'), put(R15, 'S', 13, 'wardrobe'), put(R15, 'N', 10.6, 'writing'), free(3, 'chair', 10.6, 19, PI), put(R15, 'S', 11.6, 'basin'),
-  put(R17, 'E', 30.2, 'bed', { c: 3 }), put(R17, 'E', 31.3, 'nightstand'), put(R17, 'W', 30.4, 'wardrobe'), put(R17, 'N', 11.7, 'writing'), free(3, 'chair', 11.7, 31.9, PI), put(R17, 'S', 10.6, 'dresser'), ...bath(BATH17, 'S', 14.4, 14.9, 14.1),
-  ...bath(H1, 'N', 6.8, 6.6, 5.75), ...bath(H3, 'N', 6.8, 6.6, 5.75), put(HALL3, 'N', 11, 'console'), put(HALL3, 'S', 13, 'armchair', { c: 1 }),
+  put(BOOKS, 'W', .85, 'shelf'), put(BOOKS, 'W', 1.85, 'shelf'), put(BOOKS, 'W', 3.4, 'desk'), free(2, 'pc', 10.62, 3.98, PI / 2), free(2, 'chair', 11.35, 3.4, -PI / 2), put(BOOKS, 'W', 5.1, 'wicker'), put(cell(2, 13.65, Z0, X1, 6.95), 'E', 1.4, 'rattan'), put(cell(2, 13.65, Z0, X1, 6.95), 'E', 3.4, 'ficus'),
+  // the lobby: the desk under the clock, a corner to sit in with the television
+  free(2, 'frontdesk', 12.2, 11.4, 0), put(LOBBY, 'N', 12.9, 'wallclock'), free(2, 'stand', 10.5, 7.45, PI), put(LOBBY, 'N', 14.7, 'dressers'), put(LOBBY, 'E', 8.1, 'crt'), put(LOBBY, 'E', 9.4, 'ficus'), put(LOBBY, 'W', 9.7, 'rattan'),
+  // rooms 11, 14 and 17
+  ...bed(R11, 'S', 2.4), put(R11, 'N', 1.4, 'writing'), free(2, 'chair', 1.4, 15.7, PI), put(R11, 'N', 3.1, 'crt'), put(R11, 'E', 12.4, 'armoire'), put(R11, 'W', 14.4, 'wicker'), put(R11, 'S', 4.2, 'hooks'), put(BATH11, 'S', 6.7, 'shower'), put(BATH11, 'S', 5.75, 'toilet'), put(BATH11, 'N', 6.88, 'sink', { c: 2 }),
+  ...bed(R14, 'S', 2.4), put(R14, 'N', 1.5, 'writing'), free(2, 'chair', 1.5, 32, PI), put(R14, 'N', 3.3, 'crt'), put(R14, 'E', 31.4, 'dressers'), put(R14, 'W', 30.9, 'wicker'), put(IN14, 'S', 6.3, 'hooks'), ...bath(BATH14, 'N', 5.95, 5.75, 6.85),
+  ...bed(R17, 'E', 28.4), put(R17, 'W', 28.4, 'crt'), put(R17, 'W', 30, 'armoire'), put(R17, 'S', 11.2, 'dressers'), put(R17, 'E', 30.6, 'wicker'), put(R17, 'E', 27, 'hooks'), ...bath(BATH17, 'S', 14.7, 13.9, 13.9),
+  // room 1: a bed at the back and the kitchenette by the front windows, with the breakfast corner
+  put(R1, 'E', 1.4, 'counter', { w: 1.9 }), put(R1, 'E', 1.4, 'uppers'), put(R1, 'E', 2.85, 'fridge'), free(3, 'table', 2.1, 1.5, PI / 2), free(3, 'chair', 2.1, .72, PI), free(3, 'chair', 2.1, 2.45, 0), ...bed(R1, 'N', 1.5), put(R1, 'N', 3.2, 'crt'), put(R1, 'E', 4.3, 'dressers'),
+  ...bed(R2, 'W', 1.75), put(R2, 'E', 2.15, 'crt'), put(R2, 'E', 3.25, 'dressers'), put(R2, 'E', 4.6, 'sink', { c: 2 }), put(R2, 'N', 8.4, 'hooks'), free(3, 'wicker', 9.5, .85, PI - .5),
+  // room 3 as in a photograph: two beds with their heads to one wall, the television and the pine shelf opposite, the two windows at the end
+  ...bed(R3, 'W', 1.7), put(R3, 'W', 4.1, 'queen'), put(R3, 'E', 3.6, 'crt'), put(R3, 'E', 2, 'hooks', { c: 1 }), put(R3, 'N', 13.6, 'sink'), put(R3, 'N', 12, 'dressers'),
+  // room 5 beside the stairs
+  ...bed(R5, 'N', 2), put(R5, 'S', 1.6, 'crt'), put(R5, 'S', 4, 'dressers'), put(R5, 'E', 15.4, 'sink'), put(R5, 'E', 14, 'hooks'), put(R5, 'W', 13.35, 'wicker'),
+  ...bed(R8, 'S', 2.4), put(R8, 'N', 1.6, 'writing'), free(3, 'chair', 1.6, 32, PI), put(R8, 'N', 4, 'crt'), put(R8, 'S', 5.2, 'armoire'), put(R8, 'E', 30.6, 'sink'), put(R8, 'W', 30.9, 'wicker'), put(R8, 'S', 6.7, 'hooks'),
+  ...bed(R15, 'E', 18.6, -1), put(R15, 'S', 13, 'dressers'), put(R15, 'N', 10.6, 'crt'), put(R15, 'S', 11.6, 'sink'), put(R15, 'N', 12.2, 'hooks'),
+  // room 10 as in a photograph: three windows to the harbor, the loveseat before them, the wardrobe with the mirror in the corner; the kitchenette is from its description
+  ...bed(R10, 'W', 29.6), put(R10, 'E', 29.45, 'armoire'), free(3, 'loveseat', 13.2, 31.75, PI), free(3, 'rattan', 13.2, 30.6, 0), free(3, 'torch', 14.95, 32.5, 0), put(R10, 'S', 10.75, 'counter', { w: 1.5 }), put(R10, 'S', 12.05, 'fridge'), ...bath(BATH10, 'S', 14.7, 13.9, 13.9),
+  put(H2, 'N', 12.08, 'shower'), put(H2, 'S', 10.75, 'sink', { c: 1 }), put(H2, 'N', 11.18, 'toilet'), ...bath(H3, 'N', 5.95, 5.75, 6.85), put(HALL3, 'N', 6.55, 'ficus'),
 ];
 
 /** Something to look at or to do. */
 export interface Spot { f: 2 | 3; x: number; z: number; label: string; say: string[]; /** Dollars. */ price?: number; eat?: 'eat' | 'gulp' }
 export const SPOTS: Spot[] = [
-  { f: 2, x: 11.6, z: 10.9, label: 'Ring the bell', say: ['Ding. Somebody was already standing there, and says so, kindly.', 'The bell has a dent the shape of a thumb. A century of thumbs.', 'Ding. A door closes upstairs. Unrelated, probably.'] },
-  { f: 2, x: 10.6, z: 8.1, label: 'Read the guest book', say: ['"Climbed the stairs with four suitcases. Then found out about the next flight."', '"Asked for a quiet room. Got one over the bar. Loved it."', '"The ferry horn is included."', '"Third visit. The carpet and I know each other now."', '"Room 1 gets the sun. Room 17 gets the gulls."', 'The first page says 1913, in ink gone brown. The last page is still empty.'] },
+  { f: 2, x: 12.2, z: 10.6, label: 'Ring the bell', say: ['Ding. Somebody was already standing there, and says so, kindly.', 'The bell has a dent the shape of a thumb. A century of thumbs.', 'Ding. A door closes upstairs. Unrelated, probably.'] },
+  { f: 2, x: 10.5, z: 8.05, label: 'Read the guest book', say: ['"Climbed the stairs with four suitcases. Then found out about the next flight."', '"Asked for a quiet room. Got one over the bar. Loved it."', '"The ferry horn is included."', '"Third visit. The carpet and I know each other now."', '"Room 1 gets the sun. Room 17 gets the gulls."', 'The first page says 1913, in ink gone brown. The last page is still empty.'] },
   { f: 2, x: 11.3, z: 1.35, label: 'Pick a book', say: ['A mystery with the last page missing. Somebody has written a new one, and it is better.', 'A tide table for 1987. It was right twice a day.', 'A western, a western, a cookbook, a western.', 'Take one, leave one, says the card. Everyone has left westerns.'] },
   { f: 2, x: 11.55, z: 4.1, label: 'Use the computer', say: ['It asks for a password. A note on the screen says "it is password".', 'The printer wakes up, thinks about it, and goes back to sleep.', 'The ferry schedule is already open. It is always already open.'] },
   { f: 2, x: 9.2, z: 1.6, label: 'Pour a coffee', say: ['Weak, hot and free. Everything a hotel coffee should be.', 'You also take a muffin. Nobody saw. Everybody saw.'], eat: 'gulp' },
   { f: 2, x: 8.9, z: 32.2, label: 'Try the fire door', say: ['It says the alarm will sound. It has said so since 1974. You take its word for it.'] },
-  { f: 3, x: 13, z: 13.2, label: 'Get your breath back', say: ['Thirty-seven stairs. No elevator. You have earned the third floor.', 'A framed photograph of the street when it was still being raised. The hotel looks new, and a little worried.'] },
+  { f: 3, x: 8, z: 13.3, label: 'Get your breath back', say: ['Thirty-seven stairs. No elevator. You have earned the third floor.', 'The skylight is the only thing up here that did not have to climb.', 'The railing has been polished by a hundred years of people pretending not to need it.'] },
 ];
 /** Whether x, z is on the floor f: inside the outer walls and not over the stairs. */
 export const onFloor = (f: 2 | 3, x: number, z: number) => x > X0 && x < X1 && z > Z0 && z < Z1 && !HOLES.some(h => h.f === f && x > h.x0 && x < h.x1 && z > h.z0 && z < h.z1);
 /** The whole stretches of a wall between its gaps. */
 export function runs(w: Pick<Wall, 'a' | 'b' | 'gaps'>): [number, number][] { const o: [number, number][] = []; let at = w.a; for (const g of [...w.gaps].sort((p, q) => p.a - q.a)) { if (g.a > at) o.push([at, g.a]); at = g.b; } if (w.b > at) o.push([at, w.b]); return o; }
-/** What a part of a floor looks like: its walls and its floor. The first that fits counts. */
-export const LOOKS: { c: Cell; wall: string; floor: string; kind: 'carpet' | 'tile' | 'boards' }[] = [
-  ...[BATH1, BATH2, BATH5, BATH18, BATH17].map(c => ({ c, wall: '#e6ebe6', floor: '#c9cfca', kind: 'tile' as const })), ...[[8.6, B1], [12.7, B2], [18.1, B3], [23.5, B4]].map(([a, b]) => ({ c: cell(3, 5.35, a, 7.95, b), wall: '#dfe8e6', floor: '#b9c4c2', kind: 'tile' as const })),
-  { c: EAT, wall: '#efe0b4', floor: '#d8cdb4', kind: 'tile' }, { c: BOOKS, wall: '#dfcfae', floor: '#6b2f33', kind: 'carpet' },
-  { c: R1, wall: '#d9dfc9', floor: '#7d7058', kind: 'carpet' }, { c: cell(2, 5.35, 6.95, 7.95, 8.6), wall: '#d9dfc9', floor: '#7d7058', kind: 'carpet' }, { c: cell(2, X0, B1, 7.95, B2), wall: '#e3cdb8', floor: '#6a7a6c', kind: 'carpet' }, { c: cell(2, X0, B4, 7.95, Z1), wall: '#c9d6d8', floor: '#75685a', kind: 'carpet' }, { c: R18, wall: '#e6d9b8', floor: '#66727c', kind: 'carpet' },
-  { c: R6, wall: '#ccd8d6', floor: '#77694f', kind: 'carpet' }, { c: R7, wall: '#e9d4bf', floor: '#6a5a58', kind: 'carpet' }, { c: cell(3, X0, 7.05, 7.95, B1), wall: '#dcd5e0', floor: '#6d6a58', kind: 'carpet' }, { c: cell(3, X0, B1, 7.95, B2), wall: '#d8e0c8', floor: '#7a6650', kind: 'carpet' }, { c: R14, wall: '#c8d5dd', floor: '#70665c', kind: 'carpet' }, { c: R15, wall: '#ead9bd', floor: '#66705f', kind: 'carpet' }, { c: R17, wall: '#d3ddd8', floor: '#74624f', kind: 'carpet' },
-  { c: cell(2, X0, Z0, X1, Z1), wall: '#e2d3b0', floor: '#6b2f33', kind: 'carpet' }, { c: cell(3, X0, Z0, X1, Z1), wall: '#e2d3b0', floor: '#6b2f33', kind: 'carpet' },
-];
-export const lookAt = (f: 2 | 3, x: number, z: number) => LOOKS.find(({ c }) => c[0] === f && x > c[1] - T && x < c[3] + T && z > c[2] - T && z < c[4] + T)!;
+/** The rooms of the plan, for a lamp in the middle of each. */
+export const ROOMS: Cell[] = [BATH18, BATH11, BATH14, BATH17, EAT, BOOKS, R18, R11, R14, R17, BATH10, R1, R2, R3, R5, R8, R15, R10, H2, H3];
 /** The floor with the stairwell left out, in four pieces. */
 export const sheet = (f: 2 | 3, x0 = X0, z0 = Z0, x1 = X1, z1 = Z1): [number, number, number, number][] => { const h = HOLES.find(h => h.f === f)!, a = Math.max(x0, h.x0), b = Math.min(x1, h.x1), c = Math.max(z0, h.z0), d = Math.min(z1, h.z1); return (a >= b || c >= d ? [[x0, z0, x1, z1]] : [[x0, z0, a, z1], [b, z0, x1, z1], [a, z0, b, c], [a, d, b, z1]] as [number, number, number, number][]).filter(q => q[2] - q[0] > .01 && q[3] - q[1] > .01) as [number, number, number, number][]; };
 
@@ -128,8 +127,8 @@ export function solids(): Solid[] {
   const L: Solid[] = [], box = (x0: number, z0: number, x1: number, z1: number, y0: number, y1: number, low?: boolean) => { if (x1 - x0 > .01 && z1 - z0 > .01 && y1 - y0 > .01) L.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, w: x1 - x0, h: y1 - y0, d: z1 - z0, low }); }, up = F3 + CEIL, [A, B] = FLIGHTS;
   box(-.2, -.2, X0, D + .2, 0, up); box(X1, -.2, W + .2, D + .2, 0, up); box(-.2, -.2, W + .2, Z0, 0, up); box(-.2, Z1, W + .2, D + .2, 0, up); box(X0, Z0, X1, Z1, up, up + .3); box(A.x0 - .2, -.2, A.x1 + .2, A.z0 + .1, -.4, 0);
   for (const [a, b, c, d] of sheet(2)) box(a, b, c, d, F2 - .3, F2); for (const [a, b, c, d] of sheet(3)) box(a, b, c, d, F2 + CEIL, F3); for (const s of [A.x0 - .1, A.x1]) box(s, Z0, s + .1, A.z1, 0, F2 - .3); box(A.x0, A.z1, A.x1, A.z1 + .1, 0, F2 - .3);
-  // railings round the holes, and the closed side of the second flight
-  for (const x of [A.x0 - .04, A.x1]) box(x, Z0, x + .04, A.z1, F2, F2 + 1, true); box(B.x0 - .04, B.z0, B.x0, B.z1, F3, F3 + 1, true); box(B.x0, B.z0 - .04, B.x1, B.z0, F3, F3 + 1, true); { const n = 6; for (let i = 0; i < n; i++) box(B.x0 - .04, B.z0 + (B.z1 - B.z0) * i / n, B.x0, B.z0 + (B.z1 - B.z0) * (i + 1) / n, F2, Math.min(F2 + CEIL, F2 + (F3 - F2) * (i + 1) / n + .8), true); }
+  // railings round the holes
+  for (const x of [A.x0 - .04, A.x1]) box(x, Z0, x + .04, A.z1, F2, F2 + 1, true); for (const x of [B.x0 - .04, B.x1]) box(x, B.z0, x + .04, B.z1, F3, F3 + 1, true); box(B.x0, B.z0 - .04, B.x1, B.z0, F3, F3 + 1, true);
   for (const v of WALLS) { const y = floorY(v.f), put = (a: number, b: number, y0: number) => v.way === 'x' ? box(a, v.at - T / 2, b, v.at + T / 2, y + y0, y + CEIL) : box(v.at - T / 2, a, v.at + T / 2, b, y + y0, y + CEIL); for (const [a, b] of runs(v)) put(a, b, 0); for (const g of v.gaps) put(g.a, g.b, g.k === 'shut' ? 0 : HEAD); }
   for (const q of ITEMS) { const e = PIECES[q.k]; if (e?.flat || e?.wall || e?.small || AIR.has(q.k)) continue; const [w, d, h] = size(q), y = floorY(q.f), tall = h > 1.5; L.push({ x: q.x, y: y + (tall ? CEIL : h) / 2, z: q.z, w: Math.max(.1, w - .06), h: tall ? CEIL : h, d: Math.max(.1, d - .06), r: q.r, low: !tall }); }
   return L;

@@ -1,13 +1,14 @@
 /** The two ground floors of the lost corner at Front and Laurel, torn down in October 2019: the restaurant and bar under the hotel, and the old garage next door.
- *  Known from newspapers of 2019: a family restaurant with a bar whose light was low, goodbyes written by hand on the walls of the bar, a back room where bands played with boards of old photographs, a back door.
- *  The garage had been a working garage, then storage and a truck rental. No picture of the inside of it was found, so everything in it is made up from that. So are all names, notes and prices, and where in the rooms things stood. */
+ *  Known from newspapers of 2019: a family restaurant with a bar whose light was low, goodbyes written in blue and red marker straight on the bar's cream plaster over oak boards (a photograph of August 2019), a back room where bands played with boards of old photographs, a back door.
+ *  The garage had been a working garage, then storage and a truck rental. A photograph of June 2019 looks in from the street: pale walls, a flat pale ceiling with a strip light, brown posts. No picture shows what stood inside, so that is made up. So are all names, notes and prices, and where in the rooms things stood. */
 import type { Layout, Room } from './layout';
 import { COUNTERS, STORE_NAMES } from './names';
 type Look = Omit<Layout, 'plan' | 'name' | 'fix' | 'spots' | 'people'>;
 
-const PANEL = '#6e4a30', DOOR = '#4a3426';
+const PLASTER = '#e4d6b8', OAK = '#8f5d30', DOOR = '#4a3426';
 /** u from -7 (Laurel Street) to 8, v from Front Street to the back. The hotel's stairs take the corner past u 4.4 up to v 7.5. */
 export function corner(r: Room): Look {
+  /** A wall across the building: plaster over oak boards with a rail. */ const across = (u: number, v: number, w: number) => r.block(u, v, w, .18, 3.2, PLASTER).block(u, v, w + .02, .21, 1, OAK, .01, { solid: false }).block(u, v, w + .03, .25, .06, '#7a4c26', 1.01, { solid: false });
   // the dining room: booths under the Laurel Street windows, tables in the Front Street ones, a counter with stools and the kitchen behind it
   for (const v of [2.1, 4.35, 6.6, 8.85]) r.booth(-6.25, v).add('pendant', -6.25, v, .42, .42, .3, 0, { y: 2.2, solid: false });
   r.add('mat', 0, 1.35, 1.8, 1.5, .01, 0, { solid: false }).table(2.7, 1.75).table(-3.3, 1.5).table(-2.9, 4.5).table(-2.9, 7.6).table(.7, 5.2, [0, 2]).table(-2.9, 10.7);
@@ -17,15 +18,15 @@ export function corner(r: Room): Look {
   r.block(7.6, 9.4, .7, 2.6, .92, '#8b9296').block(7.6, 11.9, .7, 1.8, .92, '#33363a').block(7.6, 11.9, .8, 1.9, .5, '#a6adb0', 2.05).block(7.92, 10.6, .05, 4.6, 1.1, '#cfd5d4', .95, { solid: false }).add('shelf', 7.7, 9.4, 2.4, .35, .7, 3, { y: 1.55, solid: false, goods: ['mugs', 'jars'] });
   r.wall('L', 'block', 11.7, 12.7, .06, 2.1, { y: .01, tint: DOOR }).add('plant', -6.4, 10.65, .55, .55, 1.5, 0);
   // the wall between the dining room and the bar, with a wide opening
-  r.block(-4.1, 13.6, 5.7, .18, 3.2, PANEL).block(4.85, 13.6, 6.2, .18, 3.2, PANEL).block(.25, 13.6, 3, .18, .7, PANEL, 2.5).add('board', .25, 13.47, 2.6, .04, .4, 0, { y: 2.65, solid: false, text: COUNTERS.lounge }).add('mural', -3.9, 13.48, 3.4, .04, 1.1, 0, { y: 1.3, solid: false, text: 'album a' });
+  across(-4.1, 13.6, 5.7); across(4.85, 13.6, 6.2); r.wall('L', 'block', 13.7, 23.6, .04, 1, { y: .01, solid: false, tint: OAK }).wall('L', 'block', 13.7, 23.6, .06, .06, { y: 1.01, solid: false, tint: '#7a4c26' }).block(.25, 13.6, 3, .18, .7, PLASTER, 2.5).add('board', .25, 13.47, 2.6, .04, .4, 0, { y: 2.65, solid: false, text: COUNTERS.lounge }).add('mural', -3.9, 13.48, 3.4, .04, 1.1, 0, { y: 1.3, solid: false, text: 'album a' });
   // the bar, dim: the counter on the right, booths on the left, goodbyes on every wall within reach of a pen
   for (const v of [15.1, 17.35, 19.6, 21.85]) r.booth(-6.25, v).add('pendant', -6.25, v, .4, .4, .3, 0, { y: 2.15, solid: false, tint: '#c98a3a' });
   r.add('counter', 4.3, 18.2, 7.4, .75, 1.12, 3, { tint: '#4a3020' }).add('taps', 4.35, 17, 1.4, .18, .3, 1, { y: 1.12, solid: false, text: '6' }).wall('R', 'counter', 14.6, 21.8, .5, .95, { tint: '#4a3020' }).add('shelf', 7.78, 18.2, 6.4, .34, 1.15, 3, { y: 1.15, solid: false, goods: ['spirits', 'spirits', 'bottles', 'spirits'] });
   r.stools(3.55, [15.2, 16.1, 17, 17.9, 18.8, 19.7, 20.6, 21.5], 1); for (const v of [15.6, 17.4, 19.2, 21]) r.add('pendant', 4.3, v, .36, .36, .3, 0, { y: 2.3, solid: false, tint: '#c98a3a' });
   r.add('tv', 7.75, 15.1, 1.2, .08, .7, 3, { y: 2.35, solid: false, text: 'game' }).add('neon', 7.9, 20.6, 1.7, .08, .55, 3, { y: 2.45, solid: false, text: 'Open late-ish' }).tall(-1.1, 16.6, 1.5, .65).tall(-1.1, 20.4, 1.5, .65).add('jukebox', 1.9, 22.9, 1, .65, 1.6, 0);
-  for (const [v, w] of [[14.3, .9], [21.6, 3]] as const) r.add('mural', -6.96, v - (w > 1 ? .2 : 0), w, .04, .95, 1, { y: 2.2, solid: false, text: 'farewells a' }); r.add('mural', -6.96, 17.35, 3.2, .04, 1.5, 1, { y: 1.5, solid: false, text: 'farewells b' }).add('mural', -4.1, 13.72, 5.4, .04, 1.9, 2, { y: 1.1, solid: false, text: 'farewells c' }).add('mural', 5.3, 23.57, 5, .04, 1.6, 0, { y: 1.2, solid: false, text: 'farewells d' });
+  for (const [v, w] of [[14.3, .9], [21.6, 3]] as const) r.add('mural', -6.96, v - (w > 1 ? .2 : 0), w, .04, .95, 1, { y: 2.2, solid: false, text: w > 1 ? 'farewells a' : 'farewells e' }); r.add('mural', -6.96, 17.35, 3.2, .04, 1.5, 1, { y: 1.5, solid: false, text: 'farewells b' }).add('mural', -4.1, 13.72, 5.4, .04, 1.9, 2, { y: 1.1, solid: false, text: 'farewells c' }).add('mural', 5.3, 23.57, 5, .04, 1.6, 0, { y: 1.2, solid: false, text: 'farewells d' });
   // the back room: a low stage in the corner, boards of old pictures, the back door
-  r.block(-6.3, 23.7, 1.4, .18, 3.2, PANEL).block(3.7, 23.7, 8.6, .18, 3.2, PANEL).block(-3.1, 23.7, 5, .18, .7, PANEL, 2.5);
+  across(-6.29, 23.7, 1.34); across(3.69, 23.7, 8.55); r.block(-3.1, 23.7, 5, .18, .7, PLASTER, 2.5);
   r.add('stage', 4, 31.2, 6.4, 3, .3, 0).add('curtain', 4, 32.75, 6.4, .1, 2.7, 0, { y: .3, solid: false, tint: '#5a2226' }).add('mic', 4, 30.4, .3, .3, 1.55, 0, { y: .3, solid: false }).add('dance', 3.2, 27.6, 5, 3.6, .01, 0, { solid: false }); for (const u of [1.3, 6.7]) r.add('speaker', u, 31.6, .6, .55, 1.3, 0, { y: .3, solid: false }); r.add('stool', 5.3, 31.5, .4, .4, .72, 0, { y: .3, solid: false });
   for (const [u, v] of [[-5.3, 25.4], [-5.3, 28.3], [-2, 27], [-2, 30.2]] as const) r.table(u, v); for (const v of [24.6, 26.6, 29, 31.4]) r.add('flags', -1.2, v, 6, .04, .3, 0, { y: 2.85, solid: false });
   r.add('mural', -6.96, 27.3, 2.4, .05, 1.4, 1, { y: 1.05, solid: false, text: 'album b' }).add('mural', 7.96, 27.8, 3.6, .05, 1.4, 3, { y: 1.05, solid: false, text: 'album c' }).add('mural', -1.9, 32.86, 3.4, .05, 1.4, 0, { y: 1.05, solid: false, text: 'album d' });
@@ -47,7 +48,8 @@ const TIMBER = '#7a5f45', OLD = '#5d4a39';
 /** u from -3.7 to 18.6 behind the tiled front, v from Front Street to the back wall. A lane straight in from the west arch stays clear, wide enough to drive down. */
 export function rental(r: Room): Look {
   // posts and trusses hold up the roof all the way back
-  for (const v of [6.6, 12.8, 19, 25.2, 31.4, 37.6]) { r.add('truss', 7.46, v, 22.2, .16, .85, 0, { y: 3.6, solid: false, tint: TIMBER }); for (const u of [3.75, 11.2]) r.block(u, v, .24, .24, 4.42, TIMBER); }
+  for (const v of [6.6, 12.8, 19, 25.2, 31.4, 37.6]) { r.add('truss', 7.46, v, 22.2, .16, .85, 0, { y: 3.6, solid: false, tint: TIMBER }); for (const u of [3.75, 11.2]) r.block(u, v, .22, .22, 4.42, '#54302a'); }
+  r.block(7.46, 2.95, 22, 5, .05, '#cfccc2', 4.3, { solid: false }); for (const u of [0, 7.4, 14.9]) r.block(u, 2.2, 2.4, .16, .07, '#f6f4ea', 4.22, { solid: false }); // the flat ceiling of the front bay and its strip lights
   // the office behind the shop windows, open to the lane
   r.add('partition', 7.5, 5.6, 6.6, .12, 2.6, 0).add('partition', 10.86, 2.95, .12, 5.18, 2.6, 0).add('counter', 7, 3.3, 3.6, .7, 1.06, 0, { tint: '#3d5a52' }).add('board', 7.5, 5.52, 5.6, .04, .6, 0, { text: STORE_NAMES.rental.name, y: 1.9, solid: false }).add('board', 7.5, 5.52, 4.4, .04, .34, 0, { text: STORE_NAMES.rental.line, y: 1.5, solid: false }).add('bench', 9.6, .75, 1.7, .5, .5, 2).seat(9.6, .8, 2).add('plant', 4.7, .75, .5, .5, 1.3, 0).add('shelf', 10.55, 4.2, 1.9, .4, 1.8, 3, { goods: ['boxes', 'boxes', 'tools'] });
   // the east bay, whose arch is boarded up from inside
@@ -67,5 +69,5 @@ export function rental(r: Room): Look {
     .spot('bench', -2.55, 36.4, 'Look over the workbench', 'look', { say: ['Every tool has its outline painted on the wall. One outline is of a sandwich.', 'A coffee can of screws, each one from something that still works without it.', 'A radio, warm, tuned to the harbor weather.'] })
     .spot('engine', 7.4, 33.6, 'Look at the engine on the table', 'look', { say: ['It is in more pieces than the diagram has.', 'Somebody has drawn a face on the oil pan. It looks hopeful.', '"Nearly there," says a note, dated in spring. Not which spring.'] });
   r.body('clerk', 7, 4.5, 0, 'staff').body('mech', -2.1, 33, 3, 'staff', 'Idle_FoldArms_Loop').body('s1', 9.4, 2.2, 0, 'shopper', 'Idle_Loop').body('s2', 4.9, 30.6, 1, 'shopper', 'Idle_Talking_Loop');
-  return { floor: 'concrete', wall: '#cbbfa8', trim: '#5a2a27', mood: { base: .5, env: 1, lamps: [[0, 1, 4.5, '#fff6e6', .5], [7.4, 2.8, 3.4, '#ffe9c4', .5], [0, 9.6, 3, '#ffe6bb', .4], [0, 16, 3, '#ffe6bb', .4], [0, 22, 3, '#ffe6bb', .4], [0, 29, 3, '#ffe6bb', .4], [-2.6, 35, 3, '#fff0cf', .5], [7.4, 34.4, 3, '#fff0cf', .5], [7.4, 10.5, 3, '#ffe6bb', .3], [7.4, 18, 3, '#ffe6bb', .3], [7.4, 26, 3, '#ffe6bb', .3], [14.6, 12, 3.4, '#ffe6bb', .3], [14.6, 20, 3.4, '#ffe6bb', .3], [15, 28, 3.4, '#ffe6bb', .35], [14.6, 37, 3.6, '#ffe6bb', .35], [15, 3.6, 2.8, '#ffe6bb', .3], [4, 40, 3.4, '#ffe6bb', .35]] } };
+  return { floor: 'concrete', wall: '#d3d0c6', trim: '#5a2a27', mood: { base: .5, env: 1, lamps: [[0, 1, 4.5, '#fff6e6', .5], [7.4, 2.8, 3.4, '#ffe9c4', .5], [0, 9.6, 3, '#ffe6bb', .4], [0, 16, 3, '#ffe6bb', .4], [0, 22, 3, '#ffe6bb', .4], [0, 29, 3, '#ffe6bb', .4], [-2.6, 35, 3, '#fff0cf', .5], [7.4, 34.4, 3, '#fff0cf', .5], [7.4, 10.5, 3, '#ffe6bb', .3], [7.4, 18, 3, '#ffe6bb', .3], [7.4, 26, 3, '#ffe6bb', .3], [14.6, 12, 3.4, '#ffe6bb', .3], [14.6, 20, 3.4, '#ffe6bb', .3], [15, 28, 3.4, '#ffe6bb', .35], [14.6, 37, 3.6, '#ffe6bb', .35], [15, 3.6, 2.8, '#ffe6bb', .3], [4, 40, 3.4, '#ffe6bb', .35]] } };
 }
