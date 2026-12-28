@@ -3,7 +3,7 @@
  *  Like all traffic it is local to each player. Used outside the campus only: vehicles.ts makes one there, drive.ts asks it what a hit does to the player's car. */
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
-import { G, angDiff, clamp, damp, lerp } from '../../core/ctx';
+import { G, angDiff, clamp, damp, emit, lerp } from '../../core/ctx';
 import { CG, grp } from '../../world/world';
 import { CARS, PAINT } from '../../vehicles/models';
 import { skids } from '../../vehicles/skid';
@@ -30,7 +30,7 @@ interface Moved { c: Parked; x: number; y: number; z: number; rot: number; key: 
 const MOST = 14, PAUSE = 1.6, KEEP = 30, FAR = 60, keyOf = (x: number, z: number) => Math.floor(x / 128) + '_' + Math.floor(z / 128);
 
 export class Shove {
-  private loose: Loose[] = []; private moved: Moved[] = []; private n = 0; private quiet = 0; private ride?: Ride; /** How fast the player's car goes sideways: thrown by a blow, or sliding on a slick road (slick.ts, which also lets the tyres catch it). */ side = 0; private spin = 0; /** Seconds the player's car has been out of control after a blow, 0 when it drives as usual. */ private out = 0; private had = 0; private was = 0;
+  private loose: Loose[] = []; private moved: Moved[] = []; private n = 0; private quiet = 0; private ride?: Ride; /** How fast the player's car goes sideways: thrown by a blow, or sliding on a slick road (slick.ts, which also lets the tyres catch it). */ side = 0; private spin = 0; /** Seconds the player's car has been out of control after a blow, 0 when it drives as usual. */ private out = 0; private had = 0; private was = 0; /** How hard a patrol car was hit (police/papd.ts). */ private cop = 0;
   constructor(private h: Host) {}
   /** Cars pushed out of their spaces, for traffic to stop behind. */
   get strewn(): readonly { x: number; z: number }[] { return [...this.loose.filter(b => b.park), ...this.moved.filter(m => !m.c.gone).map(m => m.c)]; }
@@ -47,12 +47,13 @@ export class Shove {
     const n = Math.max(1, Math.ceil(Math.abs(go) / .25)), room = Math.abs(go), out = { x: 0, z: 0 }; let at = 0, hard = 0, hx = 0, hz = 0, hit = false;
     for (let i = 0; i < n; i++) {
       at = clamp(at + (hit ? (own.vx * f.x + own.vz * f.z) * dt : go) / n, -room, room); own.x = me.x + f.x * at; own.z = me.z + f.z * at;
-      for (const q of L) { if (!push(own, q.b ?? q.o)) continue; const b = q.b ?? this.body(q.o), k = collide(own, b); if (!k || k.v < .05) continue; hit = true; q.b ??= this.wake(q.o, b); if (q.b) { q.b.vx = b.vx; q.b.vz = b.vz; q.b.spin = b.spin; this.jolt(q.b, k.x / k.d * k.v, k.z / k.d * k.v); } if (k.v > hard) { hard = k.v; [hx, hz] = k.at; } }
+      for (const q of L) { if (!push(own, q.b ?? q.o)) continue; const b = q.b ?? this.body(q.o), k = collide(own, b); if (!k || k.v < .05) continue; hit = true; q.b ??= this.wake(q.o, b); if (q.b) { q.b.vx = b.vx; q.b.vz = b.vz; q.b.spin = b.spin; this.jolt(q.b, k.x / k.d * k.v, k.z / k.d * k.v); } if (q.o.car?.type === 'police' && k.v > 1) this.cop = Math.max(this.cop, k.v); if (k.v > hard) { hard = k.v; [hx, hz] = k.at; } }
     }
     // whatever still overlaps is moved out: the pushed car if it has room, otherwise the player's
     for (const q of L) { const p = push(q.b ?? q.o, own); if (!p) continue; const k = q.b ? this.nudge(q.b, p.x, p.z) : 0; out.x -= p.x * (1 - k); out.z -= p.z * (1 - k); }
     if (hit) this.struck(r, own, f, turn);
     out.x += f.z * this.side * dt; out.z -= f.x * this.side * dt; if (!this.out) { this.swing(r, this.spin * dt); this.spin *= 1 - damp(4.5, dt); } this.had = r.speed; this.was = this.side;
+    if (this.cop && dt) { emit('crime', { k: this.cop > 4 ? 'smash' : 'tap', x: me.x, z: me.z }); this.cop = 0; }
     if (hard > 1.5) { this.bang(hx, me.y, hz, hard, true); G.player.shake = Math.max(G.player.shake, Math.min(.6, hard / 25)); }
     return { go: at, out, slip: Math.hypot(out.x, out.z) };
   }
