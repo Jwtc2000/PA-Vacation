@@ -1,7 +1,7 @@
 """The corner of Front and Laurel as it stood until the autumn of 2019: a three-storey hotel with a restaurant on the corner, an old garage with a tiled front next to it, a gift shop and an art
 gallery on Railroad Avenue and a small truck rental office. All five were torn down for a new hotel that was never built; the lot is gravel today. The game shows the corner before that.
 Where and how high: the 2017 lidar, flown while they stood. What they looked like: street photos of March 2015 (Mapillary, CC BY-SA) and, to look at only, the county's 2015 aerial and the
-state's 2016 shoreline photo. The restaurant's end on Laurel Street: a newspaper photo of August 2019, to look at only. Not seen in any photo and guessed: the rest of the hotel's and the gift shop's walls there. The names are made up.
+state's 2016 shoreline photo. The hotel's two street walls: newspaper photos of 2019, to look at only. Not seen in any photo and guessed: the gift shop's wall on Laurel Street. The names are made up.
 
 `python tools/pa/old_corner.py` clears the lot and lists the five outlines; then tools/pa/make_buildings.py puts them on the map and tools/pa/photo_walls.py gives them their parts and walls
 (the numbers below, in the form churches.py explains). Safe to repeat."""
@@ -11,13 +11,13 @@ O = (-127.4, -182.1, .8497, .5273)      # the frame: the corner of the two sidew
 HOTEL, GARAGE, GIFTS, GALLERY, HUT, HALL, REAR, DESK = 2019101, 2019102, 2019103, 2019104, 2019105, 2019112, 2019122, 2019115
 BOXES = {HOTEL: (0, 15.6, -33.2, 0), GARAGE: (15.6, 38.5, -43.3, 0), GIFTS: (-.3, 15.8, -88.4, -55.5), GALLERY: (27.5, 38.8, -88.8, -62.5), HUT: (39, 47.2, -59, -46.5)}
 FRAMES = {i: O for i in BOXES}
-RED, BAND, CREAM, HAZE, CAP, PINE, LEDGE, TRIM = '#6c342e', '#716d68', '#c4b8a0', '#b3babd', '#5f7183', '#2c3a33', '#3c6763', '#1f3a38'      # hotel: red paint, concrete bands, cream side, pale blue back, cap, green canopy, stone blocks painted dark green, the frames between them
+RED, BAND, CREAM, HAZE, CAP, PINE, LEDGE, TRIM = '#b5643c', '#96918a', '#c4b8a0', '#b3babd', '#6a6b68', '#2c3a33', '#3c6763', '#1f3a38'      # hotel: orange paint, concrete bands, cream side, pale blue back, cap, green canopy, stone blocks painted dark green, the frames between them
 OXBLOOD, TILE, BUFF, ZINC, SOOT = '#54292a', '#7a3125', '#94806a', '#9b9d9c', '#402725'      # garage: dark red walls, clay tiles, buff edges, grey metal roof
 BARK, SIDING, AWNING = '#5b4a40', '#d8d7cf', '#b3332b'      # gift shop: dark brown boards, white boards to the yard, red awnings
 PEACH, UMBER, TEAL, LATH = '#d6a084', '#5b4636', '#3f8d88', '#b08d57'      # gallery: peach side, brown board over the windows, turquoise shop front, wooden lattice
 # heights are above each outline's lowest ground (hotel 5.31 m above the sea, garage 4.97, gift shop 4.42, gallery 3.4, office 4.88); the roofs are the lidar's
 PARTS = {
-    HOTEL: [(HOTEL, 0, 15.6, -33.2, 0, 10.9, None, '', RED, '#3b3d40', 'brick', CAP)],
+    HOTEL: [(HOTEL, 0, 15.6, -33.2, 0, 10.9, None, '', RED, '#3b3d40', 'stucco', CAP)],
     GARAGE: [(GARAGE, 15.6, 38.5, -6.2, 0, 7.4, None, '', OXBLOOD, '#77787a', 'brick', BUFF), (HALL, 15.6, 38.5, -37.5, -6.2, 6.6, 9.5, 'v', OXBLOOD, ZINC, 'brick', '#7d7f80'), (REAR, 15.6, 38.5, -43.3, -37.5, 6.05, None, '', OXBLOOD, '#8d8e8c', 'siding', '#5a2a27')],
     GIFTS: [(GIFTS, -.3, 15.8, -88.4, -55.5, 5.5, None, '', BARK, '#6f7275', 'siding', '#3a2f29')],
     GALLERY: [(GALLERY, 27.5, 38.8, -88.8, -62.5, 4.5, None, '', UMBER, '#4a4b4c', 'stucco', '#3f3128')],
@@ -25,8 +25,8 @@ PARTS = {
 }
 NEW = {HOTEL: ('hotel', 10.9, RED, '#3b3d40'), GARAGE: ('industrial', 7.4, OXBLOOD, ZINC), GIFTS: ('store', 5.5, BARK, '#6f7275'), GALLERY: ('store', 4.5, UMBER, '#4a4b4c'), HUT: ('store', 4.1, '#7d2f2b', '#6c6d6e')}
 # made-up names: building, where the sign starts out (u, v), which way it faces (u, v)
-SHOPS = {'Midtown Hotel': (HOTEL, 15.6, -4, 1, 0), 'Corner Table Restaurant': (HOTEL, 6, 0, 0, 1), 'Corner Table Breakfast & Cocktails': (HOTEL, 0, -3.75, -1, 0), 'Wants & Needs Gifts': (GIFTS, 8, -88.4, 0, -1), 'Tideline Art Gallery': (GALLERY, 33, -88.8, 0, -1), 'Shoestring Truck Rental': (GARAGE, 38.5, -15, 1, 0)}
-SIGNS = {'Midtown Hotel': (HOTEL, 'E'), 'Corner Table Restaurant': (HOTEL, 'S'), 'Corner Table Breakfast & Cocktails': (HOTEL, 'W'), 'Wants & Needs Gifts': (GIFTS, 'N'), 'Tideline Art Gallery': (GALLERY, 'N'), 'Shoestring Truck Rental': (HALL, 'E')}
+SHOPS = {'Midtown Hotel': (HOTEL, 15.6, -4, 1, 0), 'Corner Table Restaurant': (HOTEL, 6, 0, 0, 1), 'Corner Table Breakfast & Cocktails': (HOTEL, 0, -3.3, -1, 0), 'The Midtown Hotel': (HOTEL, 0, -2.7, -1, 0), 'Wants & Needs Gifts': (GIFTS, 8, -88.4, 0, -1), 'Tideline Art Gallery': (GALLERY, 33, -88.8, 0, -1), 'Shoestring Truck Rental': (GARAGE, 38.5, -15, 1, 0)}
+SIGNS = {'Midtown Hotel': (HOTEL, 'E'), 'Corner Table Restaurant': (HOTEL, 'S'), 'Corner Table Breakfast & Cocktails': (HOTEL, 'W'), 'The Midtown Hotel': (HOTEL, 'W', 1), 'Wants & Needs Gifts': (GIFTS, 'N'), 'Tideline Art Gallery': (GALLERY, 'N'), 'Shoestring Truck Rental': (HALL, 'E')}
 LOT = ((-1.2, .3), (52.3, .3), (52.3, -91), (-1.2, -91))      # everything inside goes: the trees and cars the map had put on the empty lot
 PAVED = [(HOTEL, ((0, -55.5), (15.6, -55.5), (15.6, -33.2), (0, -33.2))), (HOTEL, ((38.5, -89.4), (52.2, -89.4), (52.2, -.2), (38.5, -.2)))]      # the hotel's car park and the rental yard were asphalt; the low yard between was gravel
 CARS = [(4.2, -52.4, 1), (7, -52.4, 1), (12.6, -52.4, 1), (3.6, -36.4, 1), (9.2, -36.4, 1), (41.2, -12, 0), (41.2, -17.6, 0), (41.2, -23.2, 0), (41.2, -34.4, 0), (49.6, -70, 0), (49.6, -75.6, 0), (41.6, -80, 0), (22, -52, 0), (30.5, -47.4, 0)]      # u, v, nose along u (0) or along v (1)
@@ -36,28 +36,33 @@ def world(u, v): x, z, a, b = O; return round(x + u * a - v * b, 2), round(z + u
 
 
 def walls(Wall, W, long, up, plain, slab, dot):
-    # ---- the hotel. Front Street: a dark shop front under a flat canopy, a row of wide windows, a row of narrow ones in pairs, grey concrete piers and bands on red paint
-    def storeys(w, L, bays, top, gap=.6):
-        d = (L - gap) / bays; w.panel(0, L, 0, 12, RED, 'brick')
-        w.box(0, L, 4.3, 4.62, BAND, 0, .08, 'concrete').box(0, L, 6.15, 6.8, BAND, 0, .08, 'concrete').box(0, L, 8.9, 9.5, BAND, 0, .1, 'concrete').box(0, L, top - .12, top + .04, CAP, -.3, .12)
-        for k in range(bays + 1): w.box(k * d, k * d + gap, 4.3, 9.5, BAND, 0, .14, 'concrete')
-        for k in range(bays):
-            a, b = k * d + gap, (k + 1) * d; m = (a + b) / 2; w.win(a + .25, b - .25, 4.7, 6.05, 3, 1, '#d9dcd8', '#6d7b80', .06)
-            for x in (m - 1.25, m + .5): w.win(x, x + .75, 7.05, 8.75, 1, 2, '#d5d7d2', '#3d464b', .07)
-        return d
-    t = up(HOTEL, 'S', 10.9); w = W(HOTEL, 'S'); L = 15.6; storeys(w, L, 3, t)
-    w.box(0, L, 0, 3.45, LEDGE, 0, .06, 'stone').box(-1.9, L, 3.45, 3.72, PINE, 0, 1.9).box(-1.8, L - .1, 3.42, 3.45, '#c4c5ba', .06, 1.8).box(0, L, 3.72, 3.8, '#3b4a42', 0, .5)      # the shop front of green stone (newspaper photo of August 2019) and its canopy with pale sheets, which goes round the corner
+    # ---- the hotel, after newspaper photos of March, June and October 2019 (to look at only): orange panels in a frame of grey concrete, narrow windows in threes on top, below them wide ones round the corner and
+    # long low ones down Laurel Street. The wall on Laurel Street starts .31 m lower than the front, so the same line has two heights. Under the canopy both sides are green stone.
+    def frame(w, L, cols, q, top):
+        w.panel(0, L, 0, 12, RED, 'stucco').box(0, L, top + .36, top + .62, CAP, -.3, .16)
+        for lo, hi in ((6.07, 6.9), (9.26, 9.96)): w.box(0, L, lo + q, hi + q, BAND, 0, .1, 'concrete')
+        for a, b, foot in cols: w.box(a, b, foot, top + .36, BAND, 0, .13, 'concrete')
+    t = up(HOTEL, 'S', 10.9); w = W(HOTEL, 'S'); L = 15.6; q = -.31; frame(w, L, [(a, b, 3.64) for a, b in ((0, .8), (5.9, 6.7), (8.5, 9.1), (14.9, L))], q, t)
+    for m in (1.6, 3.2, 4.85, 7.7, 10.65, 12.4, 14.2): w.win(m - .375, m + .375, 7.57 + q, 9.28 + q, 1, 2, '#d5d7d2', '#3d464b', .07)
+    for a, b, n in ((1, 5.1, 5), (6.95, 8.05, 1), (9.3, 12.9, 4)): w.win(a, b, 4.85 + q, 6.1 + q, n, 1, '#d9dcd8', '#6d7b80', .06)
+    w.box(0, L, 0, 3.64, LEDGE, 0, .06, 'stone').box(-1.9, L, 3.64, 3.86, PINE, 0, 1.9).box(-1.8, L - .1, 3.61, 3.64, '#c4c5ba', .15, 1.8)      # the shop front of green stone and its canopy with pale sheets, which goes round the corner
     for a, b in ((.5, 3.3), (3.6, 6.4), (8.2, 11.4)): w.win(a, b, .55, 2.6, 2, 1, TRIM, '#39444a', .08)
-    w.door(6.8, 7.8, 0, 2.3, '#2b3033', 1).door(12.3, 13.4, 0, 2.3, '#3a2e28', 1).box(11.9, 12.2, 0, 3.45, RED, .06, .2, 'brick').box(13.5, 13.8, 0, 3.45, RED, .06, .2, 'brick').sign(1.2, 9.4, 2.72, 3.3, .1)
+    w.door(6.8, 7.8, 0, 2.3, '#2b3033', 1).door(12.3, 13.4, 0, 2.3, '#3a2e28', 1).sign(1.2, 9.4, 2.72, 3.4, .2)
     for x in (11.6, 14.1): w.hedge(x, x + .6, 0, 1.5, '#2f4a35', .3, .9)      # two clipped firs in pots by the hotel door
     dot(w, 14.75, 3.05, .42, '#e3d9bd', .3, .38); dot(w, 14.75, 3.05, .2, '#a33a2c', .38, .41, 7); w.box(14.2, 14.3, 3.4, 3.48, '#3a3d3f', .1, .8)      # the lounge's round sign on its bracket
-    t = up(HOTEL, 'W', 10.9); w = W(HOTEL, 'W'); L = 33.2; d = storeys(w, L, 6, t); w.box(L - 7.5, L + 1.9, 3.45, 3.72, PINE, 0, 1.9).box(L - 7.5, L, 0, 3.45, LEDGE, 0, .06, 'stone').box(L - 7.4, L + 1.8, 3.42, 3.45, '#c4c5ba', .06, 1.8).box(L - 7.6, L - .4, 9, 9.42, '#aeb1b0', .1, .14)
-    # the restaurant's end, from the same photo: two windows over planters of the same stone with a white glass door between them, and its sign above
-    w.win(L - 6.3, L - 5.1, .75, 2.6, 1, 1, TRIM, '#39444a', .08).win(L - 3.85, L - 1.2, .75, 2.6, 1, 1, TRIM, '#39444a', .08).box(L - 5.1, L - 3.85, 2.36, 2.7, TRIM, .06, .08).door(L - 4.95, L - 4, 0, 2.2, '#e4e5e1', 1).sign(L - 6.9, L - .6, 2.72, 3.3, .1)
-    for a, b in ((6.3, 5.1), (3.85, 1.2)): w.box(L - a, L - b, 0, .7, LEDGE, .06, .55, 'stone')
-    w.hedge(L - 5.75, L - 5.2, .7, 1.05, '#5d6b3c', .15, .5)
-    for k in (0, 1, 2, 3, 4): w.win(k * d + 1.6, k * d + 3.1, 1.3, 2.9, 2, 2, '#d5d7d2', '#3d464b', .07)
-    w.door(3 * d + 3.7, 3 * d + 4.7, 0, 2.2, '#3a2e28')
+    t = up(HOTEL, 'W', 10.9); w = W(HOTEL, 'W'); L = 33.2; d = 5.383; frame(w, L, [(k * d, k * d + .9, 0 if k < 5 else 3.95) for k in range(7)], 0, t)
+    for k in range(6):
+        for m in (1.85, 3.22, 4.6): w.win(k * d + m - .4, k * d + m + .4, 7.57, 9.28, 1, 2, '#d5d7d2', '#3d464b', .07)
+    for a, b, n in ((1.2, 5.3, 6), (d + 1, 2 * d - .05, 7), (2 * d + 1, 3 * d - .05, 7), (3 * d + 1.1, 3 * d + 3.65, 3), (3 * d + 4.2, 4 * d - .1, 2), (4 * d + .97, 4 * d + 2.2, 2), (4 * d + 2.9, 5 * d - .05, 3)): w.win(a, b, 5.35, 6.05, n, 1, '#d9dcd8', '#6d7b80', .06)
+    w.win(5 * d + 1.05, 6 * d - .15, 4.85, 6.05, 6, 1, '#d9dcd8', '#6d7b80', .06)
+    for k in range(1, 5):
+        w.box(k * d, (k + 1) * d, 1.71, 2.56, BAND, 0, .1, 'concrete')
+        if k > 1: w.box(k * d, (k + 1) * d, 0, .87, BAND, 0, .1, 'concrete')
+    for k in (1, 3): w.win(k * d + 1, k * d + d - .05, 2.9, 3.62, 5, 1, '#d9dcd8', '#48525a', .06)      # high windows of the back rooms
+    # the restaurant's end: two windows over planters of the same stone with a white glass door between them, its sign above, the hotel's board on top
+    w.box(5 * d, L, 0, 3.95, LEDGE, 0, .06, 'stone').box(L - 7.8, L + 1.9, 3.95, 4.17, PINE, 0, 1.9).box(L - 7.7, L + 1.8, 3.92, 3.95, '#c4c5ba', .15, 1.8)
+    w.win(L - 5.1, L - 3.6, .75, 2.75, 1, 1, TRIM, '#39444a', .08).win(L - 2.4, L - .9, .75, 2.75, 1, 1, TRIM, '#39444a', .08).box(L - 3.6, L - 2.4, 2.45, 2.85, TRIM, .06, .08).door(L - 3.45, L - 2.55, 0, 2.3, '#e4e5e1', 1).sign(L - 6.1, L - .5, 2.95, 3.75, .3).sign(L - 5.3, L - .1, 9.3, 9.95, .16)
+    for a, b in ((5.2, 3.6), (2.4, .8)): w.box(L - a, L - b, 0, .72, LEDGE, .15, .6, 'stone').hedge(L - a + .2, L - b - .3, .72, 1.05, '#5d6b3c', .25, .55)
     w = W(HOTEL, 'E'); t = up(HOTEL, 'E', 10.9); w.panel(0, 33.2, 0, 12, CREAM).box(0, 33.2, t - .12, t + .04, CAP, -.3, .1).box(1.3, 7.3, t - 1.75, t - .5, '#414b40', .03, .06).sign(1.5, 7.1, t - 1.65, t - .6, .07)      # the painted HOTEL over the garage roof
     w = W(HOTEL, 'N'); t = up(HOTEL, 'N', 10.9); w.panel(0, 15.6, 0, 12, HAZE).box(0, 15.6, t - .12, t + .04, CAP, -.3, .1).box(10.3, 14.9, t - 1.5, t - .85, '#2c3238', .03, .07).box(0, 15.6, 0, .5, '#8f9290', 0, .05, 'concrete')
     for x in (.9, 2.6, 4.3, 6, 7.9): w.win(x, x + .9, t - 3.4, t - 2, 1, 2, '#c9cdcb', '#48525a', .06)

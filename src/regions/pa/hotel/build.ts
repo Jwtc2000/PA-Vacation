@@ -9,7 +9,7 @@ import { furniture } from '../trade/models';
 import { PIECES } from '../trade/rooms';
 import { CEIL, D, F2, F3, FLIGHTS, floorY, HEAD, ITEMS, ORIGIN, ROOMS, runs, sheet, size, T, W, WALLS, WINDOWS, X0, X1, yawOf, Z0, Z1, type Item } from './plan';
 
-const TRIM = '#eceae3', WALL = '#d2c6b0', CEILING = '#d6ccba', CARPET = '#4d4a45', WORN = '#57544e', OAK = '#a8703a', PINE = '#a9713c', DARKWOOD = '#4d2a1c', RAIL = '#68402a', MAHOGANY = '#561f16', PEWTER = '#8b8d8e', WICKER = '#a87a45', LINEN = '#ece7dc', BRASS = '#c9a24a', BRONZE = '#5b4632', STEEL = '#b9bfc2', WHITE = '#eef0ee', PI = Math.PI, E = .16;
+const TRIM = '#eceae3', WALL = '#dcd3c4', CEILING = '#e6e8ee', CARPET = '#66635e', WORN = '#706d67', OAK = '#a8703a', PINE = '#a9713c', DARKWOOD = '#4d2a1c', RAIL = '#68402a', MAHOGANY = '#561f16', PEWTER = '#8b8d8e', WICKER = '#a87a45', LINEN = '#ece7dc', BRASS = '#c9a24a', BRONZE = '#5b4632', STEEL = '#b9bfc2', WHITE = '#eef0ee', PI = Math.PI, E = .16;
 /** Pieces only the hotel has, standing at 0 with their back at -z. */
 function own(k: Kit, q: Item) {
   const [w, d, h] = size(q), e = E;
@@ -50,9 +50,9 @@ function signs(): Sign[] {
   // the numbers are on the doors themselves: on a shut one, or on the leaf of one that stands open, on the side that was outside
   for (const v of WALLS) for (const g of v.gaps) { if (!g.n) continue; const s = g.s ?? 1, num = /^\d+$/.test(g.n), a = num ? .24 : .34, b = num ? .17 : .1, m = (g.a + g.b) / 2; if (g.k === 'shut') { const o = .047, [x, z, r] = v.way === 'z' ? [v.at + s * o, m, s * PI / 2] : [m, v.at + s * o, s > 0 ? PI : 0]; add(v.f, g.n, x, 1.55, z, a, b, r, num ? 'num' : 'label'); } else { const e = g.b - .07 - .02 - .012, off = v.at - s * (T / 2 + (g.b - g.a - .1) / 2); if (v.way === 'z') add(v.f, g.n, off, 1.55, e, a, b, 0, num ? 'num' : 'label'); else add(v.f, g.n, e, 1.55, off, a, b, -PI / 2, num ? 'num' : 'label'); } }
   add(0, 'lobby', 12.1 + i, 1.65, .95, 1.1, .82, PI / 2, 'art'); add(2, 'EXIT', 12.85, 2.4, 7.9, .4, .2, 0, 'exit'); add(2, 'EXIT', 8.9, 2.3, Z1 - i, .4, .2, 0, 'exit'); add(3, 'EXIT', 8, 2.35, 12.8, .4, .2, 0, 'exit'); add(3, 'EXIT', 8, 2.35, 12.79, .4, .2, PI, 'exit');
-  add(2, 'Breakfast', 9, 2.35, 6.95 + w, .7, .16, PI, 'label'); add(2, 'Rooms 1 to 10 and 15. Up one more. Sorry.', 7.3 + i, 1.55, 9.6, 1, .16, PI / 2, 'label');
+  add(2, 'Breakfast', 8.05, 2.35, 6.95 + w, .7, .16, PI, 'label'); add(2, 'Rooms 1 to 10 and 15. Up one more. Sorry.', 7.3 + i, 1.55, 9.6, 1, .16, PI / 2, 'label');
   // boards of old clippings opposite the desk and beside it, as at the hotel
-  add(2, 'album 1', 11, 1.55, 6.95 - w, 1.3, .8, 0, 'photo'); add(2, 'album 2', 8.75 + w, 1.55, 11.2, 1.5, .9, PI / 2, 'photo'); add(2, 'Do not disturb', 7.95 + w + .02, .95, 17.72, .1, .24, PI / 2, 'card'); add(3, 'Do not disturb', 5.95 + w + .02, .95, 9.12, .1, .24, PI / 2, 'card');
+  add(2, 'album 1', 6.3, 1.55, 6.95 - w, 1.3, .8, 0, 'photo'); add(2, 'album 2', 8.75 + w, 1.55, 11.2, 1.5, .9, PI / 2, 'photo'); add(2, 'Do not disturb', 7.95 + w + .02, .95, 17.72, .1, .24, PI / 2, 'card'); add(3, 'Do not disturb', 5.95 + w + .02, .95, 9.12, .1, .24, PI / 2, 'card');
   add(3, 'flowers', 8.05, 1.55, 5.25 + w, .75, .95, PI, 'art'); add(3, 'barn', 10.05 - w, 1.6, 10.6, .95, .72, -PI / 2, 'art'); add(3, 'shells a', 10.05 - w, 1.75, 7.75, .4, .5, -PI / 2, 'art'); add(3, 'shells b', 10.05 - w, 1.2, 7.75, .4, .5, -PI / 2, 'art'); add(2, 'shells a', 7.95 + w, 1.5, 16.3, .4, .5, PI / 2, 'art'); add(2, 'shells b', 9.55 - w, 1.5, 21.6, .4, .5, -PI / 2, 'art');
   add(3, 'pear', X1 - i, 1.6, 5.6, .8, 1.1, -PI / 2, 'art'); add(3, 'flowers', 5.95 - w, 1.55, 11.75, .5, .62, -PI / 2, 'art'); add(2, 'pear', X1 - i, 1.6, 29.6, .7, .95, -PI / 2, 'art'); add(2, 'barn', 5.35 - w, 1.6, 14.6, .95, .72, -PI / 2, 'art'); add(2, 'flowers', X1 - i, 1.6, 11.6, .7, .9, -PI / 2, 'art');
   return L;

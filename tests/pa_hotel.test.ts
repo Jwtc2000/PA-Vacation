@@ -9,7 +9,7 @@ const solid = ITEMS.filter(q => !AIR.has(q.k) && !PIECES[q.k]?.small && !PIECES[
 export function hotelFitsItsBuilding() {
   const b = (JSON.parse(fs.readFileSync('public/data-pa/c/-1_-2.json', 'utf8')).b as BData[]).find(b => b.i === HOTEL)!; ok(!!b, 'no hotel on the map');
   const at = [0, 2, 4, 6].map(i => toHotel(b.p[i], b.p[i + 1])), far = [[0, 33.2], [0, 0], [15.6, 0], [15.6, 33.2]]; at.forEach(([x, z], i) => ok(Math.hypot(x - far[i][0], z - far[i][1]) < .1, `corner ${i} is at ${x}, ${z}`)); const [x, z] = toHotel(...toMap(3, 9)); ok(Math.hypot(x - 3, z - 9) < 1e-3, 'there and back');
-  let n = 0; for (const w of WINDOWS) { if (w.s === 'E') continue; const e = { W: 0, S: 1, N: 3 }[w.s], t = w.s === 'S' ? w.at : w.s === 'W' ? 33.2 - w.at : 15.6 - w.at, up = w.f === 2 ? [3.9, 6.2] : [6.6, 9.2]; ok(b.fa![e].some(p => p[0] === 'W' && Math.abs((p[1] + p[2]) / 2 - t) < .12 && p[3] > up[0] && p[4] < up[1]), `${w.f}${w.s} ${w.at}: no such window outside`); n++; ok(w.lo > 0 && w.hi < CEIL, 'window height'); }
+  let n = 0; for (const w of WINDOWS) { if (w.s === 'E') continue; const e = { W: 0, S: 1, N: 3 }[w.s], t = w.s === 'S' ? w.at : w.s === 'W' ? 33.2 - w.at : 15.6 - w.at, up = w.f === 2 ? [3.9, 6.2] : [6.6, 9.4]; ok(b.fa![e].some(p => p[0] === 'W' && Math.abs((p[1] + p[2]) / 2 - t) < .12 && p[3] > up[0] && p[4] < up[1]), `${w.f}${w.s} ${w.at}: no such window outside`); n++; ok(w.lo > 0 && w.hi < CEIL, 'window height'); }
   return `${n} windows`;
 }
 /** Nothing stands in a wall or in anything else, over the stairs or in front of an open door. */
