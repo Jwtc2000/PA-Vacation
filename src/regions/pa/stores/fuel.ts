@@ -1,4 +1,4 @@
-/** The shop at every fuel station in town: the same small store twelve times, cut to the room each building has. All of it is made up; nothing is taken from the real shops.
+/** The shop at every fuel station in town: the same small store thirteen times, cut to the room each building has. All of it is made up; nothing is taken from the real shops.
  *  Which building belongs to which pumps comes from the map: the nearest building with a fuel sign (or, at two stations, a grocery sign) to each canopy with pumps under it.
  *  Each line: the building's number, the wall with the door (two of its corners as in the map data), how far along it the door is, and the room behind it. */
 export const FUEL: { b: number; wall: [number, number, number, number]; at: number; left: number; right: number; deep: number }[] = [
@@ -14,11 +14,14 @@ export const FUEL: { b: number; wall: [number, number, number, number]; at: numb
   { b: 1331, wall: [-869.92, -413.75, -873.83, -408.01], at: 3.47, left: 3.2, right: 2.95, deep: 6.75 }, // Card Fuel, by canopy 1332
   { b: 118, wall: [-2940.2, 1294.03, -2958.74, 1293.52], at: 9.28, left: 6.95, right: 6.95, deep: 8.75 }, // Harbor Market, by canopy 1358
   { b: 1333, wall: [-687.15, -339.15, -707.33, -341.34], at: 10.15, left: 6.95, right: 6.95, deep: 8.5 }, // Two Stripes Gas, by canopy 4408
+  { b: 9000405, wall: [4291.37, 1544.13, 4291.49, 1554.88], at: 5.38, left: 4.45, right: 4.45, deep: 8.75 }, // 77 on the highway east of town, by canopy 9000402
 ];
+/** Pumps with no building of their own, only a booth under the roof: these belong to the second grocery store, which is the shop to them. */
+export const NO_SHOP = [9000198];
 /** What the shop inside is called at all of them: the pumps outside keep their own signs. */
 export const FUEL_SHOP = { name: 'Fill & Spill', line: 'Snacks, coffee & one squeegee' };
 export type FuelId = `fuel${number}`;
 export const fuelId = (i: number): FuelId => `fuel${i}`;
 export const isFuel = (id: string): id is FuelId => id.startsWith('fuel');
 /** The people at the tills, one for each shop in the order above. */
-export const FUEL_CLERKS = ['Nadia Okafor', 'Hank Lindqvist', 'Tobias Reyes', 'Lupe Marin', 'Gordy Pell', 'Petra Novak', 'Silas Boone', 'Mavis Tran', 'Ravi Anand', 'Dottie Kowalski', 'Emmett Shaw', 'Joon Park'];
+export const FUEL_CLERKS = ['Nadia Okafor', 'Hank Lindqvist', 'Tobias Reyes', 'Lupe Marin', 'Gordy Pell', 'Petra Novak', 'Silas Boone', 'Mavis Tran', 'Ravi Anand', 'Dottie Kowalski', 'Emmett Shaw', 'Joon Park', 'Wilma Trask'];

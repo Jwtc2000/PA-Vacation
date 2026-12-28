@@ -110,7 +110,7 @@ export function registerSockets(io, lobby, cfg, social, accounts, books) {
     on('duty', 'duty', d => { const m = me(), c = here(); if (!m || !c?.duty) return { ok: false }; m.activeAt = Date.now(); const [r, changed] = onDuty(c, m, d, Date.now()); if (changed) c.sendDuty(); return r; });
     // PA-Vacation: money, belongings and progress (server/book.js).
     on('book', 'book', d => { const m = me(), c = here(); return m && c ? books.act(m, c, d) : { ok: false, err: 'off' }; });
-    on('misb', 'misb', d => { const m = me(), c = here(), b = cleanBeam(d); if (m && c && b !== undefined && c.mis.has(m.pid) === 'rainier') s.to(c.code).volatile.emit('misb', { from: m.pid, b }); });
+    on('misb', 'misb', d => { const m = me(), c = here(), b = cleanBeam(d); if (m && c && b !== undefined && ['rainier', 'wsu'].includes(c.mis.has(m.pid))) s.to(c.code).volatile.emit('misb', { from: m.pid, b }); });
     on('palp', 'palp', d => { const m = me(), c = here(); if (m && c?.pals.put(m.pid, d)) s.to(c.code).volatile.emit('palp', d); });
     // The ferry from Edmonds (server/ferry.js): calling it, being aboard, the jigsaw, and where everyone aboard goes next.
     on('ferry', 'ferry', d => { const m = me(); return m && isObj(d) ? ferry(lobby, here(), m, d, Date.now()) : { ok: false }; });
