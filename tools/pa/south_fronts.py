@@ -13,6 +13,15 @@ BOARDS = {'siding': 16, 'planks': 1}        # boards as `sd` in src/regions/pa/w
 # One outline where the lidar has parts of different heights, or a canopy on posts: the building, the middle and the direction of its own frame, and for each part its number (0: the building itself), its corners (a number: that corner of the old outline) and what it has of its own.
 OCT = lambda u, v, r: [(round(u + r * math.cos(math.radians(a)), 2), round(v + r * math.sin(math.radians(a)), 2)) for a in range(202, -158, -45)]        # an eight-sided tower
 PARTS = {
+    2183: ((-101, 422), (.8436, .5369), [
+        (0, [19, 20, 21, 22, 23, (-56.5, 12.8), (-56.5, 26.5), (-41, 26.5), 28, 29, 30, 31, 32, 0, (-19.9, 15.5)], dict(e=3.2, roof=[[4.7, 28.5, 92, 26.2, 0, 8, 1, 3.2], [-27, 8, 23.6, 28.4, 1, 8.5, 0, 3.2], [-27, 19.8, 43.8, 28.4, 1, 8.5, 1, 3.2], [-33.7, -2, 22, 15, 1, 6, 1, 3.2], [-45, 19.7, 23, 13.7, 0, 6.3, 1, 3.5]])),
+        (102183, [(-23.5, 36), (44.5, 36), (44.5, 20.3), (-23.5, 20.3)], dict(e=7.8, roof=[[10.5, 28.2, 69, 17, 0, 10.4, 1, 7.8], [28.7, 33.4, 7, 5.6, 1, 9.9, 0, 7.95]])),
+        (202183, [0, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, (-19.9, 15.5), (-12.3, 15.5), (-12.3, -12.4), (16, -12.4), (16, 15.5)], dict(e=4.5, r={'t': 'f', 'u': []})),
+        (702183, [(16, 15.5), (16, 11), (-12.3, 11), (-12.3, 15.5)], dict(e=3, r={'t': 'f', 'u': []})),
+        (302183, [6, 7, 8, (21.9, -2.9)], dict(e=3.2, r={'t': 'f', 'u': []})),
+        (402183, [(33.5, 2.8), (33.5, -3), (21.9, -3), (21.9, 2.8)], dict(s='canopy', e=5.9, roof=[[27.6, -.1, 12.6, 6.6, 0, 7.15, 0, 5.95]])),
+        (502183, [(41, 2.8), (41, -3), (34, -3), (34, 2.8)], dict(s='canopy', e=3.8, roof=[[37.6, -.1, 7.6, 6.6, 0, 4.95, 0, 3.85]])),
+        (902183, [(16, 11), (16, -12.4), (-12.3, -12.4), (-12.3, 11)], dict(e=6.3, roof=[[1.85, -.7, 28.3, 23.4, 0, 9.85, 0, 6.35], [1.85, -.7, 28.3, 20, 0, 9.87, 0, 7.42], [1.85, -.7, 28.3, 15, 0, 9.89, 0, 8.54], [1.85, -.7, 28.3, 9, 0, 9.91, 0, 9.42]]))]),
     3170: ((-36, 909), (.8467, .5321), [(0, [0, (-8, -.7), (-8, 10.9), (-.2, 10.9)], dict(e=5.9)), (103170, [(-.2, 9), (9.2, 9), 4, 5, 0], dict(e=5.9)),
         (203170, [(-8, .3), (-9.8, .3), (-9.8, 7.1), (-8, 7.1)], dict(e=2.7, roof=[[-8, 3.7, 7.4, 4.2, 1, 3.6, 0, 2.7]])), (303170, [(.1, -2.7), (-4.5, -2.7), (-4.5, -.7), (.1, -.7)], dict(e=2.7, roof=[[-2.2, -.7, 5.2, 4.6, 0, 3.6, 0, 2.7]]))]),
     2552: ((57, 1052), (.8482, .5297), [(0, [0, (-11.3, -2.4), 6, 7], dict(e=2.83, roof=[[-.6, 4.6, 14.9, 22.4, 1, 6.35, 0, 2.83]])), (102552, [(5.8, -2.4), 2, 3, (-5.6, -2.4)], dict(e=2.7, roof=[[.1, -2.6, 6.4, 12.6, 1, 4.7, 0, 2.7]]))]),
@@ -172,7 +181,7 @@ def lamps(w, L, h, c=BLACK, t=.2, tall=.35):
 
 
 def walls(Wall):
-    eighth(Wall); banks(Wall); school(Wall); cherry(Wall); hill(Wall); flats(Wall); valley(Wall); pine(Wall); laurel(Wall); pool(Wall); civic(Wall); seventh(Wall); vine(Wall); band(Wall); salon(Wall)
+    eighth(Wall); banks(Wall); school(Wall); cherry(Wall); hill(Wall); flats(Wall); valley(Wall); pine(Wall); laurel(Wall); pool(Wall); civic(Wall); seventh(Wall); vine(Wall); band(Wall); salon(Wall); hall(Wall)
 
 
 def eighth(Wall):
@@ -1590,3 +1599,53 @@ def salon(Wall):
     for e, L in ((0, 41.5), (2, 33), (8, 31.5), (14, 14.5), (20, 32.2)):
         w = Wall(11039, e); n = round(L / 5.3); X = [((k + .5) * L / n - .85, (k + .5) * L / n + .85, 2) for k in range(n)]; wins(wins(w, 3.75, 4.95, X, glass=GL), .95, 2.15, X, glass=GL); [w.box(a - .1, b + .1, y, y + .12, '#6d4f3c', .02, .1) for a, b, _ in X for y in (.82, 3.62)]
     Wall(11039, 5).door(4.2, 5.2, .1, 2, '#3a3d40').box(4.5, 4.9, 3.05, 3.25, '#e8e6dc', .02, .15).box(5.4, 5.6, 1.9, 2.15, '#3a3d40', .02, .2)
+
+
+def hall(Wall):
+    """City hall and the senior centre beside it: long cream offices in two storeys under wide hipped roofs, a brick school hall with a barrel roof, a timber gallery to the east lawn. And a tall cream house of flats."""
+    CR, BRK, DG, TR, SH, FA = '#bfb9a8', '#705045', '#48555c', '#d8d3c4', '#5d5a55', '#c9c4b4'
+    LOOK[2183] = dict(c=CR, mt='stucco', s='panel', tr=TR, rc=SH, en=None, bk=None); LOOK[102183] = dict(LOOK[2183]); LOOK[202183] = dict(c=BRK, mt='brick', s='panel', tr=FA, rc='#8d8b86', e=4.5, flat=1, en=None, bk=None)
+    LOOK[302183] = dict(c=BRK, mt='brick', s='panel', tr='#4a4440', rc='#8d8b86', e=3.2, flat=1, en=None, bk=None); LOOK[702183] = dict(LOOK[302183], e=3); LOOK[902183] = dict(c=BRK, mt='brick', s='panel', tr=FA, rc='#6d6a66', en=None, bk=None)
+    for i in (402183, 502183): LOOK[i] = dict(c='#c9c4b4', tr='#55504a', rc='#7f8587')
+    def strip(w, lo, hi, *R, pane=1.5, frame='#5a5a56', glass=DG): [w.win(a, b, lo, hi, max(1, round((b - a) / pane)), 1, frame, glass) for a, b in R]; return w
+
+    # the offices, lower storey: cream walls, dark strips of windows under the eaves, a metal lip on the roof edge
+    w = strip(Wall(2183, 8, 1, 0, 1.06), 1.05, 2.15, (21.5, 32), (32.4, 41), (43, 51), glass=DG).win(15, 17.8, .95, 2.3, 2, 1, '#5a5a56', DG).door(5.4, 6.4, .1, 2.2, '#8b8477').door(2.2, 3.1, .1, 2.2, '#5f5a52', 1).box(1, 58.6, 2.62, 2.78, '#8b9092', 0, 1.05).box(7.4, 7.9, 1.2, 1.7, '#e6e4dc', .02, .05)
+    w.hedge(51, 56, 0, 1.2, '#3f5531', .4, 1.5)
+    w = Wall(2183, 10); w.panel(4.6, 12.2, .1, 2.75, '#5c5a55').win(1.2, 4.3, .8, 2.3, 2, 1, '#5a5a56', DG).win(12.6, 16.6, .8, 2.3, 3, 1, '#5a5a56', DG).win(5.2, 6.6, .15, 2.5, 1, 3, TR, DG).door(6.8, 7.8, .1, 2.4, '#7d7768', 1).door(7.9, 8.9, .1, 2.4, '#7d7768', 1).win(9.1, 10.5, .15, 2.5, 1, 3, TR, DG).door(21, 22, .1, 2.2, '#8b8477').box(0, 30.2, 2.6, 2.76, '#8b9092', 0, 1.05)
+    for x in (5.2, 10.6):
+        for o in (1.2, 1.55): w.box(x, x + .16, 0, 3.5, TR, o, o + .16).box(x + .45, x + .61, 0, 3.5, TR, o, o + .16)
+        w.box(x - .12, x + .74, 3.5, 3.72, TR, 1.05, 1.85).box(x + .02, x + .6, 3.72, 3.98, SH, 1.15, 1.75).box(x + .17, x + .45, 3.98, 4.2, SH, 1.3, 1.6).box(x - .1, x + .72, 0, .3, '#a8a69e', 1.05, 1.85, 'concrete')
+    w.box(5.9, 10.7, 2.8, 3.05, '#6a675f', 0, 1.6).hedge(1, 4.6, 0, 1.3, '#3f5531', .4, 1.5).hedge(12.4, 16.8, 0, 1.3, '#3f5531', .4, 1.5); SIGNS[2183, 10] = ['Public Offices']; w.sign(6.6, 9.4, 2.78, 3.2, 1.65)
+    strip(Wall(2183, 12), 1.05, 2.15, (2, 9), (11, 18), (20, 27)).box(0, 28.8, 2.55, 2.7, '#8b9092', 0, 1); strip(Wall(2183, 11), 1.05, 2.15, (4, 10), (14, 21)).box(0, 25.1, 2.55, 2.7, '#8b9092', 0, 1)
+    w = Wall(2183, 0).panel(.2, 6.3, 0, 2.7, '#3c4348').win(.4, 1.9, .1, 2.6, 1, 2, '#4a4a46', DG, .06).door(2.1, 3, .1, 2.1, '#6b4f42', 1).door(3.05, 3.95, .1, 2.1, '#6b4f42', 1).win(4.2, 6, .1, 2.6, 1, 2, '#4a4a46', DG, .06); SIGNS[2183, 0] = ['Police']; w.sign(2.2, 3.9, 2.2, 2.6, .1)
+    Wall(2183, 2, 3, 0, 1.2).win(8.1, 9.9, 1, 2.1, 1, 1, '#4a4a46', DG).box(3, 15.4, 2.5, 2.66, '#8b9092', 0, 1); strip(Wall(2183, 3), 1.05, 2.15, (4, 9), (13, 20)).box(0, 25.9, 2.55, 2.7, '#8b9092', 0, 1); strip(Wall(2183, 4), 1.05, 2.15, (2, 6), (8, 12)); Wall(2183, 5).panel(2, 11.7, .1, 2.7, '#8f8b80', 'metal'); strip(Wall(2183, 6), 1.05, 2.15, (3, 6),).door(9, 10, .1, 2.2, '#8b8477')
+    # and the upper storey, set back
+    for e, L in ((0, 68), (2, 68)): w = Wall(102183, e); X = [(2 + k * 8.15, 2 + k * 8.15 + 6.9) for k in range(8)]; strip(w, 5.25, 6.35, *(X if e else [q for q in X if not 48.5 < (q[0] + q[1]) / 2 < 56]), glass='#5f7480'); w.box(0, L, 6.85, 7.05, '#a9a497', 0, .1)
+    w = Wall(102183, 0).panel(49, 55.4, 5.1, 6.7, '#5f7480'); X = [(2 + k * 8.15, 2 + k * 8.15 + 6.9) for k in range(8)]; strip(w, 5.25, 6.35, *[q for q in X if not 48.5 < (q[0] + q[1]) / 2 < 56], glass='#5f7480').box(0, 68, 6.85, 7.05, '#a9a497', 0, .1); [w.box(a, a + .2, 5.1, 6.9, TR, .03, .14) for a in (48.9, 50.9, 53.2, 55.2)]
+    w.put('Y', 49.8, 54.6, 7.25, 8.95, '#4a3b33', 52.2, 'planks', 1, .05); [w.box(a, a + .12, 7.1, h, TR, 1, 1.1) for a, h in ((51.3, 8.4), (53, 8.4))]; w.box(49.4, 55, 7.02, 7.25, TR, 0, 1.12); strip(Wall(102183, 1), 5.25, 6.35, (2, 6.5), (9, 13.7), glass='#5f7480'); strip(Wall(102183, 3), 5.25, 6.35, (2, 6.5), (9, 13.7), glass='#5f7480')
+
+    # the old brick school: cream bands along the roof, high strips of glass, a pale kitchen block to the street
+    def bands(w, L, a=0): return w.box(a, L, 3.75, 4.35, FA, 0, .75).box(a, L, 4.45, 4.75, FA, 0, .35)
+    w = bands(Wall(202183, 1), 6.2).win(2, 5.9, 2.35, 3.1, 4, 1, '#d9d6cc', '#8fa3a8').win(2.5, 3.5, 1.3, 2, 1, 1, '#4a4440', DG).win(4.4, 5.4, 1.3, 2, 1, 1, '#4a4440', DG).door(.6, 1.4, .1, 2.2, '#4c4844').sign(1.5, 2.4, 1.5, 1.85, .06)
+    Wall(202183, 3).win(2.1, 4.3, 2.4, 3.2, 2, 1, WHITE, '#8fa3a8').box(0, 4.5, 4.35, 4.5, '#4a4440', 0, .1); Wall(202183, 7).win(1.8, 3.6, 2.4, 3.2, 1, 1, WHITE, '#8fa3a8').box(0, 4.4, 4.35, 4.5, '#4a4440', 0, .1); Wall(202183, 9).hedge(.6, 5, 0, 4.2, '#2f4327', .3, 1.7)
+    w = Wall(202183, 5, .7, 0, 1.3).box(.7, 17.3, 3.4, 4.75, CR, 0, .35, 'stucco').panel(.7, 17.3, 0, 3.4, '#a49e90').box(.7, 2.15, 0, 3.4, CR, 0, .35, 'stucco').box(6.5, 7.05, 0, 3.4, CR, 0, .35, 'stucco').box(15.8, 17.3, 0, 3.4, CR, 0, .35, 'stucco').panel(7.7, 9.6, .3, 2.3, '#39454b').box(.6, 17.35, 4.7, 4.85, '#5a5650', 0, .4).box(1.3, 1.5, 3.8, 4.05, '#55585a', .35, .5).box(16.6, 16.8, 3.8, 4.05, '#55585a', .35, .5).hedge(2.4, 6.3, 0, .8, '#3f5a34', .2, 1.1).win(10.5, 13.5, 1.2, 2.6, 2, 1, WHITE, DG)
+    w = bands(Wall(202183, 10), 15.9); w.panel(1.5, 15.9, 2.55, 3.75, '#2f3539'); [w.win(1.6 + k * 1.8, 3.3 + k * 1.8, 2.6, 3.7, 1, 1, '#8d8a82', DG) for k in range(8)]
+    w = bands(Wall(202183, 0), 35, 0); wins(w, 1.2, 2.6, ((3, 5, 2), (6.5, 8.5, 2)), glass=DG)
+    w = Wall(302183, 0).box(0, 15.4, 3.15, 3.35, '#4a4440', 0, .1)
+    for a in (2.3, 6.2, 10): w.box(a, a + .25, .1, 2.35, WHITE, .02, .1).box(a + 1.45, a + 1.7, .1, 2.35, WHITE, .02, .1).box(a, a + 1.7, 2.05, 2.35, WHITE, .02, .1).door(a + .3, a + .83, .15, 2, '#c9cdc9', 1).door(a + .87, a + 1.4, .15, 2, '#c9cdc9', 1)
+    SIGNS[302183, 0] = ['Community Center']; w.sign(12.6, 15, 2.2, 2.7, .1); w.hedge(-.3, 2.1, 0, 1.1, '#3f5531', .4, 1.4).hedge(4.2, 6, 0, 1, '#3f5531', .4, 1.4)
+    Wall(302183, 1).win(1.2, 2.2, 1.35, 2.05, 1, 1, '#4a4440', '#aab4b6').win(3.7, 4.6, 1.35, 2.05, 1, 1, '#4a4440', '#aab4b6').door(5.8, 6.7, .1, 2.2, '#4c4844').box(6.2, 6.4, 2.5, 2.7, '#f0e6c4', .02, .15).sign(2.4, 3.5, 1.5, 1.85, .06).box(0, 8, 3.15, 3.35, '#4a4440', 0, .1)
+    SIGNS[302183, 1] = ['Low Tide Sports Center']; SIGNS[202183, 1] = ['Snowcap Travel']
+    # the hall itself: brick up into the curve of the roof at both ends
+    for e, turn in ((0, 1), (2, -1)):
+        w = Wall(902183, e); n = 47
+        for k in range(n):
+            a = 23.4 * k / n; v = abs(a + 11.7 / n - 11.7); w.box(a, a + 23.4 / n + .01, 5.3, 9.15 - (21.3 - math.sqrt(21.3 ** 2 - v * v)), BRK, 0, .12, 'brick')
+        w.box(9.6, 12.6, 6, 6.9, '#a9adab', .12, .5)
+
+    # ---- 1380: a tall cream clapboard house of flats with brown shutters, an outside stair to the top floor and a deck
+    LOOK[1380] = dict(c='#bdb8a9', mt='siding', s='panel', tr=WHITE, rc='#66655f', en=None, bk=None); ST = '#6d5140'
+    w = Wall(1380, 1).door(2.6, 3.4, 5.1, 7.1, '#dfe0dc').box(3.9, 8.8, 4.7, 4.9, '#8a8278', 0, 1.4).rail(3.9, 8.7, 4.9, 5.8, '#8a8278', 1.35).put('L', 1, 3.95, 3, 4.75, '#8a8278', .2, 1.2).put('L', 1, 3.95, 3.95, 5.7, '#8a8278', .08, 1.3).door(5.6, 6.4, 1.6, 3.4, '#dfe0dc', 1).win(6.8, 8.4, 2.3, 3.3, 2, 1, WHITE, '#5d6a70').box(3.9, 8.8, 1.35, 1.55, '#8a6a4e', 0, 1.6).rail(3.9, 8.7, 1.55, 2.5, '#8a6a4e', 1.55).box(4, 4.35, 8.2, 8.7, '#3a3a3a', .02, .06)
+    for e in (0, 2): w = Wall(1380, e); wins(wins(w, 5.7, 7.1, ((1.1, 2.4, 2), (3.4, 4.4), (6, 6.9), (9, 10), (13.9, 15)), glass='#5d6a70'), 2.2, 3.6, ((1.1, 2.4, 2), (6, 7.2, 2), (13.9, 15)), glass='#5d6a70'); [w.box(x, x + .35, 5.6, 7.2, ST, .02, .07) for a, b in ((3.4, 4.4), (9, 10), (13.9, 15)) for x in (a - .42, b + .07)]
+    w = wins(wins(Wall(1380, 3), 5.7, 7.1, ((1.2, 2.4, 2), (5.8, 7, 2)), glass='#5d6a70'), 2.2, 3.6, ((1.2, 2.4, 2),), glass='#5d6a70').door(5.8, 6.7, .3, 2.4, '#dfe0dc')
