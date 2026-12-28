@@ -63,7 +63,7 @@ float fbm(vec2 p){return vn(p)*.5+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.2;}`;
 export class Materials {
   arch!: THREE.MeshStandardMaterial; depth!: THREE.MeshDepthMaterial;
   private g!: { d: THREE.DataArrayTexture; n: THREE.DataArrayTexture }; private blank!: THREE.DataTexture;
-  signs!: THREE.CanvasTexture; signCols = REGION.uw ? 10 : 12; signRows = REGION.uw ? 59 : 70;
+  signs!: THREE.CanvasTexture; signCols = REGION.uw ? 10 : 12; signRows = REGION.uw ? 59 : REGION.id === 'pa' ? 80 : 71;
 
   async load(aniso: number, signText: { n: string; f: number; look?: Shop }[]) {
     const [gd, gn, wd, wn] = await Promise.all([arr(GROUND, 1024, '', true, aniso), arr(GROUND, 512, '_n', false, 4), arr(LAYERS, 512, '', true, aniso), arr(LAYERS, 256, '_n', false, 4)]);
@@ -78,8 +78,8 @@ export class Materials {
   }
   private makeSigns(txt: { n: string; f: number; look?: Shop }[]) {
     if (txt.length > this.signCols * this.signRows) console.warn('More signs than the sheet holds', txt.length);
-    const c = document.createElement('canvas'); c.width = c.height = 4096; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 4096, 4096); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const cw = 4096 / this.signCols, ch = 4096 / this.signRows, F = ['900 42px "Arial Black",Impact', 'italic 700 46px Georgia', '700 44px "Trebuchet MS"', '600 44px "Segoe UI"', '700 42px "Courier New"', '800 46px Verdana'];
+    const c = document.createElement('canvas'); const H = REGION.id === 'pa' ? Math.round(4096 / 70 * this.signRows) : 4096; /* Port Angeles has more shops: the same cells, on a longer sheet */ c.width = 4096; c.height = H; const x = c.getContext('2d')!; x.fillStyle = '#000'; x.fillRect(0, 0, 4096, H); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    const cw = 4096 / this.signCols, ch = H / this.signRows, F = ['900 42px "Arial Black",Impact', 'italic 700 46px Georgia', '700 44px "Trebuchet MS"', '600 44px "Segoe UI"', '700 42px "Courier New"', '800 46px Verdana'];
     txt.forEach(({ n: t, f, look }, i) => { if (look) { x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); paintSign(x, look, cw, ch); x.restore(); return; } let h = 0; for (const q of t) h = (h * 31 + q.charCodeAt(0)) >>> 0; x.font = F[f >= 0 ? f : h % F.length]; const s = Math.min(1, (cw - 30) / x.measureText(t).width); x.save(); x.translate((i % this.signCols + .5) * cw, ((i / this.signCols | 0) + .5) * ch); x.scale(s, Math.min(1, s * 1.25)); x.fillText(f >= 0 || h % 3 ? t : t.toUpperCase(), 0, 3, (cw - 30) / s); x.restore(); });
     this.signs = new THREE.CanvasTexture(c); this.signs.format = THREE.RedFormat; this.signs.anisotropy = 8; this.signs.onUpdate = () => { c.width = c.height = 1; };
   }
@@ -169,15 +169,16 @@ ${SHOP}${GOODS}${MURAL_GLSL}${HOME_GLSL}`).replace('#include <map_fragment>', `
     m.customProgramCacheKey = () => 'arch'; return m;
   }
 
-  ground(t1: THREE.Texture, t2: THREE.Texture, t3: THREE.Texture, n: number, near: boolean, wild = false) {
+  /** site: the photograph to fade into far off, for ground that is not near Seattle. */
+  ground(t1: THREE.Texture, t2: THREE.Texture, t3: THREE.Texture, n: number, near: boolean, wild = false, site?: { glsl: string; map: THREE.Texture }) {
     const m = new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0 });
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, { t1: { value: t1 }, t2: { value: t2 }, t3: { value: t3 }, uG: { value: this.g.d }, uGN: { value: this.g.n }, uSz: { value: n }, ...U, ...PHOTOS, ...(near && REGION.realSea ? { seaX: SEA.seaX, seaT: SEA.seaT } : {}) });
+      Object.assign(s.uniforms, { t1: { value: t1 }, t2: { value: t2 }, t3: { value: t3 }, uG: { value: this.g.d }, uGN: { value: this.g.n }, uSz: { value: n }, ...U, ...(site ? { pN: { value: site.map } } : PHOTOS), ...(near && REGION.realSea ? { seaX: SEA.seaX, seaT: SEA.seaT } : {}) });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vL;varying vec3 vWP;varying vec3 vWN;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvL=position.xz/128.;vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;uniform sampler2D t1,t2,t3;uniform sampler2DArray uG,uGN;uniform float uSz,uWet,uTime,uNight;varying vec2 vL;varying vec3 vWP;varying vec3 vWN;float gRough;vec3 gN,gEm;
 ${NOISE}
-${PHOTO}${MEADOW}${wild ? CRAGS : ''}${FAR_SNOW}${near && REGION.realSea ? RINGS + 'uniform vec3 seaX;uniform float seaT;' : ''}
+${site?.glsl ?? PHOTO}${MEADOW}${wild ? CRAGS : ''}${FAR_SNOW}${near && REGION.realSea ? RINGS + 'uniform vec3 seaX;uniform float seaT;' : ''}
 vec4 gx,gy;
 void lay(float w,float l,float sc,vec3 tint,float rg,inout vec3 c,inout vec3 n,inout float r){if(w<.004)return;vec2 u=vWP.xz/sc;c+=w*textureGrad(uG,vec3(u,l),gx.xy/sc,gy.xy/sc).rgb*tint;${near ? 'vec3 q=textureGrad(uGN,vec3(u,l),gx.xy/sc,gy.xy/sc).xyz;n.xy+=w*(q.xy*2.-1.);r+=w*rg;' : 'r+=w*rg;'}}`)
         .replace('#include <map_fragment>', `{
@@ -195,6 +196,6 @@ void lay(float w,float l,float sc,vec3 tint,float rg,inout vec3 c,inout vec3 n,i
  n.xy*=1.-pud;${near && REGION.realSea ? 'if(pud*seaX.y>.01)n.xy+=rings(vWP.xz,seaT)*.8*pud*seaX.y*(1.-smoothstep(10.,40.,distance(vWP,cameraPosition)));' : ''}n=normalize(n);vec3 N=normalize(vWN);gN=normalize(vec3(1.,0.,0.)*n.x-vec3(0.,0.,1.)*n.y+N*n.z);${wild && CRAGS ? 'gN=normalize(mix(gN,ckN,ck));' : ''}gRough=r;diffuseColor.rgb=c;gEm=c*vec3(1.,.74,.45)*p.a*p.a*uNight*2.6;}`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gRough;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEm;').replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);');
     };
-    m.customProgramCacheKey = () => 'ground' + near + wild; return m;
+    m.customProgramCacheKey = () => 'ground' + near + wild + !!site; return m;
   }
 }

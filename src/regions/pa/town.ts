@@ -5,6 +5,7 @@ import { REGION } from '../../core/region';
 import { caper } from './caper';
 import { guide } from './guide';
 import { eggs } from './eggs/eggs';
+import { chess } from './chess/park';
 import { cab } from './duty';
 import { events } from './events';
 import { light } from './light/light';
@@ -30,15 +31,16 @@ import { jumping } from './planes/jumping';
 import { planes } from './planes/flying';
 import { paintball } from './paint/game';
 import { riders } from './planes/riders';
+import { jail } from './police/jail';
 
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
-export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, visit, events, finds, gather, yule, locals, boats, planes, riders, jumping, errands, eggs, lesson, paintball];
+export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, visit, events, finds, gather, yule, locals, boats, planes, riders, jumping, errands, eggs, lesson, paintball, chess];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); },
-  prompts(L: Prompt[]) { for (const t of THINGS) t.prompts?.(L); },
+  prompts(L: Prompt[]) { for (const t of THINGS) t.prompts?.(L); jail.prompts(L); /* last: in a cell nothing else is on offer */ },
   update(dt: number) { for (const t of THINGS) t.update?.(dt); },
 };
 /** Everything to draw on the minimap and the full map (src/ui/map.ts). Empty everywhere else. */

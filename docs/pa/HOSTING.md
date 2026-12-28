@@ -126,6 +126,7 @@ bash hosting/restore.sh pa-backup-key.txt ~/pa-backups/DATE-game.sql.gz.age
   docker compose exec game node server/moderate.js open 1a2b3c4d         # opens an address again, by the number a player was shown
   docker compose exec game node server/moderate.js dismiss ID            # nothing wrong
   docker compose exec game node server/moderate.js hold ID 365           # keeps a report past its 90 days; release ID ends that
+  docker compose exec game node server/moderate.js counts                # how many new players got how far
   docker compose exec game node server/moderate.js log                   # what you decided, and the keys to undo it with reopen
   ```
 
