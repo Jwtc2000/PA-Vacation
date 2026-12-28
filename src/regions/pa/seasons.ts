@@ -67,3 +67,9 @@ const LAWN: Record<Season, number[]> = { winter: [.60, .66, .66], spring: [1, 1,
 export const lawn = (s = season()): string => !s || LAWN[s][0] === 1 ? 'vec3(1.)' : `vec3(${LAWN[s].map(n => n.toFixed(2)).join()})`;
 /** What it multiplies the wild shrubs and ferns by. Many here are evergreen (salal, Oregon grape, sword fern), so they only dull and brown a little. */
 export const brush = (s = season()): THREE.Color | null => s === 'winter' ? new THREE.Color(.80, .68, .56) : s === 'autumn' ? new THREE.Color(1.12, .86, .56) : null;
+
+/** The original's drifting petals, leaves and bird flocks (src/world/ambience.ts), away from the campus: cherries shed only while they blossom, bare trees shed nothing, and its flocks, which circle fixed spots of the campus, stay there (the shore has its own gulls). */
+export function air(a: object, s = season()) {
+  if (REGION.uw) return; const q = a as { petals: { kinds: number[] }; leaves: { kinds: number[] }; birds: { mesh: THREE.Object3D } };
+  if (s !== 'spring') q.petals.kinds = []; if (s === 'winter') q.leaves.kinds = []; q.birds.mesh.removeFromParent();
+}
