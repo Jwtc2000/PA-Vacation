@@ -67,11 +67,15 @@ The [MIT License](LICENSE) covers the code of UW Simulator. It does not cover th
 | Port Angeles ferry, boats, docks and log trucks | Modelled in code for this game under made-up names; no outside models or textures. Docks and the ferry's route © OpenStreetMap contributors, ODbL, with the rest traced from USGS National Map imagery (public domain). Sailing times from the ferry line's published schedule. Shapes were drawn after photos on Wikimedia Commons by Gordon Leggett and Chris Light (CC BY-SA 4.0, CC BY 4.0); no photo is included | [src/regions/pa/fleet](src/regions/pa/fleet) |
 | Live weather in Port Angeles | National Weather Service observations (public domain); fallback [Weather data by Open-Meteo.com](https://open-meteo.com/), CC BY 4.0 | [src/regions/live.ts](src/regions/live.ts) |
 | Fonts | National Park, Overpass and Bricolage Grotesque, SIL Open Font License | npm packages `@fontsource-variable/*` |
+| Shop sign lettering | Letter shapes from Big Shoulders, Erica One, Gloock, Italiana, Libre Baskerville, Lora, Nothing You Could Do, Outfit, Smooch Sans and Work Sans, SIL Open Font License; the fonts and their licences are in `tools/fonts/` | Google Fonts |
+| Shop names in University Village and the University District | The names on the storefronts are trademarks of their owners and are used only to show the real place. No logo file is included; the lettering is set in the open fonts above. Those streets are on the original's campus map, which is not part of this game | not licensed, no endorsement |
 | Libraries | Their own licenses | [package.json](package.json) |
 
 **The secret car in this fork:** upstream's secret car model is all rights reserved and is not included here. `public/assets/models/x/uwfm.glb` is a repainted copy of a coupe from the "Generic passenger car pack" by Comrade1280 (CC BY 4.0), made by `tools/make_secret_car.mjs`. After merging from upstream, run that script again if the file changed.
 
 **The club wordmark in this fork:** upstream's Costco Club at UW wordmark is all rights reserved by that student club and is not included here. `public/assets/tex/costco_club_logo.webp` is a plain grey square made by `tools/pa/blank_reserved.mjs`, kept only so that upstream's code finds a file; the mission that shows it is switched off in this game. After merging from upstream, run that script again if the file changed.
+
+
 
 **The club crest in this fork:** upstream's Peaks and Professors UW crest is all rights reserved by that student club and is not included here. `public/assets/tex/pnp_logo.webp` is a plain grey square made by `tools/pa/blank_reserved.mjs`, kept only so that upstream's code finds a file; the mission that shows it is switched off in this game. After merging from upstream, run that script again if the file changed.
 
