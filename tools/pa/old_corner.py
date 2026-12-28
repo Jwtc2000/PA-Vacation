@@ -106,6 +106,7 @@ def walls(Wall, W, long, up, plain, slab, dot):
 def main():
     """Clears the lot, gives it its asphalt, cars and shops, and lists the five outlines for make_buildings.py."""
     from shapely.geometry import Point, Polygon
+    from shared_lists import save
     J = 'tools/regions/pa-outlines.json'; D = json.load(open(J, encoding='utf8')); lot = Polygon([world(*q) for q in LOT]); n = 0; moved = []
     for i, (u0, u1, v0, v1) in BOXES.items(): s, e, c, rc = NEW[i]; D['new'][str(i)] = {'s': s, 'e': e, 'c': c, 'rc': rc, 'p': [v for q in ((u0, v0), (u0, v1), (u1, v1), (u1, v0)) for v in world(*q)]}
     open(J, 'w', encoding='utf8').write('{\n' + ',\n'.join(json.dumps(k) + ':' + ('{\n' + ',\n'.join(f'"{i}":' + json.dumps(v, separators=(',', ':')) for i, v in x.items()) + '}' if isinstance(x, dict) else json.dumps(x, separators=(',', ':'))) for k, x in D.items()) + '}\n')      # the same layout as read_buildings.py writes
@@ -128,7 +129,7 @@ def main():
     P = 'public/data-pa/pois.json'; S = json.load(open(P, encoding='utf8')); have = {s['n'] for s in S}
     for name, (i, u, v, du, dv) in SHOPS.items():
         if name not in have: x, z = world(u, v); S.append({'n': name, 'k': 'trade', 'b': i, 'x': x, 'z': z, 'nx': round(du * a - dv * b, 3), 'nz': round(du * b + dv * a, 3), 'uw': 0})
-    json.dump(S, open(P, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False); print(n, 'chunks cleared,', len(SHOPS), 'shops')
+    save(P, S); print(n, 'chunks cleared,', len(SHOPS), 'shops')
 
 
 if __name__ == '__main__': main()
