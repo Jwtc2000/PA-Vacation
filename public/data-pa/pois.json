@@ -149,9 +149,9 @@
 {"n":"Otter Hair Studio","k":"trade","b":3280,"x":-88.629,"z":605.426,"nx":0.852,"nz":0.524,"uw":0},
 {"n":"Ferry Dock Church","k":"trade","b":11044,"x":-94.989,"z":667.464,"nx":0.527,"nz":-0.85,"uw":0},
 {"n":"Barnacle Salon","k":"trade","b":2948,"x":-3.51,"z":986.16,"nx":0.53,"nz":-0.848,"uw":0},
-{"n":"Rain Barrel Salon","k":"trade","b":2957,"x":-65.691,"z":946.109,"nx":0.53,"nz":-0.848,"uw":0},
-{"n":"Alder Eye Care","k":"trade","b":2957,"x":-73.073,"z":943.762,"nx":0.528,"nz":-0.849,"uw":0},
-{"n":"Seastack Fitness","k":"trade","b":2957,"x":-63.008,"z":952.099,"nx":0.53,"nz":-0.848,"uw":0},
+{"n":"Rain Barrel Salon","k":"trade","b":102957,"x":-66.879,"z":945.367,"nx":0.53,"nz":-0.848,"uw":0},
+{"n":"Alder Eye Care","k":"trade","b":102957,"x":-72.436,"z":944.158,"nx":0.528,"nz":-0.849,"uw":0},
+{"n":"Seastack Fitness","k":"trade","b":102957,"x":-61.905,"z":952.788,"nx":0.53,"nz":-0.848,"uw":0},
 {"n":"Ferry Dock Scoops","k":"trade","b":3170,"x":-44.843,"z":904.66,"nx":-0.847,"nz":-0.531,"uw":0},
 {"n":"Osprey Pet Grooming","k":"trade","b":6063,"x":-2454.277,"z":537.945,"nx":0.53,"nz":-0.848,"uw":0},
 {"n":"Hemlock Church","k":"trade","b":6367,"x":-2511.845,"z":507.628,"nx":0.53,"nz":-0.848,"uw":0},
@@ -761,7 +761,7 @@
 {"n":"Trillium Law Office","k":"trade","b":4052,"x":422.994,"z":1224.067,"nx":-0.528,"nz":0.85,"uw":0,"lu":1},
 {"n":"Gull Clinic","k":"trade","b":4052,"x":466.067,"z":1231.936,"nx":0.849,"nz":0.528,"uw":0,"lu":1},
 {"n":"Starfish Financial","k":"trade","b":4160,"x":309.583,"z":1154.492,"nx":-0.519,"nz":0.855,"uw":0,"lu":1},
-{"n":"Sea Otter Offices","k":"trade","b":4192,"x":-75.283,"z":640.406,"nx":-0.851,"nz":-0.525,"uw":0,"lu":1},
+{"n":"Sea Otter Offices","k":"trade","b":4192,"x":-71.262,"z":633.887,"nx":-0.851,"nz":-0.525,"uw":0,"lu":1},
 {"n":"Pebble Realty","k":"trade","b":4339,"x":-424.248,"z":1378.673,"nx":-0.221,"nz":0.975,"uw":0,"lu":1},
 {"n":"Salmonberry Counseling","k":"trade","b":4339,"x":-430.1,"z":1377.349,"nx":-0.221,"nz":0.975,"uw":0,"lu":1},
 {"n":"Low Tide Cannabis","k":"trade","b":4409,"x":-980.144,"z":-412.859,"nx":0.534,"nz":-0.846,"uw":0,"lu":1},
@@ -831,5 +831,5 @@
 {"n":"Salmonberry Chiropractic","k":"trade","b":1706,"x":-596.025,"z":574.519,"nx":-0.847,"nz":-0.532,"uw":0,"lu":1},
 {"n":"Lantern Car Rental","k":"trade","b":1707,"x":-566.367,"z":592.426,"nx":-0.52,"nz":0.854,"uw":0,"lu":1},
 {"n":"Sea Otter Realty","k":"trade","b":2608,"x":-347.297,"z":785.928,"nx":-0.849,"nz":-0.529,"uw":0,"lu":1},
-{"n":"Sandpiper Hearing Center","k":"trade","b":2957,"x":-57.92,"z":955.279,"nx":0.53,"nz":-0.848,"uw":0,"lu":1}
+{"n":"Sandpiper Hearing Center","k":"trade","b":102957,"x":-57.75,"z":955.385,"nx":0.53,"nz":-0.848,"uw":0,"lu":1}
 ]
