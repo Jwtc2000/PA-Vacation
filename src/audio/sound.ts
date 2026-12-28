@@ -1,7 +1,7 @@
 /** Every sound is a recording (sources in assets/credits.json). A sound without a recording stays silent; the exceptions are the music made in code for the SAE DJ (edm.ts) and the car engine (engine.ts). */
 import { G } from '../core/ctx';
 import { REGION } from '../core/region';
-import { EDM_LEN, renderEdmLoop } from './edm';
+import { EDM_GAIN, EDM_LEN, renderEdmLoop } from './edm';
 import { heard } from '../settings/captions';
 import { BASE_RPM, renderEngineLoop } from './engine';
 import { Bag } from './variety';
@@ -71,6 +71,18 @@ export class Sound {
   /** Siddarth: falling from the sky, landing, taking off, rushing past, eye beams, a car leaving the ground. */
   hero(n: 'fall' | 'boom' | 'launch' | 'whoosh' | 'laser' | 'creak') {
     if (n === 'boom') { this.smp('rage_boom', .75, undefined, 1.1); this.smp('impact_heavy', 1); this.smp('crash', .5, undefined, 1, .06, .15); } else if (n === 'fall') this.smp('hero_whoosh', 1.2, undefined, .6); else if (n === 'laser') this.smp('hero_laser', 1, undefined, 1, .02, 0, 2.1); else this.smp('hero_' + n);
+  }
+  /** Wind in the ears of someone who flies fast, 0 to about 1.3. */ rush = 0; private shotT = 0;
+  /** The flying suit and the ships: a repulsor, a ship's gun (v: how near), a beam switching on, the suit powering up. */
+  suit(n: 'shot' | 'foe' | 'beam' | 'charge', v = 1) {
+    const c = this.ctx; if (!c) return; if (n === 'shot' || n === 'foe') { if (c.currentTime - this.shotT < .05) return; this.shotT = c.currentTime; }
+    if (n === 'shot') { this.smp('hero_laser', .42, undefined, 2.3, .08, 0, .05); this.smp('punch', .3, undefined, 1.7, .1); } else if (n === 'foe') this.smp('hero_laser', .5 * v, undefined, .8, .1, 0, .12); else if (n === 'beam') { this.smp('drone', .9, undefined, 1.6, .02, 0, 2.6); this.smp('hero_laser', .3, undefined, .45, .02, 0, 1.8); } else { this.smp('hero_launch', .5, undefined, 1.7, .02); this.smp('roy_ping', .5, undefined, .7, 0, .5); }
+  }
+  private drum = 0; private step = 0;
+  /** Battle drums under a mission, scheduled a little ahead of time so they never drift. k: 0 silent, 1 a slow pulse, 2 the whole line. */
+  drums(k: number) {
+    const c = this.ctx, m = this.bus.music, S = 60 / 138 / 2; if (!c || c.state !== 'running' || k <= 0) { this.step = 0; return; } if (this.drum < c.currentTime) { this.drum = c.currentTime + .05; }
+    while (this.drum < c.currentTime + .25) { const i = this.step++ % 32, at = this.drum - c.currentTime, p = (n: string, v: number, r: number) => this.smp(n, v, m, r, .015, at); if (i === 0) { p('rage_boom', .8, .8); p('drone', .7, 1); } if (k >= 2) { if ([0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 26, 28, 30, 31].includes(i)) p('impact_heavy', i % 8 ? .28 : .6, i % 8 ? 1.5 : 1.05); if (i % 8 === 4) p('punch', .8, .7); if (i % 2) p('chess_knock', .3, .6); } else if (i % 8 === 0 || i % 8 === 3) p('heartbeat', i % 8 ? .5 : .9, .9); this.drum += S; }
   }
   /** Husk. Every sound he makes is a dog sound. */
   dog(n: 'bark' | 'howl' | 'whine' | 'pant' | 'sniff', v = 1) { this.smp('dog_' + n, v, undefined, 1, n === 'bark' ? .05 : .02); }
@@ -148,8 +160,10 @@ export class Sound {
       s.start(0, ((phase % EDM_LEN) + EDM_LEN) % EDM_LEN);
       this.edmNode = { s, f, p, g };
     }
-    const t = c.currentTime;
-    this.edmNode.g.gain.setTargetAtTime(v * .9, t, .1);
+    const t = c.currentTime, mb = this.bus.music.gain.value;
+    // Cap pre-master gain so maxed music/master sliders and stereo-panner summing do not clip.
+    const g = mb > 0 ? Math.min(EDM_GAIN, 1.15 / (mb * (1 + Math.sin(Math.abs(pan) * Math.PI / 2)))) : 0;
+    this.edmNode.g.gain.setTargetAtTime(v * g, t, .1);
     this.edmNode.f.frequency.setTargetAtTime(cutoff, t, .12);
     this.edmNode.p.pan.setTargetAtTime(pan, t, .08);
   }
@@ -192,8 +206,8 @@ export class Sound {
     const c = this.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime, k = G.world.sky, y = G.player.p, n = this.pa ? 0 : G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 22 ? 1 : 0), 0);
     if (t - this.rollT > .12) for (const q of ['roll_bike', 'roll_scooter', 'roll_board', 'skid']) this.level(q, 0, 0, .06); if (this.eng && t - this.engT > .15) { const e = this.eng; e.g.gain.setTargetAtTime(0, t, .15); e.s.stop(t + 1); this.eng = undefined; } if (this.dance && t - this.danceT > .4) { this.end(this.dance); this.dance = undefined; } if (this.edmNode && (t - this.edmT > .35 || this.mg >= 0)) { this.end(this.edmNode); this.edmNode = undefined; }
     if (this.pa) { this.pa.update(dt); if (this.mg >= 0) this.el?.pause(); else this.seq(); return; }
-    this.level('rain', k.cur.rain * .8); const hush = 1 - .55 * Math.max(k.cur.snow, U.uSnow.value) /* snow swallows sound */; this.level('wind', .25 + k.cur.cloud * .3); this.level('crowd', Math.min(.8, n * .05)); const ave = Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330; this.level('city', (ave ? .75 : .22) * hush); this.level('birds', k.night > .5 || k.cur.rain > .4 || k.cur.snow > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 && hush === 1 ? .4 : 0);
+    this.level('rain', k.cur.rain * .8); const hush = 1 - .55 * Math.max(k.cur.snow, U.uSnow.value) /* snow swallows sound */; this.level('wind', .25 + k.cur.cloud * .3 + this.rush * 1.5, .9 + this.rush * .5); const afar = !!G.mission?.hour; this.level('crowd', Math.min(.8, n * .05)); const ave = Math.abs(y.x + 572) < 60 || Math.abs(y.x + 430) < 40 || y.z < -330; this.level('city', afar ? 0 : (ave ? .75 : .22) * hush); this.level('birds', k.night > .5 || k.cur.rain > .4 || k.cur.snow > .4 ? 0 : ave ? .12 : .5); this.level('night', k.night > .5 && k.cur.rain < .3 && hush === 1 ? .4 : 0);
     this.level('fountain', REGION.uw ? Math.max(0, 1 - Math.hypot(y.x + 161, y.z - 464) / 85) ** 1.6 : 0 /* Drumheller Fountain is on the campus */); this.level('lake', Math.max(0, 1 - Math.max(0, y.y - 5) / 8) * .6);
-    this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
+    this.bird -= dt; if (this.bird < 0) { this.bird = 9 + Math.random() * 22; if (k.night < .5 && !afar) this.smp(Math.random() < (y.z > 600 ? .6 : .15) ? 'gull' : 'crow', .25 + Math.random() * .4, this.bus.amb, 1, .08); } if (this.mg >= 0) this.el?.pause(); else this.seq();
   }
 }
