@@ -22,7 +22,7 @@ import { ShapeUtils, Vector2 } from 'three';
 import { flares, widthAt } from '../regions/pa/taper';
 import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta, type ChunkData, type BData, type RData, type AData } from './types';
 import { Geo, Col, rgb, casters, type V3, type GeoOut } from './geo';
-import { toned, yardFence } from '../regions/pa/fences';
+import { isYardFence, toned, yardFence } from '../regions/pa/fences';
 import { STYLES, SID, LAYERS, PLAIN, GLASS, SIGN, layer, bays } from './spec';
 import { Dresser, dress, looks } from './ave';
 import { sides, fronts, hasFront } from './ud/shops';
@@ -417,8 +417,8 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
       const [ax, az] = q[i], [bx, bz] = q[i + 1], L = Math.hypot(bx - ax, bz - az); if (L < .1) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, n = Math.ceil(L / 2.4), s = L / n;
       for (let k = 0; k < n; k++) {
         const x = ax + ux * s * (k + .5), z = az + uz * s * (k + .5), y = Math.min(T.at(x - ux * s / 2, z - uz * s / 2), T.at(x + ux * s / 2, z + uz * s / 2));
-        if (w.k === 'wall') { g.set(P('concrete'), [172, 167, 156]); g.box(x, y - .5, z, s, w.h + .5, .3, ux, uz); g.set(P('concrete'), [190, 186, 176]); g.box(x, y + w.h, z, s, .08, .38, ux, uz); col?.box(x, y - .5, z, s, w.h + .6, .3, ux, uz); }
-        else if (w.k === 'board' || w.k === 'link' || w.k === 'picket') yardFence(w.k, g, fences, near, x, z, ux, uz, s, w.h, y, w.t !== undefined ? toned(w.t) : w.p[0] + w.p[1]);
+        if (w.k === 'wall') { if (w.t) g.set(P(w.t === 1 ? 'brick' : 'rubble'), w.t === 1 ? [150, 92, 76] : [158, 152, 140]); else g.set(P('concrete'), [172, 167, 156]); g.box(x, y - .5, z, s, w.h + .5, .3, ux, uz); g.set(P('concrete'), [190, 186, 176]); g.box(x, y + w.h, z, s, .08, .38, ux, uz); col?.box(x, y - .5, z, s, w.h + .6, .3, ux, uz); }
+        else if (isYardFence(w.k)) yardFence(w.k, g, fences, near, x, z, ux, uz, s, w.h, y, w.t !== undefined ? toned(w.t) : w.p[0] + w.p[1]);
         else if (w.k === 'fence') { g.set(P('metal'), [62, 66, 68]); g.box(x - ux * s / 2, y - .2, z - uz * s / 2, .07, w.h + .25, .07, ux, uz); for (const f of [.12, .95]) g.box(x, y + w.h * f, z, s, .05, .04, ux, uz, true); for (let e = 0; e < 8; e++) g.box(x + ux * s * ((e + .5) / 8 - .5), y + w.h * .12, z + uz * s * ((e + .5) / 8 - .5), .022, w.h * .85, .022, ux, uz); col?.wall(x - ux * s / 2, z - uz * s / 2, x + ux * s / 2, z + uz * s / 2, y - .5, y + w.h); }
         else { for (let e = 0; e < 3; e++) scatter.push(0, x + ux * s * (e / 3 - .33), z + uz * s * (e / 3 - .33), w.h * 1.05, hash(x | 0, e) * 6); col?.box(x, y, z, s, w.h, .6, ux, uz); }
       }
