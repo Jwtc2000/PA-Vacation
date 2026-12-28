@@ -9,10 +9,16 @@ DARK, WHITE, BLACK, GLASS = '#2b2d2e', '#e4e2db', '#1f2122', '#434d52'
 LOOK, SIGNS = {}, {}
 SHRUBS = {(4451, 0): ((1.7, 1.2, 2.5, 1.5), (7.4, 1.2, 2.1, 1.3), (12.6, 1.2, 2.5, 1.6)), (1290, 3): ((2.4, 1, 1.1, .8), (4.2, 1, 2, .8)), (1291, 3): ((4.2, 1.2, 2.3, 1), (2.5, .9, .6, .8))}      # bushes: along the wall, out from it, height, half width
 LAWN = {11011, 111011, 3254, 3265, 103265, 203265, 3869, 470, 100470, 200470, 300470, 471, 100471, 1692, 3234, 3257, 3258, 17, 100017, 200017, 300017, 181, 204, 227, 237, 251, 1245, 1254, 201254, 1290, 101290, 1291, 1587, 3871, 103871, 203871, 4017, 4018, 4248, 4249, 4254, 104254, 4259, 4810, 104810, *(i + 2195 for i in range(0, 700000, 100000))}      # grass or beds up to the walls
-BOARDS = {'siding': 18, 'planks': 1}        # boards as `sd` in src/regions/pa/walls.ts has them: 18 cm high, or upright
+BOARDS = {'siding': 16, 'planks': 1}        # boards as `sd` in src/regions/pa/walls.ts has them: 16 cm high (from 17 up two in five get the joints of shakes), or upright
 # One outline where the lidar has parts of different heights, or a canopy on posts: the building, the middle and the direction of its own frame, and for each part its number (0: the building itself), its corners (a number: that corner of the old outline) and what it has of its own.
 OCT = lambda u, v, r: [(round(u + r * math.cos(math.radians(a)), 2), round(v + r * math.sin(math.radians(a)), 2)) for a in range(202, -158, -45)]        # an eight-sided tower
 PARTS = {
+    3170: ((-36, 909), (.8467, .5321), [(0, [0, (-8, -.7), (-8, 10.9), (-.2, 10.9)], dict(e=5.9)), (103170, [(-.2, 9), (9.2, 9), 4, 5, 0], dict(e=5.9)),
+        (203170, [(-8, .3), (-9.8, .3), (-9.8, 7.1), (-8, 7.1)], dict(e=2.7, roof=[[-8, 3.7, 7.4, 4.2, 1, 3.6, 0, 2.7]])), (303170, [(.1, -2.7), (-4.5, -2.7), (-4.5, -.7), (.1, -.7)], dict(e=2.7, roof=[[-2.2, -.7, 5.2, 4.6, 0, 3.6, 0, 2.7]]))]),
+    2552: ((57, 1052), (.8482, .5297), [(0, [0, (-11.3, -2.4), 6, 7], dict(e=2.83, roof=[[-.6, 4.6, 14.9, 22.4, 1, 6.35, 0, 2.83]])), (102552, [(5.8, -2.4), 2, 3, (-5.6, -2.4)], dict(e=2.7, roof=[[.1, -2.6, 6.4, 12.6, 1, 4.7, 0, 2.7]]))]),
+    11021: ((56, 463), (.8503, .5263), [(0, [0, 1, 2, 3, 4, 5, 6, (-1.1, 1.2), (-7.2, 1.2), (-7.2, 11.7), 14, 15], dict(e=4.89, roof=[[5.8, 2.4, 19.8, 13.4, 0, 9.8, 0, 7.9], [4.4, -9, 22, 12.8, 1, 9.75, 0, 8.1], [-3.8, 4.7, 8.4, 14.2, 0, 7.5, 0, 5.2], [7, 9, 8.6, 5.8, 1, 7.6, 0, 6.9], [4.6, 8.6, 19.2, 6.4, 0, 6.3, 0, 5.4]])),
+        (111021, [(-4.6, -3.4), (-10, -3.4), (-10, 1.6), (-4.6, 1.6)], dict(s='canopy', e=4.7, roof=[[-7, -.9, 7, 6.6, 0, 6, 0, 4.75]]))]),
+    1486: ((14, 1429), (.154, .9881), [(0, [(-5.2, 7), (4.7, 7), 2, 3, 4, 5, 6, 7], dict(e=3.47))]),
     2957: ((-68, 952), (.8479, .5302), [(0, [(17.95, -.6), (-7.3, -.6), (-7.3, 10.9), 7], dict(e=7.3, roof=[[5.8, 5.3, 27, 12.6, 0, 9.3, 0, 7.3]])),
         (102957, [0, 1, 2, 3, 4, 5, 6, (-7.3, 10.9), (-7.3, -.6), (17.95, -.6)], dict(e=3.9, roof=[[8.5, -.6, 19.6, 6.8, 0, 4.95, 0, 4.1], [-4.4, -.6, 15.2, 12.4, 0, 4.95, 1, 3.5], [-7.3, 5, 13, 9.4, 1, 4.95, 0, 3.8]]))]),
     3284: ((-33, 658), (.8466, .5322), [(0, [0, (6, -1.8), (-5.1, -1.8), 3], dict(e=5.9, roof=[[1, 3.3, 11.8, 9, 0, 8, 0, 5.9], [-2.5, 3, 9.8, 5.6, 1, 8.05, 0, 5.9]])), (103284, [(6, -1.8), 1, 2, (-5.1, -1.8)], dict(e=3, roof=[[.45, -1.8, 11.6, 11.2, 0, 4.8, 0, 3]]))]),
@@ -58,7 +64,7 @@ PARTS = {
 
 
 # Trees that are of another kind in the photos (0 broadleaf, 1 evergreen, 3 a round bush), or not there at all: where one stands, then its kind, height and half width
-TREES = {(-60.5, 949.5): (3, 2.4, 1.3), (-172.18, 542.6): (), (-140.5, 701.5): (0, 9.2, 4), (-406.5, -53.5): (), (-458.5, -33.5): (), (-619.09, 247.49): (0, 6.6, 2.6), (-630.4, -331.7): (0, 6.6, 2.2)}
+TREES = {(1.5, 1435.5): (), (-8.5, 1433.5): (), (-7.94, 1437.2): (), (22.5, 1011.5): (), (-49.5, 906.5): (), (-60.5, 949.5): (3, 2.4, 1.3), (-172.18, 542.6): (), (-140.5, 701.5): (0, 9.2, 4), (-406.5, -53.5): (), (-458.5, -33.5): (), (-619.09, 247.49): (0, 6.6, 2.6), (-630.4, -331.7): (0, 6.6, 2.2)}
 
 
 def trees(C):
@@ -166,7 +172,7 @@ def lamps(w, L, h, c=BLACK, t=.2, tall=.35):
 
 
 def walls(Wall):
-    eighth(Wall); banks(Wall); school(Wall); cherry(Wall); hill(Wall); flats(Wall); valley(Wall); pine(Wall); laurel(Wall); pool(Wall); civic(Wall); seventh(Wall); vine(Wall); band(Wall)
+    eighth(Wall); banks(Wall); school(Wall); cherry(Wall); hill(Wall); flats(Wall); valley(Wall); pine(Wall); laurel(Wall); pool(Wall); civic(Wall); seventh(Wall); vine(Wall); band(Wall); salon(Wall)
 
 
 def eighth(Wall):
@@ -1510,3 +1516,77 @@ def band(Wall):
     w.panel(4.7, 6.65, .15, 2.55, '#e8e8e4').win(4.75, 5.05, .7, 2.4, 1, 5, WHITE, GL, .08).win(6.3, 6.6, .7, 2.4, 1, 5, WHITE, GL, .08).door(5.2, 6.1, .2, 2.4, '#efefec').gable(4.3, 7.05, 2.7, 3.5, GH, 5.67, .95, '#4a4b4c', WHITE).box(4.6, 6.8, 0, .15, '#a8a69e', 0, 1.1, 'concrete').hedge(3.3, 4.5, 0, 1.6, '#4c5e36', .3, 1.2)
     Wall(3284, 2).win(.4, 2.4, 1.6, 2.7, 2, 1, WHITE, GL).win(3.9, 4.9, 4.6, 5.4, 1, 2, WHITE, GL).win(6.4, 7.5, 2, 3.2, 1, 2, WHITE, GL)
     wins(wins(Wall(3284, 0), 1.3, 2.7, ((1.4, 2.4), (5.2, 6.2)), glass=GL), 4.2, 5.4, ((1.4, 2.4), (5.2, 6.2)), glass=GL)
+
+
+def salon(Wall):
+    """Two boarded offices side by side, a dentist, a hair salon, a brewery, a bakery, an old red barn, a timbered office and the brick flats beside it."""
+    # ---- 3170: a leaf-green board building with a deep band round the top and lean-to window bays, and a taupe one behind it with a gallery stair
+    GL = '#5d6a70'; GN, TP, BR = '#6fa46a', '#9c8f83', '#3b322c'; G2 = '#7d8784'
+    for i in (3170, 203170, 303170): LOOK[i] = dict(c=GN, mt='siding', s='panel', tr=BR, rc='#46403b', en=None, bk=None)
+    LOOK[3170] |= dict(e=5.9, flat=1); LOOK[103170] = dict(c=TP, mt='siding', s='panel', tr='#5f564e', rc='#8d8a84', e=5.9, flat=1, en=None, bk=None)
+    def tall(w, X, lo, hi, cut=.45): [w.win(a, b, lo, lo + cut, 2, 1, WHITE, G2).win(a, b, lo + cut, hi, 1, 1, WHITE, G2) for a, b in X]; return w
+    w = Wall(3170, 0, -.3, 0, 1).box(-.3, 7.8, 5.15, 6.6, lit(GN, 1.05), 0, .5, 'siding').box(-.3, 7.8, 4.98, 5.15, BR, 0, .52); wins(w, 4.05, 4.75, ((.4, 1.25), (1.35, 2.4), (2.5, 3.6)), glass=G2); tall(tall(w, ((4.75, 6), (6.1, 6.85)), 3.2, 4.8), ((4.75, 6), (6.1, 6.85)), .9, 2.5); [w.box(a, a + .16, .1, 5, BR, .02, .1) for a in (4.55, 7)]
+    w = Wall(3170, 1, 1, 0, 1.06).box(1, 11.95, 5.15, 6.6, lit(GN, 1.05), 0, .5, 'siding').box(1, 11.95, 4.98, 5.15, BR, 0, .52); wins(w, 3.95, 4.9, ((2, 3.4, 2), (3.5, 4.9, 2), (5.2, 6.4, 2), (6.5, 7.9, 2), (8.3, 10.5, 3)), glass=G2).box(9.3, 11.9, 3.35, 3.55, BR, 0, .9).door(9.85, 10.7, .3, 2.4, '#b8402f', 1).win(9.4, 9.8, .3, 2.4, 1, 1, BR, G2); [w.box(a, a + .16, .1, 5, BR, .02, .1) for a in (1.85, 5, 8.1)]
+    w = Wall(3170, 2, -.4, 0, .907).box(-.4, 8.2, 5.15, 6.6, lit(GN, .95), 0, .5, 'siding').box(-.4, 8.2, 4.98, 5.15, BR, 0, .52); X = ((1, 2.75), (2.85, 4.5), (4.8, 5.85), (6, 7.95)); tall(tall(w, X, 3.05, 4.85), X, .3, 2.1); w.box(4.58, 4.75, .1, 5, BR, .02, .1).hedge(3.8, 8, 0, 1.1, '#3f5230', .5, 1.6)
+    tall(Wall(203170, 1, 2, 0, .93), ((2.15, 3.75), (3.85, 5.45), (5.6, 7.2), (7.3, 8.9)), .45, 2.35).box(2, 9.3, 2.6, 2.75, BR, 0, .1); tall(Wall(203170, 0), ((.3, 1.5),), .5, 2.2); SIGNS[203170, 1] = ['Sea Otter Bakery']; Wall(203170, 2)
+    w = tall(Wall(303170, 0, -1.6, 0, .745), ((.2, 1.5), (1.6, 2.9), (3, 4.3)), .45, 2.35).panel(-1.1, 0, .05, 2.35, '#4a332c', 'brick').box(-1.6, 4.6, 2.6, 2.75, BR, 0, .1); SIGNS.pop((203170, 1))
+    w = wins(Wall(103170, 1), 4.05, 5.05, ((5.7, 7.5, 1), (9.3, 11.1, 3), (12.7, 14.7, 3), (16, 18.3, 3)), glass=GL).box(0, 19.1, 5.15, 6.6, TP, 0, .6, 'siding').panel(7.9, 18.6, .1, 2.6, '#6b6259').hedge(0, 15.5, 0, 3.6, '#33472c', .6, 1.6); wins(w, 1, 2.4, ((16, 18.3, 3),), glass=GL); [w.box(a, a + .24, 0, 5.15, '#dcd9d0', .1, .34) for a in (7.7, 11.3, 14.9, 18.4)]
+    w = Wall(103170, 2, 1, 0, 1.26).box(1, 8.2, 5.05, 6.5, TP, 0, 1.3, 'siding').panel(1.8, 8.1, 3.5, 5.05, '#4d463f').door(4.9, 5.6, 2.95, 4.9, '#d9d6cc').box(4.5, 8.15, 2.75, 2.95, TP, 0, 1.25).box(4.5, 8.15, 2.95, 4, TP, 1.15, 1.25, 'siding').box(8.05, 8.15, 2.95, 4, TP, 0, 1.25, 'siding').box(6.4, 6.75, 1.4, 1.8, '#8b8984', .02, .15)
+    w.put('L', 1.2, 4.5, .1, 2.95, '#b3a99b', .22, 1.15).put('L', 1.2, 4.5, 1, 3.85, '#b3a99b', .08, 1.2).put('L', 1.2, 4.5, .6, 3.45, '#b3a99b', .06, 1.2); [w.box(1.4 + k * .5, 1.9 + k * .5, .2 + k * .44, .27 + k * .44, '#a59b8d', .3, 1.1) for k in range(6)]; w.box(1.75, 1.9, 0, 5.05, WHITE, .02, .12).box(8.05, 8.15, 0, 2.8, WHITE, 1.1, 1.22)
+    w = wins(Wall(103170, 3).panel(0, 9.4, 0, 6.6, TP, 'siding'), 4.1, 4.95, ((2.9, 4, 2), (5.8, 6.9, 2), (8.1, 9.2, 2)), glass=GL).box(0, 9.4, 6.4, 6.62, '#7d7268', 0, .06).box(.05, .2, .1, 6.4, WHITE, .02, .08)
+    w = Wall(103170, 0).box(0, 9.4, 5.15, 6.6, TP, 0, .7, 'siding').panel(2.4, 9.3, .1, 2.7, '#5d554d'); wins(w, 3.75, 5.05, ((3, 4.3, 2), (5, 6.6, 2), (6.8, 8.4, 2)), glass='#3a4146'); wins(w, .9, 2.4, ((5, 6.4, 2), (6.8, 8.4, 2)), glass=GL); [w.box(a, a + .2, 0, 5.15, WHITE, .1, .3) for a in (2.6, 4.6, 9)]
+    w.hedge(.2, 2, 0, 3, '#42592f', .5, 1.6).hedge(3, 5.6, 0, 2.6, '#566b35', .5, 1.6); SIGNS[103170, 0] = ['Ferry Dock Scoops']; w.sign(5.9, 8.2, 5.55, 6.15, .72)
+
+    # ---- 2552: the dentist's: pinkish-brown boards under one wide low gable, white barge boards, a glazed gable set before it with a smaller one over the door
+    PK, RB = '#918480', '#6e4a42'
+    for i in (2552, 102552): LOOK[i] = dict(c=PK, mt='siding', s='panel', tr=WHITE, rc='#56605f', en=None, bk=None)
+    w = wins(Wall(2552, 0), 1, 2.4, ((.8, 3.2, 2), (17, 19.6, 2)), glass=G2).box(0, 21, 0, .7, RB, .02, .08, 'brick')
+    for a, b, lo, hi in ((5.2, 6.8, 3.75, 4.6), (7.1, 8.8, 4.35, 5.2), (11.4, 13.1, 4.35, 5.2), (13.4, 15, 3.75, 4.6)): w.box(a, b, lo, hi, WHITE, 0, .06).box(a + .1, b - .1, lo + .1, hi - .1, '#3c474c', .06, .08)
+    w = Wall(102552, 1).box(0, 11.3, 0, .5, RB, .02, .08, 'brick').panel(2.2, 11, .4, 2.6, '#40392f').win(2.4, 4.7, .9, 2.4, 2, 1, WHITE, '#39434a', .06).win(8.8, 10.9, .9, 2.4, 2, 1, WHITE, '#39434a', .06).gable(4.3, 8.7, 2.55, 3.6, PK, 6.5, 1.2, '#56605f', WHITE).door(5.6, 6.5, .1, 2.4, '#d9d4cc', 1).door(6.5, 7.4, .1, 2.4, '#d9d4cc', 1)
+    [w.box(a, a + .2, 0, 2.6, WHITE, .1, .3) for a in (2.15, 4.75, 8.45, 10.85)]; [w.box(a, a + .16, 2.1, 2.35, '#e2b46a', .1, .25) for a in (5.1, 7.7)]; SIGNS[102552, 1] = ['Salmonberry Dental']; w.sign(9.1, 10.6, 1.2, 1.8, .4)
+    w = Wall(2552, 1).panel(0, 13.8, 0, 2.8, PK, 'siding').box(0, 13.8, 0, .7, RB, .02, .08, 'brick').win(7.2, 9.4, 1, 2.5, 1, 1, WHITE, '#39434a').door(12.4, 13.4, .05, 2.4, '#b9a49b').box(12.2, 12.35, .05, 2.6, WHITE, .02, .08)
+    w = Wall(2552, 2).panel(0, 21.1, 0, 2.85, PK, 'siding').put('Y', -.1, 21.2, 2.8, 6.2, PK, 10.5, 'siding', .04, .02).box(0, .16, .1, 2.8, WHITE, .02, .08).box(20.9, 21.05, .1, 2.8, WHITE, .02, .08).box(12.6, 12.95, 1.2, 2, '#8d8178', .02, .18).box(12.72, 12.8, 2, 5.6, '#8d8178', .02, .08).box(12.72, 12.8, 0, 1.2, '#8d8178', .02, .08).box(0, 21, 0, .3, '#a8a69e', .01, .06); [w.box(a, a + .22, 2.35, 2.7, '#e6e4de', .02, .04) for a in (2.1, 8.1, 14, 19.6)]; [w.box(a, a + .22, 3.7, 3.95, '#3a3c3e', .02, .16) for a in (5.7, 14.7)]
+
+    # ---- 2948: a low grey-blue salon: big windows round both street corners, a flat white roof edge standing far out
+    SB = '#7f8b93'; LOOK[2948] = dict(c=SB, mt='planks', s='panel', tr='#d9dad6', rc='#d8d9d5', e=3.45, flat=1, ph=.05, en=None, bk=None)
+    M = {e: Wall(2948, e) for e in range(6)}; [M[e].eave(0, L, .22, '#d9dad6', .75, .3) for e, L in ((0, 8.5), (1, 4.4), (2, 6), (3, 13), (4, 14.5), (5, 17.4))]
+    w = wins(M[4], .75, 2.5, ((.3, 2.2), (2.35, 4.5), (6.6, 8), (8.15, 10.1), (10.25, 12.2), (12.35, 14.2)), glass=GL).door(4.95, 5.9, .1, 2.35, '#dfe0dc', 1); SIGNS[2948, 4] = ['Barnacle Salon']; w.sign(2.45, 4.4, 1.6, 2.2, .1)
+    M[3].win(11.6, 12.8, .75, 2.5, 1, 1, WHITE, GL).win(7, 8.4, 1.5, 2.2, 2, 1, WHITE, '#b9b7ae').door(3.1, 3.9, .1, 2.2, '#dfe0dc'); M[5].win(.2, 1.4, .75, 2.5, 1, 1, WHITE, GL).win(9, 10.2, 1.4, 2.2, 2, 1, WHITE, GL)
+    M[2].door(4.4, 5.3, .1, 2.2, '#d9dad6').win(1.2, 2.6, 1.3, 2.2, 2, 1, WHITE, GL)
+
+    # ---- 3796229: the brewery: grey shakes below a bright blue line, dark green boards above, a roof that climbs away from the street, lime window frames, an entry between orange timbers
+    SK, GD2, BLU, LM, TB = '#74777a', '#2c463c', '#3b9ac8', '#86b04e', '#a4552a'; LOOK[3796229] = dict(c=GD2, mt='planks', s='panel', tr=LM, rc='#44494c', e=3.3, tp=4.95, flat=1, ph=.05, en=None, bk=None)
+    M = {e: Wall(3796229, e) for e in range(4)}
+    for e, L in ((0, 15), (1, 12.6), (2, 15), (3, 12.6)): M[e].panel(0, L, 0, 1.55, SK, 'shingle').box(0, L, 1.55, 1.68, BLU, .02, .06).box(0, L, 0, .22, '#a8a8a4', .02, .06)
+    M[0].box(0, 15, 3.25, 4.95, GD2, -.25, 0, 'planks').box(-.2, 15.2, 4.85, 5.05, LM, -.3, .5); M[2].box(0, 15, 3.2, 3.42, LM, 0, .5)
+    M[1].put('Y', 0, 12.6, 3.2, 4.95, GD2, .02, 'planks', .02, .25).put('L', 0, 12.6, 4.95, 3.3, LM, .2, .3); M[3].put('Y', 0, 12.6, 3.2, 4.95, GD2, 12.58, 'planks', .02, .25).put('L', 0, 12.6, 3.3, 4.95, LM, .2, .3)
+    w = M[1]; w.box(3.5, 6.75, .85, 4.45, LM, .02, .08); [w.box(3.6 + k * .8, 4.28 + k * .8, lo, hi, '#39444a', .08, .1) for k in range(4) for lo, hi in ((.95, 2.55), (2.67, 4.33 - .1 * k))]
+    w.win(7.9, 9.2, .95, 2.05, 1, 1, LM, '#39444a', .08).win(11.2, 11.65, 1.05, 2.1, 1, 1, LM, '#39444a', .08); SIGNS[3796229, 1] = ['Rainshadow Chicken']; w.sign(7.4, 9.7, 2.4, 3.05, .1)
+    w = M[2].win(1.4, 2.9, .75, 2, 1, 1, LM, '#39444a', .08).panel(4.3, 9.7, .1, 3.1, '#5a3b29', 'planks', .07).win(5, 6.1, .7, 2.1, 1, 1, LM, '#39444a', .1).win(7.9, 9.1, .7, 2.1, 1, 1, LM, '#39444a', .1).door(6.4, 7.6, .1, 2.35, '#6b4229', 1); [w.box(a, a + .45, 0, 3.25, TB, .3, .75) for a in (4.2, 9.4)]; w.box(4.2, 9.85, 2.85, 3.2, TB, .35, .7).box(5.4, 8.4, 2.4, 2.8, '#8c9190', .1, .2)
+    def disc(w, x, y, r): [w.box(x - q, x + q, y + a * r, y + b * r, '#e4e6e2', .08, .13) for a, b, q in ((-1, -.72, .5 * r), (-.72, -.35, .85 * r), (-.35, .35, r), (.35, .72, .85 * r), (.72, 1, .5 * r))]; [w.box(x - q, x + q, y + a * r, y + b * r, '#5f7f4a', .13, .15) for a, b, q in ((-.4, -.2, .3 * r), (-.2, .2, .42 * r), (.2, .4, .3 * r))]
+    disc(M[2], 12.6, 2.25, .72); disc(M[3], 1.6, 2.25, .72); M[3].box(9.7, 10.2, 1, 1.35, '#4a4d4e', .02, .2)
+
+    # ---- 1486: the bakery: tan boards, a red metal porch roof along the front on posts with a rail, a door in the long side
+    TN, RM = '#a39776', '#b03a2c'; LOOK[1486] = dict(c=TN, mt='siding', s='panel', tr='#6f6858', rc='#8f8c84', en=None, bk=None)
+    w = Wall(1486, 0).skirt(-.1, 9.95, 2.55, 3.35, RM, 1.85, .3, 9.6).box(0, 9.9, 2.4, 2.55, '#857c68', 1.6, 1.8).door(3.9, 4.8, .15, 2.3, '#e2e2dc', 1).win(2.7, 3.6, .8, 2.2, 1, 1, '#8a8172', '#39434a').win(5.1, 6.6, .8, 2.2, 2, 1, '#8a8172', '#39434a').win(.5, 1.6, .8, 2.2, 1, 1, '#8a8172', '#39434a').win(7.6, 9, .8, 2.2, 2, 1, '#8a8172', '#39434a').box(0, 9.9, 0, .14, '#a8a69e', 0, 1.85, 'concrete')
+    [w.box(a, a + .15, .14, 2.5, '#857c68', 1.65, 1.8) for a in (.02, 3.3, 6.2, 9.73)]; w.rail(.1, 3.3, .2, 1.05, '#857c68', 1.72).rail(6.3, 9.8, .2, 1.05, '#857c68', 1.72); SIGNS[1486, 0] = ['Rainshadow Bakery']; w.sign(3.6, 5.9, 2.85, 3.6, 1.88)
+    w = Wall(1486, 7, 3.4, 0, 1.2).door(6.6, 7.15, .15, 2.3, '#e2e2dc').win(7.25, 8, 1, 2.1, 2, 1, WHITE, GL).box(8.1, 8.45, 2.35, 2.65, '#e2e2dc', .02, .3).win(10.7, 11.7, 1.1, 2.2, 2, 1, '#8a8172', '#39434a').box(10.75, 11.65, .4, .75, '#4f7fa8', .1, .5).skirt(10.4, 13.6, 2.4, 3.3, RM, .9, 10.6, 13.6)
+    wins(Wall(1486, 5), 1, 2.1, ((.5, 1.5),), glass=GL); wins(Wall(1486, 3), 1, 2.1, ((2, 2.8), (5, 6), (9.4, 10.4)), glass=GL).door(7.6, 8.4, .1, 2.1, '#cfccc0'); wins(Wall(1486, 1), .8, 2.1, ((.2, 1.1),), glass=GL)
+
+    # ---- 2572: an old barn of weathered red boards
+    OB = '#8f6353'; LOOK[2572] = dict(c=OB, mt='siding', s='panel', tr='#5d3a30', rc='#5d6366', en=None, bk=None)
+    Wall(2572, 2).panel(3, 3.75, .1, 2, '#8a5a48', 'planks').box(4.3, 4.85, 1.05, 1.25, '#3a2a24', .01, .04).box(.05, .22, .1, 4.6, '#6d4336', .02, .08).box(0, 16.1, 4.55, 4.75, '#4c3a33', 0, .3); Wall(2572, 3).box(7.6, 8.2, 1.7, 2.5, '#2f2622', .01, .05).box(5.8, 6.2, 1.9, 2.4, '#2f2622', .01, .05); Wall(2572, 1).panel(3.4, 6.6, .1, 2.9, '#75483a', 'planks')
+
+    # ---- 11021: a timbered office: painted grey brick, dark roofs, a gabled porch on heavy posts, glass up in the west gable
+    PG, TM = '#74736f', '#4a3f37'; LOOK[11021] = dict(c=PG, mt='brick', s='panel', tr='#4d463f', rc='#4a5254', en=None, bk=None); PN = '#46545c'; LOOK[111021] = dict(c='#4a3f37', tr='#3f362f', rc='#4a5254')
+    w = Wall(11021, 4, -.3, 0, 1.4).box(4.4, 6.9, 2.1, 4.75, PG, 0, .7, 'brick').box(4.6, 6.3, 3.75, 4.65, '#e2e0d8', .7, .74).box(4.7, 6.2, 3.83, 4.57, '#46545c', .74, .76)
+    wins(Wall(11021, 6).panel(3.6, 9.3, .1, 2.7, PN), .2, 2.6, ((3.7, 5), (5.1, 6.4), (7.7, 9.1)), frame=TM, glass=PN).door(6.5, 7.6, .1, 2.4, '#3a3530', 1)
+    w = Wall(11021, 8).win(5.2, 8.6, .8, 2.65, 4, 1, '#dcdad2', '#8fa3ad'); [w.box(1.1, 4.3, y, y + .2, '#6a5a4a', .02, .12) for y in (.75, 1.2, 1.65, 2.1)]; w.box(1.5, 3.9, .55, 1.35, '#dfe3e6', .12, .18).box(1.5, 3.9, 1.45, 2.3, '#dfe3e6', .12, .18)
+    SIGNS[11021, 8] = ['Breakwater Insurance', 'Timberline Imaging & Lab']; w.sign(1.6, 3.8, 1.65, 2.15, .2).sign(1.6, 3.8, .72, 1.2, .2); wins(Wall(11021, 7), .3, 2.6, ((3, 4.4), (4.5, 5.9)), frame=TM, glass=PN)
+    wins(Wall(11021, 9), .5, 2.6, ((.4, 1.6), (1.7, 2.9), (3, 4.2), (4.3, 5.5), (6.4, 7.2), (7.3, 8.1), (8.2, 9), (9.1, 9.9)), frame='#cfccc4', glass='#8fa3ad')
+
+    # ---- 11039: two storeys of tan brick flats under a dark, wide roof edge
+    LOOK[11039] = dict(c='#86715c', mt='brick', s='panel', tr='#3f342c', rc='#4b4540', en=None, bk=None, mo=None)
+    for e, L in ((0, 41.5), (2, 33), (8, 31.5), (14, 14.5), (20, 32.2)):
+        w = Wall(11039, e); n = round(L / 5.3); X = [((k + .5) * L / n - .85, (k + .5) * L / n + .85, 2) for k in range(n)]; wins(wins(w, 3.75, 4.95, X, glass=GL), .95, 2.15, X, glass=GL); [w.box(a - .1, b + .1, y, y + .12, '#6d4f3c', .02, .1) for a, b, _ in X for y in (.82, 3.62)]
+    Wall(11039, 5).door(4.2, 5.2, .1, 2, '#3a3d40').box(4.5, 4.9, 3.05, 3.25, '#e8e6dc', .02, .15).box(5.4, 5.6, 1.9, 2.15, '#3a3d40', .02, .2)
