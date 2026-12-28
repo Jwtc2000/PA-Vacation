@@ -110,12 +110,12 @@ export class Papd {
     c.sees = this.stars > 0 && !c.flat && this.eye(c); c.ready -= dt; if (c.flat > 0) { if ((c.flat -= dt) <= 0) { c.flat = 0; c.p.root.rotation.set(0, c.yaw, 0); } else { c.p.play('Idle_Loop', .1); c.p.root.rotation.set(1.45 * clamp(c.flat * 3, 0, 1), c.yaw, 0, 'YXZ'); c.p.root.position.set(c.x, c.y + .16, c.z); c.p.update(dt); return; } }
     if (c.leap) { this.fly(c, dt); return; }
     let sp = T.jog, clip = 'Walk_Loop'; if (this.stars) {
-      if (c.sees) { c.tx = pp.x; c.tz = pp.z; c.retarget = 0; } else if ((c.retarget -= dt) < 0) { c.retarget = 4; const a = Math.random() * 6.283, r = Math.random() * this.search.r * .7; [c.tx, c.tz] = this.search.t < 2 ? [this.search.x, this.search.z] : [this.search.x + Math.sin(a) * r, this.search.z + Math.cos(a) * r]; }
+      if (c.sees) { const by = wheels ? Math.min(1, 2.7 / (d0 || 1)) : 0; /* beside the car, not in it */ c.tx = pp.x + (c.x - pp.x) * by; c.tz = pp.z + (c.z - pp.z) * by; c.retarget = 0; } else if ((c.retarget -= dt) < 0) { c.retarget = 4; const a = Math.random() * 6.283, r = Math.random() * this.search.r * .7; [c.tx, c.tz] = this.search.t < 2 ? [this.search.x, this.search.z] : [this.search.x + Math.sin(a) * r, this.search.z + Math.cos(a) * r]; }
       const spent = c.breath.spent, run = breathe(c.breath, T.wind, c.sees && d0 > 1.6, dt); if (!spent && c.breath.spent && d0 < 30) G.ui.bark(c.p.root, pick(PUFF)); sp = run ? T.run : T.jog; clip = run ? 'Sprint_Loop' : 'Jog_Fwd_Loop';
       if (this.stars === 3 && c.sees && P.mode === 'foot' && !G.rag.down && c.ready < 0 && d0 > 2.2 && d0 < 5 && P.speed > 3 && !this.cops.some(q => q.leap)) { // aimed at where the player will be; a step to the side is enough
         const t = d0 / 9, x = pp.x + P.v.x * t - c.x, z = pp.z + P.v.z * t - c.z, l = Math.hypot(x, z) || 1; c.leap = .001; c.lx = x / l; c.lz = z / l; c.ready = 8; c.yaw = Math.atan2(x, z); G.ui.bark(c.p.root, pick(LEAP)); }
     } else if ((c.retarget -= dt) < 0 || Math.hypot(c.tx - c.x, c.tz - c.z) < 1.2) { c.retarget = 14 + Math.random() * 14; const a = Math.random() * 6.283, r = 20 + Math.random() * 35; [c.tx, c.tz] = G.game.ped.snap(c.x + Math.sin(a) * r, c.z + Math.cos(a) * r); }
-    this.step(c, Math.hypot(c.tx - c.x, c.tz - c.z), sp, dt); c.p.play(c.w.v > .3 ? clip : 'Idle_Loop', .25); c.p.root.position.set(c.x, c.y, c.z); c.p.root.rotation.set(0, c.yaw, 0); c.p.update(dt);
+    if (this.stars && c.sees && wheels && d0 < 2.5) { const k = Math.min(3 * dt, 2.5 - d0) / (d0 || 1); c.w.p.x += (c.x - pp.x) * k; c.w.p.z += (c.z - pp.z) * k; } this.step(c, Math.hypot(c.tx - c.x, c.tz - c.z), sp, dt); c.p.play(c.w.v > .3 ? clip : 'Idle_Loop', .25); c.p.root.position.set(c.x, c.y, c.z); c.p.root.rotation.set(0, c.yaw, 0); c.p.update(dt);
   }
   /** A third of a second to see it coming, then five metres through the air. */
   private fly(c: Cop, dt: number) {
