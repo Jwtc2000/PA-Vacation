@@ -13,7 +13,7 @@ import { THINGS, plates } from './things';
 /** Squares are built within SEE metres and dropped past GONE; their solid parts exist within SOLID. One square is built at a time. */
 const SEE = 340, GONE = 430, SOLID = 90;
 /** How thick each kind of run is to someone who walks into it, and how high at least: nobody steps over a guard rail by accident. */
-const THICK: Record<string, number> = { link: .05, guard: .1, timber: .12, lattice: .14, pipe: .5, blocks: .48, sheet: .17, curb: .08, rope: .06, wall: .16, slats: .06 }, HIGH: Record<string, number> = { guard: .8, rope: .9, pipe: .75, curb: .15, sheet: .85 };
+const THICK: Record<string, number> = { link: .05, guard: .1, timber: .12, lattice: .14, pipe: .5, blocks: .48, sheet: .17, curb: .08, rope: .06, wall: .16, slats: .06, cable: .06, glass: .08, bars: .05, spear: .06, planter: .14 }, HIGH: Record<string, number> = { guard: .8, rope: .9, pipe: .75, curb: .15, sheet: .85, cable: 1.05 };
 
 /** Chain link: a picture of crossed wires that lets the light through between them. */
 function wireMat() {
@@ -41,7 +41,7 @@ class Roadside {
   /** What a player bumps into in a square. */
   private bodies(s: Square) {
     const R = G.R, T = G.world.T, o: RAPIER.Collider[] = [], add = (x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw: number, pitch = 0) => { o.push(G.phys.createCollider(R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(x, y, z).setRotation(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'))).setCollisionGroups(grp(CG.BUILD, 0xffff)).setFriction(.8))); };
-    for (const { r, a, b, l } of s.pieces) { if (!THICK[r.k]) continue; const h = Math.max(r.k === 'pipe' ? 0 : r.h ?? .8, HIGH[r.k] ?? 0); add((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + h / 2 - .1, (a[2] + b[2]) / 2, THICK[r.k], h / 2 + .1, l / 2, Math.atan2(b[0] - a[0], b[2] - a[2]), -Math.atan2(b[1] - a[1], l)); }
+    for (const { r, a, b, l } of s.pieces) { if (r.k === 'strip') { const h = Math.max(.2, r.h ?? .4); add((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - h / 2, (a[2] + b[2]) / 2, (r.s ?? 1) / 2, h / 2, l / 2 + .02, Math.atan2(b[0] - a[0], b[2] - a[2]), -Math.atan2(b[1] - a[1], l)); continue; } if (!THICK[r.k]) continue; const h = Math.max(r.k === 'pipe' ? 0 : r.h ?? .8, HIGH[r.k] ?? 0); add((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + h / 2 - .1, (a[2] + b[2]) / 2, THICK[r.k], h / 2 + .1, l / 2, Math.atan2(b[0] - a[0], b[2] - a[2]), -Math.atan2(b[1] - a[1], l)); }
     for (const t of s.things) { const y = t.y ?? T.at(t.x, t.z), c = Math.cos(t.yaw), n = Math.sin(t.yaw); for (const [x, h, z, hx, hy, hz] of THINGS[t.k]?.solid?.(t.n ?? []) ?? []) add(t.x + c * x + n * z, y + h, t.z - n * x + c * z, hx, hy, hz, t.yaw); } return o;
   }
   update() {
