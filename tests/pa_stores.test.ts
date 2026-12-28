@@ -6,6 +6,8 @@ import { REELS, sceneAt } from '../src/regions/pa/stores/alive';
 import { library } from '../src/regions/pa/landmarks/library';
 import { sealife } from '../src/regions/pa/landmarks/sealife';
 import { LOTS } from '../src/regions/pa/landmarks/lots';
+import { temple } from '../src/regions/pa/temple';
+import { floorOf, place } from '../src/regions/pa/temple_lot';
 import { Geo, Col } from '../src/world/geo';
 import { Terrain, inPoly, type BData, type WorldMeta } from '../src/world/types';
 import { readGrid } from '../server/grid.js';
@@ -49,7 +51,7 @@ export function storeAislesAreWalkable() {
 /** The ground is level under every floor and never above it, untouched away from the stores, and never raised outside a building. */
 export function groundIsLevelUnderStores() {
   const T = land(), was = T.d.slice(), feet = new Map([...B].map(([i, b]) => [i, b.p])); levelStores(T, feet); const S = T.m.stores!; let n = 0;
-  PLANS.forEach((p, k) => { const f = frame(p); for (let u = -p.left; u <= p.right; u += .5) for (let v = 0; v <= p.deep; v += .5) { if (within(p, u, v) < -.001) continue; const y = T.at(...toWorld(f, u, v)); ok(y < S[k] + .002 && y > S[k] - (within(p, u, v) < 2 ? 1.5 : .06), `${p.id}: ground ${(y - S[k]).toFixed(2)} from the floor at ${u}, ${v}`); }
+  PLANS.forEach((p, k) => { const f = frame(p); for (let u = -p.left; u <= p.right; u += .5) for (let v = 0; v <= p.deep; v += .5) { if (within(p, u, v) < -.001) continue; const y = T.at(...toWorld(f, u, v)); ok(y < S[k] + .002 && y > S[k] - (p.floor || within(p, u, v) < 2 ? 1.5 : .06), `${p.id}: ground ${(y - S[k]).toFixed(2)} from the floor at ${u}, ${v}`); }
     for (let v = -6; v < 0; v += .25) { const a = T.at(...toWorld(f, 0, v)), b = T.at(...toWorld(f, 0, v + .25)); ok(Math.abs(a - b) < .2, `${p.id}: a ${(b - a).toFixed(2)} m step at the door`); } });
   const m = T.m; for (let i = 0; i < was.length; i++) if (was[i] !== T.d[i]) { n++; const x = m.x0 + (i % m.w + .5) * m.cell, z = m.z0 + ((i / m.w | 0) + .5) * m.cell; ok(PLANS.some(p => { const [u, v] = toLocal(frame(p), x, z); return within(p, u, v) >= -(p.reach ?? 4.3) - .1; }), 'ground changed far from a store'); if (T.d[i] > was[i]) ok([...feet.values(), ...PLANS.flatMap(p => p.shell ? [p.shell] : [])].some(q => inPoly(x, z, q)), 'ground raised outside'); }
   return `${n} of ${was.length} points`;
@@ -77,7 +79,7 @@ export function oddRoomsAreClosed() {
 }
 /** The landmarks leave their way in open: nothing solid stands in the doorway, and there is something on both sides of it. */
 export function landmarkDoorsAreOpen() {
-  const T = land(); for (const [id, col, lot] of [['library', library(T).col, LOTS.library], ['sealife', sealife(T).col, LOTS.sealife]] as const) {
+  const T = land(), gy = floorOf(T); for (const [id, col, lot] of [['library', library(T).col, LOTS.library], ['sealife', sealife(T).col, LOTS.sealife], ['temple', temple(gy, (x, z) => T.at(...place(x, z)) - gy).col, { y: gy }]] as const) {
     const f = frame(PLANS.find(p => p.id === id)!), hit = (u: number, y: number) => { const [x0, z0] = toWorld(f, u, -.4), [x1, z1] = toWorld(f, u, .4), o = [x0, lot.y + y, z0], d = [x1 - x0, 0, z1 - z0]; for (let t = 0; t < col.i.length; t += 3) { const P = [0, 1, 2].map(n => [0, 1, 2].map(k => col.v[col.i[t + n] * 3 + k])), s = (a: number[], b: number[]) => a.map((e, k) => e - b[k]), x = (a: number[], b: number[]) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], e1 = s(P[1], P[0]), e2 = s(P[2], P[0]), h = x(d, e2), a = dot(e1, h); if (Math.abs(a) < 1e-9) continue; const q = s(o, P[0]), m = dot(q, h) / a, r = x(q, e1), n = dot(d, r) / a, l = dot(e2, r) / a; if (m >= 0 && n >= 0 && m + n <= 1 && l >= 0 && l <= 1) return true; } return false; };
     for (const u of [-.9, -.4, 0, .4, .9]) for (const y of [.3, 1.1, 2]) ok(!hit(u, y), `${id}: something blocks the door at ${u}, ${y}`); for (const u of [-1.5, 1.5]) ok(hit(u, 1), `${id}: no wall beside the door`); ok(hit(0, 2.6), `${id}: no wall over the door`);
   }
