@@ -9,6 +9,7 @@ const ASSET = 'public/assets/models/x/uwfm.glb', UPSTREAM = 'https://github.com/
 const RESERVED = new Set([
   '39148440ecce0ba3a17082ac678a4eb99193ac66', // TheAgencyMGE/uw-simulator a0121d8, "Add the secret car and its garage mission"
   '88fce91a81e8c5adb9a10518983c9c4bfc6eded7', // TheAgencyMGE/uw-simulator adc938d, the Costco Club at UW wordmark (public/assets/tex/costco_club_logo.webp); ours is a grey square from tools/pa/blank_reserved.mjs
+  '25999d6f26f264161780ff7202e5cea4f9532ffa', // TheAgencyMGE/uw-simulator d9445cd, the Peaks and Professors UW crest (public/assets/tex/pnp_logo.webp); ours is a grey square from tools/pa/blank_reserved.mjs
 ]);
 const args = process.argv.slice(2), file = args.find(a => !a.startsWith('--')) ?? ASSET;
 let data; try { data = readFileSync(file); } catch { console.error(`reserved-asset guard: ${file} is missing`); process.exit(1); }
