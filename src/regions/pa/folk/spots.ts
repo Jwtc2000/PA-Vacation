@@ -11,7 +11,7 @@ export const PLACES = {
   landing: { n: 'the ferry landing', look: [-60, -300], at: [[-90, -240], [-87.5, -240], [-89.2, -237.6]] },
   trail: { n: 'the waterfront trail', look: [-180, -400], at: [[-190, -343], [-187.5, -343]], seat: [[-187.6, -346.3], [-156.2, -327.6], [-203.2, -356.4]] },
   pebble: { n: 'Pebble Beach Park', look: [-335, -400], at: [[-337, -368], [-334.5, -368], [-336.2, -365.6]] },
-  estuary: { n: 'the benches by Pebble Beach Park', look: [-425, -410], at: [[-420, -376], [-417.5, -376]], seat: [[-418.7, -369.4], [-410.4, -373.8]] },
+  estuary: { n: 'the benches by Pebble Beach Park', look: [-425, -410], at: [[-420, -376], [-417.5, -376]], seat: [[-417, -371], [-409, -375.5]] },
   fountain: { n: 'the fountain at the foot of the big stairs', look: [-217, -66], at: [[-211.5, -54], [-213.2, -51.6], [-216, -52.5]], seat: [[-217.1, -56.4]] },
   stairs: { n: 'the top of the big stairs', look: [-200, -90], at: [[-233, -33]], seat: [[-224.7, -30.2], [-230.7, -33]] },
   cafe: { n: 'the coffee shop on First Street', look: [-272, -130], at: [[-282, -116], [-284.9, -117.3]], seat: [[-279.4, -115.9]] },
