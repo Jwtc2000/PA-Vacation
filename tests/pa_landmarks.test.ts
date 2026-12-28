@@ -12,6 +12,7 @@ import { carnegie, Y as CY } from '../src/regions/pa/landmarks/carnegie';
 import { firehouse, Y as HY } from '../src/regions/pa/landmarks/firehouse';
 import { harborhall, Y as EY } from '../src/regions/pa/landmarks/harborhall';
 import { over, pavilion, ROOF } from '../src/regions/pa/landmarks/pavilion';
+import { hobbyshop, winebar } from '../src/regions/pa/landmarks/quayshops';
 import { pumphouse, warehouse } from '../src/regions/pa/landmarks/yardworks';
 import { library, Y as LY } from '../src/regions/pa/landmarks/library';
 import { roofAt, sealife } from '../src/regions/pa/landmarks/sealife';
@@ -38,6 +39,8 @@ const ALL: [string, Lot, () => Site, [number, number, number, number][], number]
   ['Open shelter', LOTS.pavilion, () => pavilion(T), [[-5, -4, 4, 4]], 20000],
   ['Pump house', LOTS.pumphouse, () => pumphouse(T), [[-6, -8, 5, 6]], 30000],
   ['Metal warehouse', LOTS.warehouse, () => warehouse(T), [[-10, -8, 10, 8]], 30000],
+  ['Yellow craft shop', LOTS.hobbyshop, () => hobbyshop(T), [[-9, -3, 9, 3]], 30000],
+  ['Wine bar', LOTS.winebar, () => winebar(T), [[-3, -7.5, 3, 8]], 40000],
 ];
 /** Most of the model lies on the building it stands in for, and no other building, tree or street is in the way. */
 export function theirLotsAreClear() {
