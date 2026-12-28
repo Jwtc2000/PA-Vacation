@@ -12,7 +12,7 @@ const TRIM = '#f3efe6', STEEL = '#b9bfc2', WHITE = '#eef0ee', DARK = '#22282b', 
 export const pick = <V>(L: readonly V[], r: number) => L[Math.min(L.length - 1, Math.floor(r * L.length))];
 
 /** What only a house has, standing at 0 with its back at -z. */
-function fixture(k: Kit, q: Item, tone: string) {
+export function fixture(k: Kit, q: Item, tone: string) {
   const [w, d, h] = size(q), e = .1;
   if (q.k === 'fridge') k.rbox(w, h, d, .03, { p: [0, h / 2, 0], c: '#dfe3e2', g: .3, m: .2, e }).box(w - .04, .01, .01, { p: [0, 1.15, d / 2], c: '#9aa2a4' }).box(.03, .4, .03, { p: [w / 2 - .08, 1.4, d / 2 + .02], c: STEEL, m: .7 });
   else if (q.k === 'toilet') k.rbox(.4, .36, .18, .03, { p: [0, .58, -d / 2 + .1], c: WHITE, g: .2, e }).cyl(.13, .1, .36, { p: [0, .18, .02], c: WHITE, g: .2, e }).cyl(.2, .17, .08, { p: [0, .4, .08], s: [1, 1, 1.2], c: WHITE, g: .2, e }, 18).box(.05, .02, .03, { p: [-.12, .7, -d / 2 + .2], c: STEEL, m: .8 });
