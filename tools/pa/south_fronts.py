@@ -83,7 +83,7 @@ PARTS = {
 
 
 # Trees that are of another kind in the photos (0 broadleaf, 1 evergreen, 3 a round bush), or not there at all: where one stands, then its kind, height and half width
-TREES = {(1.5, 1435.5): (), (-8.5, 1433.5): (), (-7.94, 1437.2): (), (22.5, 1011.5): (), (-49.5, 906.5): (), (-60.5, 949.5): (3, 2.4, 1.3), (-172.18, 542.6): (), (-140.5, 701.5): (0, 9.2, 4), (-406.5, -53.5): (), (-458.5, -33.5): (), (-619.09, 247.49): (0, 6.6, 2.6), (-630.4, -331.7): (0, 6.6, 2.2)}
+TREES = {(119.5, 268.8): (), (122.7, 275.3): (), (111.2, 286.2): (), (1.5, 1435.5): (), (-8.5, 1433.5): (), (-7.94, 1437.2): (), (22.5, 1011.5): (), (-49.5, 906.5): (), (-60.5, 949.5): (3, 2.4, 1.3), (-172.18, 542.6): (), (-140.5, 701.5): (0, 9.2, 4), (-406.5, -53.5): (), (-458.5, -33.5): (), (-619.09, 247.49): (0, 6.6, 2.6), (-630.4, -331.7): (0, 6.6, 2.2)}
 
 
 def trees(C):
@@ -1664,13 +1664,13 @@ def hall(Wall):
 def manor(Wall):
     """Four storeys of brick flats, a green machine works, two grey apartment houses in boards, an old white chapel, a low office court, a tiny shop front and a dentist in dark shakes."""
     # ---- 659: tan brick piers between darker strips, wide windows in the strips and small ones with black frames on the piers
-    BK, DK, BL = '#a3835a', '#735a47', '#8f9da3'; LOOK[659] = dict(c=BK, mt='brick', s='panel', tr='#5a4a3c', rc='#7e817e', e=10.5, flat=1, en=None, bk=None); F4 = ((1.05, 2.3), (3.6, 4.9), (6.15, 7.5), (8.85, 10.2))
+    BK, DK, BL = '#957350', '#6b5342', '#98a4a8'; LOOK[659] = dict(c=BK, mt='brick', s='panel', tr='#5a4a3c', rc='#7e817e', e=10.95, flat=1, en=None, bk=None); F4 = ((1.05, 2.3), (3.6, 4.9), (6.15, 7.5), (8.85, 10.2))
     def strips(w, wide, small, skip=()):
         for a, b in wide:
-            w.panel(a, b, .15, 10.95, DK, 'brick')
+            w.panel(a, b, .15, 10.6, DK, 'brick')
             for k, (lo, hi) in enumerate(F4):
                 if (a, k) not in skip: w.win(a + .3, b - .15, lo, hi, 3, 1, '#d5d2c6', BL, .05)
-            for x in (a - .3, b): w.box(x, x + .3, 0, 11.5, BK, 0, .28, 'brick')
+            for x in (a - .3, b): w.box(x, x + .3, 0, 11.25, BK, 0, .28, 'brick')
         for a, b in small:
             for lo, hi in F4: w.box(a - .1, b + .1, lo - .1, hi, '#38322c', 0, .12).win(a, b, lo, hi - .1, 2, 1, '#38322c', BL, .13)
         return w
@@ -1678,14 +1678,14 @@ def manor(Wall):
     w = strips(Wall(659, 22, 1.35, 0, 1.05), ((3.9, 6.4), (10.1, 12.5), (16.1, 18.6), (21.9, 24.4), (27.8, 30.1)), ((1.9, 3.25), (7.85, 9.2), (13.7, 15), (19.5, 20.9), (25.4, 26.7), (31.2, 32.5)), ((27.8, 0),))
     w.panel(28, 30.4, .1, 2.6, '#33302d', o=.06).door(28.4, 29.2, .1, 2.35, '#4a4641', 1).door(29.3, 30.1, .1, 2.35, '#4a4641', 1).box(27.2, 31.4, 2.65, 3.2, '#4b4540', 0, 1.7).box(31, 31.2, 0, 2.65, '#4b4540', 1.5, 1.65).box(27.4, 27.6, 0, 2.65, '#4b4540', 1.5, 1.65)
     w.hedge(26.4, 28, 0, 1.1, '#3f5531', .3, 1.4).hedge(23.6, 25, 0, 1, '#3f5531', .3, 1.2).hedge(31.6, 33, 0, 1.1, '#4a5a38', .3, 1.4)
-    w = Wall(659, 21).box(2.9, 3.15, 0, 11.4, DK, 0, .2, 'brick').box(4.1, 4.35, 0, 11.4, DK, 0, .2, 'brick'); [w.win(3.2, 4, lo, hi, 1, 1, '#d5d2c6', BL) for lo, hi in F4[1:]]; w.hedge(6.3, 7, 0, 2.4, '#2f4327', .3, 1).hedge(8.4, 9.1, 0, 2.6, '#2f4327', .3, 1).box(7.3, 7.7, 3.2, 3.4, '#3c3c3a', .02, .15)
+    w = Wall(659, 21).box(2.9, 3.15, 0, 11, DK, 0, .2, 'brick').box(4.1, 4.35, 0, 11, DK, 0, .2, 'brick'); [w.win(3.2, 4, lo, hi, 1, 1, '#d5d2c6', BL) for lo, hi in F4[1:]]; w.hedge(6.3, 7, 0, 2.4, '#2f4327', .3, 1).hedge(8.4, 9.1, 0, 2.6, '#2f4327', .3, 1).box(7.3, 7.7, 3.2, 3.4, '#3c3c3a', .02, .15)
     Wall(659, 3).box(3.3, 3.9, 4.6, 4.85, '#e8e6dc', .02, .2); Wall(659, 4)
     for e, L in ((6, 19.9), (9, 12.5), (15, 12.5), (18, 25.5)):
         n = round(L / 6); q = L / n; strips(Wall(659, e), [(k * q + .6, k * q + 3) for k in range(n)], [(k * q + 4, k * q + 5.2) for k in range(n)])
 
     # ---- 723: the machine works: smooth green walls with a dark line above the ground floor, narrow boards over it, long dark windows, a roof edge in dark green
     GR, G8, DW = '#7b9f7f', '#3c5445', '#2e3634'
-    for i, e in ((723, 5.25), (100723, 3.2)): LOOK[i] = dict(c=GR, mt='stucco', s='panel', tr=G8, rc='#bbb9b1', e=e, flat=1, en=None, bk=None)
+    for i, e in ((723, 5.45), (100723, 3.2)): LOOK[i] = dict(c=GR, mt='stucco', s='panel', tr=G8, rc='#bbb9b1', e=e, flat=1, en=None, bk=None)
     w = Wall(723, 3, .75, .15, 1.1).panel(.75, 16.2, 4.25, 6.1, GR, 'siding').box(.75, 16.2, 4.12, 4.28, G8, .02, .1).box(.75, .95, .2, 6, G8, .02, .08).box(16, 16.2, .2, 6, G8, .02, .08).box(.7, 16.25, 5.95, 6.15, G8, 0, .35)
     wins(w, 1.65, 2.8, ((1.05, 5.05, 4), (5.4, 9.6, 4), (11.2, 12.2), (13.7, 14.7)), frame=G8, glass=DW); [w.win(a, b, lo, hi, n, 1, G8, DW, .08) for a, b, lo, hi, n in ((1.9, 2.95, 4.75, 5.8, 1), (5, 6.6, 4.75, 5.8, 2), (8.2, 9.2, 4.65, 5.65, 1), (10.8, 11.5, 4.85, 5.65, 1), (14.1, 16, 4.5, 5.45, 2))]
     w = Wall(723, 2, 9.6, -.5, 1.226).panel(9.6, 23.3, 2.7, 5.45, lit(GR, 1.1), 'siding').box(9.6, 23.3, 2.62, 2.78, G8, .02, .1).box(9.55, 23.35, 5.3, 5.5, G8, 0, .35); [w.box(a, a + .1, 4.95, 5.35, G8, .02, .25) for a in (10.4, 12, 13.6, 15.2, 16.8, 18.4, 20, 21.6, 23)]
@@ -1698,11 +1698,11 @@ def manor(Wall):
     Wall(100723, 2, 4.3, -.5, 1.075).box(4.7, 7.6, -.5, 1.7, G8, .02, .05).panel(4.85, 7.45, -.45, 1.6, lit(GR, 1.05), 'metal', .06).win(8, 9.5, .3, 1.55, 2, 1, G8, '#4d5a5e'); wins(Wall(100723, 1), 1.2, 2.3, ((3, 4.4, 2), (9, 10.4, 2)), frame=G8, glass=DW)
 
     # ---- 3082 and 3129: grey-brown boards with dark green posts and roof edges, balconies stacked in little gables, open stairs at the ends
-    GB, GE, VD = '#8f897d', '#2f4a40', '#3b3a36'; GW = '#6b7a80'
+    GB, GE, VD = '#857f75', '#2f4a40', '#3b3a36'; GW = '#6b7a80'
     for i in (3082, 3129): LOOK[i] = dict(c=GB, mt='siding', s='panel', tr=GE, rc='#6b7478', en=None, bk=None, mo=None)
     def two(w, X, up=(3.6, 4.8), low=(1, 2.2)): return wins(wins(w, *up, X, glass=GW), *low, X, glass=GW)
     def bay(w, L, a, b):
-        w.gable(-.35, L + .35, 5.15, 6.25, GB, L / 2, .5, '#6b7478', GE).panel(a, b, 3, 5, VD).panel(a, b, .1, 2.45, VD).door(a + .9, a + 1.75, .15, 2.15, '#c9ccc8', 1).door(a + 1.75, a + 2.6, .15, 2.15, '#c9ccc8', 1).door(a + 1, a + 1.8, 3.05, 4.85, '#c9ccc8', 1).door(a + 1.8, a + 2.6, 3.05, 4.85, '#c9ccc8', 1)
+        w.gable(-.35, L + .35, 5.15, 6.25, GB, L / 2, .5, '#6b7478', GE).panel(a, b, 3, 5, VD).panel(a, b, .1, 2.45, VD).win(a + .9, a + 2.6, .15, 2.15, 2, 1, '#a9aca8', '#444d52', .06).win(a + 1, a + 2.6, 3.05, 4.85, 2, 1, '#a9aca8', '#444d52', .05)
         [w.box(a + k * .16, a + k * .16 + .07, 3, 3.95, '#c3bbae', .06, .12) for k in range(int((b - a) / .16) + 1)]; return w.box(a, b, 3.93, 4.05, '#c3bbae', .04, .14).box(a - .1, b + .1, 2.45, 3, GB, 0, .08, 'siding').box(a - .16, a, .1, 5, GE, .02, .14).box(L - .16, L, .1, 5, GE, .02, .1)
     for e, L, a, b in ((3, 4.8, .45, 3.6), (11, 5, .5, 3.7), (15, 4.9, .5, 3.7)): bay(Wall(3082, e), L, a, b)
     for e, L in ((1, 2.9), (5, 2.1), (9, 2.6), (13, 2.6)): two(Wall(3082, e), ((L / 2 - .7, L / 2 + .7, 2),)).hedge(.1, L - .1, 0, 1.4, '#3f5531', .6, 1.6)
@@ -1711,14 +1711,14 @@ def manor(Wall):
     w = two(Wall(3082, 7), ((1, 2.3, 2), (4.7, 5.9, 2), (10.8, 12, 2), (12.3, 13.5, 2), (20, 21.4, 2)), (4.1, 5.2), (1.3, 2.5)).box(6.7, 8.3, 1.4, 1.95, '#c9ccca', .02, .3).box(7.3, 7.9, 3.8, 4.35, '#a9adab', .15, .35).panel(15.3, 18.5, .1, 5.3, VD).box(15.2, 15.4, .1, 5.4, GE, .02, .14).box(18.4, 18.6, .1, 5.4, GE, .02, .14)
     w.put('L', 16.6, 18.4, .4, 2.9, '#a79f91', .3, .3).box(15.4, 16.7, 2.85, 3.05, '#a79f91', .02, .3).box(18.6, 19.2, .9, 1.8, '#a9adab', .02, .2).box(9.4, 9.55, 1.5, 6, '#8d8a82', .02, .1).box(5.3, 6.1, 2.95, 3.1, '#e6e4dc', .02, .3).box(11.2, 13.1, 2.95, 3.1, '#e6e4dc', .02, .3)
     two(Wall(3082, 8), ((3, 4.4), (8.6, 10)), (3.9, 5), (1.3, 2.4))
-    w = two(Wall(3129, 0), ((.7, 2, 2), (6.55, 8.1, 2)), (4, 5.25), (1.1, 2.45)).gable(1.8, 7.1, 5.5, 7.05, GB, 4.2, .6, '#6b7478', GE).panel(3.1, 6, 3, 5.5, VD).panel(2.95, 6, .1, 2.35, VD).door(3.8, 4.55, .2, 2.2, '#c9ccc8', 1).door(4.55, 5.3, .2, 2.2, '#c9ccc8', 1).door(4.2, 5.2, 3.1, 5, '#c9ccc8', 1)
-    [w.box(3.1 + k * .16, 3.17 + k * .16, 3.05, 4, '#c3bbae', .06, .12) for k in range(18)]; w.box(3, 6.05, 3.98, 4.1, '#c3bbae', .04, .14).box(2.05, 6.15, 2.35, 3.05, GB, 0, .1, 'siding').box(6, 6.18, .1, 5.5, GE, .02, .16).box(2, 2.15, .1, 5.4, GE, .02, .14).box(2.9, 6, 0, .14, '#b5b0a4', 0, 1.2, 'concrete')
+    w = two(Wall(3129, 0), ((.7, 2, 2), (6.55, 8.1, 2)), (4, 5.25), (1.1, 2.45)).gable(1.8, 7, 5.15, 6.5, GB, 4.3, .5, '#6b7478', GE).panel(3.1, 6, 3, 5.5, VD).panel(2.95, 6, .1, 2.35, VD).win(3.8, 5.3, .15, 2.2, 2, 1, '#a9aca8', '#444d52', .06).win(4.1, 5.3, 3.05, 5, 2, 1, '#a9aca8', '#444d52', .05)
+    [w.box(3.1 + k * .16, 3.17 + k * .16, 3.05, 4, '#c3bbae', .06, .12) for k in range(18)]; w.box(3, 6.05, 3.98, 4.1, '#c3bbae', .04, .14).box(2.05, 6.15, 2.35, 3.05, GB, 0, .1, 'siding').box(6, 6.18, .1, 5.5, GE, .02, .16).box(2, 2.15, .1, 5.4, GE, .02, .14).box(2.9, 6, 0, .14, '#8e8a80', 0, 1.2, 'concrete')
     w = two(Wall(3129, 3, -.6, 0, 1.18), ((7, 8.4),), (3.7, 4.8), (1.1, 2.25)).panel(3.4, 4.9, 2.8, 5, VD).panel(3.6, 4.9, .1, 2.5, '#4a4843').box(3.4, 4.9, 2.6, 2.8, '#a79f91', .02, .8).rail(3.6, 4.9, 2.8, 3.7, '#c3bbae', .75); w.put('L', .5, 3.5, .1, 2.75, '#a79f91', .25, .75).put('L', .5, 3.5, 1, 3.65, '#c3bbae', .1, .8).box(9.8, 10.2, 1.3, 2.6, '#a9adab', .02, .2)
     two(Wall(3129, 1), ((2.4, 3.8, 2), (6, 7.4, 2), (10, 11.4, 2))); two(Wall(3129, 2), ((1.6, 3, 2), (6.6, 8, 2)))
 
     # ---- 871: the old chapel: white boards over a blue-grey foot, pairs of pointed windows between buttresses, a steep roof, a small porch
     WB, BB, BT, PW = '#cdcfcb', '#8b9ba9', '#b9b2a2', '#4d5252'
-    for i in (871, 100871, 200871, 300871): LOOK[i] = dict(c=WB, mt='siding', s='panel', tr=WHITE, rc='#4b433e', en=None, bk=None)
+    for i in (871, 100871, 200871, 300871): LOOK[i] = dict(c=WB, mt='siding', s='panel', tr=WHITE, rc='#857a72', en=None, bk=None)
     def foot(w, L): return w.box(0, L, 0, .95, BB, .01, .07, 'planks').box(0, L, .95, 1.07, WHITE, .01, .12).box(0, L, 2, 2.1, WHITE, .01, .07)
     def pair(w, a, lo=2.12, hi=3.72): return w.arch(a, a + .85, lo, hi, WHITE, PW, .5, .06, 1).arch(a + .92, a + 1.77, lo, hi, WHITE, PW, .5, .06, 1)
     def butt(w, *X): [w.box(x, x + .28, 0, 1.6, BT, .02, .55).box(x, x + .28, 1.6, 2.5, BT, .02, .38).box(x, x + .28, 2.5, 3.4, BT, .02, .2) for x in X]; return w
@@ -1731,15 +1731,15 @@ def manor(Wall):
     pair(foot(Wall(200871, 1), 4.7), 1.7, 2.05, 3.2); w = foot(Wall(200871, 0), 5.7).door(3.7, 4.6, .3, 2.3, '#dfe0dc'); pair(w, 1.2, 2.05, 3.2); foot(Wall(200871, 3), 4.7)
     foot(Wall(300871, 1), 1.6).arch(.45, 1.15, 2.05, 3.1, WHITE, PW, .45, .06, 1); foot(Wall(300871, 3), 1.6).arch(.45, 1.15, 2.05, 3.1, WHITE, PW, .45, .06, 1)
     w = Wall(300871, 2).door(.85, 1.7, .95, 2.95, '#dfe2e2').door(1.7, 2.55, .95, 2.95, '#dfe2e2').box(0, 3.4, 0, .95, '#a5a39c', 0, 1.5, 'concrete').put('Y', -.3, 3.7, 3.2, 5.6, WB, 1.7, 'siding', 1.4, .1).box(-.1, 3.5, 3, 3.2, WHITE, 1.3, 1.6); [w.box(a, a + .16, .95, 3, WHITE, 1.35, 1.52) for a in (0, 3.24)]
-    w.put('L', -.45, 1.7, 3.15, 5.72, WHITE, .22, 1.7).put('L', 1.7, 3.85, 5.72, 3.15, WHITE, .22, 1.7).box(1.62, 1.78, 5.6, 6.1, WHITE, 1.45, 1.6); [w.box(.3, 3.1, .02, .75 - k * .25, '#8d8a84', 1.5 + k * .13, 1.63 + k * .13, 'concrete') for k in range(3)]
+    w.put('L', -.45, 1.7, 3.15, 5.72, WHITE, .22, 1.7).put('L', 1.7, 3.85, 5.72, 3.15, WHITE, .22, 1.7).box(1.63, 1.77, 5.6, 6.7, WHITE, 1.45, 1.6).box(1.35, 2.05, 6.25, 6.38, WHITE, 1.45, 1.6); [w.box(.3, 3.1, .02, .75 - k * .25, '#8d8a84', 1.5 + k * .13, 1.63 + k * .13, 'concrete') for k in range(3)]
 
     # ---- 3086: a low office court in taupe plaster: a wide band along the roof, tall narrow dark windows, dark red doors
     TP, RD, TW = '#7f7a6e', '#6e2f2b', '#434a4b'; LOOK[3086] = dict(c=TP, mt='stucco', s='panel', tr='#6b665b', rc='#4c525c', e=2.75, flat=1, ph=.05, en=None, bk=None)
     M = {e: Wall(3086, e) for e in range(6)}; [M[e].eave(0, L, .55, '#857f72', .7, .3) for e, L in ((0, 28.6), (1, 35.2), (2, 10), (3, 23.5), (4, 18.6), (5, 11.7))]
     def slots(w, *X, lo=.65, hi=2.5): return wins(w, lo, hi, [(a, a + .5) for a in X], frame='#3a3630', glass=TW)
     w = slots(M[0], 1.8, 3.9, 4.6, 17.4, 20.4, 21.2, 22.8, 24, 25.5, 26.3).door(6.1, 6.95, .1, 2.3, RD, 1).win(7.3, 9.4, 1.05, 2.4, 3, 1, '#4a453d', '#a9adab').win(12.2, 13.1, 1.05, 2.4, 1, 1, '#4a453d', TW).door(14.2, 15.1, .1, 2.3, RD, 1).box(0, 28.6, 0, .12, '#a8a69e', 0, 1.2, 'concrete')
-    w = slots(M[1], 7.8, 10.2, 16.6, 19.6, 27.2, 31).door(25.7, 26.5, .1, 2.3, RD, 1); [w.hedge(a, b, 0, h, '#8f7449', .5, 1.6) for a, b, h in ((11, 12.4, 1.3), (21.4, 22.6, 1.4), (28.6, 30.2, 1.5), (33.6, 35, 1.5), (1, 3.6, 1.4))]
-    w = slots(M[2], 1.6, 5).box(6.2, 9.4, 1, 2.25, '#5d5648', .05, .16).box(6.35, 9.25, 1.12, 2.15, '#46574b', .16, .2).box(8, 8.95, .1, .75, '#d9dbd8', .1, .45).box(8.2, 8.75, .2, .65, '#6b6f70', .45, .47); w.hedge(0, 6, 0, 1.7, '#8f7449', .5, 1.6); SIGNS[3086, 2] = ['Cormorant Salon', 'Driftwood Acupuncture']; w.sign(6.5, 7.7, 1.35, 1.9, .22).sign(7.9, 9.1, 1.35, 1.9, .22)
+    w = slots(M[1], 7.8, 10.2, 16.6, 19.6, 27.2, 31).door(25.7, 26.5, .1, 2.3, RD, 1); [w.hedge(a, b, 0, h, '#75603f', .5, 1.6) for a, b, h in ((11, 12.4, 1.3), (21.4, 22.6, 1.4), (28.6, 30.2, 1.5), (33.6, 35, 1.5), (1, 3.6, 1.4))]
+    w = slots(M[2], 1.6, 5).box(6.2, 9.4, 1, 2.25, '#5d5648', .05, .16).box(6.35, 9.25, 1.12, 2.15, '#46574b', .16, .2).box(8, 8.95, .1, .75, '#d9dbd8', .1, .45).box(8.2, 8.75, .2, .65, '#6b6f70', .45, .47); w.hedge(0, 6, 0, 1.7, '#75603f', .5, 1.6); SIGNS[3086, 2] = ['Cormorant Salon', 'Driftwood Acupuncture']; w.sign(6.5, 7.7, 1.35, 1.9, .22).sign(7.9, 9.1, 1.35, 1.9, .22)
     for e, X in ((3, (.9, 7.9, 14.9)), (4, (1.2, 9.6))):
         w = M[e].box(0, 23.5 if e == 3 else 18.6, 0, .12, '#a8a69e', 0, 1.1, 'concrete')
         for a in X: slots(w, a, a + 1.75, a + 4.5, a + 5.15).door(a + .65, a + 1.55, .1, 2.35, RD, 1).box(a + 2.75, a + 3.1, 1.3, 1.8, '#d9dbd8', .02, .06)
@@ -1748,13 +1748,13 @@ def manor(Wall):
     # ---- 3091: a tiny office: a pale green front with pillars and white panels, its door cut into the corner, white boards behind
     PG2, WS = '#8c9385', '#c6c4bb'; LOOK[3091] = dict(c=WS, mt='siding', s='panel', tr='#8c9385', rc='#bdbcb7', e=3.45, flat=1, en=None, bk=None)
     w = Wall(3091, 3, -.4, .5, 1.09).panel(-.4, 6.2, .5, 4.3, PG2).box(-.45, 6.25, 3.75, 4.3, PG2, 0, .3).box(-.5, 6.3, 4.2, 4.38, lit(PG2, 1.15), 0, .42)
-    for a, b in ((.15, 1.4), (1.85, 3.05), (3.55, 4.75)): w.box(a, b, .5, 1.15, WHITE, .02, .1).win(a + .05, b - .05, 1.2, 2.55, 1, 1, '#5b6257', '#7f7b70', .06).box(a, b, 2.6, 2.95, '#5b6257', .02, .3)
-    [w.box(a, a + .42, .5, 3.75, PG2, .02, .22).box(a - .05, a + .47, .5, .85, PG2, .02, .28) for a in (-.4, 1.42, 3.1, 4.8)]; w.panel(5.25, 6.2, .55, 2.6, '#2f3432', o=.05).door(5.35, 6.05, .55, 2.45, '#3a3d38', 1); [w.box(a, a + .16, 2.25, 2.55, '#3a3d38', .22, .4) for a in (3.2, 4.9)]
+    for a, b in ((.15, 1.4), (1.85, 3.05), (3.55, 4.75)): w.box(a, b, .5, 1.15, WHITE, .02, .1).win(a + .05, b - .05, 1.2, 2.55, 1, 1, '#5b6257', '#7f7b70', .06).box(a, b, 2.55, 2.75, '#5b6257', .02, .3).box(a, b, 2.75, 3.4, '#6f7468', .02, .05)
+    [w.box(a, a + .42, .5, 3.75, PG2, .02, .22).box(a - .05, a + .47, .5, .85, PG2, .02, .28) for a in (-.4, 1.42, 3.1, 4.8)]; w.panel(5.25, 6.2, .55, 2.6, '#2f3432', o=.05).door(5.35, 6.05, .55, 2.45, '#3a3d38', 1); [w.box(a, a + .16, 2.25, 2.55, '#3a3d38', .22, .4) for a in (3.2, 4.9)]; w.box(5.2, 6.1, 2.75, 3.65, '#2f625f', .3, .36)
     w = Wall(3091, 0, -1.7, .55, 1.09).panel(-1.7, .55, .55, 4.35, PG2).box(-1.75, .6, 3.8, 4.35, PG2, 0, .3).box(-1.8, .65, 4.25, 4.43, lit(PG2, 1.15), 0, .42).box(-1.7, -1.3, .55, 3.8, PG2, .02, .22).box(.1, .52, .55, 3.8, PG2, .02, .22).panel(-1.2, -.1, .6, 2.7, '#2f3432', o=.05).door(-1.05, -.25, .6, 2.5, '#3a3d38', 1)
     wins(w, 2.6, 3.3, ((1.65, 2.5), (5.55, 6.4), (9.4, 10.2)), frame='#5b6257', glass='#5d5a50').box(6.9, 11.7, .55, 2.7, '#8a6440', .5, .6, 'planks'); wins(Wall(3091, 1), 1.4, 2.3, ((4.2, 5.1), (6, 6.7)), frame='#5b6257', glass='#5d6a70').box(5.35, 5.5, 2, 2.25, '#3a3d38', .02, .15); wins(Wall(3091, 2), 1.4, 2.4, ((4, 5), (9, 10), (14, 15)), frame='#5b6257', glass='#5d6a70')
 
     # ---- 2930: a dentist in dark brown shakes under a wide shingled slope, blue flower boxes, orange doors under a gable at the back
     SK, OD, BX = '#4f3b34', '#b9694a', '#3d5c86'; LOOK[2930] = dict(c=SK, mt='shingle', s='panel', tr='#4a4440', rc='#5e696e', en=None, bk=None)
     w = wins(Wall(2930, 0), 1.45, 2.65, ((1.3, 3.9, 3), (7.5, 9.9, 3)), glass=TW).win(5.5, 6.2, 1.7, 2.65, 1, 1, WHITE, TW).door(4.2, 5.1, .1, 2.3, '#4a3a33').box(5.5, 5.8, 1.1, 1.3, '#c9ccca', .02, .06); [w.box(a, b, .85, 1.15, BX, .02, .4) for a, b in ((1.2, 4), (5.3, 6.4), (7.4, 10))]
-    SIGNS[2930, 0] = ['Ridge Dental']; w.sign(6.4, 7.3, 1.8, 2.5, .1); w = Wall(2930, 2).panel(.8, 6.6, .1, 3.2, '#3f302b').door(1, 2.15, .15, 2.6, OD).door(5, 6.1, .15, 2.6, OD).door(2.6, 3.6, .15, 2.5, '#9fb0b0', 1).door(3.65, 4.65, .15, 2.5, '#9fb0b0', 1).box(.5, 7, 0, .15, '#a8a69e', 0, 1.2, 'concrete'); [w.box(a, a + .16, .1, 3.3, '#3a2c27', .9, 1.06) for a in (.4, 2.35, 4.8, 6.6)]
+    SIGNS[2930, 0] = ['Ridge Dental']; w.sign(6.4, 7.3, 1.8, 2.5, .1); w = Wall(2930, 2).panel(.8, 6.6, .1, 3.2, '#3f302b').door(1, 2.15, .15, 2.6, OD).door(5, 6.1, .15, 2.6, OD).win(2.6, 4.65, .15, 2.5, 2, 1, '#5f6a6c', '#8fa0a0').box(.5, 7, 0, .15, '#a8a69e', 0, 1.2, 'concrete'); [w.box(a, a + .16, .1, 3.3, '#3a2c27', .9, 1.06) for a in (.4, 2.35, 4.8, 6.6)]
     SIGNS[2930, 2] = ['Timberline Dental']; w.sign(7.4, 8.6, 1.5, 2.1, .1); wins(Wall(2930, 1), 1.4, 2.5, ((3, 4.4, 2), (9.5, 10.9, 2)), glass=TW); wins(Wall(2930, 3), 1.4, 2.5, ((3.4, 4.8, 2), (10, 11.4, 2)), glass=TW)
