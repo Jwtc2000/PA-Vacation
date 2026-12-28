@@ -37,6 +37,8 @@ export function itsPromisesAreKept() {
   has('src/settings/pages.ts', /n: 'Time and weather'/, 'under Time and weather');
   has('docs/pa/HOSTING.md', /in a West US region/, 'in the United States');
   has('docs/pa/HOSTING.md', /-mtime \+30 -delete/, "a copy is kept on the owner's own computer for the same time");
+  has('server/counts.js', /if \(b\.take\(\)\) counts\.add\(q\.body\?\.step\);/, 'Only the name of the step is sent'); has('server/counts.js', /KEEP_DAYS = 365/, 'We delete these numbers after 12 months'); has('server/counts.js', /slice\(0, 10\)/, 'no time of day');
+  has('src/net/counts.ts', /globalPrivacyControl === true \|\| n\.doNotTrack === '1'/, 'it is off by itself when your browser sends a Do Not Track or Global Privacy Control signal'); has('src/net/counts.ts', /JSON\.stringify\(\{ step \}\)/, 'Which steps were already counted is remembered only in your browser'); has('src/settings/pages.ts', /const online[\s\S]*Count my first steps[\s\S]*const acct/, 'You can switch this off in Settings, under Online');
   for (const f of fs.readdirSync('server').filter(f => f.endsWith('.js'))) ok(!/cookie/i.test(read(`server/${f}`)), `server/${f} has to do with cookies, and the notice says the game sets none`); says('The game sets no cookies');
   return 'accounts needed, adults only, underage sign-ins deleted';
 }
