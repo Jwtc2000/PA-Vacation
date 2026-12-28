@@ -4,7 +4,8 @@ import { G, clamp, damp, lerp } from '../core/ctx';
 import type { Npc } from '../npc/crowd';
 import type { Match } from '../net/duel';
 import type { Other } from '../net/others';
-import { OPEN, PLAYERS, SPOTS, START_RATING, rate, type Player } from './cast';
+import { PLAYERS, SPOTS, START_RATING, openAt, rate, type Player } from './cast';
+import { REGION } from '../core/region';
 import { Hand } from './hand';
 import { BT, GRAB, Lawn, SEAT, SQ, TALL, TOP, type Man, type Table } from './lawn';
 import { Rage } from './rage';
@@ -28,7 +29,9 @@ export class Chess {
     c.addEventListener('pointerup', e => { if (!this.on || e.button) return; const s = this.square(e); if (this.down >= 0 && s !== this.down && this.goal(s)) this.choose(s); this.down = -1; });
   }
   has(id?: string) { return PLAYERS.find(p => p.id === id); }
-  place() { PLAYERS.forEach((p, i) => { const s = SPOTS[i]; G.crowd.setActor({ id: p.id, name: p.n, look: p.look, x: s.x - Math.sin(s.yaw) * SEAT, z: s.z - Math.cos(s.yaw) * SEAT, y: G.world.T.at(s.x, s.z), yaw: s.yaw, anim: 'Sitting_Chess_Loop', sit: true }); }); for (const t of this.lawn.tables) this.lawn.setup(t, true); }
+  /** Someone in the chair of their own table. */
+  sitter(p: Player, i: number) { const s = SPOTS[i]; return { id: p.id, name: p.n, look: p.look, x: s.x - Math.sin(s.yaw) * SEAT, z: s.z - Math.cos(s.yaw) * SEAT, y: this.lawn.tables[i]?.y ?? G.world.T.at(s.x, s.z), yaw: s.yaw, anim: 'Sitting_Chess_Loop', sit: true }; }
+  place() { PLAYERS.forEach((p, i) => G.crowd.setActor(this.sitter(p, i))); for (const t of this.lawn.tables) this.lawn.setup(t, true); }
   get rating() { return G.s.stats.chessRating ?? START_RATING; }
   private get first() { return this.mt ? this.mt.who.name : this.who.n.split(' ').at(-2)!; }
 
@@ -38,14 +41,14 @@ export class Chess {
     if (w === 'Finish our game') { await this.play(p, n, sv!.white, sv!.moves); return; } const c = await G.ui.choose('Which side do you want?', ['White, you move first', 'Black', 'Surprise me']); if (c >= 0) await this.play(p, n, c === 2 ? Math.random() < .5 : c === 0, []);
   }
   private async play(p: Player, n: Npc, white: boolean, moves: number[]) {
-    const P = G.player, ui = G.ui, was = { first: P.first, fov: G.cam.fov, lit: P.light!.visible }, T = this.lawn.tables[this.mt ? OPEN : PLAYERS.indexOf(p)]; await ui.fade(true); this.t = T; this.who = p; this.npc = n; const S = this.sheet ??= new Sheet({ back: () => this.back(), view: () => this.turn(), resign: () => void this.resign(), leave: () => void this.leave(), again: () => void this.again() });
+    const P = G.player, ui = G.ui, was = { first: P.first, fov: G.cam.fov, lit: P.light!.visible }, T = this.lawn.tables[this.mt ? openAt(G.player.p.x, G.player.p.z) : PLAYERS.indexOf(p)]; await ui.fade(true); this.t = T; this.who = p; this.npc = n; const S = this.sheet ??= new Sheet({ back: () => this.back(), view: () => this.turn(), resign: () => void this.resign(), leave: () => void this.leave(), again: () => void this.again() });
     if (this.mt?.slot) T.yaw += Math.PI; /* the second player sits on the other side, so the table turns half way for them */
     try {
       const at = this.lawn.world(T, 0, 0, SEAT); P.first = false; P.teleport(at.x, T.y, at.z, T.yaw + Math.PI); P.mode = 'busy'; P.col.setEnabled(false); P.person.play('Sitting_Chess_Loop', 0); n.act = 'spot'; n.p.play('Sitting_Chess_Loop', 0); this.me = new Hand(P.person); this.it = new Hand(n.p); ui.show(false); this.on = true; this.lamp(G.world.sky.night > .25); G.input.unlock(); this.begin(white, moves); S.open(true); G.snd.chess('setup'); await ui.fade(false); this.say(moves.length ? 'Where were we?' : p.start, 5); this.next();
       await new Promise<void>(ok => { this.bye = ok; if (this.mt?.closed) ok(); });
     } finally {
       await ui.fade(true); if (this.mt?.slot) T.yaw -= Math.PI; const k = this.g.moves.length; this.ask++; this.job = this.fall = undefined; S.open(false); this.on = this.mine = false; G.input.el.style.cursor = ''; if (this.hl) this.hl.visible = false; this.me.drop(); this.it.drop(); this.lamp(null); P.light!.visible = was.lit; if (!this.mt && !this.end && k) G.s.chess = { id: p.id, white: this.white, moves: [...this.g.moves] }; this.lawn.bare(T, false); if (this.end || !k) this.lawn.setup(T, true); else this.lawn.sync(T, this.g);
-      P.mode = 'foot'; P.col.setEnabled(true); P.person.root.visible = true; P.person.play('Idle_Loop', 0); const b = this.lawn.world(T, .95, 0, .75); P.teleport(b.x, G.world.T.at(b.x, b.z) + .05, b.z, Math.atan2(T.x - b.x, T.z - b.z)); P.cy = Math.atan2(b.x - T.x, b.z - T.z); P.cp = .18; P.first = was.first; G.cam.fov = was.fov; G.cam.updateProjectionMatrix(); ui.show(true); void G.game.save(); G.input.lock(); await ui.fade(false);
+      P.mode = 'foot'; P.col.setEnabled(true); P.person.root.visible = true; P.person.play('Idle_Loop', 0); const b = this.lawn.world(T, .95, 0, .75); P.teleport(b.x, (REGION.uw ? G.world.T.at(b.x, b.z) : T.y) + .05, b.z, Math.atan2(T.x - b.x, T.z - b.z)); P.cy = Math.atan2(b.x - T.x, b.z - T.z); P.cp = .18; P.first = was.first; G.cam.fov = was.fov; G.cam.updateProjectionMatrix(); ui.show(true); void G.game.save(); G.input.lock(); await ui.fade(false);
     }
   }
   /** After dark the lantern really lights the table. It borrows the player's flashlight, because one more light in the scene would slow every frame of the game. */

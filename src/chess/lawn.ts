@@ -6,10 +6,11 @@ import { cluster } from '../core/lod';
 import { KM, Kit } from '../world/kit';
 import { CG, grp } from '../world/world';
 import { Chess, from, kind, to } from './rules';
-import { SPOTS } from './cast';
+import { PLAYERS, SPOTS } from './cast';
 import { REGION } from '../core/region';
 import { tint } from '../pa/tint';
 import { chessman } from '../pa/chessmen';
+import { PAD, padAt, parkTable } from '../regions/pa/chess/table';
 
 export const TOP = .78, SQ = .057888, SEAT = .395, BT = TOP + .0174; const NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
 /** Height at which fingers hold each piece, and its full height. */
@@ -22,10 +23,11 @@ export interface Toy { g: THREE.Group; men: (THREE.Mesh & { userData: { home: TH
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), P = new THREE.Vector3(), E = new THREE.Euler();
 
 export class Lawn {
-  group = new THREE.Group(); tables: Table[] = []; dirty = true; private inst: THREE.InstancedMesh[] = []; private lod: [THREE.BufferGeometry, THREE.BufferGeometry][] = []; private close = true; private blob?: THREE.InstancedMesh; private boards!: THREE.InstancedMesh; private shown = true;
+  group = new THREE.Group(); tables: Table[] = []; dirty = true; private inst: THREE.InstancedMesh[] = []; private lod: [THREE.BufferGeometry, THREE.BufferGeometry][] = []; private close = true; private blob?: THREE.InstancedMesh; private boards!: THREE.InstancedMesh; private shown = true; /** Our park tables, each drawn by itself: they stand far apart. */ private stone: THREE.Mesh[] = []; private by = '';
   async init() {
-    G.scene.add(this.group); this.group.visible = false; for (const s of SPOTS) { const t: Table = { ...s, y: G.world.T.at(s.x, s.z), men: [], near: true, gone: [0, 0] }; this.tables.push(t); this.setup(t, true); }
-    this.furniture(); for (const t of this.tables) for (const [z, hx, hy, hz] of [[0, .43, .4, .39], [-.76, .24, .62, .24], [.76, .22, .42, .22]]) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw); G.phys.createCollider(G.R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(t.x + s * z, t.y + hy, t.z + c * z).setRotation({ x: 0, y: Math.sin(t.yaw / 2), z: 0, w: Math.cos(t.yaw / 2) }).setCollisionGroups(grp(CG.PROP, 0xffff))); }
+    G.scene.add(this.group); this.group.visible = false; for (const s of SPOTS) { const t: Table = { ...s, y: REGION.uw ? G.world.T.at(s.x, s.z) : padAt(s), men: [], near: true, gone: [0, 0] }; this.tables.push(t); this.setup(t, true); }
+    this.furniture(); for (const t of this.tables) for (const [z, hx, hy, hz] of [[0, .43, .4, .39], [-.76, .24, REGION.uw || this.tables.indexOf(t) < PLAYERS.length ? .62 : .24, .24], [.76, .22, REGION.uw ? .42 : .24, .22]]) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw); G.phys.createCollider(G.R.ColliderDesc.cuboid(hx, hy, hz).setTranslation(t.x + s * z, t.y + hy, t.z + c * z).setRotation({ x: 0, y: Math.sin(t.yaw / 2), z: 0, w: Math.cos(t.yaw / 2) }).setCollisionGroups(grp(CG.PROP, 0xffff))); }
+    if (!REGION.uw) for (const t of this.tables) G.phys.createCollider(G.R.ColliderDesc.cylinder(.3, PAD).setTranslation(t.x, t.y - .27, t.z).setCollisionGroups(grp(CG.PROP, 0xffff)));
     const q = REGION.uw ? await gltf.loadAsync('assets/models/chess_pieces.glb') : null; q?.scene.updateMatrixWorld(true);
     const get = (n: string) => { if (!q) return chessman(n); let m!: THREE.Mesh; q.scene.getObjectByName(n)!.traverse(o => { if ((o as THREE.Mesh).isMesh) m ??= o as THREE.Mesh; }); const g = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const a = m.geometry.attributes[k], f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j); g.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize)); } g.setIndex(m.geometry.index); g.applyMatrix4(m.matrixWorld); g.computeBoundingSphere(); const mt = m.material as THREE.MeshStandardMaterial; if (mt.map) mt.map.anisotropy = 8; return { g, mt }; };
     const add = (g: THREE.BufferGeometry, m: THREE.Material, n: number) => { const i = new THREE.InstancedMesh(g, m, n); i.frustumCulled = false; i.receiveShadow = true; this.group.add(i); return i; };
@@ -39,6 +41,7 @@ export class Lawn {
   world(t: Table, x: number, y: number, z: number, o = new THREE.Vector3()) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw); return o.set(t.x + x * c + z * s, t.y + y, t.z - x * s + z * c); }
   local(t: Table, w: THREE.Vector3, o = new THREE.Vector3()) { const s = Math.sin(t.yaw), c = Math.cos(t.yaw), x = w.x - t.x, z = w.z - t.z; return o.set(x * c - z * s, w.y - t.y, x * s + z * c); }
   private furniture() {
+    if (!REGION.uw) { const g = parkTable(TOP, SEAT + .36); for (const t of this.tables) { const m = new THREE.Mesh(g, KM); m.applyMatrix4(this.at(t, 0, 0, 0, 0)); m.castShadow = m.receiveShadow = true; this.group.add(m); this.stone.push(m); } return; }
     const all: THREE.BufferGeometry[] = [], wood = ['#8a5a34', '#7d5230', '#916338', '#85582f'], cloth = [tint('#4b2e83'), '#2f5d50', '#a0522d', '#33506e'], dk = '#5b3a22', IR = { c: '#3a3a3c', m: .6, g: .45 };
     this.tables.forEach((t, n) => {
       const k = new Kit(), W = { c: wood[n], g: .62 }; for (let i = 0; i < 6; i++) k.rbox(.135, .026, .76, .006, { p: [-.35 + i * .14, TOP - .013, 0], c: wood[(n + i * 3) % 4], g: .6 }); for (const z of [-.3, .3]) k.box(.78, .045, .03, { p: [0, TOP - .05, z], ...W });
@@ -73,8 +76,8 @@ export class Lawn {
     if (k === 4) { const far = to(m) > from(m), r = this.man(t, from(m) + (far ? 3 : -4))!, q = from(m) + (far ? 1 : -1); Object.assign(r, this.spot(t, q), { sq: q }); } g.play(m); this.dirty = true;
   }
   update() {
-    const p = G.cam.position, d = Math.min(...this.tables.map(t => Math.hypot(t.x - p.x, t.z - p.z))), on = d < 130; this.group.visible = on; if (!on || !this.blob) return; const near = d < 45; if (near !== this.shown) { this.shown = near; for (const i of [...this.inst, this.blob]) i.visible = near; } const close = d < 7; if (close !== this.close) { this.close = close; this.inst.forEach((i, k) => i.geometry = this.lod[k][close ? 0 : 1]); } /* full carving only for someone at a table */ if (!this.dirty || !near) return; this.dirty = false;
-    const n = this.inst.map(() => 0); let b = 0; const S = new THREE.Vector3(); for (const t of this.tables) for (const m of t.men) { const i = m.t - 1 + (m.w ? 0 : 6); this.inst[i].setMatrixAt(n[i]++, this.at(t, m.x, m.y, m.z, m.ry, m.tip)); const h = Math.max(0, m.y - (m.sq < 0 ? TOP : BT)), q = (.052 + h * .25) * (Math.abs(m.tip) > .1 ? 0 : 1) * Math.max(0, 1 - h * 5); this.blob.setMatrixAt(b++, this.at(t, m.x, m.y - h + .0012, m.z, 0, 0, S.set(q, 1, q))); }
+    const p = G.cam.position, d = Math.min(...this.tables.map(t => Math.hypot(t.x - p.x, t.z - p.z))), on = d < 130; this.group.visible = on; /* only the pieces of the tables close by are drawn, so there can be any number of tables */ const by = this.tables.filter(t => Math.hypot(t.x - p.x, t.z - p.z) < 60), ids = by.map(t => this.tables.indexOf(t)).join(); if (ids !== this.by) { this.by = ids; this.dirty = true; } this.stone.forEach((m, i) => m.visible = Math.hypot(this.tables[i].x - p.x, this.tables[i].z - p.z) < 130); if (!on || !this.blob) return; const near = d < 45; if (near !== this.shown) { this.shown = near; for (const i of [...this.inst, this.blob]) i.visible = near; } const close = d < 7; if (close !== this.close) { this.close = close; this.inst.forEach((i, k) => i.geometry = this.lod[k][close ? 0 : 1]); } /* full carving only for someone at a table */ if (!this.dirty || !near) return; this.dirty = false;
+    const n = this.inst.map(() => 0); let b = 0; const S = new THREE.Vector3(); for (const t of by) for (const m of t.men) { const i = m.t - 1 + (m.w ? 0 : 6); this.inst[i].setMatrixAt(n[i]++, this.at(t, m.x, m.y, m.z, m.ry, m.tip)); const h = Math.max(0, m.y - (m.sq < 0 ? TOP : BT)), q = (.052 + h * .25) * (Math.abs(m.tip) > .1 ? 0 : 1) * Math.max(0, 1 - h * 5); this.blob.setMatrixAt(b++, this.at(t, m.x, m.y - h + .0012, m.z, 0, 0, S.set(q, 1, q))); }
     this.inst.forEach((i, k) => { i.count = n[k]; i.instanceMatrix.needsUpdate = true; }); this.blob.count = b; this.blob.instanceMatrix.needsUpdate = true;
   }
 }

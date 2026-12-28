@@ -5,6 +5,7 @@ import type { Other } from './others';
 import { WORDS } from '../regions/words';
 import { frame } from './frame';
 import { REGION } from '../core/region';
+import { SPOTS, openAt } from '../chess/cast';
 
 export type Kind = 'chess' | 'mog';
 interface Wire { op: string; id: string; t?: string; n?: number; k?: string; v?: number; from?: string; game?: Kind; why?: string; slot?: 0 | 1; white?: boolean; with?: string; seed?: number }
@@ -46,11 +47,13 @@ export class Duels {
   private free() { const P = G.player; return G.playing && G.net.on && !G.net.lost && !this.match && !G.game.scene && !G.ui.blocking && !G.royale.on && !G.titan?.on && !G.mog.on && !G.chess.on && !G.ss.flying && !G.undead?.on && !G.rag.down && P.mode === 'foot' && !G.veh.cur && !P.frozen && !frame.here()[0]; /* a game is played ashore: not on a ferry under way */ }
   /** Offers a challenge to anyone close enough to talk to. */
   prompts(L: { label: string; go: () => void; d: number }[]) {
-    if (!G.net.on || this.asking || !this.free()) return; const p = G.player.p;
-    for (const o of G.others.map.values()) { if (!o.s || !o.person || o.s.mode !== 'foot' || o.s.busy || o.taken) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 3.2 && Math.abs(o.y - p.y) < 1.8) L.push({ label: `Challenge ${o.name}`, go: () => void this.pick(o), d: d + .3 }); }
+    if (!G.net.on || this.asking || !this.free()) return; const p = G.player.p; if (!REGION.uw && !this.table(p)) return;
+    for (const o of G.others.map.values()) { if (!o.s || !o.person || o.s.mode !== 'foot' || o.s.busy || o.taken) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 3.2 && Math.abs(o.y - p.y) < 1.8) L.push({ label: REGION.uw ? `Challenge ${o.name}` : `Play chess with ${o.name}`, go: () => void this.pick(o), d: d + .3 }); }
   }
+  /** Outside the original's map two players sit down to chess only beside a free table, and only while nobody else is at it. */
+  private table(p: { x: number; z: number }) { const s = SPOTS[openAt(p.x, p.z)], at = (o: { x: number; z: number }) => Math.hypot(o.x - s.x, o.z - s.z); return at(p) < 6 && ![...G.others.map.values()].some(o => o.s?.busy && at(o) < 1.2); }
   private async pick(o: Other) {
-    const i = await G.ui.choose(`Challenge ${o.name}`, [...OFFER.map(q => q[1]), 'Never mind']), kind = OFFER[i]?.[0]; if (!kind || !G.net.on || G.net.lost || this.match || this.asking) return;
+    const i = !REGION.uw ? 0 : await G.ui.choose(`Challenge ${o.name}`, [...OFFER.map(q => q[1]), 'Never mind']), kind = OFFER[i]?.[0]; if (!kind || !G.net.on || G.net.lost || this.match || this.asking) return;
     const r = await G.net.duel({ op: 'ask', to: o.info.pid, game: kind }); if (r.ok && r.id) { this.asking = r.id; this.askedName = o.name; G.ui.toast(`Asked ${o.name} to play ${NAME[kind]}. They have 20 seconds.`, 'note'); return; }
     G.ui.toast(r.err === 'busy' ? `${o.name} is busy right now.` : r.err === 'slow' ? 'Give it a moment between challenges.' : r.err === 'mode' ? `Challenges are not open ${WORDS.onThis}.` : 'Could not reach them.', 'warn');
   }
