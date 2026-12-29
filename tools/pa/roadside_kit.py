@@ -79,6 +79,7 @@ class Plan:
     def unbed(s, *a): s.edits.append(('unbed', a, {}))
     def reramp(s, *a): s.edits.append(('reramp', a, {}))
     def redeck(s, *a): s.edits.append(('redeck', a, {}))
+    def unbush(s, *a): s.edits.append(('unbush', a, {}))
     def unpole(s, *a): s.edits.append(('unpole', a, {}))
     def unbridge(s, *a): s.edits.append(('unbridge', a, {}))
     def clear(s, *a): s.edits.append(('clear', a, {}))
