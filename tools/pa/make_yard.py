@@ -6,11 +6,13 @@ Each area of town has its own list, tools/regions/pa-yard-<area>.json, read by e
   up      metres above the ground, for a porch or a flag on a post (left out: on the ground)
 A thing that would stand in a wall, a street, a sidewalk, a parked car or another thing is moved up to 2 m, and left out if there is no room. Never list a name, a number, a plate or a face.
 Run from the repository root after the other tools that stand things (make_carts.py, make_trailers.py, make_fences.py); safe to repeat, all lists are placed afresh.   python tools/pa/make_yard.py"""
-import collections, glob, json, math, re
+import collections, glob, json, math, os, re, sys
 import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.affinity import rotate, translate
 from shapely.strtree import STRtree
+sys.path.insert(0, os.path.dirname(__file__))
+from make_porches import wall as wallof
 
 OUT, CH, FOOT = 'public/data-pa/c', 128, ('foo', 'pat', 'ste', 'ped', 'cyc'); n = collections.Counter(); pairs = lambda p: list(zip(p[::2], p[1::2]))
 SRC = open('src/regions/pa/yard.ts', encoding='utf8').read(); KINDS = {m[1]: m[2] for m in re.finditer(r'^  (\w+): \{( (?:s: (?:\[[^\]]*\]|undefined), )?d: \d+, (?:t: 1, )?(?:m: \d+, )?)f:', SRC, re.M)}
@@ -30,6 +32,17 @@ def main():
     road = [LineString(pairs(r['p'])).buffer(r['w'] / 2 + .1) for c in N for r in c.get('r', []) if len(r['p']) > 3 and r['c'] not in FOOT]; walk = [LineString(pairs(r['p'])).buffer(r['w'] / 2 - .2) for c in N for r in c.get('r', []) if len(r['p']) > 3 and r['c'] in FOOT and r['w'] > .6]
     wall = [Polygon(pairs(b['p'])).buffer(.02) for c in N for b in c.get('b', []) if len(b['p']) > 5]; door = [Point(e[0], e[1]).buffer(.6) for c in N for b in c.get('b', []) for e in b.get('en', [])]
     rest = [Point(p[1], p[2]).buffer(.25) for c in N for p in c.get('p', [])] + [Point(v[0], v[1]).buffer(1.6) for c in N for v in c.get('v', [])] + [Point(t[i], t[i + 1]).buffer(.15) for c in N for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [LineString(pairs(w['p'])).buffer(.06) for c in N for w in c.get('w', []) if len(w['p']) > 3]
+    def floor(b):      # as levels() in types.ts has it, raised as in stoop.ts
+        w = next((q for q in b.get('en', []) if q[4]), (b.get('en') or [None])[0]); top = b['g'] + b['e']; y = ground(w[0] + w[2], w[1] + w[3]) + .06 if w else b['g'] + .1; y = min(max(y, b['g']), max(b['g'], min(b['gm'] + .3, top - 2.6))); k = max(1, b['f'])
+        while k > 1 and (top - y - .25) / k < 2.55: k -= 1
+        while (top - y - .25) / k > 5.4: k += 1
+        up = top - (2.95 if b.get('hd') else 2.6) - (k - 1) * 2.7 - y; return y + (0 if up < .12 else min(1.05, up))
+    decks = []       # porches that stand out from a house: what is put there stands on their floor
+    for c in N:
+        for b in c.get('b', []):
+            for e, s0, s1, d, *_ in b.get('pf', []):
+                a, ux, uz, nx, nz, _ = wallof(b, e); at = lambda s, o: (a[0] + ux * s + nx * o, a[1] + uz * s + nz * o); decks.append((Polygon([at(s0, 0), at(s1, 0), at(s1, d), at(s0, d)]), max(floor(b), ground(*at((s0 + s1) / 2, 1)) + .03)))
+    DT = STRtree([q for q, _ in decks] or [Point(9e9, 0)])
     T = STRtree(road + walk + wall + door + rest); done = collections.defaultdict(list)
     TR = json.loads(re.sub(r'(\w+):', r'"\1":', re.sub(r'(?<![\d])\.', '0.', re.search(r'TRAILERS[^=]*= (\{[^}]*\})', open('src/regions/pa/trailers.ts', encoding='utf8').read())[1])))     # trailers and boats: nothing stands inside their box
     park = [translate(rotate(box(-TR[p[0]][0] - .1, -TR[p[0]][2] - .1, TR[p[0]][0] + .1, TR[p[0]][2] + .1), -math.degrees(p[3]), origin=(0, 0)), p[1], p[2]) for c in N for p in c.get('p', []) if p[0] in TR]; PT = STRtree(park) if park else None
@@ -43,6 +56,8 @@ def main():
         at = (0, 0) if up else next((o for o in ring if free(k, x + o[0], z + o[1], yaw, size or 1)), None)
         if at is None: n['no room'] += 1; print('   no room:', k, x, z, a.split('-')[-1]); continue
         x, z = round(x + at[0], 2), round(z + at[1], 2); n['moved'] += at != (0, 0); f = f'{OUT}/{math.floor(x / CH)}_{math.floor(z / CH)}.json'; p = [k, x, z, round(math.remainder(yaw, math.tau), 2)]
+        j = [] if up else DT.query(Point(x, z), predicate='intersects')
+        if len(j): up = decks[j[0]][1] - ground(x, z); up = up if up > .05 else None; n['on a porch'] += 1; done[int(x // 8), int(z // 8)].append(shape(k, x, z, yaw, size or 1))
         if col or up or size: p.append(col or '')
         if up or size: p.append(round(ground(x, z) + up, 2) if up else None)
         if size: p.append(size)
