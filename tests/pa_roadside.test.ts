@@ -17,7 +17,7 @@ export function test() {
   // nothing stands in a building
   // (a lid and solar panels lie on its roof)
   const inside = (p: number[], x: number, z: number) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; }, B = C.flatMap(c => c.b ?? []);
-  for (const t of plan.things) ok(t.k === 'lid' || t.k === 'panels' || !B.some(b => Math.abs(b.p[0] - t.x) < 200 && inside(b.p, t.x, t.z)), `${t.k} in a house at ${t.x},${t.z}`);
+  for (const t of plan.things) ok(['lid', 'panels', 'brickstack'].includes(t.k) || !B.some(b => Math.abs(b.p[0] - t.x) < 200 && inside(b.p, t.x, t.z)), `${t.k} in a house at ${t.x},${t.z}`);
   // every square builds, with sound geometry and not too much of it
   const S = squares(plan, at); let most = 0, n = 0;
   for (const [k, s] of S) {

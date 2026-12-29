@@ -288,7 +288,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     if (near && !R.uw && b.s === 'house') { attic(b, wing, g, seed); eaves(b, at, g, (x, z) => T.at(x, z)); }
     if (near) { // soffit and chimney
       const sw = R.uw || hip ? hw + e : hw; g.set(P('siding'), [214, 210, 200]); g.quad(p(-sw, hl, ey - .02), p(sw, hl, ey - .02), p(sw, -hl, ey - .02), p(-sw, -hl, ey - .02), [0, -1, 0], [0, 0, w, 0, w, l, 0, l]);
-      if (b.s === 'house' && w > 7 && b.i !== 95002 && b.i !== 6466 && b.i !== 1364 /* PA-Vacation: no chimney in its photos, or one that src/regions/pa/roadside/ draws */ && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); { const lo = R.uw ? ry - 1.8 : Math.max(ry - 1.8, top); g.box(q[0], lo, q[2], .7, ry + .9 - lo, .55, ux, uz); } g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
+      if (b.s === 'house' && w > 7 && b.i !== 95002 && b.i !== 6466 && b.i !== 1364 && b.i !== 3286 && b.i !== 3390 && b.i !== 3592 && b.i !== 3735 /* PA-Vacation: no chimney in its photos, or one that src/regions/pa/roadside/ draws */ && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); { const lo = R.uw ? ry - 1.8 : Math.max(ry - 1.8, top); g.box(q[0], lo, q[2], .7, ry + .9 - lo, .55, ux, uz); } g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
     }
     }
   }
