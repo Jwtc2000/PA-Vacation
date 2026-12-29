@@ -64,3 +64,11 @@ export function leafLevels(g: THREE.BufferGeometry, grow: number, keep = 2): { f
   const mk = (a: Float32Array, pos?: Float32Array) => { const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); if (pos) o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('aCard', new THREE.BufferAttribute(a, 4)); return o; }, full = mk(card), light = mk(plain, big);
   full.setIndex(ix); light.setIndex(kept); return { full, light };
 }
+const CASTS = new WeakMap<Float32Array, Uint8Array>();
+/** Which trees of a map square (x, y, z, height, kind, radius, variant each) throw a shadow. All that stand apart do. In dense woods, where nobody can tell whose shadow is whose, `share` of them do, always the same ones:
+ *  with every tree at it the woods were nearly black at noon. */
+export function casters(it: Float32Array, share = .4): Uint8Array {
+  const old = CASTS.get(it); if (old) return old; const o = new Uint8Array(it.length / 7);
+  for (let i = 0; i < o.length; i++) { const x = it[i * 7], z = it[i * 7 + 2]; let n = 0; for (let j = 0; j < o.length && n < 4; j++) if (j !== i && Math.abs(it[j * 7] - x) < 9 && Math.abs(it[j * 7 + 2] - z) < 9) n++; const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; o[i] = n < 4 || h - Math.floor(h) < share ? 1 : 0; }
+  CASTS.set(it, o); return o;
+}
