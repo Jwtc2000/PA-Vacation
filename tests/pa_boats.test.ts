@@ -36,5 +36,5 @@ export function pots_from_a_boat_are_kept() {
   const at = potAt(-1234.4, -2050.6); ok(potPlace(at)!.join() === '-1234,-2051', at); ok(potPlace('pier') === null && potPlace('sea:x,1') === null, 'names of spots are not places'); ok(mend({ pots: 2, out: [{ at, t: 5 }] }).out[0].at === at, 'survives the save');
   ok(holds(1) === 6 && holds(5) === 10 && holds(3.4) > 6, 'deep water holds more'); let a = 0, b = 0; for (let s = 1; s < 60; s++) { a += haul(300, s).length; b += haul(300, s, holds(5)).length; } ok(b > a * 1.4, `${a} ${b}`);
 }
-export function boats_come_last_on_the_wire() { ok(WIRE[SECRET] === 'uwfm', 'the secret car kept its number'); ok(WIRE.slice(-3).join() === 'skiff,kayak,dirtbike', WIRE.slice(-4).join()); ok(WIRE.length < 255, 'fits in a byte'); }
+export function boats_come_last_on_the_wire() { ok(WIRE[SECRET] === 'uwfm', 'the secret car kept its number'); ok(WIRE.slice(-4).join() === 'skiff,kayak,dirtbike,taxi', WIRE.slice(-5).join()); ok(WIRE.length < 255, 'fits in a byte'); }
 export function boats_can_follow_the_outer_pod() { for (const [x, z] of PODS[0].way) { ok(inStrait(x, z), `${x}, ${z}`); ok(LAKE - ground(x, z) > 2, `shallow at ${x}, ${z}`); } }
