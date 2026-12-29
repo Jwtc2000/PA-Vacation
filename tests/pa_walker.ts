@@ -51,4 +51,9 @@ export const walks: Record<string, () => Promise<string>> = {
     const E = await setup(), bad: string[] = []; let n = 0; for (const f of fs.readdirSync(D + 'c')) for (const s of E.J('c/' + f).s ?? []) for (let i = 0; i + 3 < s.p.length; i += 2) { const a: P2 = [s.p[i], s.p[i + 1]], b: P2 = [s.p[i + 2], s.p[i + 3]]; n++; bad.push(...await flight(E, f, a, b)); }
     if (bad.length) throw new Error(bad.join('; ')); return `${n} flights`;
   },
+  /** One in five of the garden steps between a sidewalk and a front yard. */
+  async garden() {
+    const E = await setup(), bad: string[] = []; let n = 0, k = 0; for (const f of fs.readdirSync(D + 'c').sort()) for (const [x, z, ux, uz, L] of E.J('c/' + f).gs ?? []) if (k++ % 5 === 2) { n++; bad.push(...await flight(E, `garden steps at ${x}, ${z}`, [x - ux * .8, z - uz * .8], [x + ux * (L + .6), z + uz * (L + .6)])); }
+    if (n < 15 || bad.length) throw new Error(`${n} garden steps: ` + bad.join('; ')); return `${n} garden steps`;
+  },
 };

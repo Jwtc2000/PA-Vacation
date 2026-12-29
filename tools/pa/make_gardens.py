@@ -6,19 +6,11 @@ import collections, glob, json, sys
 import cv2, numpy as np
 from scipy import ndimage as ndi
 from sklearn.ensemble import RandomForestClassifier
+from brush_file import pack
 from make_trailers import SIZE as BIG
 from read_yards import KINDS, OUT, Yards
 
 SURE = .5
-
-
-def pack(v, x0, z0):
-    """Rows of squares: height and how many alike; a bare run takes a second byte for its length. The same as brush.bin."""
-    out = bytearray(); q = v.ravel(); cut = np.flatnonzero(np.diff(q)) + 1; at = np.concatenate([[0], cut]); run = np.diff(np.concatenate([at, [q.size]]))
-    for h, r in zip(q[at].tolist(), run.tolist()):
-        m = 16 if h else 4096
-        while r > 0: c = min(r, m); r -= c; c -= 1; out += bytes((h << 4 | c,)) if h else bytes((c >> 8, c & 255))
-    return np.array([x0, z0, v.shape[1], v.shape[0]], '<i2').tobytes() + bytes(out)
 
 
 def look(Y):

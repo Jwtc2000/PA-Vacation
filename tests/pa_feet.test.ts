@@ -11,4 +11,4 @@ export function sidewalksLieLevel() {
   ok(over < n * .1 && steep < n * .025, `${(over / n * 100).toFixed(1)}% of the sidewalks lean over 8%, ${(steep / n * 100).toFixed(1)}% over 15%`); return `${(n / 2e3).toFixed(0)} km, ${(over / n * 100).toFixed(1)}% leans over 8%, ${(steep / n * 100).toFixed(1)}% over 15%`;
 }
 const walk = (name: string) => new Promise<string>((done, bad) => { const p = spawn(process.execPath, ['tests/pa_walk.mjs', name]); let o = '', e = ''; p.stdout.on('data', c => o += c); p.stderr.on('data', c => e += c); p.on('close', c => c ? bad(new Error(e.slice(-3000))) : done(o.trim().split('\n').pop()!)); });
-export async function stepsCanBeClimbed() { return (await Promise.all([walk('doors'), walk('stairs')])).join('; '); }
+export async function stepsCanBeClimbed() { return (await Promise.all([walk('doors'), walk('stairs'), walk('garden')])).join('; '); }
