@@ -52,7 +52,7 @@ import { BARE, FLATS, motelWall, REST } from '../regions/pa/motels';
 import { frontDoor, garageDoor, walkOf } from '../regions/pa/porch';
 import { entries } from '../regions/pa/indoors/entries';
 import { attic, eaveOf, rises, roofAt } from '../regions/pa/wings';
-import { cut, deck, openings, porch, recess, shut } from '../regions/pa/fronts';
+import { cut, deck, frontFloor, frontPorch, openings, porch, recess, shut } from '../regions/pa/fronts';
 import { eaves, moss, roofing } from '../regions/pa/eaves';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; /** Ground under brush: x, z and length of rows 2 m deep (src/regions/pa/thicket.ts). */ shade?: number[]; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number; /** Its trade (src/regions/pa/goods.ts). */ t?: number }[] }
@@ -207,6 +207,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     if (b.po) { porch(b, g, col, near, y0, under, (x, z) => T.at(x, z)); for (const e of new Set(own)) wallOf(e); }
   } else ring(b.p, foot, wallTop, y0, false, top, nf, near);
   if (b.dk && !b.bg) deck(b, g, col, near, y0, top, (x, z) => T.at(x, z));
+  if (b.pf && !b.bg) for (const q of b.pf) frontPorch(b, q, g, col, near, y0, top, (x, z) => T.at(x, z), shade(roofing(rc), .95), (x, z) => b.g + roofAt(b, x, z));
   const way = b.en?.find(e => e[4]) ?? b.en?.[0], door = way ? T.at(way[0] + way[2], way[1] + way[3]) + .06 : b.g + .1;
   for (const w of steps?.out ?? []) { // the walls of a house with parts of different heights: under a high eave the floor can be level with the door
     const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az), ux = (w.bx - w.ax) / L, uz = (w.bz - w.az) / L, s0 = w.edge < 0 ? 0 : Math.hypot(w.ax - b.p[w.edge * 2], w.az - b.p[w.edge * 2 + 1]);
@@ -264,7 +265,8 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
       if (hip) { const run = hw + e - rw, sn = Math.hypot(run, ry - ey); g.tri(p(s * (hw + e), -hl, ey), p(s * (hw + e), hl, ey), p(s * rw, 0, ry), [ux * s * (ry - ey) / sn, run / sn, uz * s * (ry - ey) / sn], [-hl, 0, hl, 0, 0, sn]); }
       else {
         if (!R.uw && (b.s === 'house' || siding(b))) clad(); else g.set(mt ? PLAIN + mt / STEP - 1 : P(STYLES[b.s].layer === layer('siding') ? 'siding' : STYLES[b.s].layer === layer('stone') ? 'stone' : !R.uw && b.s !== 'brick' ? LAYERS[STYLES[b.s].layer] : 'brick'), c); g.tri(p(s * hw, -l / 2, top - .05), p(s * hw, l / 2, top - .05), p(s * hw, 0, ry - .05), [ux * s, 0, uz * s], [0, 0, l, 0, l / 2, ry - top]);
-        if (near && b.s === 'house' && ry - top > 1.7) { const w = Math.min(1, l * .14), hh = Math.min(1.15, (ry - top) * .42), y = top + .35, q = (t: number, o: number, yy: number) => { const v = p(s * hw, t, yy); return [v[0] + ux * s * o, yy, v[2] + uz * s * o] as V3; }, n: V3 = [ux * s, 0, uz * s]; g.set(P('plaster'), [232, 230, 221]); g.quad(q(-w / 2 - .13, .03, y - .13), q(w / 2 + .13, .03, y - .13), q(w / 2 + .13, .03, y + hh + .13), q(-w / 2 - .13, .03, y + hh + .13), n, [0, 0, w, 0, w, hh, 0, hh]); g.set(GLASS, [60, 64, 66], w, hh, 2); g.quad(q(-w / 2, .05, y), q(w / 2, .05, y), q(w / 2, .05, y + hh), q(-w / 2, .05, y + hh), n, [0, 0, w, 0, w, hh, 0, hh]); }
+        if (near && !R.uw) g.quad(p(s * (hw - .03), -l / 2, ey - .03), p(s * (hw - .03), l / 2, ey - .03), p(s * (hw - .03), l / 2, top), p(s * (hw - .03), -l / 2, top), [ux * s, 0, uz * s], [0, 0, l, 0, l, top - ey, 0, top - ey]); // down to the underside of the eaves, or the sky shows through where the wall below stands farther back
+        if (R.uw && near && b.s === 'house' && ry - top > 1.7) { /* our towns: attic() in wings.ts, which knows what the photos show */ const w = Math.min(1, l * .14), hh = Math.min(1.15, (ry - top) * .42), y = top + .35, q = (t: number, o: number, yy: number) => { const v = p(s * hw, t, yy); return [v[0] + ux * s * o, yy, v[2] + uz * s * o] as V3; }, n: V3 = [ux * s, 0, uz * s]; g.set(P('plaster'), [232, 230, 221]); g.quad(q(-w / 2 - .13, .03, y - .13), q(w / 2 + .13, .03, y - .13), q(w / 2 + .13, .03, y + hh + .13), q(-w / 2 - .13, .03, y + hh + .13), n, [0, 0, w, 0, w, hh, 0, hh]); g.set(GLASS, [60, 64, 66], w, hh, 2); g.quad(q(-w / 2, .05, y), q(w / 2, .05, y), q(w / 2, .05, y + hh), q(-w / 2, .05, y + hh), n, [0, 0, w, 0, w, hh, 0, hh]); }
         if (near) { g.set(P('concrete'), b.s === 'house' ? [226, 222, 212] : trim); for (const t of [1, -1]) { const A = p(s * (hw + e + .02), t * hl, ey - .12), B = p(s * (hw + e + .02), 0, ry - .12); g.quad(A, B, [B[0], B[1] + .2, B[2]], [A[0], A[1] + .2, A[2]], [ux * s, 0, uz * s], [0, 0, slen, 0, slen, .2, 0, .2]); }
           // the underside of the roof where it reaches past the end wall: without it the sky shows through from below
           if (!R.uw) { g.set(P('siding'), [206, 202, 192]); for (const t of [1, -1]) g.quad(p(s * hw, t * hl, ey - .03), p(s * (hw + e), t * hl, ey - .03), p(s * (hw + e), 0, ry - .03), p(s * hw, 0, ry - .03), [-vx * t * nh, -ny, -vz * t * nh], [0, 0, e, 0, e, slen, 0, slen]); } }
@@ -291,7 +293,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   if (!R.uw) for (const r of d.r ?? []) if (!r.sv && r.k === 'A' && !['ser', 'foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) { both('D', c => { c.lineWidth = r.w + .3; c.lineCap = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); for (const f of flares(r, .3)) { c.beginPath(); path(c, f, true); c.fill(); } }); } // PA-Vacation: grass grows up to the curb, as street photos show, and none shows through the joint
   for (const r of d.r ?? []) if (r.tn) both('D', c => { c.lineWidth = 11.6; c.lineCap = 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); }); // bare ground in a tunnel
   for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && !q.gr && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
-  for (const q of d.b ?? []) { const ov = q.ov ?? recess(q); if (ov) both('C', c => { for (const o of ov.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } }); }
+  for (const q of d.b ?? []) { const ov = q.ov ?? recess(q); if (ov) both('C', c => { for (const o of ov.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } }); if (q.pf) both('C', c => { for (const f of q.pf!) { c.beginPath(); path(c, frontFloor(q, f), true); c.fill(); } }); }
   for (const q of d.a ?? []) {
     both(q.k, c => { c.beginPath(); path(c, q.p, true); q.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); });
     if (q.k === 'R' || q.k === 'N') { p.fillStyle = '#00f'; p.beginPath(); path(p, q.p, true); q.h?.forEach(h => path(p, h, true)); p.fill('evenodd'); }

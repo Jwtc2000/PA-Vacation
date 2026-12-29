@@ -66,7 +66,7 @@ def main():
     def ground(x, z): a, c = (x - M['x0']) / M['cell'], (z - M['z0']) / M['cell']; i, j = int(a), int(c); p, q = a - i, c - j; h = H[j:j + 2, i:i + 2] * M['hs'] + M['hmin']; return float((h[0, 0] * (1 - p) + h[0, 1] * p) * (1 - q) + (h[1, 0] * (1 - p) + h[1, 1] * p) * q)
     J = [json.load(open(f'tools/regions/openings/{a}.json', encoding='utf8')) for a in sys.argv[1:] if a[0] != '-'] if len(sys.argv) > 1 else [json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('tools/regions/openings/*.json'))]; n = collections.Counter(); LOST = []; W = collections.defaultdict(dict); K = {}; WAY = collections.defaultdict(dict)      # the wall and place where somebody saw the way in
     for i, k, e, *q in json.load(open('tools/regions/pa-porches.json', encoding='utf8'))['found']:
-        if k in 'HP': WAY[i] = {e: (q[0] - 1.3, q[0] + 1.3) if k == 'H' else q[:2]}
+        if k in 'HPQF': WAY[i] = {e: (q[0] - 1.3, q[0] + 1.3) if k == 'H' else q[:2]}
     for j in J:
         K.update(j['colours'])
         for k, v in j['walls'].items(): b, e = map(int, k.split(':')); W[b][e] = v
@@ -87,7 +87,7 @@ def main():
             # the way in: the door the photos show, best where the map already had one or under the porch
             skip = None; po = b.get('po')
             if main_:
-                D = [(e, p) for e, v in V.items() for p in v['o'] if (p[0] == 'D' and p[3] < (2.3 if e in WAY[i] else 1.9) and p[4] - p[3] < 3 if home else p[0] in 'GD')]
+                D = [(e, p) for e, v in V.items() for p in v['o'] if (p[0] == 'D' and p[3] < (2.3 if e in WAY[i] else 1.9) + (.6 if po and e == po[0] and po[1] < (p[1] + p[2]) / 2 < po[2] else 0) and p[4] - p[3] < 3 if home else p[0] in 'GD')]
                 def worth(q): e, p = q; near = min([abs(p[1] - g[2]) if p[1] > g[1] else abs(g[1] - p[2]) for g in V[e]['o'] if g[0] == 'G'] + [9]); s = WAY[i].get(e, (9, 0)); return (3 if e == here else 0) + (4 if s[0] < (p[1] + p[2]) / 2 < s[1] else 0) + (3 if po and e == po[0] and po[1] < (p[1] + p[2]) / 2 < po[2] else 0) - (1.5 if near < 1.2 else 0) - abs((p[1] + p[2]) / 2 - along(e)) * (.05 if e == here else 0) - (V[e]['eye'][1] / 40) + (0 if home or p[0] != 'G' else 4) - (9 if home and wall(b, e)[3] < 4 else 0)
                 if D and (best := max(D, key=worth)) and worth(best) > -5:
                     e, p = best; new = to(e, (p[1] + p[2]) / 2)
@@ -116,9 +116,11 @@ def main():
             op = {}
             for e, v in sorted(V.items()):
                 a, u, nn, L = wall(b, e); base = sorted(ground(a[0] + u[0] * L * (k + .5) / 9 + nn[0], a[1] + u[1] * L * (k + .5) / 9 + nn[1]) for k in range(9))[4]; deep = collections.defaultdict(list); up = b['g'] - base; F = faces(b, e)
-                high = lambda q: up + max([b['e'] + .12] + [f(q) for d, x, y, f in F if d < .12 and x - .1 < q < y + .1])
+                high = lambda q: up + max([b['e'] - (.04 if b['r']['t'] == 'g' and b['s'] == 'house' else -.12)] + [f(q) for d, x, y, f in F if d < .12 and x - .1 < q < y + .1])
+                stair = next((q[3] for q in v['o'] if q[0] == 'D' and .9 < q[3] < 2.9 and po[1] < (q[1] + q[2]) / 2 < po[2]), 0) if po and e == po[0] else 0      # a porch at the top of a flight of steps, which stands at the ground here: all that is on it comes down with it
                 for p in v['o']:
                     if p is skip: continue
+                    if stair and p[0] in 'WDP' and p[3] > stair - .2 and p[4] < stair + 2.9 and po[1] < (p[1] + p[2]) / 2 < po[2]: p = [*p[:3], round(p[3] - stair, 2), round(p[4] - stair, 2), *p[5:]]; n['brought down with their porch'] += 1
                     top = high
                     k, x, y, lo, hi, col, nw, nh = (p + [0, 0])[:8]; col = col or None; rec = po and e == po[0] and po[1] < (x + y) / 2 < po[2] and (lo + hi) / 2 < 2.5 + max(0, main_ and up or 0) and k in 'WDPGSBRL'
                     d = po[3] if rec else 0; E = v['eye']; push = lambda d: (lambda t: (E[0] + (x - E[0]) * t, E[0] + (y - E[0]) * t, E[2] + (lo - E[2]) * t, E[2] + (hi - E[2]) * t))((E[1] + d) / E[1])
@@ -135,6 +137,11 @@ def main():
                         foot = max(0., ground(a[0] + u[0] * (x + y) / 2 + nn[0], a[1] + u[1] * (x + y) / 2 + nn[1]) - base); foot = 0. if foot < .25 else round(foot, 2)
                         if k == 'G' and lo < 1.7 or lo < foot + .35: lo = foot
                         if hi - lo < 1.8: lo = max(foot, hi - 2.); hi = max(hi, lo + 1.95)
+                    pf = next((q for q in b.get('pf', []) if q[0] == e and q[5] < 3 and q[1] - .2 < (x + y) / 2 < q[2] + .2), None)
+                    if pf and k in 'WPD':      # under a porch, or over its roof: not through it
+                        ceil = up + .1 + min(1.05, max(0, b['e'] - (2.95 if b.get('hd') else 2.6) - (max(1, b['f']) - 1) * 2.7 - .1)) + 2.38; ridge = ceil + .25 + pf[6] * (1 if pf[5] else max(.3, 1 - abs((x + y) / 2 - (pf[1] + pf[2]) / 2) / (pf[2] - pf[1]) * 2))
+                        if (lo + hi) / 2 < ceil + .2: by = max(0, hi - ceil); lo, hi = max(min(lo, .5), lo - by), hi - by
+                        elif lo < ridge: hi = min(hi + min(.5, ridge - lo), min(top(x + .05), top(y - .05)) - .08); lo = min(ridge, hi - .3); n['windows raised over the roof of a porch'] += 1
                     if k in 'WDPG':
                         cap = min(top(x + .05), top(y - .05)) - .08; over = hi - cap
                         if over > 0: by = min(over, 1., max(0, lo - .25)) if k == 'W' else 0; lo, hi = lo - by, min(cap, hi - by); n['openings lowered to fit under the roof'] += 1
