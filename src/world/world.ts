@@ -1,5 +1,5 @@
 /** Streams the city in 128 m chunks around the player: near chunks carry colliders and detail, far chunks are light. */
-import { shrubs } from '../regions/pa/plants/shrubs';
+import { planted, shrubs, yardBushes } from '../regions/pa/plants/shrubs';
 import { texName } from '../regions/pa/surfaces';
 import { TRAILERS } from '../regions/pa/trailers';
 import { branded, signsNear } from '../pa/signs';
@@ -74,7 +74,7 @@ const SIGNC = ['#7a2230', '#1f5c4d', '#254a7c', '#8a4b1c', '#4b2e83', '#2c2f33',
 export class World {
   grass!: Grass; far = new Far();
   T!: Terrain; meta!: WorldMeta; mats = new Materials(); sky!: Sky; trees!: Trees; /** Falling petals and leaves, and birds. */ amb!: Ambience; chunks = new Map<string, Chunk>(); pois: Poi[] = []; reg: RegEntry[] = []; bmeta = new Map<number, BData>(); landmarks: Landmark[] = [];
-  private ws: Worker[] = []; private pend = new Map<string, { near: boolean; w: number }>(); private load = [0, 0, 0]; private exists = new Set<string>(); private nid = 0; private done: GenRes[] = []; private pools: Record<string, Pool> = {}; private scatter: Pool[] = []; private signs = new Map<string, GenReq['signs']>(); private lmBody = new Map<string, RAPIER.Collider[]>();
+  private ws: Worker[] = []; private pend = new Map<string, { near: boolean; w: number }>(); private load = [0, 0, 0]; private exists = new Set<string>(); private nid = 0; private done: GenRes[] = []; private pools: Record<string, Pool> = {}; private scatter: Pool[] = []; private bushes: Pool[] = []; private signs = new Map<string, GenReq['signs']>(); private lmBody = new Map<string, RAPIER.Collider[]>();
   private jets?: { m: THREE.Points; y: number }; view = 900; nearD = 100; /** True while the player is on Mount Pilchuck, an hour from campus: no streets are asked for. */ peak = false; parked: Pool[] = []; parkedItems = new Map<string, [number, number, number][]>(); onChunk?: (c: Chunk, near: boolean) => void; onDrop?: (k: string) => void;
   constructor(public scene: THREE.Scene, public r: THREE.WebGLRenderer, public phys: RAPIER.World, public R: typeof RAPIER) { }
 
@@ -92,7 +92,7 @@ export class World {
   }
   /** The color a prop is painted over with. */ hue(p: Prop) { const a = this.pools[p.n]?.items.get(p.key) ?? []; for (let i = 0; i < a.length; i += 8) if (Math.abs(a[i] - p.x) < .05 && Math.abs(a[i + 2] - p.z) < .05) return new THREE.Color(a[i + 5], a[i + 6], a[i + 7]); return new THREE.Color(1, 1, 1); }
   propMeshes(n: string) { return this.pools[n].meshes; }
-  bush(x: number, z: number, r = .5): [number, number, number] | null { for (let t = 0; t < 4; t++) for (const a of this.scatter[t]?.items.values() ?? []) for (let i = 0; i < a.length; i += 8) { const d = Math.hypot(a[i] - x, a[i + 2] - z); if (d < r + a[i + 4] * .6) return [a[i], a[i + 2], a[i + 4]]; } return null; }
+  bush(x: number, z: number, r = .5): [number, number, number] | null { for (const q of [...this.scatter.slice(0, 4), ...this.bushes]) for (const a of q.items.values()) for (let i = 0; i < a.length; i += 8) { const d = Math.hypot(a[i] - x, a[i + 2] - z); if (d < r + a[i + 4] * .6) return [a[i], a[i + 2], a[i + 4]]; } return null; }
   async init(progress: (p: number, s: string) => void) {
     const J = (f: string) => fetch(REGION.data + f).then(r => { if (!r.ok) throw new Error(`Missing game data: ${f}`); return r.json(); });
     progress(.05, 'Reading the survey maps'); const B = (f: string) => fetch(REGION.data + f).then(r => r.arrayBuffer()), [meta, allPois, reg, tb, ob, info, rb] = await Promise.all([J('world.json'), J('pois.json'), J('registry.json'), B('terrain.bin'), B('outer.bin'), J('far.json'), B('far.bin')]), o16 = readGrid(ob), rel = new Relief(info, Int32Array.from(new Int16Array(rb), v => v < -1000 ? v + 65536 : v), meta.outer);
@@ -104,6 +104,7 @@ export class World {
     progress(.55, 'Bolting down street furniture'); for (const [n, p] of Object.entries(propKits())) this.pools[n] = new Pool(this.scene, [{ g: p.k.geo(), m: KM }], p.max, p.dist, true, p.tint);
     const sc = REGION.uw ? await Promise.all(['shrub_01', 'shrub_02', 'shrub_03', 'shrub_04', 'fern_02'].map(n => loadModel(n))) : shrubs(); this.scatter = sc.map((m, i) => new Pool(this.scene, m.parts, i === 4 ? 260 : 300, i === 4 ? 38 : 62, false));
     const dull = brush(); if (dull) for (const q of sc) for (const { m } of q.parts) m.color.multiply(dull); // shrubs and ferns by the season
+    if (!REGION.uw) { this.bushes = yardBushes().map(b => new Pool(this.scene, [b], 420, 110, false, true)); this.scatter.push(...this.bushes); }
     for (const f of [strung, overgrown]) this.scatter.push(...await f(this.scene, (x, z) => this.T.at(x, z))); await Promise.all([lettering, roadsigns, polesigns, flags, campaign, covers].map(f => f(this.scene, (x, z) => this.T.at(x, z))));
     for (let i = 0; i < 3; i++) { const w = new Worker(new URL('./gen.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ init: true, meta, h, o: o16, p: pd, ri: info, rd: rel.d, aveSign: pois.length, region: REGION.id, has: REGION.uw ? [] : [...this.exists], base: new URL('./', location.href).href }); w.onmessage = e => { this.load[i]--; if (e.data.error) { console.error('chunk', e.data.error); /* a dropped download is asked for again */ const k = key(e.data.cx, e.data.cz); setTimeout(() => this.pend.delete(k), 2000); return; } this.done.push(e.data); }; this.ws.push(w); }
     progress(.65, 'Raising the landmarks'); const arts: { n: string; x: number; z: number; r: number }[] = []; for (const n of ['0_1', '0_2', '-1_1', '-2_1', '-3_1']) void n;
@@ -136,6 +137,7 @@ export class World {
     const tr = q.data.t ?? [], it = new Float32Array(tr.length / 5 * 7); for (let i = 0, j = 0; i < tr.length; i += 5, j += 7) it.set([tr[i], this.T.at(tr[i], tr[i + 1]) - .05, tr[i + 1], tr[i + 2] > 38 ? 38 + (tr[i + 2] - 38) * .25 : tr[i + 2], tr[i + 3], tr[i + 4], (hash(tr[i] * 10 | 0, tr[i + 1] * 10 | 0) * 97) | 0], j); if (REGION.live) keepClear(it, q.data.r); this.trees.items.set(k, it);
     const by: Record<string, number[]> = {}; for (const p of q.data.p ?? []) if (this.pools[p[0]]) { const s = this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2]))) ? 0 : p[6] ? p[6] : p[0] === 'bench' || p[0] === 'signal' || p[0] === 'nameplate' || p[0] === 'signpost' ? 1 : .97 + hash(p[1] | 0, p[2] | 0) * .06; (by[p[0]] ??= []).push(p[1], p[5] ?? this.T.at(p[1], p[2]), p[2], p[3], s, ...tint(p[4])); } for (const n in this.pools) if (by[n]) this.pools[n].items.set(k, new Float32Array(by[n])); else this.pools[n].items.delete(k);
     for (let t = 0; t < 5; t++) { const a: number[] = []; for (let i = 0; i < q.scatter.length; i += 5) if (q.scatter[i] === t) a.push(q.scatter[i + 1], this.T.at(q.scatter[i + 1], q.scatter[i + 2]) - .04, q.scatter[i + 2], q.scatter[i + 4], q.scatter[i + 3], 1, 1, 1); if (a.length) this.scatter[t].items.set(k, new Float32Array(a)); else this.scatter[t].items.delete(k); }
+    this.bushes.forEach((b, t) => { const a = planted(q.data.bu, t, (x, z) => this.T.at(x, z)); if (a.length) b.items.set(k, new Float32Array(a)); else b.items.delete(k); }); // PA-Vacation: bushes of front yards
     if (q.near) { if (this.hurry || this.dist(c.cx, c.cz, this.at.x, this.at.z) < 30) this.collide(c); else this.owed.push({ c, part: 0 }); } this.onChunk?.(c, q.near);
   }
   /** part: 0 the ground, 1 the buildings, 2 trees, props and fences; all of it when left out. */
