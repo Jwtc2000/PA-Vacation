@@ -25,8 +25,14 @@ def faces(b, e):
         eave = max(b['e'], m[0] if m else 0); c, s = math.cos(t), math.sin(t)
         for dx, dz, half, side in ((c, s, w / 2, l / 2), (-c, -s, w / 2, l / 2), (-s, c, l / 2, w / 2), (s, -c, l / 2, w / 2)):
             if dx * nn[0] + dz * nn[1] < .97: continue
-            back = -((cx + dx * half - a[0]) * nn[0] + (cz + dz * half - a[1]) * nn[1]); mid = (cx + dx * half - a[0]) * u[0] + (cz + dz * half - a[1]) * u[1]; end = half == w / 2 and (dx, dz) in ((c, s), (-c, -s)) and hip == 0
-            if -.8 < back < 14 and (end or eave > b['e'] + .25): out.append((max(0, round(back, 2)), mid - side, mid + side, (lambda q, mid=mid, side=side, eave=eave, rh=rh, end=end: eave + (rh - eave) * max(0, 1 - abs(q - mid) / side) if end else eave)))
+            back = -((cx + dx * half - a[0]) * nn[0] + (cz + dz * half - a[1]) * nn[1]); mid = (cx + dx * half - a[0]) * u[0] + (cz + dz * half - a[1]) * u[1]; end = (dx, dz) in ((c, s), (-c, -s)) and hip not in (1, 2); high = hip == 5 and (dx, dz) == (s, -c)
+            if not -.8 < back < 14 or not (end or high or eave > b['e'] + .25): continue
+            way = 1 if -s * u[0] + c * u[1] > 0 else -1      # whether the wing's v runs along the wall or against it
+            def top(q, mid=mid, side=side, eave=eave, rh=rh, end=end, hip=hip, high=high, way=way):
+                if not end: return rh if high else eave
+                v = (q - mid) / side * way; t = max(0, 1 - abs(v))
+                return eave + (rh - eave) * max(0, min(1, {3: 1 - .3 * abs(v) / .62 if abs(v) < .62 else .7 * t / .38, 4: min(t, .55), 5: .5 - v / 2}.get(hip, t)))
+            out.append((max(0, round(back, 2)), mid - side, mid + side, top))
     return sorted(out, key=lambda q: q[0])
 
 
