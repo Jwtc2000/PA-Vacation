@@ -2,7 +2,7 @@
  *  In the street photos nearly every house has gutters, white more often than not, and the roofs are far darker than the summer aerial photos that BData.rc comes from: beside the street in
  *  the same picture about .8 times as bright, where the game had 2.3. */
 import type { BData } from '../../world/types';
-import type { Geo, V3 } from '../../world/geo';
+import { rgb, type Geo, type V3 } from '../../world/geo';
 import { REGION } from '../../core/region';
 import { layer, PLAIN } from '../../world/spec';
 import { hash } from '../../world/types';
@@ -41,11 +41,13 @@ export function runs(b: BData, r: number[], q: Edge, ey: number, porch: [number,
 /** Stretches of an edge that the roof of a porch in front takes over. */
 const before = (b: BData, q: Edge): [number, number][] => (b.pf ?? []).filter(f => f[5] < 3).flatMap(f => { const [x0, z0, x1, z1] = frontFloor(b, f), on = (x: number, z: number) => (x - q.x) * q.tx + (z - q.z) * q.tz, off = ((x0 + x1) / 2 - q.x) * q.nx + ((z0 + z1) / 2 - q.z) * q.nz, a = on(x0, z0), c = on(x1, z1); return Math.abs(off) < .8 && Math.abs(Math.abs(c - a) - Math.hypot(x1 - x0, z1 - z0)) < .1 ? [[Math.min(a, c) - .3, Math.max(a, c) + .3] as [number, number]] : []; });
 /** Houses whose eaves the street photos show in a colour of their own. */
-export const EAVES: Record<number, V3> = { 6466: [84, 70, 58] };
+const EAVES: Record<number, V3> = { 6466: [84, 70, 58] };
+/** The colour of a house's bargeboards and gutters where a photo shows it: that of its trim. */
+export const edgeColour = (b: BData): V3 | undefined => EAVES[b.i] ?? (b.tr && b.s === 'house' ? rgb(b.tr) : undefined);
 /** ground: height of the ground at a place. */
 export function eaves(b: BData, i: number, g: Geo, ground: (x: number, z: number) => number) {
   if (b.r.t !== 'g') return; const r = b.r.r[i], hip = r[6]; if (hip === 2) return;
-  const k = hash(b.i, 137), trim: V3 = EAVES[b.i] ?? (k < .62 ? [226, 222, 212] : k < .8 ? [92, 78, 64] : [58, 58, 58]), bare = hash(b.i, 139) < .12, e = eaveOf(b, r), ey = e - OUT * pitch(r, e);
+  const k = hash(b.i, 137), trim: V3 = edgeColour(b) ?? (k < .62 ? [226, 222, 212] : k < .8 ? [92, 78, 64] : [58, 58, 58]), bare = hash(b.i, 139) < .12, e = eaveOf(b, r), ey = e - OUT * pitch(r, e);
   for (const q of edges(r)) for (const [t0, t1] of runs(b, r, q, ey, (b.dm ?? []).filter(d => d[0] === i && d[1] === q.s && d[4] > r[3] / 2 - .2).map((d): [number, number] => [d[2] - d[3] / 2 - .3, d[2] + d[3] / 2 + .3]).concat(before(b, q)))) {
     const at = (t: number, d: number, y: number): V3 => [q.x + q.tx * t + q.nx * d, b.g + y, q.z + q.tz * t + q.nz * d], L = t1 - t0, m = (t0 + t1) / 2; g.set(PLASTER, trim);
     const A = at(t0, OUT + .005, ey - .17), B = at(t1, OUT + .005, ey - .17); g.quad(A, B, [B[0], B[1] + .19, B[2]], [A[0], A[1] + .19, A[2]], [q.nx, 0, q.nz], [0, 0, L, 0, L, .19, 0, .19]);

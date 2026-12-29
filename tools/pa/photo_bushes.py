@@ -4,7 +4,7 @@ tools/regions/pa-bushes-<area>.json, looked at one by one in the photos: {"bushe
   shape   0 as it grew, 1 clipped round, 2 a slim cone, 3 a tuft of long blades, 4 a clipped hedge, 5 a wide cone
   colour  of its leaves, as the photo has it with the shade taken off; bare: 1 where it has no leaves in winter
 "none": [[x, z, radius], ...] are places where the survey from the air has shrubs and photos show none.
-Writes them as `bu` into the chunks (public/data-pa/c), and takes away what stood for the same plants before: shrubs measured from the air (garden.bin) and small trees.
+Writes them as `bu` into the chunks (public/data-pa/c), and takes away what stood for the same plants before: shrubs measured from the air (garden.bin, brush.bin) and small trees.
 Order: after make_gardens.py and make_garden_steps.py. Run again after either.   python3 tools/pa/photo_bushes.py
 Places, sizes and colours read from photos by Mapillary contributors, CC BY-SA 4.0; nothing of the photos themselves is kept."""
 import collections, glob, json, math, os
@@ -44,6 +44,12 @@ def main():
             for i in range(max(0, int(x - r - x0)), min(v.shape[1], int(x + r - x0) + 1)):
                 if v[j, i] and math.hypot(x0 + i + .5 - x, z0 + j + .5 - z) < r: v[j, i] = 0; n['shrubs from the air no photo shows'] += 1
     open('public/data-pa/garden.bin', 'wb').write(pack(v, x0, z0))
+    v, x0, z0 = read('public/data-pa/brush.bin'); was_ = n['shrubs from the air no photo shows']      # the undergrowth, in squares of 2 m
+    for x, z, r in none:
+        for j in range(max(0, int((z - r - z0) // 2)), min(v.shape[0], int((z + r - z0) // 2) + 1)):
+            for i in range(max(0, int((x - r - x0) // 2)), min(v.shape[1], int((x + r - x0) // 2) + 1)):
+                if v[j, i] and math.hypot(x0 + i * 2 + 1 - x, z0 + j * 2 + 1 - z) < r + .5: v[j, i] = 0; n['shrubs from the air no photo shows'] += 1
+    if n['shrubs from the air no photo shows'] > was_: open('public/data-pa/brush.bin', 'wb').write(pack(v, x0, z0))
     for f, c in C.items():
         if json.dumps(c) != was[f]: open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False)); n['chunks'] += 1
     print(dict(n))
