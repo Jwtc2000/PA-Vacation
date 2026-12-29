@@ -31,6 +31,10 @@ export const PICTURES: Record<string, (x: X2, w: number, h: number, t: string[])
   tee: (x, w, h, [l]) => { diamond(x, w, h); way(x, [w / 2, h * .24, w / 2, h * .76], w * .1); way(x, [w / 2, h / 2, w * (l ? .24 : .76), h / 2], w * .1); },
   /** A lower speed limit is coming. */
   ahead: (x, w, h, [, , n]) => { diamond(x, w, h); arrow(x, w / 2, h * .25, h * .18, w * .06, -Math.PI / 2, K); x.fillStyle = W; x.fillRect(w * .36, h * .37, w * .28, h * .37); x.strokeStyle = K; x.lineWidth = w * .008; x.strokeRect(w * .37, h * .38, w * .26, h * .35); text(x, 'SPEED', w / 2, h * .43, h * .05, w * .22, K); text(x, 'LIMIT', w / 2, h * .505, h * .05, w * .22, K); text(x, n, w / 2, h * .63, h * .13, w * .2, K); },
+  /** An old wooden board with a white oval on it that leaves nothing to read. */
+  oval: (x, w, h) => { x.fillStyle = '#4a2f27'; x.fillRect(0, 0, w, h); for (const [r, c] of [[.4, '#2b1c18'], [.375, '#dcdad0'], [.345, '#8a8376'], [.335, '#dcdad0']] as const) { x.fillStyle = c; x.beginPath(); x.ellipse(w * .47, h * .52, w * r * 1.08, h * r, 0, 0, 7); x.fill(); } },
+  /** The sign at the city's edge: the outline of the state in white, and in it the city's name. */
+  city: (x, w, h, t) => { field(x, w, h, G); poly(x, [.08, .2, .13, .24, .2, .22, .21, .32, .24, .2, .22, .1, .92, .1, .92, .82, .62, .82, .42, .88, .3, .84, .22, .72, .1, .66, .12, .44].map((v, i) => v * (i % 2 ? h : w)), W); t.forEach((q, i) => text(x, q, w * .56, h * (.33 + i * .24), h * .13, w * .6, G)); },
   /** The middle lane is for turning, from both sides. */
   middle: (x, w, h) => { field(x, w, h, W, K); text(x, 'CENTER', w / 2, h * .13, h * .085, w * .82, K); text(x, 'LANE', w / 2, h * .26, h * .085, w * .7, K); text(x, 'ONLY', w / 2, h * .88, h * .085, w * .7, K); for (const e of [-1, 1]) { x.strokeStyle = K; x.lineWidth = w * .1; x.beginPath(); x.moveTo(w * (.5 + e * .13), h * (.56 + e * .2)); x.quadraticCurveTo(w * (.5 + e * .13), h * .56, w * (.5 - e * .1), h * (.56 - e * .05)); x.stroke(); arrow(x, w * (.5 - e * .22), h * (.56 - e * .075), w * .26, w * .1, e > 0 ? Math.PI + .3 : .3, K); } },
 };
