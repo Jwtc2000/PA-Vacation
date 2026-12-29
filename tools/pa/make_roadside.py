@@ -414,7 +414,7 @@ def relane(L, kind, lanes, oneway=None):
             if not any(a < hi - 1 and b > lo + 1 for a, b, *_ in lanes): out.append(r); continue
             for a, b in zip(at, at[1:]):
                 w, m = next(((w, m) for u, v, w, m in lanes if u - .1 <= (a + b) / 2 <= v + .1), (r['w'], r.get('lm'))); g = [xy for d, xy in pts if a + .3 < d < b - .3]; g = [*(tuple(pts[0 if not back else -1][1]) if a == lo else L.on(a, 0),), *(g[::-1] if back else g), *(tuple(pts[-1 if not back else 0][1]) if b == hi else L.on(b, 0),)]
-                n = {**{x: y for x, y in r.items() if x != 'tp'}, 'w': w, 'p': [v for xy in (g[::-1] if back else g) for v in xy]}
+                n = {**{x: y for x, y in r.items() if x != 'tp' and not (x == 'pk' and w - 2 * y < 3)}, 'w': w, 'p': [v for xy in (g[::-1] if back else g) for v in xy]}
                 if m is not None: n['lm'] = [v * (-1 if i % 2 and back else 1) for i, v in enumerate(m)]
                 out.append(n)
         if out != c.get('r', []): c['r'] = out; touched.add(k)
@@ -436,6 +436,13 @@ def resign(was, *new):
             c = R.chunk(*k) or {}; out = [p for p in c.get('p', []) if p[0] == 'signpost' and math.dist(p[1:3], (x, z)) < .7]
             if out: UNSIGNED.update((p[1], p[2]) for p in out); c['p'] = [p for p in c['p'] if p not in out]; touched.add(k)
     for x, z, yaw, *kinds in new: k = (math.floor(x / 128), math.floor(z / 128)); R.chunk(*k).setdefault('p', []).append(['signpost', x, z, yaw]); STOOD.append([x, z, yaw, *kinds]); touched.add(k)
+def restand(kind, was, to):
+    "A stop sign or a street's name plate of the map stands at another place in the photos; names.json, which holds what a plate says, follows."
+    k, n = ((math.floor(x / 128), math.floor(z / 128)) for x, z in (was, to)); p = next((p for p in R.chunk(*k).get('p', []) if p[0] == kind and math.dist(p[1:3], was) < .3), None)
+    if not p: return
+    R.chunk(*k)['p'].remove(p); R.chunk(*n).setdefault('p', []).append([kind, *to, *p[3:]]); touched.update((k, n))
+    if kind == 'nameplate':
+        f = f'{D}/names.json'; N = json.load(open(f, encoding='utf8')); i = min(range(0, len(N['at']), 5), key=lambda i: math.dist(N['at'][i:i + 2], was)); N['at'][i:i + 2] = to; json.dump(N, open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
 def retree(p, was, to, grow=1, crown=None):
     "The map's trees of these kinds inside map corners are of another kind in the photos."
     K, on = within(p)
@@ -478,7 +485,7 @@ for q, p in R.shapes:
 for m in R.marks:
     c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
     if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
-for n, a, k in R.edits: {'relane': relane, 'unbroken': unbroken, 'outback': outback, 'crisp': crisp, 'resign': resign, 'retree': retree, 'railless': railless, 'slim': slim, 'bend': bend, 'slender': slender, 'widen': widen, 'surface': surface, 'unsign': unsign, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'stroll': stroll, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown}[n](*a, **k) if n != 'wide' else wide(T, *a)
+for n, a, k in R.edits: {'restand': restand, 'relane': relane, 'unbroken': unbroken, 'outback': outback, 'crisp': crisp, 'resign': resign, 'retree': retree, 'railless': railless, 'slim': slim, 'bend': bend, 'slender': slender, 'widen': widen, 'surface': surface, 'unsign': unsign, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'stroll': stroll, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown}[n](*a, **k) if n != 'wide' else wide(T, *a)
 for k, x, z, yaw, reach in R.props:
     q = (math.floor(x / 128), math.floor(z / 128)); c = R.chunk(*q)
     if k == 'stop': c['p'] = [p for p in c.get('p', []) if p[0] != k or math.dist(p[1:3], (x, z)) > reach]                 # the one an earlier run stood here
