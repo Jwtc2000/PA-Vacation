@@ -31,6 +31,8 @@ export const LOTS = {
   ferryhall: lot(1236, -13.61, -377.27, -.53, .848, 4.25),
   ferryoffice: lot(1235, -76.45, -290.33, -.527, .85, 4.31),
   pierhall: lot(1984, 88.3, -383.3, -.556, .831, 4.35),
+  grandstand: lot(29, -3515.8, 195.9, -.2763, .961, 86),
+  fairstage: lot(11418, -3509, 76.6, .506, -.862, 90.2),
 } satisfies Record<string, Lot>;
 /** Wall corners of the landmarks people can walk into, from left to right as seen from outside: the rooms inside (stores/plans.ts) have to fit in them. */
 export const SHELLS: Record<'library' | 'sealife', [number, number][]> = {
