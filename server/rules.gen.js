@@ -241,6 +241,7 @@ const XP$2 = {
 	pilchuck: [500, 100],
 	costco: [350, 70],
 	wsu: [600, 150],
+	ode: [350, 80],
 	job: [80, 25],
 	help: [40, 10]
 };
@@ -257,6 +258,7 @@ const PAY$2 = {
 	pilchuck: [400, 90],
 	costco: [200, 50],
 	wsu: [600, 150],
+	ode: [250, 60],
 	help: [25, 10]
 };
 POLICE.top;

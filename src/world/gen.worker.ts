@@ -1,4 +1,10 @@
 /** Builds one 128 m chunk off the main thread: terrain, surface masks, architecture mesh, colliders, scatter. */
+import { DOORWALL, ODE, gap } from './odegaard/shell';
+import { MCC } from './mccarty/plan';
+import { mccShell } from './mccarty/shell';
+import { OUT, UV, village } from './uv/blocks';
+import { Kit as UvKit } from './uv/kit';
+import { site } from './uv/site';
 import { TEMPLE, underSteps } from '../regions/pa/temple_lot';
 import { lay } from '../regions/pa/parks/lots';
 import { ownDeck, paving } from '../regions/pa/landmarks/lots';
@@ -18,7 +24,8 @@ import { Terrain, Relief, levels, pts, areaOf, inPoly, hash, Rng, type WorldMeta
 import { Geo, Col, rgb, casters, type V3, type GeoOut } from './geo';
 import { isYardFence, toned, yardFence } from '../regions/pa/fences';
 import { STYLES, SID, LAYERS, PLAIN, GLASS, SIGN, layer, bays } from './spec';
-import { Dresser, dress, hasFront, looks } from './ave';
+import { Dresser, dress, looks } from './ave';
+import { sides, fronts, hasFront } from './ud/shops';
 import { atFront } from '../game/front/keep';
 import { home } from './homes';
 import { packed, wallTrades } from '../regions/pa/goods';
@@ -26,6 +33,8 @@ import { pierFoot } from '../regions/pa/shopfronts';
 import { BACK, dressBack, dressed, FASCIA, isBack, muralSpan } from '../regions/pa/backs';
 import { THEATER, cornice, theater } from '../regions/pa/oldtown';
 import { campusLooks, extrasOf, sideOf } from './campus';
+import { part } from './ud/looks';
+import { massing } from './ud/mass';
 import { facOf, facLooks, edges, facade as campusFacade, specialRoof, upper } from './facades';
 import { Patch } from '../regions/pa/ridge';
 import { cleared, paths } from '../regions/pa/nature/ground';
@@ -113,6 +122,7 @@ function rollups(b: BData, g: Geo, y0: number, wall: ReturnType<typeof roomy>) {
 }
 const pier = (x: number, z: number, nx: number, nz: number, foot: number) => R.uw ? foot : pierFoot(SIGNS, x, z, nx, nz, foot, (a, c) => T.at(a, c));
 function building(b: BData, g: Geo, col: Col | null, near: boolean) {
+  if (R.uw) { if (b.i === MCC) { mccShell(g, col, T, near); return; } if (UV.has(b.i)) return; } // modelled as a whole, canopy included. PA-Vacation: those are campus buildings
   if (b.gh) return greenhouse(b, g, col, T, near); // PA-Vacation
   const st = STYLES[b.s], sid = SID.indexOf(b.s), { y0, fh, nf } = levels(b, T), top = b.g + b.e, seed = hash(b.i, 7), mt = clad(b) + shut(b), c = rgb(b.c), trim = rgb(b.tr ?? st.trim), rc = rgb(b.rc);
   const flat = b.r.t === 'f', parapet = (flat || b.r.t === 'k') && b.s !== 'house' && b.s !== 'shed' && b.s !== 'canopy' ? (b.s === 'garage' ? 1.05 : b.ph ?? (b.mo ? .12 : .75)) : 0, foot = b.g - 1.6;
@@ -210,7 +220,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
   }
   if (b.s !== 'canopy') b.h?.forEach(h => ring(h, foot, wallTop, y0, true, top, nf, near));
   if (b.s === 'workshop' || b.s === 'firehall') rollups(b, g, y0, roomy(b));
-  if (col && b.s !== 'canopy') for (const r of [ov?.p ?? b.p, ...(b.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length], way = gaps(W, b, x, z, x2, z2); if (way.length) openCol(col, way, x, z, x2, z2, foot, wallTop); else if (r === b.p && openBays(b, i).length) { const L = Math.hypot(x2 - x, z2 - z), k = areaOf(r) > 0 ? 1 : -1, ux = (x2 - x) / L, uz = (z2 - z) / L; for (const [p0, p1, h0, h1] of aroundBays(b, i, L, foot, wallTop, footing(x, z, x2, z2, uz * k, -ux * k, (p, q) => T.at(p, q)))) col.wall(x + ux * p0, z + uz * p0, x + ux * p1, z + uz * p1, h0, h1); } else col.wall(x, z, x2, z2, r === ov?.p && high.has(i) ? under : foot, wallTop); }); }
+  if (col && b.s !== 'canopy') for (const r of [ov?.p ?? b.p, ...(b.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length], way = gaps(W, b, x, z, x2, z2); if (R.uw && b.i === ODE && i === DOORWALL && r === b.p) { const E = edges(b.p, areaOf(b.p) > 0 ? 1 : -1)[i], [s0, s1, y] = gap(E), W = (u: number, v: number, lo: number) => { const a = E.p(u, 0, 0), c = E.p(v, 0, 0); col.wall(a[0], a[2], c[0], c[2], lo, wallTop); }; W(0, s0, foot); W(s0, s1, y); W(s1, E.L, foot); return; } /* the library's porch stands open */ if (way.length) openCol(col, way, x, z, x2, z2, foot, wallTop); else if (r === b.p && openBays(b, i).length) { const L = Math.hypot(x2 - x, z2 - z), k = areaOf(r) > 0 ? 1 : -1, ux = (x2 - x) / L, uz = (z2 - z) / L; for (const [p0, p1, h0, h1] of aroundBays(b, i, L, foot, wallTop, footing(x, z, x2, z2, uz * k, -ux * k, (p, q) => T.at(p, q)))) col.wall(x + ux * p0, z + uz * p0, x + ux * p1, z + uz * p1, h0, h1); } else col.wall(x, z, x2, z2, r === ov?.p && high.has(i) ? under : foot, wallTop); }); }
   col?.flat(b.p, b.h, top); // roofs are solid: people land on them
   if (R.uw) extrasOf(b, g, col, T, near);
   if (near && b.s === 'house' && fac && !b.uw) home(b, g, col, T, edges(b.p, areaOf(b.p) > 0 ? 1 : -1));
@@ -218,7 +228,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     g.set(P('gravelroof'), shade(rc, 1.05)); g.flat(b.p, b.h, top);
     for (const u of b.r.u) {
       const lo = b.g + u.y0, hi = b.g + u.y1, fl = Math.max(1, Math.round((hi - y0) / fh)); g.set(sid, c, 1, fh, seed, fl);
-      ring(u.p, lo, hi + .5, y0, false, hi, fl, false); u.h?.forEach(h => ring(h, lo, hi + .5, y0, true, hi, fl, false)); g.set(P('gravelroof'), shade(rc, 1.02)); g.flat(u.p, u.h, hi);
+      const own = u.look ? part(u.look) : undefined; if (own) campusFacade(b, own, g, col, T, near, u.p, false, lo, hi, hi + .5, undefined, 0, { y0: lo, fh: (hi - lo) / (u.n ?? 1), nf: u.n ?? 1 }); else ring(u.p, lo, hi + .5, y0, false, hi, fl, false); u.h?.forEach(h => ring(h, lo, hi + .5, y0, true, hi, fl, false)); g.set(P('gravelroof'), shade(rc, 1.02)); g.flat(u.p, u.h, hi);
       if (col) { for (const r of [u.p, ...(u.h ?? [])]) { const q = pts(r); q.forEach(([x, z], i) => { const [x2, z2] = q[(i + 1) % q.length]; col.wall(x, z, x2, z2, top, hi); }); } col.flat(u.p, u.h, hi); }
     }
     if (near && b.s !== 'shed' && b.s !== 'garage' && b.s !== 'canopy' && Math.abs(areaOf(b.p)) > 160) { // roof plant
@@ -298,14 +308,15 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   for (const q of d.a ?? []) if (q.rs === 2) both(q.k, c => { c.beginPath(); path(c, q.p, true); c.fill(); }); // and over it the shoulders of make_roadside.py
   const road = (r: RData) => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c), rs = (d.r ?? []).slice().sort((u, v) => (road(u) ? 1 : 0) - (road(v) ? 1 : 0) || u.w - v.w);
   // U District shopping streets are paved from the kerb to the shop fronts, with no planting strip
-  if (R.uw) for (const r of rs) if (['sec', 'ter', 'pri'].includes(r.c) && r.p[0] < -520 && r.p[1] < 330 && r.p[1] > -760) both('C', c => { c.lineWidth = r.w + 9; c.lineCap = 'butt'; c.lineJoin = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); });
+  if (R.uw) for (const r of rs) if (['sec', 'ter', 'pri'].includes(r.c) && r.p[0] < -520 && r.p[1] < 330 && r.p[1] > -1470 && r.p[0] > -1000) both('C', c => { c.lineWidth = r.w + 9; c.lineCap = 'butt'; c.lineJoin = 'round'; c.beginPath(); path(c, r.p, false); c.stroke(); });
   for (const r of rs) { if (r.x) continue; both(r.m ? 'M' : r.k, c => { c.lineWidth = r.w; c.lineCap = road(r) ? 'round' : 'butt'; c.beginPath(); path(c, r.p, false); c.stroke(); if (road(r)) for (const f of flares(r)) { c.beginPath(); path(c, f, true); c.fill(); } }); if (road(r)) { p.strokeStyle = '#000'; p.lineWidth = r.w - .3; p.beginPath(); path(p, r.p, false); p.stroke(); p.fillStyle = '#000'; for (const f of flares(r, -.3)) { p.beginPath(); path(p, f, true); p.fill(); } } }
+  for (const q of d.a ?? []) if (q.sp === 'well') both(q.k, c => { c.beginPath(); path(c, q.p, true); c.fill(); });
   p.lineCap = 'butt';
-  if (d.l) { // stalls: a line between each pair, open towards the aisle
+  if (d.l && !R.uw) { // stalls: a line between each pair, open towards the aisle
     p.strokeStyle = '#f00'; p.lineWidth = .2; p.beginPath();
     for (const [x, z, rot, k] of d.l) { const fx = Math.sin(rot), fz = Math.cos(rot); for (let i = 0; i <= k; i++) { const o = (i - .5) * 2.65, X = x + fz * o, Z = z - fx * o; p.moveTo(X - fx * 2.5, Z - fz * 2.5); p.lineTo(X + fx * 2.5, Z + fz * 2.5); } } p.stroke();
   }
-  const tr = d.t ?? []; if (R.uw) for (let i = 0; i < tr.length; i += 5) if (tr[i] < -500 && tr[i + 1] > -780 && tr[i + 1] < 350) both('S', c => { c.fillRect(tr[i] - .65, tr[i + 1] - .65, 1.3, 1.3); }); // a street tree stands in a square of soil
+  const tr = d.t ?? []; if (R.uw) for (let i = 0; i < tr.length; i += 5) if (tr[i] < -500 && tr[i + 1] > -1470 && tr[i + 1] < 350) both('S', c => { c.fillRect(tr[i] - .65, tr[i + 1] - .65, 1.3, 1.3); }); // a street tree stands in a square of soil
   const off = (q: number[], o: number) => { const u = pts(q); return u.flatMap(([x, z], i) => { const A = u[Math.max(0, i - 1)], B = u[Math.min(u.length - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; return [x - (B[1] - A[1]) / l * o, z + (B[0] - A[0]) / l * o]; }); };
   const ln = (q: number[], c: string, w: number, dash: number[] = []) => { p.strokeStyle = c; p.lineWidth = w; p.setLineDash(dash); p.beginPath(); path(p, q, false); p.stroke(); p.setLineDash([]); };
   for (const r of rs) if (road(r) && !r.sv && r.k === 'A' && r.w > 6) {
@@ -319,7 +330,12 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   const jn: number[][] = []; p.fillStyle = '#000'; for (const [k, [c, w]] of cnt) if (c > 2) { const [x, z] = k.split(',').map(Number); jn.push([x, z]); p.beginPath(); p.arc(x, z, w / 2 + 3, 0, 7); p.fill(); }
   const zeb: number[][] = [], zr: RData[] = []; for (const r of rs) if (r.x === 1) { /* many crossings are mapped twice, once per direction */ const e = r.p.length, m = [(r.p[0] + r.p[e - 2]) / 2, (r.p[1] + r.p[e - 1]) / 2, r.p[e - 2] - r.p[0], r.p[e - 1] - r.p[1]]; if (zeb.some(q => Math.hypot(q[0] - m[0], q[1] - m[1]) < 4.5 && Math.abs(q[2] * m[2] + q[3] * m[3]) > .8 * Math.hypot(q[2], q[3]) * Math.hypot(m[2], m[3]))) continue; zeb.push(m); zr.push(r); }
   for (const m of zeb) for (const [x, z] of jn) if (Math.hypot(m[0] - x, m[1] - z) < 24) ln([x, z, m[0], m[1]], '#000', 5); // no scraps of centre line between a crosswalk and its junction
-  for (const r of zr) { ln(r.p, '#000', 4.6); ln(r.p, '#f00', 2.8, [.55, .6]); }
+  if (zr.length) { // stripes stay on the roadway: drawn on a sheet of their own and cut to the shape of the streets
+    const sheet = () => { const c = new OffscreenCanvas(n, n).getContext('2d')!; c.setTransform(p.getTransform()); return c; }, z = sheet(), w = sheet(); z.strokeStyle = '#f00'; w.strokeStyle = '#fff'; w.lineCap = w.lineJoin = 'round'; w.beginPath();
+    for (const r of zr) { ln(r.p, '#000', 4.6); z.lineWidth = 2.8; z.setLineDash([.55, .6]); z.beginPath(); path(z, r.p, false); z.stroke(); } for (const r of rs) if (road(r) && !r.x) { w.lineWidth = r.w - .5; w.beginPath(); path(w, r.p, false); w.stroke(); }
+    z.setTransform(1, 0, 0, 1, 0, 0); z.globalCompositeOperation = 'destination-in'; z.drawImage(w.canvas, 0, 0); p.save(); p.setTransform(1, 0, 0, 1, 0, 0); p.drawImage(z.canvas, 0, 0); p.restore();
+  }
+  if (R.uw) for (const q of d.l ?? []) /* PA-Vacation: on our maps l is rows of parking stalls */ ln(q.slice(1), '#f00', Math.max(q[0], n < 400 ? .3 : q[0]));
   if (d.mk) paintMarks(p, d.mk); if (d.pt) paintShapes(p, d.pt);
   const N = (n >> 1), ao = new OffscreenCanvas(N, N).getContext('2d', { willReadFrequently: true })!; ao.fillStyle = '#fff'; ao.fillRect(0, 0, N, N); const s = (N - 2) / CH; ao.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s);
   for (const q of d.b ?? []) { const t = Math.min(q.e, 14); for (const [w, al] of [[t * .9, .13], [t * .45, .2], [1.2, .3]]) { ao.strokeStyle = `rgba(0,0,0,${al})`; ao.lineWidth = w; ao.lineJoin = 'round'; ao.beginPath(); path(ao, q.p, true); ao.stroke(); } ao.fillStyle = 'rgba(0,0,0,.5)'; ao.beginPath(); path(ao, q.p, true); ao.fill(); }
@@ -346,8 +362,16 @@ function terrainMesh(cx: number, cz: number, n: number) {
   const mesh = { pos, nor, idx: new Uint32Array(idx) }; return n === 64 && T.walls ? T.walls.refine(mesh, cx, cz, n, s, T) : mesh; // PA-Vacation: a sharp step at a retaining wall
 }
 
+/** The footbridge to the Loop's station by the stadium was surveyed before its last span: it runs level to the upper doors, and the stairs beside it reach the deck. Returns which sides are open. */
+function loopDeck(b: { p: number[]; w: number; c: string }): ((i: number, s: number) => boolean) | null {
+  const n = b.p.length, x = b.p[n - 3], z = b.p[n - 1]; if (Math.abs(x - 138.4) < .3 && Math.abs(z - 878.4) < .5) { b.w = 10; for (let i = 0; i < n; i += 3) if (b.p[i + 2] > 851) b.p[i + 1] = 27.6 - (27.6 - UP) * Math.min(1, (b.p[i + 2] - 851) / 14); b.p[n - 3] = 138.7; b.p[n - 1] = 876.35; const w = b.p; return (i, s) => s > 0 && w[i * 3 + 2] > 853 && w[i * 3 + 2] < 860; }
+  if (b.c === 'ste' && Math.abs(x - 131) < .3 && Math.abs(z - 858.1) < .5) { const y0 = b.p[1], z0 = b.p[2]; for (let i = 0; i < n; i += 3) { b.p[i] = 130.95; b.p[i + 1] = y0 + (27.2 - y0) * (z0 - b.p[i + 2]) / (z0 - z); } return (i, s) => s > 0 && i * 3 >= n - 6; }
+  return null;
+}
+const UP = 26.75;
 function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: number[], cx: number, cz: number, fences: number[] | null = null) {
   for (const b of d.d ?? []) { // bridge decks
+    const stn = R.uw ? loopDeck(b) : null; // PA-Vacation: a campus footbridge, found by where it stands
     if (R.id === 'pa' && (isRamp(b) || ownDeck(b))) continue; // the harbour builds these as ramps, and the college has a bridge of its own
     const n = b.p.length / 3, hw = b.w / 2, foot = b.w < 6, rd = !foot && ['pri', 'sec', 'ter', 'unc', 'res', 'mot'].includes(b.c), q = Array.from({ length: n }, (_, i): V3 => [b.p[i * 3], b.p[i * 3 + 1] + .05, b.p[i * 3 + 2]]);
     const nrm = q.map((_, i) => { const A = q[Math.max(0, i - 1)], B = q[Math.min(n - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [-(B[2] - A[2]) / l, (B[0] - A[0]) / l]; });
@@ -364,7 +388,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
         if (pv) for (const s of [1, -1]) { g.set(P('concrete'), [176, 173, 166]); const a = s * half, c = s * (hw - .25), [k0, k1] = R.uw ? [.16, .16] : kerbs(i, n) /* PA-Vacation: its ends come down to the street, and it is solid (src/regions/pa/decks.ts) */, top = [e(i, Math.min(a, c), k0), e(i + 1, Math.min(a, c), k1), e(i + 1, Math.max(a, c), k1), e(i, Math.max(a, c), k0)] as const; g.quad(...top, [0, 1, 0], [0, 0, L, 0, L, pv, 0, pv]); if (!R.uw) { col?.quad(...top); if (near) handrail(g, e(i, s * (hw - .125)), e(i + 1, s * (hw - .125)), L, i === 0); g.set(P('concrete'), [176, 173, 166]); } g.quad(e(i, a, 0), e(i + 1, a, 0), e(i + 1, a, k1), e(i, a, k0), [-nrm[i][0] * s, 0, -nrm[i][1] * s], [0, 0, L, 0, L, .16, 0, .16]); }
         g.set(P('concrete'), CONC);
       }
-      for (const s of [1, -1]) {
+      for (const s of [1, -1]) { if (stn && stn(i, s)) continue;
         const nx = nrm[i][0] * s, nz = nrm[i][1] * s; g.quad(e(i, s * hw, -th), e(i + 1, s * hw, -th), e(i + 1, s * hw, .02), e(i, s * hw, .02), [nx, 0, nz], [0, 0, L, 0, L, th, 0, th]);
         if (b.nr) { /* PA-Vacation: its railing is in src/regions/pa/roadside/ */ } else if (foot && near) { // two rails on posts every few feet
           g.set(P('metal'), [70, 74, 78]); const A = e(i, s * (hw - .05)), B = e(i + 1, s * (hw - .05)), m = Math.max(1, Math.round(L / 1.8)); for (const y of [.5, .78, 1.06]) g.beam([A[0], A[1] + y, A[2]], [B[0], B[1] + y, B[2]], y > 1 ? .07 : .04); for (let k = i ? 1 : 0; k <= m; k++) { const t = k / m; g.box(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t - .1, A[2] + (B[2] - A[2]) * t, .06, 1.17, .06); } }
@@ -425,7 +449,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
   if (d.kp) divide(d, g, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH);
   if (near && d.ck) bedCurbs(d.ck, g, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH);
   if (near && (d.cr || d.ti)) ramps(d, g, (x, z) => T.at(x, z));
-  for (const a of d.a ?? []) if (a.k === 'S' || a.k === 'W') { // planting beds and woodland floor
+  for (const a of d.a ?? []) if ((a.k === 'S' && a.sp !== 'bed') || a.k === 'W') { // planting beds and woodland floor
     const q = pts(a.p), xs = q.map(p => p[0]), zs = q.map(p => p[1]), R = new Rng(Math.round(q[0][0] * 31 + q[0][1] * 17)), n = Math.min(90, Math.abs(areaOf(a.p)) / (a.k === 'S' ? 3.2 : 9));
     for (let i = 0; i < n; i++) { const x = R.r(Math.min(...xs), Math.max(...xs)), z = R.r(Math.min(...zs), Math.max(...zs)); if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH || !inPoly(x, z, a.p) || a.h?.some(h => inPoly(x, z, h))) continue; scatter.push(a.k === 'W' ? 4 : R.i(4), x, z, a.k === 'W' ? R.r(.5, .9) : R.r(.6, 1.25), R.r(0, 6.28)); }
   }
@@ -452,7 +476,7 @@ async function open(cx: number, cz: number): Promise<ChunkData> {
   return { r, t, a, ...park };
 }
 async function gen(q: GenReq): Promise<GenRes> {
-  const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { looks(d); campusLooks(d); facLooks(d); dress(d, q.cx, q.cz); }
+  const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { if (!q.wild) massing(d, q.cx, q.cz, T); looks(d); campusLooks(d); facLooks(d); dress(d, q.cx, q.cz); if (!q.wild) site(d, q.cx, q.cz, OUT, () => { const k = new UvKit(T, new Geo(q.cx * CH, q.cz * CH), null, false, q.cx, q.cz); k.log = []; village(k); return k.log; }); }
   for (const r of d.r ?? []) if (r.k === 'C' && (R.uw || r.sv !== 'dri') /* PA-Vacation: a drive across a concrete plaza stays concrete */ && !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) r.k = 'A';
   if (R.id === 'pa' && Math.abs(q.cx * CH + CH / 2 - TEMPLE.x) < CH && Math.abs(q.cz * CH + CH / 2 - TEMPLE.z) < CH) (d.a ??= []).push(...underSteps());
   if (R.id === 'pa') lay(d, q.cx, q.cz, CH);
@@ -463,10 +487,12 @@ async function gen(q: GenReq): Promise<GenRes> {
   const m = masks(q.cx, q.cz, d, n, await around?.(q.cx, q.cz), q.shade), g = new Geo(q.cx * CH, q.cz * CH), col = q.near ? new Col() : null, scatter: number[] = [], ranges: number[] = [];
   const soil = (x: number, z: number, r: number) => { const at = (u: number, v: number) => { const i = Math.floor((u - q.cx * CH) * (n - 2) / CH) + 1, j = Math.floor((v - q.cz * CH) * (n - 2) / CH) + 1; if (i < 0 || j < 0 || i >= n || j >= n) return false; const k = (j * n + i) * 4; return m.t1[k] < 70 && m.t1[k + 1] < 70 && m.t1[k + 2] < 70; }; for (let i = 0; i < 12; i++) if (!at(x + Math.cos(i * .524) * r, z + Math.sin(i * .524) * r)) return false; return at(x, z); };
   if (d.r) d.r.length = roads; ROADS = d.r ?? []; BUILT = (d.b ?? []).map(b => b.p); if (!R.uw) q.signs = q.signs.filter(s => !q.skip.includes(s.b)); SIGNS = [...q.signs, ...doorSigns(W, d.b)];
+  for (const b of d.b ?? []) if (b.i === 4119) b.p = [-647.35, -286.3, -647.76, -231.72, -616.31, -231.4, -615.53, -318.7, -634.55, -318.86, -634.55, -286.3]; // the north entrance of U District station stands in its corner (loop/heads.ts)
   for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { const k = g.idx.length, c = col?.i.length ?? 0; building(b, g, col, q.near && !b.bg); if (q.near && !R.uw) { const at = (x: number, z: number) => T.at(x, z); if (!b.mo || b.mo.flat) frontDoor(b, g, col, levels(b, T).y0, b.g + b.e, at, SIGNS, d.r); if (!q.signs.some(s => s.b === b.i)) garageDoor(b, g, b.g + b.e, at); /* a shop has its front there */ } ranges.push(b.i, k, g.idx.length - k, c, (col?.i.length ?? 0) - c); }
+  if (R.uw && !q.wild) { const k = new UvKit(T, g, col, q.near, q.cx, q.cz); village(k); if (q.cx < -2) for (const b of d.b ?? []) if (!q.skip.includes(b.i)) { fronts(k, b); sides(k, b, d.b!); } }
   const fences: number[] | null = q.near ? [] : null; extras(d, g, col, q.near, scatter, q.cx, q.cz, fences); T.walls?.build(g, col, (x, z) => Math.floor(x / CH) === q.cx && Math.floor(z / CH) === q.cz, q.near, (x, z) => T.at(x, z)); if (!R.uw) townRails((x, z) => T.at(x, z), g, col, (x, z) => Math.floor(x / CH) === q.cx && Math.floor(z / CH) === q.cz, q.near); if (q.wild && land && d.r!.length) { const { ridge } = await land; if (ridge) ridgeRoad(ridge, T, g, col, q.cx, q.cz, q.near); }
   { const walls = (d.b ?? []).map(b => pts(b.p)), keep: number[] = []; for (let i = 0; i < scatter.length; i += 5) { const [k, x, z, s, a] = scatter.slice(i, i + 5), r = k === 4 ? .45 * s : .62 * s; if (soil(x, z, r) && !walls.some(w => w.some((p, j) => { const o = w[(j + 1) % w.length], dx = o[0] - p[0], dz = o[1] - p[1], t = Math.max(0, Math.min(1, ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - p[0] - dx * t, z - p[1] - dz * t) < r + .1; }) || inPoly(x, z, w.flat()))) keep.push(k, x, z, s, a); } scatter.length = 0; scatter.push(...keep); }
-  if (q.near && R.uw) { const a = new Dresser(T, g, col, aveSign); for (const b of d.b ?? []) if (!q.skip.includes(b.i)) a.building(b); a.wires(q.cx, q.cz); }
+  if (q.near && R.uw) { const a = new Dresser(T, g, col, aveSign); for (const b of d.b ?? []) if (!q.skip.includes(b.i)) a.building(b); a.wires(q.cx, q.cz); if (q.cx === -5) a.lines(q.cz); }
   const boards = new Set<number>(); /* walls whose sign is up */ if (q.near) for (const s of q.signs) { // storefronts and fascia signs
     const b = d.b?.find(e => e.i === s.b); if (!b) continue; if (!R.uw && s.b === THEATER) { const p = PLANS.find(p => p.b === THEATER); theater(b, s, g, col, (x, z) => T.at(x, z), W.stores && p && { half: p.door / 2, top: p.head! }); continue; } if (atDoor(W, s.b, s.x, s.z)) continue; const own = boardAt(b, s, (x, z) => T.at(x, z)); if (own.on) { if (own.w && !boards.has(own.x!)) { boards.add(own.x!); const { x = 0, z = 0, w, y0 = 0, y1 = 0 } = own; g.set(SIGN, rgb(s.c), w * 2, y1 - y0, s.i); g.wall(x - s.nz * w, z + s.nx * w, x + s.nz * w, z - s.nx * w, y0, y1, s.nx, s.nz, y0); } continue; } const y = T.at(s.x + s.nx, s.z + s.nz) + .05, ux = s.nz, uz = -s.nx, c = rgb(s.c);
     g.set(P('panel'), shade(c, .5)); g.box(s.x + s.nx * .12, y + 2.75, s.z + s.nz * .12, 4.4, .85, .24, ux, uz, true);
