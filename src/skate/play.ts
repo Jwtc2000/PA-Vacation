@@ -4,6 +4,7 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Baked } from '../core/assets';
 import { G, angDiff, clamp, damp, emit, lerp } from '../core/ctx';
 import { REGION } from '../core/region';
+import { past } from '../regions/pa/past';
 import { frame as deck } from '../net/frame';
 import { WRAP, type RideState } from '../vehicles/ride';
 import type { Ride } from '../vehicles/vehicles';
@@ -31,8 +32,8 @@ class Town extends RapierSpace {
 }
 
 /** Why the board has to stay under the arm just now, or null. Skating is allowed everywhere else. */
-export function noBoard(g: { carrying: boolean; aboard: boolean; royale: boolean; creative: boolean }) {
-  return g.aboard ? 'The crew ask you to carry your board while the ferry is moving.' : g.royale ? 'No boards in this round.' : g.carrying ? 'Your hands are full. Put that down first.' : g.creative ? 'Land first, then get on your board.' : null;
+export function noBoard(g: { carrying: boolean; aboard: boolean; royale: boolean; creative: boolean; /** Out of today's town, in 1914. */ past?: boolean }) {
+  return g.aboard ? 'The crew ask you to carry your board while the ferry is moving.' : g.royale ? 'No boards in this round.' : g.carrying ? 'Your hands are full. Put that down first.' : g.creative ? 'Land first, then get on your board.' : g.past ? 'Skateboards are half a century away.' : null;
 }
 
 export class Play {
@@ -62,7 +63,7 @@ export class Play {
     this.built.set(s.id, () => { off(); if (g) clear(g); S.drop(name); for (const q of b.set.gaps) delete this.gaps[q.id]; });
   }
   /** Says why not, and returns true, when something going on keeps the board away. */
-  refused() { const why = noBoard({ carrying: !!G.carry?.kind, aboard: deck.here().some(v => v !== 0), royale: !!G.royale?.on, creative: G.player.noclip }); if (why) G.ui.toast(why); return !!why; }
+  refused() { const why = noBoard({ carrying: !!G.carry?.kind, aboard: deck.here().some(v => v !== 0), royale: !!G.royale?.on, creative: G.player.noclip, past: past.on }); if (why) G.ui.toast(why); return !!why; }
 
   start(r: Ride) {
     this.access = { ...newAccess(), ...(G.set as { skate?: Partial<AccessibilityConfig> }).skate }; this.rules = makeRules({ ...this.access, gaps: this.gaps });
