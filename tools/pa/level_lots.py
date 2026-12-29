@@ -5,9 +5,10 @@ import json
 import math
 import numpy as np
 import roadside_angeles
+import roadside_lauridsen
 import roadside_truck
 from shapely import contains_xy
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 O = 'public/data-pa/'
 # frame (x, z, and the way u runs), u and v from and to, height there: at the corner u0, v0 and how much it climbs per metre along u and along v
 LOTS = [((-52, -188, .8543, .5197), -7.6, 11, -43.6, 12.6, 5.07, 0, .008), ((-9, -56, .8536, .521), 1, 22, -20.4, -8.6, 9.45, .038, .006),
@@ -49,6 +50,18 @@ def bench(M, z, X, Z, c):
     return n
 
 
+def shelf(M, z, X, Z, c):
+    """The walks round the ravine at Lauridsen Boulevard's bridge: the lidar's grid blurs its edge into them. Raised as high as the street beside them out to the parapet, never lowered."""
+    n = 0
+    for row in roadside_lauridsen.shelves():
+        at = lambda x, y: z[int((y - M['z0']) / c), int((x - M['x0']) / c)]; h = np.array([float(at(*q)) for q, _ in row]); P = [p for _, p in row]; q = (P[0][0] * 2.6 - P[1][0] * 1.6, P[0][1] * 2.6 - P[1][1] * 1.6); P, h = [q, *P], np.array([h[0], *h]); L = LineString(P); D = np.array([L.project(Point(p)) for p in P]); a, b = row[1]; k = math.copysign(1, (P[1][0] - P[0][0]) * (a[1] - b[1]) - (P[1][1] - P[0][1]) * (a[0] - b[0]))
+        i0, i1 = (int((v - M['x0']) / c) for v in (L.bounds[0] - 6, L.bounds[2] + 6)); j0, j1 = (int((v - M['z0']) / c) for v in (L.bounds[1] - 6, L.bounds[3] + 6)); A = LineString(P).buffer(4.2 * k, single_sided=True).union(LineString(P).buffer(1.3 * -k, single_sided=True))
+        for j, i in zip(*np.nonzero(contains_xy(A, X[j0:j1, i0:i1], Z[j0:j1, i0:i1]))):
+            v = int(round(np.interp(L.project(Point(X[j + j0, i + i0], Z[j + j0, i + i0])), D, h)))
+            if z[j + j0, i + i0] < v: z[j + j0, i + i0] = v; n += 1
+    return n
+
+
 def main():
     M = json.load(open(O + 'world.json', encoding='utf8')); z = np.fromfile(O + 'terrain.bin', '<u2').reshape(M['h'], M['w']); c = M['cell']; n = 0
     for (x, y, a, b), u0, u1, v0, v1, h, hu, hv in LOTS:
@@ -58,7 +71,7 @@ def main():
     for p, h, put in SHAPES:
         i0, i1 = (int((v - M['x0']) / c) for v in (min(q[0] for q in p) - 3, max(q[0] for q in p) + 3)); j0, j1 = (int((v - M['z0']) / c) for v in (min(q[1] for q in p) - 3, max(q[1] for q in p) + 3)); s = np.s_[j0:j1, i0:i1]
         m = contains_xy(Polygon(p).buffer(0 if put else 1), X[s], Z[s]); v = int(round((h - M['hmin']) / M['hs'])); g = z[s]; m &= (g != v) if put else (g > v); n += int(m.sum()); g[m] = v
-    n += verge(M, z, X, Z, c) + bench(M, z, X, Z, c); z.tofile(O + 'terrain.bin'); print(n, 'cells changed')
+    n += verge(M, z, X, Z, c) + bench(M, z, X, Z, c) + shelf(M, z, X, Z, c); z.tofile(O + 'terrain.bin'); print(n, 'cells changed')
 
 
 if __name__ == '__main__': main()
