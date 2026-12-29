@@ -7,7 +7,7 @@ import { PHOTO_GRADE } from '../regions/pa/surfaces';
 import { REGION } from '../core/region';
 import * as THREE from 'three';
 import { G } from '../core/ctx';
-
+import { sharpTex } from '../settings/detail';
 import { classicArch, TILE_CLASSIC } from './archClassic';
 import { MEADOW } from '../regions/pa/meadow';
 import { CRAGS } from '../regions/pa/crags';
@@ -30,7 +30,7 @@ import { FOOTING, MOSS } from '../regions/pa/eaves';
 export const PHOTOS = { pQ: { value: null as THREE.Texture | null }, pA: { value: null as THREE.Texture | null }, pB: { value: null as THREE.Texture | null }, pC: { value: null as THREE.Texture | null }, pD: { value: null as THREE.Texture | null }, pR: { value: null as THREE.Texture | null } };
 const blank = new THREE.DataTexture(new Uint8Array([70, 80, 58, 255]), 1, 1); blank.colorSpace = THREE.SRGBColorSpace; blank.needsUpdate = true; for (const k of Object.values(PHOTOS)) k.value = blank;
 /** The build turns the JPEG photographs into WebP, with a half size copy of the campus one for medium and low quality. */
-export function photoUrl(n: string, full = G.set?.quality === 'high', base = '') { return import.meta.env.DEV || !REGION.webp ? `${base}${REGION.data}photo_${n}.jpg` : `${base}${REGION.data}photo_${n}${n === 'a' && !full ? '2' : ''}.webp`; }
+export function photoUrl(n: string, full = sharpTex(G.set), base = '') { return import.meta.env.DEV || !REGION.webp ? `${base}${REGION.data}photo_${n}.jpg` : `${base}${REGION.data}photo_${n}${n === 'a' && !full ? '2' : ''}.webp`; }
 export async function loadPhotos(r: THREE.WebGLRenderer) { const L = new THREE.TextureLoader(), one = async (k: keyof typeof PHOTOS, n: string) => { const t = await L.loadAsync(photoUrl(n)); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, r.capabilities.getMaxAnisotropy()); r.initTexture(t); PHOTOS[k].value = t; }; await one('pA', 'a'); void (async () => { for (const [k, n] of [['pQ', 'q'], ['pB', 'b'], ['pC', 'c'], ['pD', 'd'], ['pR', 'r']] as const) if (n !== 'q' || REGION.uw /* PA-Vacation: the campus's own close photo */) await one(k, n); })(); }
 export const PHOTO = `uniform sampler2D pQ,pA,pB,pC,pD,pR;float pe(vec2 v){return 1.-smoothstep(.47,.497,max(abs(v.x),abs(v.y)));}
 vec3 photo(vec2 p){vec2 gx=dFdx(p),gy=dFdy(p),a=(p-vec2(${REGION.photoA[0].toFixed(1)},${REGION.photoA[1].toFixed(1)}))/11264.,r=(p-vec2(${REGION.peak[0].toFixed(1)},${REGION.peak[1].toFixed(1)}))/30000.;float ea=pe(a),er=pe(r);vec3 c;
