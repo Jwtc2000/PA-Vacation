@@ -91,9 +91,9 @@ def highway(R, L):
     sign(-1159.2, 1183.4, D(1457, -1), [0], pic('oval', 2.6, 1.75, 5.3)); R.thing('squarepost', *Q(1457.5, 15.6), D(1457), [6.3, .12], c='#3d2b24'); sign(-1163.1, 1180.6, D(1452, -1), [0], board(.95, .4, .75, PALE, INK, [])); R.clear(L, ('signpost',), -1150.6, -1147, 12); sign(-1150, 1179.6, D(1466, -1), [2.4], dia(2.6, .92))
     # ---- trees: nothing hangs into the road; where the photos show maples and alders over the brush the map's round trees are those, and firs stand where they stand out
     R.fell(area(200, 1326, 2, 8.4)); R.fell(area(200, 1326, -9, -2)); R.fell(area(836, 882, -14, 14)); R.fell(area(214, 318, -13, -5)); R.fell(area(640, 972, -11.5, -5)); R.fell(area(316, 366, -24, -5)); R.fell(area(1322, 1352, 5, 15)); R.fell(area(1366, 1468, 5, 12))
-    R.retree(area(1346, 1470, -48, -8.5), (1,), 0, .42, .3)
+    [R.retree((x - 1, z - 1, x + 1, z - 1, x + 1, z + 1, x - 1, z + 1), (1,), 0, .42, .3) for x, z in ((-1189.5, 1148.5), (-1259.5, 1131.5), (-1238.5, 1136.5), (-1179.5, 1114.5), (-1236.9, 1130.8), (-1162.5, 1155.7))]; R.retree(area(1346, 1470, -48, -8.5), (1,), 1, .5, .13)      # low firs, green in winter photos too, and alders between them
     R.retree((-1245, 1197, -1235, 1197, -1235, 1208, -1245, 1208), (0,), 1, .85, .17)                                 # the tall fir behind the cypresses
-    R.retree(area(276, 470, 6, 16), (1,), 0, .8, .2)
+    R.retree(area(276, 470, 6, 16), (1,), 0, .62, .15)                                                       # maples and alders stand along the rail, no firs
     ways, walls = [], []
     for i in range(-20, -8):
         for j in range(8, 11):

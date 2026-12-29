@@ -5,7 +5,7 @@ import type { ChunkData, RData } from '../src/world/types';
 
 const DIR = 'public/data-pa/c/', chunks = readdirSync(DIR).map(f => JSON.parse(readFileSync(DIR + f, 'utf8')) as ChunkData), roads = new Map<string, RData>(), marks = new Map<string, NonNullable<ChunkData['mk']>[number]>();
 for (const c of chunks) { for (const r of c.r ?? []) roads.set(r.c + r.p, r); for (const m of c.mk ?? []) marks.set(m.join(), m); }
-const lined = [...roads.values()].filter(r => r.lm), kinds = (r: RData) => r.lm!.filter((_, i) => !(i % 2)), offs = (r: RData) => r.lm!.filter((_, i) => i % 2);
+const lined = [...roads.values()].filter(r => r.lm?.length /* an empty list: no lines at all, as inside a crossing */), kinds = (r: RData) => r.lm!.filter((_, i) => !(i % 2)), offs = (r: RData) => r.lm!.filter((_, i) => i % 2);
 
 export function linesStayOnTheirStreet() {
   assert.ok(lined.length > 400); for (const r of lined) { assert.equal(r.lm!.length % 2, 0); for (const o of offs(r)) assert.ok(Math.abs(o) <= r.w / 2 + .01, `${o} on a street ${r.w} wide`); const s = offs(r).sort((a, b) => a - b); for (let i = 1; i < s.length; i++) assert.ok(s[i] - s[i - 1] > 1, `lines ${s} too close together`); }
