@@ -931,7 +931,7 @@ def valley(Wall):
     w = on(3, 0, 0)
     for a in (2, 6.5, 11): fr(w, a, a + 1.8, 3.6, 4.7); fr(w, a, a + 1.8, .9, 2)
     # ---- 1254 and its parts: old brick-red shingled apartments round a court: pale green frames and base, an entrance under a heavy porch, a row of flats along the alley
-    BRR, GN = '#844a3f', '#6f8f84'; L1 = dict(c=BRR, mt='siding', sd=28, s='panel', tr=GN, rc='#6b6d6b'); LOOK[1254] = dict(L1, e=7.3, flat=1); LOOK[101254] = dict(L1, e=2.6, flat=1); LOOK[201254] = dict(L1, e=6.6, flat=1)
+    BRR, GN = '#a5483f', '#6f8f84'; L1 = dict(c=BRR, mt='siding', sd=28, s='panel', tr=GN, rc='#6b6d6b'); LOOK[1254] = dict(L1, e=7.3, flat=1); LOOK[101254] = dict(L1, e=2.6, flat=1); LOOK[201254] = dict(L1, e=6.6, flat=1)
     def grn(w, a, b, lo, hi, n=2): return w.box(a - .16, b + .16, lo - .16, hi + .18, GN, 0, .06).win(a, b, lo, hi, n, 2, '#c9cfc8', '#7f8a88', .08)
     def row(w, R, lo=1.95, hi=3.1, up=2.9):
         for a, b, n, *m in R:
@@ -1532,7 +1532,7 @@ def vine(Wall):
     PB, FAS, DF = '#96a8bf', '#7f8fa6', '#3a4148'
     for i, e in ((3283, 4.4), (103283, 2.6)): LOOK[i] = dict(c=PB, mt='stucco', s='panel', tr=FAS, rc='#6a6f76', e=e, flat=1, en=None, bk=None)
     SIGNS[3283, 5] = ['Anchor Realty']
-    w = Wall(3283, 0, .5, 0, 1, .87).panel(.5, 29.4, 0, 3.4, '#5f7190').box(.5, 29.4, 3.35, 4.02, '#4f6180', 0, .4).panel(21, 22.2, 0, 2.8, DF).door(21.2, 22, 0, 2.6, '#59616a', 1).box(24.6, 26.9, 1.25, 1.9, '#3f7fb0', .04, .09).box(24.7, 26.8, 1.33, 1.82, '#dfe6ec', .09, .1)
+    w = Wall(3283, 0, .5, 0, 1, .87).panel(.5, 29.4, 0, 3.4, '#93a7c3').box(.5, 29.4, 3.35, 4.02, '#8ea3c0', 0, .4).panel(21, 22.2, 0, 2.8, DF).door(21.2, 22, 0, 2.6, '#59616a', 1).box(24.6, 26.9, 1.25, 1.9, '#3f7fb0', .04, .09).box(24.7, 26.8, 1.33, 1.82, '#dfe6ec', .09, .1)
     [w.win(a, b, 2.1, 2.8, n, 1, DF, '#46525a') for a, b, n in ((1.6, 4.6, 3), (5.8, 9.6, 3), (12.5, 20.9, 7), (23.3, 28, 4))]
     w = Wall(3283, 5).win(1, 3.1, 1.3, 2.2, 1, 1, WHITE, '#46525a').sign(10.6, 12.3, 2.2, 2.8, .06); [w.win(a, b, 3.1, 3.8, n, 1, DF, '#46525a') for a, b, n in ((4.2, 8.5, 3), (10.7, 12.3, 2), (12.8, 14.1, 1), (14.5, 15.7, 1))]
     w = Wall(3283, 4).door(2.3, 3.3, .1, 2.2, '#dfe1e0').win(15, 15.9, 1.2, 2.5, 1, 1, WHITE, '#46525a').box(5.5, 6.3, .1, 1.2, '#2f3a33', .1, .8).box(6.6, 7.4, .1, 1.2, '#2f3a33', .1, .8)

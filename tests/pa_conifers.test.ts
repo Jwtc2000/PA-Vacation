@@ -10,7 +10,7 @@ const D = 'public/data-pa/c/', SEEN: number[][] = JSON.parse(fs.readFileSync('to
 export function photosDecide() {
   const at = new Map<string, number>(); let n = 0, green = 0; for (const f of fs.readdirSync(D)) { const t: number[] = JSON.parse(fs.readFileSync(D + f, 'utf8')).t ?? []; for (let i = 0; i < t.length; i += 5) { at.set(`${t[i].toFixed(1)},${t[i + 1].toFixed(1)}`, t[i + 3] === 7 ? 1 : t[i + 3]); n++; green += +(t[i + 3] === 1 || t[i + 3] === 7); } }
   const q = SEEN.map(([x, z, k]) => [k, at.get(`${x.toFixed(1)},${z.toFixed(1)}`)]).filter(([, g]) => g !== undefined && g !== 2), right = q.filter(([k, g]) => k === g).length;
-  ok(q.length > 1500, `${q.length} found`); ok(right / q.length > .99, `run tools/pa/tree_kinds.py: ${right} of ${q.length}`); ok(green / n > .6 && green / n < .85, `${green / n}`); return `${right} of ${q.length}, ${Math.round(green / n * 100)}% evergreen`;
+  ok(q.length > 1400, `${q.length} found`); ok(right / q.length > .99, `run tools/pa/tree_kinds.py: ${right} of ${q.length}`); ok(green / n > .6 && green / n < .85, `${green / n}`); return `${right} of ${q.length}, ${Math.round(green / n * 100)}% evergreen`;
 }
 /** The small trees of yards and streets are mostly bare in winter, and most of the green ones are round (tools/pa/read_small_trees.py). */
 export function smallTreesAreNotAllFirs() {

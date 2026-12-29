@@ -13,7 +13,7 @@ import { roofAt } from './wings';
  *  V a slab with a sloping top, hi at its start and another height at its end, like half a gable or its parapet: material, from how far out, to how far out, height at the end.
  *  E the edge of a flat roof, its heights from the top of the wall: how far out. H a low hedge, between how far out. T a wall of thin flat stones, or with 1 of round river stones set in mortar.
  *  Y a gable's face in its own colour: where its ridge is, material, how far out, how thick it is where it stands up over the roof as a false front.
- *  O open parking under the storeys above: how deep it goes in. The wall and what stops people are left out there (`openBays`).
+ *  O open parking under the storeys above, or a garage that stands open: how deep it goes in, 1 without lines on the floor. The wall and what stops people are left out there (`openBays`).
  *  A an arched opening: what fills it, how high its arch is, 1 for a pointed one, how far out.
  *  S where the shop's sign goes: how far out. U a roll-up garage door: panels across, panels up, 1 for a row of small windows in it, how far out.
  *  N pieces after it are on a wall this far behind the front (a porch under the roof), until the next N, F or -. */
@@ -79,10 +79,10 @@ export function facade(b: BData, i: number, g: Geo, col: Col | null, near: boole
       for (const [e, h, t] of [[a, hi, -1], [c, h2, 1]]) if (h > lo + .02) g.quad(at(e, y, o0), at(e, y, o1), at(e, h, o1), at(e, h, o0), [ux * t, 0, uz * t], UV);
     }
     else if (k === 'O') {
-      const d = m[0] as number, q = (o: number, h: number, e: number): V3 => at(o, h, -e), G = (o: number, e: number): V3 => { const v = at(o, 0, -e); return [v[0], ground(v[0], v[2]) + .05, v[2]]; }, w = c - a, uv: typeof UV = [0, 0, w, 0, w, hi, 0, hi]; g.set(P('stucco'), fc); g.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d), [nx, 0, nz], uv);
+      const d = m[0] as number, q = (o: number, h: number, e: number): V3 => at(o, h, -e), G = (o: number, e: number): V3 => { const v = at(o, 0, -e); return [v[0], ground(v[0], v[2]) + (m[1] ? .12 : .05), v[2]]; }, w = c - a, uv: typeof UV = [0, 0, w, 0, w, hi, 0, hi]; g.set(P('stucco'), fc); g.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d), [nx, 0, nz], uv);
       for (const [e, t] of [[a, 1], [c, -1]]) { g.quad(q(e, -9, 0), q(e, -9, d), q(e, hi, d), q(e, hi, 0), [ux * t, 0, uz * t], uv); col?.quad(q(e, -9, 0), q(e, -9, d), q(e, hi, d), q(e, hi, 0)); } col?.quad(q(a, -9, d), q(c, -9, d), q(c, hi, d), q(a, hi, d)); col?.quad(q(a, hi, 0), q(c, hi, 0), q(c, hi, d), q(a, hi, d));
       g.set(P('plaster'), [150, 144, 134]); g.quad(q(a, hi, 0), q(c, hi, 0), q(c, hi, d), q(a, hi, d), [0, -1, 0], UV); g.set(P('gravelroof'), [74, 74, 76]); const n = Math.max(1, Math.round(w / 3)); for (let x = 0; x < n; x++) { const p = a + w * x / n, r = a + w * (x + 1) / n; g.quad(G(p, -.3), G(r, -.3), G(r, d), G(p, d), [0, 1, 0], [p, 0, r, 0, r, d, p, d]); }
-      if (near) for (let p = a + 2.7; p < c - 1; p += 2.7) { g.set(P('plaster'), [206, 204, 196]); const A = G(p - .05, .2), B = G(p + .05, .2), C = G(p + .05, d - .8), D = G(p - .05, d - .8); for (const v of [A, B, C, D]) v[1] += .015; g.quad(A, B, C, D, [0, 1, 0], UV); }
+      if (near && !m[1]) for (let p = a + 2.7; p < c - 1; p += 2.7) { g.set(P('plaster'), [206, 204, 196]); const A = G(p - .05, .2), B = G(p + .05, .2), C = G(p + .05, d - .8), D = G(p - .05, d - .8); for (const v of [A, B, C, D]) v[1] += .015; g.quad(A, B, C, D, [0, 1, 0], UV); }
     }
     else if (k === 'A') {
       const [fill, rise, sharp, o] = m as [string, number, number, number], r = (c - a) / 2, x0 = a + r, N = near ? 10 : 4, arc = (s: number): [number, number] => { const w = Math.cos(Math.PI * s); return [x0 - r * w, hi - rise + rise * (sharp ? (1 - Math.abs(w) ** 1.6) : Math.sin(Math.PI * s))]; };
