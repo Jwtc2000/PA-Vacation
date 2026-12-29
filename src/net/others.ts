@@ -8,6 +8,7 @@ import { spin } from '../regions/pa/planes/models';
 import { SEATS, riders, sitUp } from '../regions/pa/planes/riders';
 import { REGION } from '../core/region';
 import { SEAT } from '../vehicles/jokes';
+import { straddle } from '../regions/pa/backroads/dirtbike';
 import { sitOn } from '../vehicles/drive';
 import { trails } from '../vehicles/trail';
 import { Companion, type Owner } from '../npc/companion';
@@ -75,7 +76,7 @@ export class Other {
     if (s.mode === 'transit') { R.visible = this.seen; const w = G.transit.remote(s.car ?? 0, s.x, s.y, s.z, s.yaw, now / 1000, s); R.position.copy(w.p); R.rotation.set(0, w.yaw, 0); p.play(s.paint !== undefined && s.paint < 255 ? 'Sitting_Idle_Loop' : 'Idle_Loop', .2); p.update(dt); return; }
     if (air && s.car === INSIDE) { p.play('Sitting_Idle_Loop', .2); p.update(dt); R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); return; } // riding along in a helicopter: riders.ts puts them in their seat
     if (air && this.veh) { R.visible = false; const g = this.veh.g; g.position.set(s.x, s.y, s.z); g.rotation.set(s.pitch, s.yaw, -s.lean / WIRE_BANK, 'YXZ'); spin(FLEET[s.car ?? 0] ?? FLEET[0], g, .15 + s.push * .85, dt); if (isCopter(FLEET[s.car ?? 0] ?? '') && this.dist < 200) { R.visible = this.seen; sitUp(p, g, SEATS[0]); p.update(dt); } return; }
-    if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); if (theirCrew(p, WIRE[s.car ?? 0], this.veh.g, this.sp, dt)) { this.pose = 'boat'; return; } sitOn(p, this.veh.g, seat, G.t, this.sp, WIRE[s.car ?? 0] === SECRET); p.update(dt); } return; }
+    if (s.mode === 'car' && this.veh) { const seat = SEAT[WIRE[s.car ?? 0]]; R.visible = this.seen && !!seat; this.veh.g.position.set(s.x, s.y, s.z); this.veh.g.rotation.set(s.pitch, s.yaw, -s.lean, 'YXZ'); if (s.flip) { this.flip.a = s.flip; this.flip.apply(this.veh.g, .75); } if (seat) { if (this.pose) this.unpose(); if (WIRE[s.car ?? 0] === 'dirtbike') { p.play('Sitting_Idle_Loop', .2); p.update(dt); straddle(p, this.veh.g, clamp((this.sp - 9) / 5, 0, 1), G.t, this.sp); this.pose = 'boat'; return; } if (theirCrew(p, WIRE[s.car ?? 0], this.veh.g, this.sp, dt)) { this.pose = 'boat'; return; } sitOn(p, this.veh.g, seat, G.t, this.sp, WIRE[s.car ?? 0] === SECRET); p.update(dt); } return; }
     if (this.puppet.has(now - DELAY, s.body)) { if (!this.puppet.on) this.unpose(); this.puppet.show(p, now - DELAY); R.position.x += fx; R.position.z += fz; p.stands(false); this.hold = 0; return; } this.puppet.stop();
     this.hold += dt; if (!this.seen) return; const slow = this.dist > 60 ? 3 : this.dist > 20 && !ride && s.mode !== 'fly' && !s.wall && !s.flip ? 2 : 1; if (++this.tick % slow) { if (!ride && s.mode !== 'fly') { R.position.set(s.x, s.y, s.z); R.rotation.set(0, s.yaw, 0); } return; } const step = Math.min(.2, this.hold); this.hold = 0;
     if (ride) {

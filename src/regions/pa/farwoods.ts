@@ -8,8 +8,8 @@ export function readWoods(b: ArrayBuffer) { const v = new DataView(b), n = b.byt
 const LEAF = { winter: 'vec3(.105,.085,.072)', spring: 'vec3(.085,.12,.045)', summer: 'vec3(.040,.066,.022)', autumn: 'vec3(.15,.095,.03)' };
 
 /** Meshes for the far scene. haze and curve are far.ts's own GLSL; noise has n(vec2). */
-export function farWoods(b: ArrayBuffer, at: (x: number, z: number) => number, uniforms: Record<string, THREE.IUniform>, glsl: { haze: string; noise: string; curve: string }) {
-  const T = readWoods(b), cells = new Map<string, number[]>(), when = season() ?? 'summer', bare = when === 'winter' ? '1.' : '0.';
+export function farWoods(b: ArrayBuffer, at: (x: number, z: number) => number, uniforms: Record<string, THREE.IUniform>, glsl: { haze: string; noise: string; curve: string }, more: number[] = []) {
+  const own = readWoods(b), T = new Float32Array(own.length + more.length), cells = new Map<string, number[]>(), when = season() ?? 'summer', bare = when === 'winter' ? '1.' : '0.'; T.set(own); T.set(more, own.length);
   for (let i = 0; i < T.length; i += 4) { const k = Math.floor(T[i] / 1100) + '_' + Math.floor(T[i + 1] / 1100); (cells.get(k) ?? cells.set(k, []).get(k)!).push(i); }
   const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: `attribute vec4 iT;attribute float iK;varying vec3 w;varying vec2 q;varying vec3 s;uniform float view;${glsl.curve}
 void main(){float d=distance(iT.xz,cameraPosition.xz),row=step(1.5,iK),r=fract(iT.x*.371+iT.z*.193);vec2 a=normalize(cameraPosition.xz-iT.xz);float wd=row>.5?44.:iT.w*(iK>.5?.82:.40);
