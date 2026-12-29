@@ -13,9 +13,15 @@ const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
 export interface Door { x: number; z: number; /** Along the wall and out of it. */ ux: number; uz: number; nx: number; nz: number; /** How much wall it has to itself. */ room: number; /** How far the wall goes to either side. */ lo: number; hi: number; /** How far it stands back under a porch. */ deep?: number }
 const HALLS = new Set(['store', 'panel', 'brick', 'brickmod', 'stone', 'brickold', 'concrete']);
 
+/** The photo shows the front door on another wall than the porch that is set into the house, and nobody saw a door in that porch: it is at the back or the side. A main way in marked 2 is the front door for certain. */
+function elsewhere(b: BData): boolean {
+  const e = b.po && b.en?.find(q => q[4]); if (!e || e[4] !== 2 && drawn(b, b.po![0])) return false; const n = b.p.length / 2;
+  for (let i = 0; i < n; i++) { const ax = b.p[i * 2], az = b.p[i * 2 + 1], j = (i + 1) % n, dx = b.p[j * 2] - ax, dz = b.p[j * 2 + 1] - az, L = Math.hypot(dx, dz) || 1, t = ((e[0] - ax) * dx + (e[1] - az) * dz) / L; if (Math.abs((e[0] - ax) * dz - (e[1] - az) * dx) / L < .4 && t > 0 && t < L && Math.abs(dx * e[2] + dz * e[3]) / L < .3) return i !== b.po![0] && drawn(b, i); }
+  return false;
+}
 /** The place for the door: on the wall the map data names, beside the windows of a house, or in place of one on a larger building. */
 export function doorOf(b: BData): Door | null {
-  const w = b.bg ? null : behind(b); if (w) { const n = Math.max(1, bays(STYLES[b.s], w.L)), at = drawn(b, b.po![0]) ? doorAt(b)! - b.po![1] : n > 1 ? w.L * Math.round(n / 2) / n : w.L - .85; return { x: w.ax + w.ux * at, z: w.az + w.uz * at, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, room: w.L / n, lo: -at, hi: w.L - at, deep: w.d }; }
+  const w = b.bg || elsewhere(b) ? null : behind(b); if (w) { const n = Math.max(1, bays(STYLES[b.s], w.L)), at = drawn(b, b.po![0]) ? doorAt(b)! - b.po![1] : n > 1 ? w.L * Math.round(n / 2) / n : w.L - .85; return { x: w.ax + w.ux * at, z: w.az + w.uz * at, ux: w.ux, uz: w.uz, nx: w.nx, nz: w.nz, room: w.L / n, lo: -at, hi: w.L - at, deep: w.d }; }
   const e = b.en?.find(q => q[4]) ?? b.en?.[0], home = b.s === 'house'; if (!e || b.bg || !home && !HALLS.has(b.s)) return null; const q = pts(b.p); let best: Door | null = null, near = .4;
   for (let i = 0; i < q.length; i++) {
     const [ax, az] = q[i], [bx, bz] = q[(i + 1) % q.length], L = Math.hypot(bx - ax, bz - az); if (L < (home ? b.pf?.some(q => q[0] === i) ? 1.2 : 4 : 3) || !home && drawn(b, i) /* its doors are where the photo has them */) continue; const ux = (bx - ax) / L, uz = (bz - az) / L, t = Math.min(L, Math.max(0, (e[0] - ax) * ux + (e[1] - az) * uz)), d = Math.hypot(ax + ux * t - e[0], az + uz * t - e[1]); if (d >= near || Math.abs(ux * e[2] + uz * e[3]) > .3) continue;
@@ -44,7 +50,7 @@ const PAINT: V3[] = [[122, 32, 34], [34, 58, 84], [38, 70, 54], [226, 222, 212],
 export function frontDoor(b: BData, g: Geo, col: Col | null, floor: number, top: number, ground: (x: number, z: number) => number, taken: { x: number; z: number }[], roads: ChunkData['r'] = []) {
   const bed = ground; ground = (x, z) => { const h = bed(x, z); return h < .9 && b.g > 2.5 ? b.g : h; }; // on a pier the way in is over the deck
   const o = doorOf(b); if (!o || taken.some(s => Math.hypot(s.x - o.x, s.z - o.z) < 3.6)) return; const { ux, uz, nx, nz } = o, at = (a: number, out: number): [number, number] => [o.x + ux * a + nx * out, o.z + uz * a + nz * out], home = b.s === 'house';
-  const box = (a: number, out: number, y: number, w: number, h: number, d: number, under = false) => { const [x, z] = at(a, out); g.box(x, y, z, w, h, d, ux, uz, under); }, [fx, fz] = at(0, 1), y = Math.max(floor, ground(fx, fz) + .03), tall = top - y; if (tall < 2.2) return;
+  const box = (a: number, out: number, y: number, w: number, h: number, d: number, under = false) => { const [x, z] = at(a, out); g.box(x, y, z, w, h, d, ux, uz, under); }, [fx, fz] = at(0, 1), y = Math.max(floor, ground(fx, fz) + .03), tall = top - y; if (tall < (home ? 2.06 : 2.2)) return;
   const r = (k: number) => hash(b.i, k), trim: V3 = [232, 228, 218];
   if (home) {
     const c = b.dc ? rgb(b.dc[0]) : PAINT[(r(31) * PAINT.length) | 0]; g.set(P('plaster'), trim); box(0, .03, y, 1.16, 2.18, .1); g.set(P('plaster'), c); box(0, .05, y + .01, .92, 2.05, .1);
