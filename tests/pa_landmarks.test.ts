@@ -7,6 +7,7 @@ import { church, Y as QY } from '../src/regions/pa/landmarks/church';
 import { civic } from '../src/regions/pa/landmarks/civic';
 import { garage } from '../src/regions/pa/landmarks/garage';
 import { hall, students, Y as SY } from '../src/regions/pa/landmarks/college';
+import { fairstage, grandstand } from '../src/regions/pa/landmarks/fairground';
 import { federal, Y as FY } from '../src/regions/pa/landmarks/federal';
 import { carnegie, Y as CY } from '../src/regions/pa/landmarks/carnegie';
 import { firehouse, Y as HY } from '../src/regions/pa/landmarks/firehouse';
@@ -47,6 +48,8 @@ const ALL: [string, Lot, () => Site, [number, number, number, number][], number]
   ['Hotel wing by the bluff', LOTS.hotelWing, () => hotelWing(T), [[0, -9.5, 36, -4.5], [-38, -11.5, -10, -4.5]], 60000],
   ['Shingled restaurant', LOTS.shingles, () => shingles(T), [[-12, -11, 11, 10], [-31, -12, -13, 6]], 30000],
   ['Wine bar', LOTS.winebar, () => winebar(T), [[-3, -7.5, 3, 8]], 40000],
+  ['Fairgrounds grandstand', LOTS.grandstand, () => grandstand(T), [[-25, -15, 25, 0]], 60000],
+  ['Fairgrounds stage', LOTS.fairstage, () => fairstage(T), [[-4.5, -2, 4.5, 2]], 60000],
 ];
 /** Most of the model lies on the building it stands in for, and no other building, tree or street is in the way. */
 export function theirLotsAreClear() {

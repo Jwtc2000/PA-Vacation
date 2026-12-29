@@ -1,7 +1,7 @@
 {
 "about":"Trees of the south grid that differ from the map, from the street photos of February 2026 and the 2017 lidar; read by tools/pa/photo_trees.py, which explains the rows",
 "gone":[
-[-640.5,767.5],
+[-531.0,584.31],[-640.5,767.5],
 [242.5,1335.0],
 [-1233.3,-107.4],
 [-1265.5,52.5],

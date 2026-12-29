@@ -1,6 +1,7 @@
 /** Where things stand in the city's parks: ball fields, courts, play equipment and benches. Positions, turns and heights are read from the 2017 USGS lidar (fences, dugouts, nets and swings
  *  all show in it) and the outlines of the bare ground from its echo (pads.ts). No three.js here: the ground worker reads this too. */
 import type { AData, ChunkData, Prop, RData } from '../../../world/types';
+import { BOOTHS } from '../fair/ground';
 import { PADS } from './pads';
 import { BENCHES, offWay, WAYS } from './ways';
 
@@ -9,7 +10,7 @@ export type P2 = [number, number];
 export interface Dugout { x: number; z: number; to: P2; w: number; d: number; h: number }
 export interface Field { id: string; home: P2; /** Along the two foul lines. */ a: P2; b: P2; base: number; line: number; pitch: number; /** Fence behind home plate, and how high. */ back: P2[]; h: number; /** Low fences on from there. */ low: P2[][]; lowH: number; dug: Dugout[]; hood?: { front: P2[]; h: number } }
 /** Map "buildings" that are really dugouts, a backstop, play equipment, a reservoir and a lookout: left out, and built here as what they are. */
-export const STAND_INS: Record<number, P2> = { 3841901: [-2477, -632], 3677249: [-2482, -657], 3308652: [-1650, 715], 3774012: [-1646, 737], 1269562: [-1675, 708], 541: [800, 770], 906: [786, 792], 693: [838, 779], 1203033: [1156, 522], 3627002: [-3551, 321], 3664079: [-3542.5, 322], 3572544: [-3578.6, 336], 15: [868.7, 1607], 3940302: [-422.6, -450] };
+export const STAND_INS: Record<number, P2> = { 3841901: [-2477, -632], 3677249: [-2482, -657], 3308652: [-1650, 715], 3774012: [-1646, 737], 1269562: [-1675, 708], 541: [800, 770], 906: [786, 792], 693: [838, 779], 1203033: [1156, 522], 3627002: [-3551, 321], 3664079: [-3542.5, 322], 3572544: [-3578.6, 336], 15: [868.7, 1607], 3940302: [-422.6, -450], ...BOOTHS };
 
 const u = (x: number, z: number): P2 => { const l = Math.hypot(x, z); return [x / l, z / l]; };
 export const FIELDS: Field[] = [

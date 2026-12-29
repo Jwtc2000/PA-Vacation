@@ -11,6 +11,7 @@ import { ownDeck, paving } from '../regions/pa/landmarks/lots';
 import { BEAMS, bents, underDeck } from '../regions/pa/bents';
 import { leafBank } from '../regions/pa/leafbanks';
 import { POOL } from '../regions/pa/lamps';
+import { grounds } from '../regions/pa/fair/ground';
 import { greenhouse } from '../regions/pa/greenhouse';
 import { ramps } from '../regions/pa/ramps';
 import { bedCurbs } from '../regions/pa/beds';
@@ -217,7 +218,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     const hi = b.g + w.hi, y0 = Math.min(Math.max(door, b.g), Math.max(b.g, Math.min(b.gm + .3, hi - 2.6))), fl = Math.max(1, Math.round((hi - y0) / (b.s === 'house' ? 2.75 : Math.max(fh, b.s === 'panel' ? 2.9 : 3.7)))), low = w.edge < 0 ? top - .1 : foot, L = Math.hypot(w.bx - w.ax, w.bz - w.az), ux = (w.bx - w.ax) / L, uz = (w.bz - w.az) / L, s0 = w.edge < 0 ? 0 : Math.hypot(w.ax - b.p[w.edge * 2], w.az - b.p[w.edge * 2 + 1]);
     for (const [s, t, open] of cut(s0, s0 + L, w.edge < 0 ? undefined : gapsAt.get(w.edge))) {
       const p = (d: number, h: number): V3 => [w.ax + ux * (s - s0 + d), h, w.az + uz * (s - s0 + d)], [ax, , az] = p(0, 0), [bx, , bz] = p(t - s, 0), lo = open ? under : low;
-      for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && drawn(b, w.edge) ? siding(b) || plain(b, w.edge) ? BARE + ownWall(b) : BARE : w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : w.edge < 0 && b.op && known(b, (w.ax + w.bx) / 2, (w.az + w.bz) / 2, w.nx, w.nz) ? BARE + ownWall(b) : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
+      for (const [d0, d1, k] of R.uw || st.store !== 1 || w.edge < 0 ? [[0, t - s, 0]] : wallTrades(SIGNS, b.i, ax, az, bx, bz, bays(st, t - s))) { g.set(sid, c, t - s, Math.max(2.4, (hi - y0) / fl), seed + k, fl, w.edge >= 0 && drawn(b, w.edge) ? siding(b) || plain(b, w.edge) ? BARE + ownWall(b) : BARE : w.edge >= 0 && isBack(b, w.edge) ? BACK + mt : w.edge < 0 && (b.op || b.fa) && known(b, (w.ax + w.bx) / 2, (w.az + w.bz) / 2, w.nx, w.nz) ? BARE + ownWall(b) : mt); g.quad(p(d0, lo), p(d1, lo), p(d1, hi), p(d0, hi), [w.nx, 0, w.nz], [d0, lo - y0, d1, lo - y0, d1, hi - y0, d0, hi - y0]); }
     } if (w.edge >= 0) wallOf(w.edge);
     if (hi > top) col?.wall(w.ax, w.az, w.bx, w.bz, top - .1, hi);
     if (near && b.s === 'store' && w.edge >= 0 && L > 5 && !isBack(b, w.edge) && !drawn(b, w.edge) && onStreet((w.ax + w.bx) / 2 + w.nx * 9, (w.az + w.bz) / 2 + w.nz * 9)) canopies(b, g, col, w.ax, w.az, (w.bx - w.ax) / L, (w.bz - w.az) / L, w.nx, w.nz, L, muralSpan(b, w.edge, L));
@@ -488,7 +489,7 @@ async function gen(q: GenReq): Promise<GenRes> {
   const d: ChunkData = q.wild ? await open(q.cx, q.cz) : await fetch(`${data}c/${q.cx}_${q.cz}.json`).then(r => r.json()); if (R.uw) { if (!q.wild) massing(d, q.cx, q.cz, T); looks(d); campusLooks(d); facLooks(d); dress(d, q.cx, q.cz); if (!q.wild) site(d, q.cx, q.cz, OUT, () => { const k = new UvKit(T, new Geo(q.cx * CH, q.cz * CH), null, false, q.cx, q.cz); k.log = []; village(k); return k.log; }); }
   for (const r of d.r ?? []) if (r.k === 'C' && (R.uw || r.sv !== 'dri') /* PA-Vacation: a drive across a concrete plaza stays concrete */ && !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) r.k = 'A';
   if (R.id === 'pa' && Math.abs(q.cx * CH + CH / 2 - TEMPLE.x) < CH && Math.abs(q.cz * CH + CH / 2 - TEMPLE.z) < CH) (d.a ??= []).push(...underSteps());
-  if (R.id === 'pa') lay(d, q.cx, q.cz, CH);
+  if (R.id === 'pa') { lay(d, q.cx, q.cz, CH); grounds(d, q.cx, q.cz); }
   if (R.id === 'pa') (d.a ??= []).push(...paving(q.cx * CH, q.cz * CH, CH));
   if (!R.uw) entries(d);
   const n = q.wild && !d.r!.length ? 8 : q.near ? 768 : 192;
