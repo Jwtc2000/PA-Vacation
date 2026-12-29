@@ -1,4 +1,4 @@
-{"things": [
+{"things":[
 ["trampoline",-941.42,-184.46,211,null,null,null],
 ["dish",-942.09,-180.64,212,null,null,3.32],
 ["ladder",-1262.37,-50.3,122,null,null,null],
@@ -232,7 +232,6 @@
 ["gasgrill",-934.87,512.29,212,null,null,null],
 ["porchflag",-948.62,522.67,212,null,null,3.0],
 ["porchflag",-968.63,533.8,31,null,null,2.0],
-["hoophouse",-1356.06,520.4,212,null,null,null],
 ["planter",-1355.16,522.44,212,"#8a8a86",null,null],
 ["plasticchair",-1354.17,518.31,212,"#b03a40",null,null],
 ["plasticchair",-1447.67,517.7,212,"#c03a40",null,null],
@@ -428,7 +427,6 @@
 ["lumber",-1031.13,678.63,122,null,null,null],
 ["tarp",-1020.37,682.8,302,"#2f5fb0",null,null],
 ["planter",-1019.4,691.05,212,"#8a8a86",null,null],
-["hoophouse",-993.21,684.53,122,null,null,null],
 ["planter",-982.14,692.1,212,"#8a8a86",null,null],
 ["planter",-974.44,697.67,212,"#8a8a86",null,null],
 ["pallets",-791.99,695.11,122,null,null,null],
@@ -1284,7 +1282,6 @@
 ["tarp",-482.85,1244.18,122,"#b08a5a",null,null],
 ["trellis",-481.59,1242.15,122,"#e6e3da",null,null],
 ["trellis",-478.55,1241.92,122,"#e6e3da",null,null],
-["tarp",-543.91,1228.15,212,"#2a2c30",null,null],
 ["hose",-527.93,1263.4,32,"#8a8a86",null,null],
 ["lawnchair",-508.33,1291.6,122,"#e6e3da",null,null],
 ["heatpump",-506.88,1283.92,32,null,null,null],

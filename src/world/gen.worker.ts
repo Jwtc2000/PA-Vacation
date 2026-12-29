@@ -303,7 +303,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   for (const q of d.a ?? []) {
     if (q.k === 'f') leafBank(q, d.a!, both, path); // PA-Vacation: no red line around a bank of leaves (src/regions/pa/leafbanks.ts)
     both(q.k, c => { c.beginPath(); path(c, q.p, true); q.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); });
-    if (q.k === 'R' || q.k === 'N') { p.fillStyle = '#00f'; p.beginPath(); path(p, q.p, true); q.h?.forEach(h => path(p, h, true)); p.fill('evenodd'); }
+    if (q.k === 'R' || q.k === 'N') { p.fillStyle = q.sp === 'pickleball' ? '#00f' : '#0000b0'; /* PA-Vacation: full strength is a blue court, the rest green (materials.ts) */ p.beginPath(); path(p, q.p, true); q.h?.forEach(h => path(p, h, true)); p.fill('evenodd'); }
     if (q.k === 'Q') { p.strokeStyle = '#f00'; p.lineWidth = .12; p.beginPath(); path(p, q.p, true); p.stroke(); }
     if (q.fr && (q.k === 'T' || q.k === 'L' || q.k === 'N')) { // sports lines inside the fitted rectangle
       const f = q.fr, e1 = [f[2] - f[0], f[3] - f[1]], e2 = [f[4] - f[2], f[5] - f[3]], l1 = Math.hypot(e1[0], e1[1]), l2 = Math.hypot(e2[0], e2[1]), lg = l1 > l2, U = lg ? e1 : e2, V = lg ? e2 : e1, O = [f[0] + (lg ? 0 : 0), f[1]], LL = Math.max(l1, l2), SS = Math.min(l1, l2);
