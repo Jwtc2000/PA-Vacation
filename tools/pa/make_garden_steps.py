@@ -53,7 +53,7 @@ def main():
         pave += [Polygon(pairs(a['p'])).buffer(0) for a in c.get('a', []) if a['k'] in 'CA' and len(a['p']) > 5] + [LineString(pairs(r['p'])).buffer(r['w'] / 2) for r in c.get('r', []) if not r.get('x') and r['k'] in 'ACG']
         for b in c.get('b', []): house.append(Polygon(pairs(b['p'])).buffer(0)); door += [(e, b) for e in b.get('en', []) if e[4] and b['s'] == 'house']
         hard += [Polygon(pairs(a['p'])).buffer(0) for a in c.get('a', []) if a['k'] in 'AD' and len(a['p']) > 5]
-    wall = [LineString([(p[i], p[i + 1]) for i in range(0, len(p), 4)]) for _, *p in M.get('rw', [])]; TR, TH, TW, TA, TP = STRtree(road), STRtree(house), STRtree(wall), STRtree(hard), STRtree(pave); done, bare = [], []
+    wall = [LineString([(p[i], p[i + 1]) for i in range(0, len(p), 4)]) for k, *p in M.get('rw', []) if k < 16]; TR, TH, TW, TA, TP = STRtree(road), STRtree(house), STRtree(wall), STRtree(hard), STRtree(pave); done, bare = [], []
     def whose(x, z, u, d):      # the house these steps lead to: its front door looks this way and nothing stands between
         best = 5., 0, None
         for e, b in door:
@@ -73,8 +73,9 @@ def main():
         a, L, r = f; x, z = x + u[0] * a, z + u[1] * a
         while w > .95 and max(abs(ground(x + u[0] * q + d[0] * w / 2, z + u[1] * q + d[1] * w / 2) - ground(x + u[0] * q - d[0] * w / 2, z + u[1] * q - d[1] * w / 2)) for q in (0, L / 2, L)) > .22: w -= .1      # narrow where the bank also leans to the side
         line = LineString([(x, z), (x + u[0] * L, z + u[1] * L)]); box = line.buffer(w / 2 + CHEEK, cap_style='flat')
-        while L > .9 and len(TH.query(box, predicate='intersects')): L -= .2; line = LineString([(x, z), (x + u[0] * L, z + u[1] * L)]); box = line.buffer(w / 2 + CHEEK, cap_style='flat')
-        if len(TH.query(box, predicate='intersects')): n['in a house'] += 1; continue
+        land = lambda: LineString([(x, z), (x + u[0] * (L + .8), z + u[1] * (L + .8))]).buffer(w / 2, cap_style='flat')      # room to stand between the top step and the house
+        while L > .9 and (len(TH.query(box, predicate='intersects')) or len(TH.query(land(), predicate='intersects'))): L -= .2; line = LineString([(x, z), (x + u[0] * L, z + u[1] * L)]); box = line.buffer(w / 2 + CHEEK, cap_style='flat')
+        if len(TH.query(box, predicate='intersects')) or len(TH.query(land(), predicate='intersects')): n['in a house'] += 1; continue
         if sum(hard[k].intersection(box).area for k in TA.query(box)) > .35 * box.area: n['on a driveway'] += 1; continue
         if any(box.distance(q) < .2 for q in done): n['there already'] += 1; continue
         k = f'public/data-pa/c/{math.floor(x / CH)}_{math.floor(z / CH)}.json'
