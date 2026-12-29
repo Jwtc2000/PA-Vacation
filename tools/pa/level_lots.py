@@ -2,9 +2,11 @@
 and the paved lot beside the old service station, where a building stood until a few years ago, the two levels of the esplanade beside the ferry dock, the edges of the ferry pier, and the ground under City Pier, which must stay below its planks. Heights are set, not added, so it is safe to repeat.
 Run from the repository root after everything else that changes the ground (grade_walks.py) and before photo_walls.py and tools/skate/make_rails.py.   python tools/pa/level_lots.py"""
 import json
+import math
 import numpy as np
+import roadside_truck
 from shapely import contains_xy
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 O = 'public/data-pa/'
 # frame (x, z, and the way u runs), u and v from and to, height there: at the corner u0, v0 and how much it climbs per metre along u and along v
 LOTS = [((-52, -188, .8543, .5197), -7.6, 11, -43.6, 12.6, 5.07, 0, .008), ((-9, -56, .8536, .521), 1, 22, -20.4, -8.6, 9.45, .038, .006),
@@ -15,10 +17,23 @@ LOTS = [((-52, -188, .8543, .5197), -7.6, 11, -43.6, 12.6, 5.07, 0, .008), ((-9,
 # City Pier: map corners, the height, and whether the ground is set to it or only kept from being higher
 UPPER, LOWER = (list(zip(d['p'][::2], d['p'][1::2])) for d in json.load(open('src/regions/pa/fleet/citypier.json', encoding='utf8'))['decks'])
 HALL = [(145.6, -249.6), (156.6, -268.4), (166, -277.6), (172, -279), (177.6, -268.4), (192, -258), (184, -262), (171, -260.4), (159, -248), (153.2, -243.5)]                          # the floor under the hall's roof, and the wooden one east of it
-SHAPES = [(UPPER, 5.08, 0), ([(146, -277.4), (146, -292), (182, -300), (182, -281.6), (174, -280.2), (163, -277.6)], -1.4, 0), (HALL, 4.47, 1), (LOWER, 4.47, 0),
+LOOKOUT = [(-543.6 + 2.9 * math.sin(i * math.pi / 8), -412.9 + 2.9 * math.cos(i * math.pi / 8)) for i in range(16)]                          # the sunken floor of the round lookout at the creek's mouth, 0.9 m under the trail
+SHAPES = [(UPPER, 5.08, 0), (LOOKOUT, 4.35, 1), ([(-543.2, -407), (-541.4, -407), (-542, -410.4), (-544, -410.4)], 4.7, 1), ([(146, -277.4), (146, -292), (182, -300), (182, -281.6), (174, -280.2), (163, -277.6)], -1.4, 0), (HALL, 4.47, 1), (LOWER, 4.47, 0),
           # the ferry pier: its deck is level up to the slab along its edge, open water lies under the arches outside it, and the basin east of the lanes has upright walls, as the aerial photo and the street photos show
           ([(-108.9, -304.2), (-96, -325), (-82.4, -347.4), (-78.4, -354.2), (-73.8, -351.4), (-104.3, -301.4)], 4.5, 1), ([(-106.9, -311.3), (-97.7, -326.1), (-84.1, -348.5), (-80.1, -355.3), (-92.5, -362.9), (-119.4, -318.9)], -.8, 0),
           ([(-42, -298.3), (-36.9, -291.3), (-29.9, -286.7), (-20.7, -280.6), (-12.3, -274.9), (-3, -269.4), (0, -273), (1, -300), (-3, -319), (-15, -318), (-24.4, -314.6), (-29.4, -306.8), (-39, -301.9)], -.9, 0)]
+
+
+def verge(M, z, X, Z, c):
+    """The right side of the Truck Route on the way down: the lidar lets the ground fall away at the edge of the paving, but the photos show a level strip of grass there before the bank drops to the creek. Set to the height of the road's middle out to 8.6 m, then never lower than a steep bank."""
+    L = roadside_truck.line(); S = np.arange(560, 1790, 2.); C = [L.on(s, 0) for s in S]; at = lambda x, y: (int((x - M['x0']) / c), int((y - M['z0']) / c)); h = np.array([z[(q := at(*p))[1], q[0]] for p in C], float); h = np.convolve(np.pad(h, 3, 'edge'), np.ones(7) / 7, 'valid'); n = 0
+    R = LineString([L.on(s, 0) for s in S]).buffer(20); i0, i1 = at(R.bounds[0], 0)[0], at(R.bounds[2], 0)[0]; j0, j1 = at(0, R.bounds[1])[1], at(0, R.bounds[3])[1]
+    for j, i in zip(*np.nonzero(contains_xy(R, X[j0:j1, i0:i1], Z[j0:j1, i0:i1]))):
+        j += j0; i += i0; s, l = L.where(X[j, i], Z[j, i])
+        if not (S[0] < s < S[-1] and 4.5 < l < 19): continue
+        w = min(1, (s - S[0]) / 20, (S[-1] - s) / 20); v = int(round(np.interp(s, S, h) - max(0, l - 8.6) * 1.4 / M['hs'] - (1 - w) * 3 / M['hs']))
+        if z[j, i] < v: z[j, i] = v; n += 1
+    return n
 
 
 def main():
@@ -30,7 +45,7 @@ def main():
     for p, h, put in SHAPES:
         i0, i1 = (int((v - M['x0']) / c) for v in (min(q[0] for q in p) - 3, max(q[0] for q in p) + 3)); j0, j1 = (int((v - M['z0']) / c) for v in (min(q[1] for q in p) - 3, max(q[1] for q in p) + 3)); s = np.s_[j0:j1, i0:i1]
         m = contains_xy(Polygon(p).buffer(0 if put else 1), X[s], Z[s]); v = int(round((h - M['hmin']) / M['hs'])); g = z[s]; m &= (g != v) if put else (g > v); n += int(m.sum()); g[m] = v
-    z.tofile(O + 'terrain.bin'); print(n, 'cells changed')
+    n += verge(M, z, X, Z, c); z.tofile(O + 'terrain.bin'); print(n, 'cells changed')
 
 
 if __name__ == '__main__': main()

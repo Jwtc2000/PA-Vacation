@@ -8,6 +8,8 @@ import { site } from './uv/site';
 import { TEMPLE, underSteps } from '../regions/pa/temple_lot';
 import { lay } from '../regions/pa/parks/lots';
 import { ownDeck, paving } from '../regions/pa/landmarks/lots';
+import { bents, underDeck } from '../regions/pa/bents';
+import { leafBank } from '../regions/pa/leafbanks';
 import { POOL } from '../regions/pa/lamps';
 import { greenhouse } from '../regions/pa/greenhouse';
 import { ramps } from '../regions/pa/ramps';
@@ -279,7 +281,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     if (near && !R.uw && b.s === 'house') { attic(b, wing, g, seed); eaves(b, at, g, (x, z) => T.at(x, z)); }
     if (near) { // soffit and chimney
       const sw = R.uw || hip ? hw + e : hw; g.set(P('siding'), [214, 210, 200]); g.quad(p(-sw, hl, ey - .02), p(sw, hl, ey - .02), p(sw, -hl, ey - .02), p(-sw, -hl, ey - .02), [0, -1, 0], [0, 0, w, 0, w, l, 0, l]);
-      if (b.s === 'house' && w > 7 && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); { const lo = R.uw ? ry - 1.8 : Math.max(ry - 1.8, top); g.box(q[0], lo, q[2], .7, ry + .9 - lo, .55, ux, uz); } g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
+      if (b.s === 'house' && w > 7 && b.i !== 95002 /* PA-Vacation: no chimney in its photos */ && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); { const lo = R.uw ? ry - 1.8 : Math.max(ry - 1.8, top); g.box(q[0], lo, q[2], .7, ry + .9 - lo, .55, ux, uz); } g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
     }
     }
   }
@@ -287,7 +289,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
 
 // ---------- surface masks
 type Ctx = OffscreenCanvasRenderingContext2D;
-const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0', V: '#c00' /* PA-Vacation: a trail's old chip seal, browned by leaves; E (below) its packed earth: a little sports turf in either marks it for TRAIL in src/regions/pa/surfaces.ts */, X: '#b00', Y: '#500', I: '#004' /* PA-Vacation: the dirt of a ball field's infield, gravel warmed with a little red */, O: '#003', K: '#007', Z: '#00a', F: '#00d' /* PA-Vacation: fallen pine needles (O), red bark mulch (K), crushed dark rock (Z) and red stonecrop (F): soil with a little brick marks them for BEDS in src/regions/pa/surfaces.ts */ }, K2: Record<string, string> = { S: '#f00', W: '#f00', O: '#f00', K: '#f00', Z: '#f00', F: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { V: '#030', E: '#03c', I: '#00b', D: '#00f', Y: '#802', X: '#004' /* Y: a rough verge of soil, gravel and grass; X: a gravel shoulder, half worn asphalt */ /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
+const K1: Record<string, string> = { A: '#f00', M: '#b04f00', C: '#0f0', B: '#00f', P: '#f00', Q: '#f00', U: '#0f0', J: '#0f0', N: '#f00', R: '#0f0', V: '#c00' /* PA-Vacation: a trail's old chip seal, browned by leaves; E (below) its packed earth: a little sports turf in either marks it for TRAIL in src/regions/pa/surfaces.ts */, X: '#b00', Y: '#500', I: '#004' /* PA-Vacation: the dirt of a ball field's infield, gravel warmed with a little red */, O: '#003', K: '#007', Z: '#00a', F: '#00d', f: '#00f' /* PA-Vacation: fallen pine needles (O), red bark mulch (K), crushed dark rock (Z), red stonecrop (F) and last year's leaves on a wooded bank (f): soil with a little brick marks them for BEDS in src/regions/pa/surfaces.ts */ }, K2: Record<string, string> = { S: '#f00', W: '#f00', O: '#f00', K: '#f00', Z: '#f00', F: '#f00', f: '#f00', D: '#906', T: '#0f0', G: '#00f', H: '#00f' }, PA_K2: Record<string, string> = { V: '#030', E: '#03c', I: '#00b', D: '#00f', Y: '#802', X: '#004' /* Y: a rough verge of soil, gravel and grass; X: a gravel shoulder, half worn asphalt */ /* PA-Vacation: beaches and shoulders are gravel, without the forest floor mixed in */ };
 function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<ChunkData['p']> = [], shade: number[] = []) {
   const x0 = cx * CH, z0 = cz * CH, mk = () => { const c = new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true })!; c.fillStyle = '#000'; c.fillRect(0, 0, n, n); const s = (n - 2) / CH; c.setTransform(s, 0, 0, s, 1 - x0 * s, 1 - z0 * s); c.lineJoin = 'round'; return c; };
   const a = mk(), b = mk(), p = mk(), path = (c: Ctx, q: number[], close: boolean) => { c.moveTo(q[0], q[1]); for (let i = 2; i < q.length; i += 2) c.lineTo(q[i], q[i + 1]); if (close) c.closePath(); };
@@ -297,6 +299,7 @@ function masks(cx: number, cz: number, d: ChunkData, n: number, by: NonNullable<
   for (const q of d.b ?? []) if (!q.bg && q.s !== 'house' && q.s !== 'shed' && q.s !== 'canopy' && !q.gr && q.uw === undefined) both('C', c => { c.beginPath(); path(c, q.p, true); c.lineWidth = 7; c.stroke(); c.fill(); });
   for (const q of d.b ?? []) { const ov = q.ov ?? recess(q); if (ov) both('C', c => { for (const o of ov.o) { c.beginPath(); path(c, o.p, true); o.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); } }); if (q.pf) both('C', c => { for (const f of q.pf!) { c.beginPath(); path(c, frontFloor(q, f), true); c.fill(); } }); }
   for (const q of d.a ?? []) {
+    if (q.k === 'f') leafBank(q, d.a!, both, path); // PA-Vacation: no red line around a bank of leaves (src/regions/pa/leafbanks.ts)
     both(q.k, c => { c.beginPath(); path(c, q.p, true); q.h?.forEach(h => path(c, h, true)); c.fill('evenodd'); });
     if (q.k === 'R' || q.k === 'N') { p.fillStyle = '#00f'; p.beginPath(); path(p, q.p, true); q.h?.forEach(h => path(p, h, true)); p.fill('evenodd'); }
     if (q.k === 'Q') { p.strokeStyle = '#f00'; p.lineWidth = .12; p.beginPath(); path(p, q.p, true); p.stroke(); }
@@ -379,7 +382,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
     if (R.id === 'pa' && (isRamp(b) || ownDeck(b))) continue; // the harbour builds these as ramps, and the college has a bridge of its own
     const n = b.p.length / 3, hw = b.w / 2, foot = b.w < 6, rd = !foot && ['pri', 'sec', 'ter', 'unc', 'res', 'mot'].includes(b.c), q = Array.from({ length: n }, (_, i): V3 => [b.p[i * 3], b.p[i * 3 + 1] + .05, b.p[i * 3 + 2]]);
     const nrm = q.map((_, i) => { const A = q[Math.max(0, i - 1)], B = q[Math.min(n - 1, i + 1)], l = Math.hypot(B[0] - A[0], B[2] - A[2]) || 1; return [-(B[2] - A[2]) / l, (B[0] - A[0]) / l]; });
-    const e = (i: number, s: number, y = 0): V3 => [q[i][0] + nrm[i][0] * s, q[i][1] + y, q[i][2] + nrm[i][1] * s]; let acc = 0;
+    const e = (i: number, s: number, y = 0): V3 => [q[i][0] + nrm[i][0] * s, q[i][1] + y, q[i][2] + nrm[i][1] * s]; let acc = 0; const legs = R.id === 'pa' && rd ? bents(q) : undefined;
     for (let i = 0; i + 1 < n; i++) {
       const L = Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][2] - q[i][2]), th = foot ? .5 : 1.3;
       g.set(P('concrete'), b.k === 'A' || rd ? [74, 76, 79] : [168, 165, 158]); if (b.c === 'ste') { const st = Math.max(1, Math.round(Math.abs(q[i + 1][1] - q[i][1]) / .17)), up = q[i + 1][1] > q[i][1]; for (let k = 0; k < st; k++) { const u = (k + .5) / st, y = q[i][1] + (q[i + 1][1] - q[i][1]) * (k + (up ? 1 : 0)) / st; g.box(q[i][0] + (q[i + 1][0] - q[i][0]) * u, y - .4, q[i][2] + (q[i + 1][2] - q[i][2]) * u, L / st + .02, .4, b.w, (q[i + 1][0] - q[i][0]) / L, (q[i + 1][2] - q[i][2]) / L); } } else g.quad(e(i, -hw), e(i + 1, -hw), e(i + 1, hw), e(i, hw), [0, 1, 0], [0, 0, L, 0, L, b.w, 0, b.w]); col?.quad(e(i, -hw), e(i + 1, -hw), e(i + 1, hw), e(i, hw));
@@ -399,7 +402,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
         else if (!foot) { g.set(P('concrete'), CONC); const a = e(i, s * hw), c = e(i + 1, s * hw), a2 = e(i, s * (hw - .25)), c2 = e(i + 1, s * (hw - .25)); for (const [A, B, sg] of [[a, c, 1], [a2, c2, -1]] as const) g.quad(A as V3, B as V3, [B[0], B[1] + .85, B[2]], [A[0], A[1] + .85, A[2]], [nx * sg, 0, nz * sg], [0, 0, L, 0, L, .85, 0, .85]); g.quad([a[0], a[1] + .85, a[2]], [c[0], c[1] + .85, c[2]], [c2[0], c2[1] + .85, c2[2]], [a2[0], a2[1] + .85, a2[2]], [0, 1, 0], [0, 0, L, 0, L, .25, 0, .25]); }
         col?.quad(e(i, s * hw, -.2), e(i + 1, s * hw, -.2), e(i + 1, s * hw, 1.2), e(i, s * hw, 1.2)); g.set(P('concrete'), CONC);
       }
-      acc += L; const gy = T.at(q[i][0], q[i][2]); if (acc > 22 && q[i][1] - gy > 4 && !(foot && (d.r ?? []).some(r => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c) && pts(r.p).some((B, j, l) => { if (!j) return false; const A = l[j - 1], dx = B[0] - A[0], dz = B[1] - A[1], t = Math.max(0, Math.min(1, ((q[i][0] - A[0]) * dx + (q[i][2] - A[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(q[i][0] - A[0] - dx * t, q[i][2] - A[1] - dz * t) < r.w / 2 + .8; })))) { /* no footbridge column stands in a roadway */ acc = 0; for (const s of foot ? [0] : [-.6, .6]) { const c = e(i, s * hw); g.box(c[0], gy - 2, c[2], foot ? .6 : 1.3, q[i][1] - gy + 2 - th, foot ? .6 : 1.3); col?.box(c[0], gy - 2, c[2], foot ? .6 : 1.3, q[i][1] - gy + 2 - th, foot ? .6 : 1.3); } }
+      acc += L; const gy = T.at(q[i][0], q[i][2]); if (rd && legs) { underDeck(g, col, q, i, legs, gy, th, hw, e, c => g.set(P('concrete'), c)); /* PA-Vacation: beams and round columns where photos show them (src/regions/pa/bents.ts) */ } else if (acc > 22 && q[i][1] - gy > 4 && !(foot && (d.r ?? []).some(r => !['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c) && pts(r.p).some((B, j, l) => { if (!j) return false; const A = l[j - 1], dx = B[0] - A[0], dz = B[1] - A[1], t = Math.max(0, Math.min(1, ((q[i][0] - A[0]) * dx + (q[i][2] - A[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(q[i][0] - A[0] - dx * t, q[i][2] - A[1] - dz * t) < r.w / 2 + .8; })))) { /* no footbridge column stands in a roadway */ acc = 0; for (const s of foot ? [0] : [-.6, .6]) { const c = e(i, s * hw); g.box(c[0], gy - 2, c[2], foot ? .6 : 1.3, q[i][1] - gy + 2 - th, foot ? .6 : 1.3); col?.box(c[0], gy - 2, c[2], foot ? .6 : 1.3, q[i][1] - gy + 2 - th, foot ? .6 : 1.3); } }
     }
   }
   if (!near) return;
