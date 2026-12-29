@@ -10,6 +10,7 @@ ROOFS = {      # roofs the lidar tools could not make out, from the photos: wing
     149: [[-1546.04, -401.17, 10, 6, .538, 6.9, 0, 4.6], [-1541.75, -395.97, 10, 5.2, -1.03, 6.95, 0, 4.6], [-1546.03, -402.39, 19.15, 11.8, .538, 4.4, 1]], 1841: [[-2190.38, -270.94, 11.19, 8.4, .511, 7.0, 0], [-2186.07, -276.48, 5.66, 12.25, .511, 2.55, 2]], 1950: [[-2019.9, -692.91, 11.4, 9.6, .543, 4.7, 0]]}
 DORMERS = {1841: [[0, 1, -2.14, 1.9, 3.3, 0, 1., 5.4], [0, 1, 2.46, 1.9, 3.3, 0, 1., 5.4]]}
 PHOTO = {int(k): v for k, v in json.load(open('tools/regions/pa-roofs-photos.json', encoding='utf8'))['roofs'].items()}      # the same, measured on the photos: r = wings, dm = all dormers of the house, e = height of its walls
+FITTED = {int(k) for f in glob.glob('tools/regions/pa-roofs-south.json') for k in json.load(open(f, encoding='utf8'))['roofs']}      # roofs measured one by one (fit_roofs.py): these stay as they are
 ROOFS.update({k: v['r'] for k, v in PHOTO.items() if 'r' in v}); DORMERS.update({k: v['dm'] for k, v in PHOTO.items() if v['dm']})
 STUFF = {'brick': ('brick', '#96705f'), 'stone': ('stone', '#8f8c86')}
 
@@ -121,7 +122,7 @@ def main():
                 a, u, nn, L = wall(b, e); up = b['g'] - ground(a[0] + u[0] * L / 2 + nn[0], a[1] + u[1] * L / 2 + nn[1])
                 for r in b['r']['r'] if b['r']['t'] == 'g' else []:
                     c_, s_ = math.cos(r[4]), math.sin(r[4]); eave = max(b['e'], r[7] if len(r) > 7 else 0); k = 1 if c_ * nn[0] + s_ * nn[1] > 0 else -1; x, z = r[0] + k * c_ * r[2] / 2 - a[0], r[1] + k * s_ * r[2] / 2 - a[1]
-                    if r[6] == 1 and k * (c_ * nn[0] + s_ * nn[1]) > .97 and -1 < -(x * nn[0] + z * nn[1]) < 2.5 and any(p[0] == 'W' and p[3] > 2.8 and p[4] > eave + up + .35 and abs((p[1] + p[2]) / 2 - x * u[0] - z * u[1]) < r[3] * .3 for p in v['o']): r[6] = 0; n['hips that are gables'] += 1
+                    if r[6] == 1 and i not in FITTED and k * (c_ * nn[0] + s_ * nn[1]) > .97 and -1 < -(x * nn[0] + z * nn[1]) < 2.5 and any(p[0] == 'W' and p[3] > 2.8 and p[4] > eave + up + .35 and abs((p[1] + p[2]) / 2 - x * u[0] - z * u[1]) < r[3] * .3 for p in v['o']): r[6] = 0; n['hips that are gables'] += 1
             op = {}
             for e, v in sorted(V.items()):
                 a, u, nn, L = wall(b, e); base = sorted(ground(a[0] + u[0] * L * (k + .5) / 9 + nn[0], a[1] + u[1] * L * (k + .5) / 9 + nn[1]) for k in range(9))[4]; deep = collections.defaultdict(list); up = b['g'] - base; F = faces(b, e)
