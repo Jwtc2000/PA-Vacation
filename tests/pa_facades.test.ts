@@ -1,7 +1,7 @@
 // Walls drawn piece by piece from street photos: tools/pa/photo_walls.py puts them in the map data, src/regions/pa/facades.ts draws them.
 import fs from 'node:fs';
 import { ok, equal } from 'node:assert/strict';
-import { around, boardAt, drawn, facade, openBays } from '../src/regions/pa/facades';
+import { around, boardAt, drawn, facade, hedges, openBays } from '../src/regions/pa/facades';
 import { gaps } from '../src/regions/pa/stores/plans';
 import { doorOf } from '../src/regions/pa/porch';
 import { eaveOf } from '../src/regions/pa/wings';
@@ -26,7 +26,7 @@ export function piecesFitTheirWalls() {
 /** They draw without a broken corner, near and far, and nothing reaches further out than a balcony, a skirt of roof or the covered loading porch of a store. One wall (501258) carries the arms of a bank's drive-through roof. */
 export function wallsAreDrawn() {
   let near = 0, far = 0;
-  each((b, e, { ax, az, bx, bz, nx, nz }) => { for (const close of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, close, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1); ok((g.idx.length > 0 || b.fa![e].every(k => k[0] === '-')) && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite) && col.v.every(Number.isFinite), `${b.i} wall ${e}`); let out = 0; for (let k = 0; k < g.pos.length; k += 3) out = Math.max(out, (g.pos[k] - ax) * nx + (g.pos[k + 2] - az) * nz); ok(out < (b.i === 501258 ? 8.5 : 2.8), `${b.i} wall ${e} stands out ${out.toFixed(1)} m`); if (close) near += g.idx.length / 3; else far += g.idx.length / 3; } });
+  each((b, e, { ax, az, bx, bz, nx, nz }) => { for (const close of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, close, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1); ok((g.idx.length > 0 || b.fa![e].every(k => '-HS'.includes(k[0]))) && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite) && col.v.every(Number.isFinite), `${b.i} wall ${e}`); let out = 0; for (let k = 0; k < g.pos.length; k += 3) out = Math.max(out, (g.pos[k] - ax) * nx + (g.pos[k + 2] - az) * nz); ok(out < (b.i === 501258 ? 8.5 : 2.8), `${b.i} wall ${e} stands out ${out.toFixed(1)} m`); if (close) near += g.idx.length / 3; else far += g.idx.length / 3; } });
   ok(far < near / 2, `${far} of ${near}`); return `${near} triangles near, ${far} far`;
 }
 /** A wall is either drawn from its photo or has walkways, and a shop's sign on it is on that wall. */
@@ -57,4 +57,15 @@ export function storeDoorwaysStayOpen() {
   let n = 0; each((b, e, { ax, az, bx, bz, L, nx, nz }) => { const W = { stores: Array(40).fill(b.g + .1) } as unknown as WorldMeta, G = gaps(W, b, ax, az, bx, bz); if (!G.length) return; const ux = (bx - ax) / L, uz = (bz - az) / L;
     for (const near of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, near, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1, G); for (const q of G) { n++; for (const [pos, idx] of [[g.pos, g.idx], [col.v, col.i]]) for (let k = 0; k < idx.length; k += 3) { const T = [0, 1, 2].map(j => { const o = idx[k + j] * 3; return [(pos[o] - ax) * ux + (pos[o + 2] - az) * uz, pos[o + 1]]; }), [A, Y] = [0, 1].map(j => T.map(t => t[j])); ok(Math.max(...A) < q.s + .05 || Math.min(...A) > q.e - .05 || Math.min(...Y) > q.hi - .1, `${b.i} wall ${e}: something from ${Math.min(...A).toFixed(1)} to ${Math.max(...A).toFixed(1)} in the doorway ${q.s.toFixed(1)}-${q.e.toFixed(1)}`); } } } });
   ok(n >= 4, `${n}`); return `${n / 2} doorways`;
+}
+/** A strip of boards seen on a gable is as wide as the gable is at that height, and is left out where the wall ends at a level eave. */
+export function boardsOnAGableStayUnderIt() {
+  const b = { i: 1, p: [0, 0, 8, 0, 8, 10, 0, 10], g: 0, gm: 0, e: 3, tp: 7, s: 'house', c: '#808080', rc: '#404040', f: 1, r: { t: 'g', r: [[4, 5, 10, 8, Math.PI / 2, 7, 0]] }, op: { 0: [['P', 0, 8, 4.8, 5, '#8a3438', 'siding', .03]], 1: [['P', 0, 10, 4.8, 5, '#8a3438', 'siding', .03]] } } as unknown as BData;
+  const wide = [0, 1].map(e => { const w = wallOf(b, e), g = new Geo(); facade(b, e, g, null, true, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, -1, () => 0); const u = [w.bx - w.ax, w.bz - w.az].map(v => v / w.L); let lo = 99, hi = -99; for (let k = 0; k < g.pos.length; k += 3) { const t = (g.pos[k] - w.ax) * u[0] + (g.pos[k + 2] - w.az) * u[1]; lo = Math.min(lo, t); hi = Math.max(hi, t); } return hi - lo; });
+  ok(wide[0] > 2.5 && wide[0] < 4.3, `${wide[0]} m on the gable`); ok(wide[1] < 0, `${wide[1]} m over the eave`); return `${wide[0].toFixed(1)} m of 8`;
+}
+/** Tall hedges before drawn walls grow as bushes, in front of the wall; low ones in planters stay pieces of the wall. */
+export function tallHedgesAreBushes() {
+  const tall = F.flatMap(b => Object.values(b.fa!).flat().filter(q => q[0] === 'H' && q[3] < .4 && q[4] - q[3] > 1)), H = hedges(F); equal(H.length, tall.length); ok(H.length > 40, `${H.length}`);
+  for (const [x, z, h, w] of H) ok(Number.isFinite(x + z) && h > 1 && h < 6 && w > .2 && w < 40, `${x}, ${z}: ${h} by ${w}`); return `${H.length} hedges`;
 }
