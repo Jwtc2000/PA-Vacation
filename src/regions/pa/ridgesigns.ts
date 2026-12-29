@@ -70,5 +70,5 @@ let asked = false;
 /** Puts the signs up the first time someone plays in Port Angeles. */
 export function ridgeSigns() {
   if (asked || REGION.id !== 'pa' || !G.playing) return; asked = true;
-  void fetch(REGION.data + 'roads_wide.json').then(r => r.json()).then((w: { e: [number, number, number[]][]; a?: { p: number[] }[]; ridge?: { e: number } }) => { if (w.ridge) G.scene.add(build(signs(w.e.slice(w.ridge.e).map(e => e[2]), (w.a ?? []).map(a => a.p)), (x, z) => G.world.T.at(x, z))); }).catch(e => console.warn('ridge signs', e));
+  void fetch(REGION.data + 'roads_wide.json').then(r => r.json()).then((w: { e: [number, number, number[]][]; a?: { p: number[] }[]; ridge?: { e: number; to?: number } }) => { if (w.ridge) G.scene.add(build(signs(w.e.slice(w.ridge.e, w.ridge.to).map(e => e[2]), (w.a ?? []).map(a => a.p)), (x, z) => G.world.T.at(x, z))); }).catch(e => console.warn('ridge signs', e));
 }

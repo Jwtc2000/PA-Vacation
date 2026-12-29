@@ -49,6 +49,7 @@ UW Simulator did this for the University of Washington campus. Strait Up keeps t
 
 - **Explore the town.** Downtown, the waterfront, Ediz Hook, the neighborhoods above the bluff: about 7 by 5 km and more than 11,000 buildings.
 - **Drive to Hurricane Ridge.** Roughly 30 km of mountain road, with no loading screen. Watch for deer.
+- **Little River Road.** Twelve km of gravel through the forest, from US 101 up to the Hurricane Ridge road, just wide enough for two cars. Ride a dirt bike, or stop at a pull-off for target practice with a small rifle or a bow.
 - **Meet the bus.** Clam Transit runs 11 routes on Clallam Transit's published timetable, with departure boards at the stops. Get on where one is waiting, find a seat, and get off at any stop. In a hurry, nap to a later one. Or use any stop to go straight to any other, day or night.
 - **Watch the ferry come in.** The *Sockeye* to Victoria keeps the real ferry's published sailing times. Boat Haven's docks are full of sailboats and fishing boats, and you can walk out on them. Borrow a skiff or a kayak at the marina, City Pier or a beach, drop crab pots in deep water, and go slowly near the orcas or they dive.
 - **Fly a small plane.** Two wait at Fairchild airport and one at Lawson Airpark. Take off, look at the town from above, and land on any runway, Ediz Hook's included, or in a flat field. A bad landing only costs you the walk back to the plane. Boards beside the planes offer paid work: a mail round, a sightseeing flight, and crates to drop to trail crews in the mountains.

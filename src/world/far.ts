@@ -8,6 +8,7 @@ import { FAR_LAND, FAR_ROOF, FAR_SNOW, HIGH, LOW } from '../regions/pa/snow';
 import type { Sky } from './sky';
 import { MEADOW } from '../regions/pa/meadow';
 import { farWoods } from '../regions/pa/farwoods';
+import { backWoods } from '../regions/pa/backroads/gravel';
 import { HILLS, HILL_WOODS } from '../regions/pa/hills';
 import { evening } from '../regions/pa/dusk';
 import { loadBaked } from '../core/assets';
@@ -65,7 +66,7 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),s=q.w,ho=ste
  c*=1.-ho*wall*near*.10*step(.86,fract(l.y*5.));if(roof>.5){a=rf*vec3(1.42,1.30,.98);${FAR_ROOF}c=mix(a,a*(.8+.4*h(floor(vec2(dot(l.xz,vec2(1.))*3.,l.y*7.)))),near*ho);c*=1.-.25*near*ho*step(.82,fract(l.y*7.));}
  float lit=max(dot(N,sun),0.);vec3 o=c*(sunC*lit*.34+ambC*(.6+.4*N.y));float gl=pow(max(dot(reflect(-sun,N),normalize(cameraPosition-w)),0.),40.)*T;o+=sunC*gl*.25+haze*T*.10*wall;
  float on=step(.58,h(floor(vec2(u/sz.x,l.y/sz.y))+s*99.));o+=vec3(1.,.8,.5)*mix(.30,mix(win,hw,ho)*on,aw)*night*wall*.75;gl_FragColor=vec4(hazed(o,d,w.y),1.);}` });
-    if (REGION.farWoods) for (const m of farWoods(await fetch(REGION.data + 'farwoods.bin').then(r => r.arrayBuffer()), (x, z) => T.at(x, z), this.u, { haze: HAZE + FAR_SNOW, noise: NS, curve: CURVE })) this.scene.add(m);
+    if (REGION.farWoods) for (const m of farWoods(await fetch(REGION.data + 'farwoods.bin').then(r => r.arrayBuffer()), (x, z) => T.at(x, z), this.u, { haze: HAZE + FAR_SNOW, noise: NS, curve: CURVE }, meta.back ? backWoods(await fetch(REGION.data + 'woods_back.json').then(r => r.json())) : [])) this.scene.add(m);
     const cells = new Map<string, number[]>(); for (let i = 0; i < n; i++) { const x = a[i * 4], z = a[i * 4 + 2], S = x > X0 && x < X1 && z > Z0 && z < Z1 ? 900 : 5200, k = S + '_' + Math.floor(x / S) + '_' + Math.floor(z / S); (cells.get(k) ?? cells.set(k, []).get(k)!).push(i); }
     for (const L of cells.values()) { // one batch per district, so districts out of view cost nothing
       const g = new THREE.InstancedBufferGeometry(), A = new Float32Array(L.length * 4), C = new Float32Array(L.length * 4), D = new Uint8Array(L.length * 4), bx = new THREE.Box3(), v = new THREE.Vector3(); L.forEach((i, j) => { A.set(a.subarray(i * 4, i * 4 + 4), j * 4); C.set(b.subarray(i * 4, i * 4 + 4), j * 4); D.set(rc.subarray(i * 4, i * 4 + 4), j * 4); bx.expandByPoint(v.set(a[i * 4], a[i * 4 + 1], a[i * 4 + 2])); bx.expandByPoint(v.set(a[i * 4], a[i * 4 + 1] + b[i * 4 + 1], a[i * 4 + 2])); });

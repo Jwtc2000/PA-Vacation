@@ -224,6 +224,14 @@ REGION=pa python tools/make_ridge.py data/cache
 
 The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts in the ground, and `src/regions/pa/ridgeroad.ts` closes the hill over them. `make_ridge.py` rounds the road's bends (`round_bends.py`) and levels the ground beside its parking lots (`level_lots.py`).
 
+Little River Road and the roads that lead to it (US 101 west of town, the start of Highway 112, Olympic Hot Springs Road and Black Diamond Road) are added after that, with the names, widths and places in `pa-back-roads.json`:
+
+```
+python tools/pa/back_roads.py data/cache
+```
+
+It fits each road to the bed that the 1 m lidar shows, levels the road, keeps the banks and drops beside it as surveyed, finds level pull-offs with a hillside behind them, marks where the aerial photographs show trees (`woods_back.json`) and widens `reach.ts`. At the end it prints how far the ground is off the survey. Run it on the files as they stand in the last commit (`git checkout public/data-pa src/regions/pa/reach.ts` when it has already run), and run it again after `make_ridge.py`, which writes `ridge.bin` and `roads_wide.json` anew without these roads. `make_gravel_sounds.py` makes the sounds.
+
 ## Airports and the districts round them
 
 `pa-west.json` (the streets round Fairchild airport) and `pa-south.json` (Monroe Road and Lawson Airpark) are districts: built like a region of their own, in the frame of the region that `joins`

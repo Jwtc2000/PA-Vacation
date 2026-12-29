@@ -28,7 +28,7 @@ export class Rules {
   private key(e: number, d: Way) { return e * 2 + (d > 0 ? 1 : 0); }
   private node(e: number, d: Way) { return d > 0 ? this.E[e].b : this.E[e].a; }
   /** Metres a second. */
-  limit(e: number) { return MPH * Math.min(this.d.speed[e] ?? (['pri', 'mot'].includes(this.E[e].c) ? 45 : 35) /* the roads out of town, a guess */, this.slow && this.school.has(e) ? SCHOOL : 99); }
+  limit(e: number) { return MPH * Math.min(this.d.speed[e] ?? ({ pri: 45, mot: 45, sec: 45, unc: 25 }[this.E[e].c] ?? 35) /* the roads out of town, a guess */, this.slow && this.school.has(e) ? SCHOOL : 99); }
   /** How fast a car goes now on its way to the limit: down to a lower one gently, not at once. */
   pace(c: Ruled, dt: number) { const l = this.limit(c.e) * (c.zeal ?? 1) * this.ease; return c.v > l ? Math.max(l, c.v - 1.8 * dt) : l; }
   /** Is this turn allowed? */
