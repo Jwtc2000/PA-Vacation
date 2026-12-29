@@ -31,17 +31,17 @@ def avenue(R):
     # ---- the tall pole by the crossing, the power company's cabinets behind it, and the yellow posts, cones and boards round them
     R.thing('poleboxes', -55.89, -262.87, TOWN); R.thing('switchbox', -57.4, -269.05, .42 + math.pi, [2.1, 1.95, 1.6]); R.thing('meterbank', -60.3, -267.3, TOWN); R.thing('steelbox', -60.3, -269.3, TOWN, [.8, .75, .6], c='#33473a')
     for x, z in ((-61.2, -268.5), (-60.6, -271), (-58.8, -267), (-55.2, -267.6), (-57.3, -278.2), (-78, -290), (-78.9, -291.6)): R.thing('yellowpost', x, z, TOWN, [1.15])
-    for x, z in ((-57.8, -272.4), (-55.6, -271.9), (-58.4, -281), (-55.4, -290.5), (-83.4, -289.6), (-82.3, -290.2), (-14.3, -242.2), (-10.5, -239.5)): R.thing('cone', x, z, x)
-    R.thing('aframe', -56.4, -271.3, TOWN + .5, c='#d2d3cd'); R.thing('aframe', -60.6, -283, TOWN + .3, c='#d2d3cd'); R.thing('aframe', -60, -272.7, TOWN - .4, c='#c9a52f'); R.thing('cone', -59.6, -271.6, 1)
+    for x, z in ((-57.8, -272.4), (-55.6, -271.9), (-58.4, -281), (-53.6, -290), (-83.4, -289.6), (-82.3, -290.2), (-14.3, -242.2), (-10.5, -239.5)): R.thing('cone', x, z, x)
+    R.thing('aframe', -56.4, -271.3, TOWN + .5, c='#d2d3cd'); R.thing('aframe', -59.9, -282.5, TOWN + .3, c='#d2d3cd'); R.thing('aframe', -60, -272.7, TOWN - .4, c='#c9a52f'); R.thing('cone', -59.6, -271.6, 1)
     # ---- the way in to the lots: a dark and a yellow post with a chain, a rail with wire mesh along the wharf's walk
     R.thing('chainpost', -18, -244.6, -.59, [6.5]); R.thing('squarepost', -12.5, -240.9, TOWN, [1.15, .05]); R.thing('chainpost', -8.6, -238.4, -.59)
     R.unfenced((-13, -238, -7, -237, -2, -250, 1, -268, -6, -268, -12, -246)); R.run('link', (-7.8, -238.8, -9.6, -245, -5.2, -257.4, -2.6, -263.4), h=1.1); R.run('strip', (-8.6, -239.6, -9.9, -245, -5.6, -257.4), s=.5, h=.3, c='#6f6d64')
     # ---- the forecourt of the wharf: a black container, the white booth, tubs of round shrubs, boards, the mast, a trailer of driftwood, tables
     R.thing('container', -5.5, -240.5, -.27, [6.1, 2.6], c='#1f2629'); R.thing('booth', -.9, -240.4, -.27)
-    for x, z in ((-4.9, -235.4), (-2.9, -234.6), (0, -230.9), (1, -230.4), (2, -229.9), (.9, -246), (3.1, -247)): R.thing('balltub', x, z, x)
+    for x, z in ((-4.9, -235.4), (-2.9, -234.6), (0, -230.9), (1, -230.4), (1.9, -229.75), (.9, -246), (3.1, -247)): R.thing('balltub', x, z, x)
     R.thing('easel', -3.9, -234.4, TOWN + .3); R.thing('easel', -1.2, -230.9, TOWN - .3); R.thing('yardmast', 1.7, -233.4, -.3, [17]); R.thing('woodcart', 1.9, -243.6, -.35)
-    for x, z in ((5.4, -243.6), (7.6, -245), (-3.4, -245.6)): R.thing('stonetable', x, z, x)
-    for x, z in ((9.8, -248.7), (15.4, -247.5)): R.thing('panel', x, z, TOWN)
+    for x, z in ((5.4, -243.6), (7.5, -244.8), (-3.4, -245.6)): R.thing('stonetable', x, z, x)
+    for x, z in ((10.6, -248.2), (15.4, -247.5)): R.thing('panel', x, z, TOWN)
     # ---- the corner east of the brick station: the carved stump, a log, shore pines in red-brown bark with stacked stones, a planter on two levels
     R.patch('O', (20.4, -221.4, 21.6, -218.4, 24.4, -217.6, 30, -214.4, 37, -210.2, 44.6, -205.4, 45.6, -207.4, 44.6, -212.4, 40.4, -217.4, 31, -223, 28.4, -228.4, 25.8, -227.2)); R.thing('carvedstump', 20.6, -218.9, TOWN - .2); R.thing('barrel', 22.4, -218.2, 0, [.36, .5])
     R.run('split', (22, -221.9, 28, -230.2), h=.3); R.log(24.6, -225.6, .62, 1.6)
@@ -59,7 +59,7 @@ def avenue(R):
 def terminal(R):
     LOT = (-111.6, -302.4, -110.6, -300.6, -85.2, -284.6, -82.2, -279.4, -66.2, -269, -57.8, -263.8, -55.5, -267.4, -52.5, -265.2, -17, -242.8, -11, -239.4, -8.6, -239.6, -9.9, -245, -5.6, -257.4, -2.8, -263.4, -3, -267.4, -13.4, -274, -21.8, -279.7, -31, -285.9, -38.3, -290.6, -45.6, -297.6, -39.6, -303.4, -36.6, -306.6, -31.4, -309, -27, -313.2, -24.6, -317, -60, -317, -69, -312, -84, -300, -86, -286.4)
     R.patch('A', LOT); R.fell(LOT); R.strip((-50, -300, -20, -290, -2, -262, -40, -270), ('pole', 'arclamp', 'arclamp2', 'signpost', 'streetlamp')); R.strip((-29, -317, -25, -317, -25, -314, -29, -314), ('pole',))
-    for x, z, y in ((-89.6, -333, .5), (-76.6, -354.3, .5), (-61.3, -332.5, -1), (-29.3, -314.4, .3), (-8.6, -350.6, .4), (-48.3, -336, -1)): R.prop('lotlamp2', x, z, y)
+    for x, z, y in ((-90.5, -333.4, .5), (-77.5, -354.9, .5), (-61.3, -332.5, -1), (-29.3, -314.4, .3), (-8.1, -350.3, .4), (-48.95, -336.4, -1)): R.prop('lotlamp2', x, z, y)
     # ---- painted lines: the ferry's waiting lanes on both sides of the ticket building, the stalls before it, a box nobody may park in
     line = lambda *q, s=.12, c=YEL: R.run('paint', flat(*q), s=s, c=c, h=.014)
     line((-44.5, -296.6), (-48.8, -291.8), (-9.6, -267.5)); line((-43, -288.2), (-40.6, -291.8))
@@ -85,7 +85,7 @@ def terminal(R):
     EDGE = (-44.4, -297.4, -38.6, -290, -31, -285, -21.8, -278.9, -13.4, -273.2, -3.6, -267, -3, -263.4); R.run('bull', EDGE); R.run('link', [v for x, z in zip(EDGE[::2], EDGE[1::2]) for v in off((x, z), .45)], h=1.15); R.run('wall', [v for x, z in zip(EDGE[:12:2], EDGE[1:12:2]) for v in off((x, z), .9)], h=.05, c='#5d5a50')
     WALL = (-44.4, -297.6, -40.6, -303.8, -31, -309.2, -26.2, -316.8); R.run('bull', WALL); R.run('wall', [v for x, z in zip(WALL[::2], WALL[1::2]) for v in (x + .5, z + .3)], h=.05, c='#5d5a50'); R.patch('A', (-27, -357, -14.5, -371, -3, -369, 2, -360, -6, -349, -19, -350)); R.patch('Z', (-45, -297.8, -40.8, -303.8, -31, -309.4, -26.4, -317, -28, -318.6, -7.8, -350.6, -2.4, -360.5, .6, -359, 7, -357, -4, -330, -9, -318, -8, -300, -8, -276, -13.4, -273.4, -21.8, -279.1, -31, -285.2, -38.6, -290.2))
     for i in range(190): u = R.r.random(); w = R.r.random(); x, z = -25.4 + 26.6 * u + 6 * w * .857, -318.4 - 40 * u + 6 * w * .515; R.rock(round(x, 2), round(z, 2), .7 + 1.1 * R.r.random())                       # the bank of broken stone beside the lanes
-    R.relot((-46, -298, -56, -284, -10, -256, -2, -266, -40, -293), [], [(-33.8, -284.6, -.62, 1, 'pickup', 5), (-37.4, -287.2, -.6, 1, 'pickup', 4), (-82.6, -304.5, 2.6, 1, 'sedan', 2)])
+    R.relot((-46, -298, -56, -284, -10, -256, -2, -266, -40, -293), [], [(-33.8, -284.6, -.62, 1, 'pickup', 5), (-37.4, -287.2, -.6, 1, 'pickup', 4)]); R.relot((-85, -307, -80, -307, -80, -302, -85, -302), [], [(-82.6, -304.5, 2.6, 1, 'sedan', 2)]); R.slim((-116, -290, -88, -286, -50, -282, -30, -303, 4, -352, 4, -372, -30, -372, -84, -360), 2.6)
     # ---- the lanes where cars leave the ferry: a black fence with a gate, the gray trailer, six groups of yellow posts, a shed by the inner fence
     R.run('spear', (-91.5, -291.8, -85.8, -289, -82.6, -293.4), h=1.85); R.run('wall', (-91.4, -291.9, -85.8, -289.15, -82.7, -293.4), h=1.6, c='#16191a'); R.thing('sign', -91.15, -291.5, TOWN, [0], b=[board(.6, .42, 1.35, '#c4c6c0', '#4a4d4c', ['', ''], 1)]); R.thing('sign', -82.75, -293, -.67 + .1 + math.pi / 2, [0], b=[board(.55, .5, 1.35, '#c4c6c0', '#4a4d4c', ['', ''], 1)])
     R.thing('bluetrailer', -80.4, -295.1, -.548, [16.6]); R.thing('yellowpost', -79.6, -293.6, 0, [1.25]); R.thing('slopeshed', -80.6, -306, -.95, [4.6, 2.4, 2.6])
