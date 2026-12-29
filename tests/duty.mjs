@@ -4,17 +4,17 @@ import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
 import { PAPERS } from './papers.mjs';
 import { AGAIN_MS, COME_MS, Duty, SHOW_MS, WAIT_MS, placeName } from '../server/duty.js';
-import { BOUNTY, CATCH_MS, FLEE_MS, JOBS, PATROL_NO, price, TICKET, TICKETS, TIP, TRUCK_NO } from '../server/fares.js';
+import { BOUNTY, CATCH_MS, FLEE_MS, JOBS, PATROL_NO, price, TAXI_NO, TICKET, TICKETS, TIP, TRUCK_NO } from '../server/fares.js';
 import { TOWN } from '../server/crew.js';
 import { SPOT } from '../server/gigs.js';
 import { ground } from '../server/ground.js';
 import { cleanMode, modesOf } from '../server/modes.js';
 import { STATE } from '../server/validate.js';
 let pass = 0; const t = async (name, fn) => { try { await fn(); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } };
-const G = ground('pa'), A = SPOT.veterans, B = SPOT.college, at = (x, z, kind = 'car') => kind === 'patrol' ? { x, z, kind: 'car', car: PATROL_NO } : kind === 'truck' ? { x, z, kind: 'car', car: TRUCK_NO } : { x, z, kind, car: kind === 'car' ? 3 : -1 };
-function town() {
-  const P = {}, D = new Duty(G), w = { P, D, now: 1e6, apart: () => false, tick(ms = 0) { w.now += ms; return D.tick(w.now, p => P[p] ?? null, (a, b) => w.apart(a, b)); }, put(p, x, z, kind = 'car', ms = 1000) { w.now += ms; P[p] = at(x, z, kind); return D.move(p, P[p], w.now); },
-    /** Drives p in a straight line at 20 m/s, then stands there. */ drive(p, x, z) { const a = P[p], d = Math.hypot(x - a.x, z - a.z), n = Math.ceil(d / 20), k = a.car === TRUCK_NO ? 'truck' : a.car === PATROL_NO ? 'patrol' : a.kind; for (let i = 1; i <= n; i++) { w.put(p, a.x + (x - a.x) * i / n, a.z + (z - a.z) * i / n, k); w.tick(); } for (let i = 0; i < 3; i++) { w.put(p, x, z, k); w.tick(); } },
+const G = ground('pa'), A = SPOT.veterans, B = SPOT.college, at = (x, z, kind = 'car') => kind === 'patrol' ? { x, z, kind: 'car', car: PATROL_NO } : kind === 'truck' ? { x, z, kind: 'car', car: TRUCK_NO } : kind === 'cab' ? { x, z, kind: 'car', car: TAXI_NO } : { x, z, kind, car: kind === 'car' ? 3 : -1 };
+function town(radio) {
+  const P = {}, D = new Duty(G, radio), w = { P, D, now: 1e6, apart: () => false, tick(ms = 0) { w.now += ms; return D.tick(w.now, p => P[p] ?? null, (a, b) => w.apart(a, b)); }, put(p, x, z, kind = 'car', ms = 1000) { w.now += ms; P[p] = at(x, z, kind); return D.move(p, P[p], w.now); },
+    /** Drives p in a straight line at 20 m/s, then stands there. */ drive(p, x, z) { const a = P[p], d = Math.hypot(x - a.x, z - a.z), n = Math.ceil(d / 20), k = a.car === TRUCK_NO ? 'truck' : a.car === PATROL_NO ? 'patrol' : a.car === TAXI_NO ? 'cab' : a.kind; for (let i = 1; i <= n; i++) { w.put(p, a.x + (x - a.x) * i / n, a.z + (z - a.z) * i / n, k); w.tick(); } for (let i = 0; i < 3; i++) { w.put(p, x, z, k); w.tick(); } },
     call: (p, x = B.x, z = B.z) => D.call(p, P[p], x, z, w.now), ride: p => D.mine(p) }; return w;
 }
 const pair = () => { const w = town(); assert.ok(w.D.start('d', 'taxi').ok); w.put('d', A.x + 200, A.z); w.P.p = at(A.x, A.z, 'foot'); const r = w.call('p'); assert.ok(r.ok, r.err); w.id = r.id; return w; };
@@ -67,20 +67,28 @@ await t('somebody from town: picked up and dropped off by stopping there', () =>
   for (let i = 0; i < 25; i++) { const w = town(); w.D.start('d', 'taxi'); assert.equal(w.D.town('d', w.now).err, 'car'); const h = TOWN.houses[i * 7 % TOWN.houses.length]; w.put('d', h[0], h[1]); const r = w.D.town('d', w.now); assert.ok(r.ok, r.err); const q = w.ride('d'); assert.ok(q.wait && q.off && q.from.n && q.to.n); w.drive('d', q.from.x, q.from.z); assert.equal(q.phase, 'ride'); w.drive('d', q.to.x, q.to.z); assert.ok(q.res.done && q.res.fare >= 7, JSON.stringify(q.res)); }
   assert.equal(placeName(B.x, B.z), 'Peninsula College'); assert.equal(typeof placeName(1e6, 1e6), 'string');
 });
+await t('by radio: only taxis, only in the cab company\'s own car, as many as there are, and getting out ends the ride', () => {
+  const w = town(true), h = TOWN.houses[60]; for (const j of ['tow', 'police']) assert.equal(w.D.start('d', j).err, 'bad'); for (let i = 0; i <= JOBS.taxi.most; i++) assert.ok(w.D.start('d' + i, 'taxi').ok); assert.ok(w.D.start('d', 'taxi').ok); w.put('d', h[0], h[1]); assert.equal(w.D.town('d', w.now).err, 'taxi', 'in any old car'); w.put('d', h[0], h[1], 'cab'); assert.ok(w.D.town('d', w.now).ok);
+  let q = w.ride('d'); w.drive('d', q.from.x, q.from.z); assert.equal(q.phase, 'ride'); w.drive('d', q.to.x, q.to.z); assert.ok(q.res.done && q.res.fare >= 7); w.D.town('d', w.now); q = w.ride('d'); w.drive('d', q.from.x, q.from.z); w.put('d', q.from.x, q.from.z, 'car'); assert.deepEqual([q.phase, q.res.done], ['over', false]);
+});
 
 const wait = ms => new Promise(r => setTimeout(r, ms)), look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }, ask = (s, ev, d) => new Promise((ok, no) => s.timeout(3000).emit(ev, d, (e, r) => e ? no(e) : ok(r)));
 async function live(name, fn) {
   await t(name, async () => {
     const S = createServer({ softCap: 12, hardCap: 12, maxServers: 4, maxPerIp: 20, graceMs: 5000, moveCheck: false }), open = []; await new Promise(r => S.server.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${S.server.address().port}`;
     const join = async (n, d = {}) => { const s = io(url, { transports: ['websocket'], reconnection: false, forceNew: true }), got = { v: null, money: null }; open.push(s); s.on('duty', v => { got.v = v; }); s.on('book', q => { if (q.p?.money !== undefined) got.money = q.p.money; }); await new Promise((ok, no) => { s.on('connect', ok); s.on('connect_error', no); }); const r = await ask(s, 'join', { ...PAPERS, name: n, look, bid: n.repeat(32).slice(0, 32), region: 'pa', mode: 'roleplay', ...d }); assert.ok(r.ok, r.err);
-      return { s, got, r, pid: r.pid, op: q => ask(s, 'duty', q), stand(x, z, mode = 8) { const b = Buffer.alloc(STATE); b.writeFloatLE(x, 0); b.writeFloatLE((G.at(x, z) ?? 0) + .2, 4); b.writeFloatLE(z, 8); b[16] = mode; b[17] = 1; s.emit('m', b); } }; };
+      return { s, got, r, pid: r.pid, op: q => ask(s, 'duty', q), stand(x, z, mode = 8, car = 0) { const b = Buffer.alloc(STATE); b.writeFloatLE(x, 0); b.writeFloatLE((G.at(x, z) ?? 0) + .2, 4); b.writeFloatLE(z, 8); b[14] = car; b[16] = mode; b[17] = 1; s.emit('m', b); } }; };
     try { await fn({ S, join, ask }); } finally { open.forEach(s => s.disconnect()); S.lobby.close(); S.io.close(); await new Promise(r => S.server.close(r)); }
   });
 }
 await Promise.all([
 live('servers of each kind are kept apart, listed as what they are, and a reload finds the old seat', async ({ S, join }) => {
   const a = await join('Ann'), b = await join('Bob'), c = await join('Cid', { mode: undefined }), d = await join('Dee', { mode: 'nope' }); assert.equal(a.r.code, b.r.code); assert.equal(a.r.mode, 'roleplay'); assert.equal(c.r.mode, 'hang'); assert.equal(c.r.code, d.r.code); assert.notEqual(a.r.code, c.r.code); assert.deepEqual((await ask(a.s, 'servers', { region: 'pa' })).list.map(q => q.mode).sort(), ['hang', 'roleplay']);
-  assert.equal((await c.op({ op: 'state' })).ok, false, 'jobs elsewhere'); const p = await join('Eve', { make: 'private' }); assert.deepEqual([p.r.mode, p.r.open], ['roleplay', false]); assert.equal((await join('Fay', { region: 'edmonds' })).r.mode, 'hang'); const again = await join('Ann', { token: a.r.token, mode: undefined }); assert.equal(again.r.pid, a.pid); const other = await join('Bob', { token: b.r.token, mode: 'hang' }); assert.equal(other.r.mode, 'hang'); void S;
+  assert.deepEqual([(await c.op({ op: 'state' })).ok, (await c.op({ op: 'start', job: 'tow' })).err, (await c.op({ op: 'start', job: 'police' })).err], [true, 'bad', 'bad'], 'only the taxi elsewhere'); const p = await join('Eve', { make: 'private' }); assert.deepEqual([p.r.mode, p.r.open], ['roleplay', false]); assert.equal((await join('Fay', { region: 'edmonds' })).r.mode, 'hang'); const again = await join('Ann', { token: a.r.token, mode: undefined }); assert.equal(again.r.pid, a.pid); const other = await join('Bob', { token: b.r.token, mode: 'hang' }); assert.equal(other.r.mode, 'hang'); void S;
+}),
+live('on an ordinary server a taxi finds a fare by its radio, and the server pays', async ({ S, join }) => {
+  const d = await join('Dan', { mode: 'hang' }), D = S.lobby.all.get(d.r.code).duty, M = S.lobby.all.get(d.r.code).members.get(d.pid), h = TOWN.houses[60]; d.stand(h[0], h[1], 8, TAXI_NO); await wait(100); assert.ok((await d.op({ op: 'start', job: 'taxi' })).ok); d.stand(h[0], h[1], 8, TAXI_NO); await wait(120); assert.ok((await d.op({ op: 'town' })).ok); const q = D.mine(d.pid);
+  for (const e of [q.from, q.to]) { D.on.get(d.pid).at = { x: e.x, z: e.z, t: Date.now() }; d.stand(e.x, e.z, 8, TAXI_NO); await wait(200); d.stand(e.x, e.z, 8, TAXI_NO); await wait(1300); if (e === q.from) { assert.equal(q.phase, 'ride'); q.m = 5000; } } assert.ok(q.res.done && q.res.got === q.res.fare + q.res.tip && q.res.got > 7, JSON.stringify(q.res)); assert.equal(M.book.d.money, 60 + q.res.got);
 }),
 live('over the line: a call reaches the driver, and the money changes hands on the server', async ({ S, join }) => {
   const d = await join('Dan'), p = await join('Pia'), m = S.lobby.all.get(d.r.code), [M, Q] = [d, p].map(q => m.members.get(q.pid)); d.stand(A.x + 5, A.z); p.stand(A.x, A.z, 0); await wait(150); assert.equal((await p.op({ op: 'call', x: B.x, z: B.z })).err, 'none'); assert.ok((await d.op({ op: 'start', job: 'taxi' })).ok); d.stand(A.x + 5, A.z); await wait(150); assert.equal(p.got.v.n.taxi, 1);
