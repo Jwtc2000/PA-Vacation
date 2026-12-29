@@ -132,6 +132,8 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_yard.py` (after make_carts.py, make_trailers.py and make_fences.py) stands what people keep in yards, on porches and beside shops: toys, garden furniture, pots, grills, flags, guard posts. Each part of town has its own list, `tools/regions/pa-yard-*.json`, read by eye from street photos; the script's head says what a line holds and `src/regions/pa/yard.ts` has the models.
 
+`python tools/pa/garden_walls.py` (after make_retaining.py, make_fences.py and make_garden_steps.py, before make_yard.py) stands the low walls of stone, concrete, blocks, brick or timbers that hold up a front lawn beside the sidewalk, from `tools/regions/pa-garden-walls-*.json`: each was seen in a street photo, and the 2017 lidar points gave its line, foot and top. They share `rw` in `world.json` with the high retaining walls, so make_retaining.py takes them away and this has to run again after it.
+
 `python tools/pa/photo_bushes.py` (after make_gardens.py and make_garden_steps.py; run it again after either) plants the bushes and clipped hedges of front yards (`bu`) from `tools/regions/pa-bushes-*.json`: place, size, shape and leaf colour of each, looked at one by one in street photos. The shrubs measured from the air (`garden.bin`) and small map trees that are the same plants are taken away. `src/regions/pa/plants/shrubs.ts` draws them.
 
 `python tools/pa/make_garden_steps.py` (after make_gardens.py and make_fences.py, before make_yard.py) puts the steps between a sidewalk and a front yard on the map (`gs`), from `tools/regions/pa-garden-steps.json`, read by eye from street photos. The ground says how long and how high each flight is; the front path then leads to its top.
