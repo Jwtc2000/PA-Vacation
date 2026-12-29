@@ -34,7 +34,7 @@ export const MODELS: Record<Piece['r']['k'], (k: Kit, q: Piece, wire: Mesh4, cle
   },
   guard: (k, q) => { // a corrugated steel beam on posts, with a flared end
     const A = rig(k, q), s = q.r.s ?? 1, h = q.r.h ?? .72; for (const [y, v] of [[-.12, .05], [-.05, 0], [.05, 0], [.12, .05]]) A.along(.03, .1, s * v, h - .02 + y, { c: q.r.c ?? '#9aa1a3', m: q.r.c ? .1 : .6, g: .42 }, .06);
-    A.up(.15, h + .35, .1, 0, s * .16, h / 2 - .15, { c: '#6b6156', g: .9 }); if (q.last) A.up(.15, h + .35, .1, 1, s * .16, h / 2 - .15, { c: '#6b6156', g: .9 }); if (q.first || q.last) A.up(.05, .42, .5, q.first ? -.1 : 1.1, .05 * s, h - .02, { c: '#9aa1a3', m: .6, g: .42 });
+    A.up(.15, h + .85, .1, 0, s * .16, h / 2 - .4, { c: '#6b6156', g: .9 }); if (q.last) A.up(.15, h + .85, .1, 1, s * .16, h / 2 - .4, { c: '#6b6156', g: .9 }); if (q.first || q.last) A.up(.05, .42, .5, q.first ? -.1 : 1.1, .05 * s, h - .02, { c: '#9aa1a3', m: .6, g: .42 });
   },
   timber: (k, q) => { // heavy posts outside, five boards inside
     const A = rig(k, q), h = q.r.h ?? 1.25, s = q.r.s ?? 1, c = (i: number) => ({ c: q.r.c ?? TIMBER[(hash(Math.round(q.a[0] * 3), i) * 3) | 0], g: .9 }); for (const u of q.last ? [0, 1] : [0]) A.up(.16, h + .4, .16, u, s * .12, h / 2 - .22, c(9));
@@ -57,8 +57,8 @@ export const MODELS: Record<Piece['r']['k'], (k: Kit, q: Piece, wire: Mesh4, cle
     for (let i = 0; i < n; i++) A.up(.05, h + .5, q.l / n * 1.02, (i + .5) / n, i % 2 ? .11 : -.11, h / 2 - .25, c(i)); for (let i = 0; i <= n; i++) A.up(.26, h + .5, .05, i / n, 0, h / 2 - .25, c(i + 20)); A.along(.34, .05, 0, h + .02, c(40), .02);
   },
   curb: (k, q) => { const A = rig(k, q); A.along(.16, .42, 0, .15 - .21 + (q.r.h ?? .15) - .15, { c: q.r.c ?? '#a19d92', g: .95 }, .01); },
-  rope: (k, q) => { // white posts with a rope hung between them
-    const A = rig(k, q), h = q.r.h ?? .8, c = { c: q.r.c ?? '#d9d8d1', g: .8 }; for (const u of q.last ? [0, 1] : [0]) { k.cyl(.075, .075, h + .3, { p: A.at(u, 0, h / 2 - .15), ...c }, 10); k.sph(.085, { p: A.at(u, 0, h), ...c }, 8); } let was = A.at(0, 0, h - .16); for (let i = 1; i <= 6; i++) { const u = i / 6, now = A.at(u, 0, h - .16 - .2 * (1 - (2 * u - 1) ** 2)); pole(k, was, now, .018, { c: '#c9c2ad', g: 1 }, 5); was = now; }
+  rope: (k, q) => { // white posts with a rope hung between them, or with s under 1 thin posts that hold four wires
+    const A = rig(k, q), h = q.r.h ?? .8, c = { c: q.r.c ?? '#d9d8d1', g: .8 }; if ((q.r.s ?? 1) < 1) { for (const u of q.last ? [0, 1] : [0]) A.up(.045, h + .3, .045, u, 0, h / 2 - .15, c); for (const y of [.25, .5, .75, .97]) pole(k, A.at(0, 0, h * y), A.at(1, 0, h * y), .004, { c: '#5b5f60', g: .7 }, 3); return; } for (const u of q.last ? [0, 1] : [0]) { k.cyl(.075, .075, h + .3, { p: A.at(u, 0, h / 2 - .15), ...c }, 10); k.sph(.085, { p: A.at(u, 0, h), ...c }, 8); } let was = A.at(0, 0, h - .16); for (let i = 1; i <= 6; i++) { const u = i / 6, now = A.at(u, 0, h - .16 - .2 * (1 - (2 * u - 1) ** 2)); pole(k, was, now, .018, { c: '#c9c2ad', g: 1 }, 5); was = now; }
   },
   wall: (k, q) => { const A = rig(k, q), h = q.r.h ?? .5; A.along(.3, h + .5, 0, h / 2 - .25, { c: q.r.c ?? CONC, g: .96 }, .02); A.along(.36, .07, 0, h, { c: q.r.c ?? '#aeaba2', g: .95 }, .02); if ((q.r.s ?? 1) < 2) return; const e = q.r.s === 2 ? -1 : 1, t = h * .56, c = { c: '#625d55', g: .97 }; tris(k, [...A.at(0, e * 1.35, -.3), ...A.at(1, e * 1.35, -.3), ...A.at(1, e * .16, t), ...A.at(0, e * 1.35, -.3), ...A.at(1, e * .16, t), ...A.at(0, e * .16, t)], c); for (const [u, a] of [[0, q.first], [1, q.last]] as const) if (a) tris(k, [...A.at(u, e * 1.35, -.3), ...A.at(u, 0, -.3), ...A.at(u, 0, t)], c); },
   blind: (k, q) => { // a fence nobody sees through: sheets or black cloth between steel posts, with s = 2 three strands of barbed wire over it

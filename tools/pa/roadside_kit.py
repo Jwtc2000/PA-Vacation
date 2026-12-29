@@ -93,6 +93,7 @@ class Plan:
     def crisp(s, *a): s.edits.append(('crisp', a, {}))
     def resign(s, *a): s.edits.append(('resign', a, {}))
     def retree(s, *a): s.edits.append(('retree', a, {}))
+    def culvert(s, *a): s.edits.append(('culvert', a, {}))
     def restand(s, *a): s.edits.append(('restand', a, {}))
     def railless(s, *a): s.edits.append(('railless', a, {}))
     def relane(s, *a): s.edits.append(('relane', a, {}))
