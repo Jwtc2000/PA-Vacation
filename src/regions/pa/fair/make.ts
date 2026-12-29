@@ -19,7 +19,7 @@ export function popup(k: Kit, w: number, d: number, c: string, c2 = '#f6f2e6', H
 
 /** Every painted sign of the fair on one picture, drawn in one go. */
 export class Signs {
-  private c?: CanvasRenderingContext2D; private i = 0; private pos: number[] = []; private nor: number[] = []; private uv: number[] = []; private mat?: THREE.MeshStandardMaterial; private W = 1536; private H = 2048; private rows = 24; private o = new THREE.Object3D();
+  private c?: CanvasRenderingContext2D; private i = 0; private pos: number[] = []; private nor: number[] = []; private uv: number[] = []; private mat?: THREE.MeshStandardMaterial; private W = 1536; private H = 2752; private rows = 32; private o = new THREE.Object3D();
   constructor() { if (typeof document === 'undefined') return; const e = document.createElement('canvas'); e.width = this.W; e.height = this.H; this.c = e.getContext('2d')!; this.c.textAlign = 'center'; this.c.textBaseline = 'middle'; }
   /** w by h metres with its middle at p, turned yaw, leaning back tip. A second line is smaller. */
   add(t: string, bg: string, w: number, h: number, p: V3, yaw: number, fg = '#fff8e6', tip = 0, line2 = '') {
