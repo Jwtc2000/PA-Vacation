@@ -108,6 +108,9 @@ export class Rags {
     void d;
   }
 
+  /** Back on their feet at once, before something takes the player elsewhere: a loose body would pull them back to where it lies. */
+  up() { const P = G.player, d = this.mine; if (!d) return; d.free(); d.phase = 'done'; this.mine = undefined; this.cool = Math.max(FALL.again, this.cool); P.rag = false; P.first = this.first; P.bump = false; if (P.mode === 'busy') { P.mode = 'foot'; P.col.setEnabled(true); } P.person.play('Idle_Loop', 0); }
+
   /** Thrown high, off a ride too. Returns false when the player cannot be knocked over now. */
   launch(v: THREE.Vector3) { if (this.racing || this.down || this.cool > 0 || G.player.frozen || !this.ok()) return false; this.tumble(v, 30); return !!this.mine; }
   /** True when a passing rider may knock the player down: on foot, and not just up from the last time. */

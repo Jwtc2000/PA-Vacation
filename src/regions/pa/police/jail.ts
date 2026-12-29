@@ -38,7 +38,7 @@ class Jail {
   /** Brings the player in. guard stands at the bars; done runs once they are back in the street. */
   async enter(stars: number, fine: number, guard: Person, done: () => void) {
     if (this.on) return; this.on = this.busy = true; this.done = done; this.fine = fine; const P = G.player, S = G.game; S.scene = true;
-    try { await G.ui.fade(true); this.build(); const [x, z] = at(0, -.6), yaw = Math.atan2(at(0, 1)[0] - x, at(0, 1)[1] - z); P.teleport(x, this.y + .05, z, yaw); P.cy = yaw + Math.PI; await G.ui.wait(() => G.world.ready(x, z), 15000); P.teleport(x, this.y + .05, z, yaw); this.guard = guard; const [a, b] = at(-.5, 1.75); guard.root.position.set(a, this.y, b); guard.root.rotation.set(0, yaw + Math.PI, 0); guard.root.visible = true; guard.play('Idle_Loop', .1); await G.ui.fade(false); } finally { S.scene = false; this.busy = false; }
+    try { await G.ui.fade(true); if (P.mode === 'sit') P.stand(); G.rag.up(); /* a bench or a fall would take them straight back to the street */ this.build(); const [x, z] = at(0, -.6), yaw = Math.atan2(at(0, 1)[0] - x, at(0, 1)[1] - z); P.teleport(x, this.y + .05, z, yaw); P.cy = yaw + Math.PI; await G.ui.wait(() => G.world.ready(x, z), 15000); P.teleport(x, this.y + .05, z, yaw); this.guard = guard; const [a, b] = at(-.5, 1.75); guard.root.position.set(a, this.y, b); guard.root.rotation.set(0, yaw + Math.PI, 0); guard.root.visible = true; guard.play('Idle_Loop', .1); await G.ui.fade(false); } finally { S.scene = false; this.busy = false; }
     this.left = TERM[stars]; G.ui.bark(guard.root, SAYS[(Math.random() * SAYS.length) | 0]);
   }
   private async leave(pay: boolean) {
