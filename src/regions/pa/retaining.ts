@@ -7,7 +7,9 @@ import { PLAIN, layer } from '../../world/spec';
 export type WallData = [number, ...number[]];
 const THICK = .42, STEP = .3 /* the ground steps up this far behind the wall's face: more than the reach of a fine triangle */, FINE = 10 /* pieces a 2 m cell of the mesh is cut into along each side */, CAP = .12, REACH = 5, FLAT = 3, CELL = 16, END = 1;          // metres; the ground gives way to a bank from END before a wall's end, so that the wall's end stands in it; level up to FLAT from the wall, the ground's own height from REACH on
 /** What the walls are faced with: the picture, the colour of the face and of the top. */
-const FACE: [Parameters<typeof layer>[0], V3, V3][] = [['concrete', [151, 148, 140], [176, 173, 164]], ['rubble', [150, 146, 136], [160, 157, 148]], ['brick', [158, 92, 74], [170, 112, 94]], ['stone', [152, 147, 136], [166, 162, 152]], ['planks', [112, 92, 70], [126, 106, 82]]];
+const FACE: [Parameters<typeof layer>[0], V3, V3][] = [['concrete', [151, 148, 140], [176, 173, 164]], ['rubble', [118, 115, 104], [122, 122, 106]], ['brick', [140, 80, 64], [150, 98, 82]], ['stone', [128, 124, 114], [138, 135, 124]], ['planks', [112, 92, 70], [126, 106, 82]]];
+/** Old concrete before a yard, dark with moss. */
+const WORN: typeof FACE[0] = ['concrete', [138, 135, 123], [140, 139, 122]];
 /** Beside a low wall the ground is held level this far, and is its own again from there on: sidewalks run close by. */
 const NEAR = .9, FAR = 2.6;
 interface Seg { /** Metres of level ground beside it, and where the ground is its own again. */ flat: number; far: number; face: number; ax: number; az: number; ux: number; uz: number; L: number; lo: [number, number]; hi: [number, number]; first: boolean; last: boolean; /** Directions of the pieces before and after. */ was?: Seg; next?: Seg; rail: boolean }
@@ -71,7 +73,7 @@ export class Walls {
   build(g: Geo, col: Col | null, mine: (x: number, z: number) => boolean, near: boolean, ground: (x: number, z: number) => number) {
     const M = PLAIN + layer('metal');
     for (const q of this.segs) {
-      const [pic, face, crown] = FACE[q.face] ?? FACE[0], P = PLAIN + layer(pic);
+      const [pic, face, crown] = q.far < REACH && !q.face ? WORN : FACE[q.face] ?? FACE[0], P = PLAIN + layer(pic);
       if (!mine(q.ax + q.ux * q.L / 2, q.az + q.uz * q.L / 2)) continue; const { L, ux, uz } = q, nx = -uz, nz = ux;
       const miter = (o?: Seg) => { if (!o) return [nx, nz]; const mx = nx - o.uz, mz = nz + o.ux, d = Math.max(.6, mx * nx + mz * nz); return [mx / d, mz / d]; }, m0 = miter(q.was), m1 = miter(q.next);          // pieces meet along the corner's middle
       const at = (e: 0 | 1, o: number, y: number): V3 => { const m = e ? m1 : m0; return [q.ax + ux * L * e + m[0] * o, y, q.az + uz * L * e + m[1] * o]; }, under = [0, 1].map(e => Math.min(q.lo[e], ...[-2.2, -.6, .9].map(o => { const m = e ? m1 : m0; return ground(q.ax + ux * L * e + m[0] * o, q.az + uz * L * e + m[1] * o); }), ...(e ? q.last : q.first) ? [[1, 0], [2, 0], [1, -1.5], [2, -2]].map(([a, o]) => ground(q.ax + ux * (e ? L + a : -a) + nx * o, q.az + uz * (e ? L + a : -a) + nz * o)) : [])), foot = (e: 0 | 1) => under[e] - .6, top = (e: 0 | 1) => q.hi[e] + CAP, h = (top(0) - foot(0) + top(1) - foot(1)) / 2;
