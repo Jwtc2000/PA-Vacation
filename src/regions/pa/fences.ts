@@ -10,8 +10,8 @@ const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
 const WOOD: V3[] = [[158, 122, 84], [122, 92, 66], [136, 130, 120], [120, 116, 108], [146, 132, 112]], PALE: V3[] = [[226, 224, 216], [214, 212, 204], [150, 138, 118]], WIRE: V3 = [122, 130, 136];
 
 /** Colours read from photos (`t` in the chunk, TONES in tools/pa/read_fences.py): tarred, weathered, brown, white, new cedar, red stain, navy, pale
- *  blue-grey, black, beige, salmon, slate, pale green, sky blue, teal, dark green. On chain link it is the colour of the slats woven into it, and black means a black fence without slats. */
-const TONES: V3[] = [[74, 64, 56], [136, 130, 120], [122, 92, 66], [206, 204, 196], [176, 138, 96], [158, 92, 58], [54, 62, 84], [150, 164, 176], [44, 46, 48], [184, 173, 155], [158, 106, 88], [90, 98, 100], [140, 174, 140], [130, 164, 196], [70, 120, 142], [44, 74, 60]], BLACK = 8;
+ *  blue-grey, black, beige, salmon, slate, pale green, sky blue, teal, dark green, honey-coloured new boards. On chain link it is the colour of the slats woven into it, and black means a black fence without slats. */
+const TONES: V3[] = [[74, 64, 56], [136, 130, 120], [122, 92, 66], [206, 204, 196], [176, 138, 96], [158, 92, 58], [54, 62, 84], [150, 164, 176], [44, 46, 48], [184, 173, 155], [158, 106, 88], [90, 98, 100], [140, 174, 140], [130, 164, 196], [70, 120, 142], [44, 74, 60], [188, 124, 60]], BLACK = 8;
 /** The seed of a fence whose colour is known. A made-up colour comes from a seed that is a place on the map, never this low. */
 export const toned = (t: number) => -1e6 * (t + 1);
 const tone = (seed: number) => seed <= -1e6 ? Math.round(seed / -1e6) - 1 : -1, wood = (seed: number, made: V3[], r: number) => tone(seed) >= 0 ? TONES[tone(seed)] ?? made[0] : made[(r * made.length) | 0];

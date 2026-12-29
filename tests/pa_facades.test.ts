@@ -47,6 +47,15 @@ export function parkingUnderTheMotelIsOpen() {
       ok(deep.length && Math.max(...deep) < -Math.min(5, d - .5), `${b.i}: something stands ${deep} from the wall`); } });
   ok(n >= 2, `${n}`); return `${n} openings`;
 }
+/** Garages and carports that stood open in the photos are rooms: nothing solid across the opening, the far wall inside the building, no two rooms in one place, and no front door in the opening. Carports without walls are roofs on posts. */
+export function openGaragesAreRooms() {
+  let n = 0; const inside = (b: BData, x: number, z: number) => { let c = false; const q = pts(b.p); q.forEach(([x1, z1], i) => { const [x2, z2] = q[(i + 1) % q.length]; if (z1 > z !== z2 > z && x < (x2 - x1) * (z - z1) / (z2 - z1) + x1) c = !c; }); return c; };
+  for (const b of all.filter(q => q.op)) { const rooms: [number, number][][] = [];
+    for (const e of Object.keys(b.op!)) for (const [a, c, hi, d] of openBays(b, +e)) { n++; const w = wallOf(b, +e), ux = (w.bx - w.ax) / w.L, uz = (w.bz - w.az) / w.L, at = `${b.i} wall ${e}`, spot = (t: number, k: number): [number, number] => [w.ax + ux * t - w.nx * k, w.az + uz * t - w.nz * k]; ok(hi > 1.7 && d >= 1.5 && d <= 6.6 && c - a > 1, at);
+      const grid = [.1, .3, .5, .7, .9].flatMap(u => [.1, .3, .5, .7, .9].map(v => spot(a + (c - a) * u, d * v))); ok(grid.every(p => inside(b, ...p)), `${at}: the room is outside`); ok(!rooms.some(r => r.some(p => { const x = p[0] - w.ax, z = p[1] - w.az, s = x * ux + z * uz, k = -(x * w.nx + z * w.nz); return s > a && s < c && k > 0 && k < d; })), `${at}: two rooms in one place`); rooms.push(grid);
+      const col = new Col(); facade(b, +e, new Geo(), col, true, w.ax, w.az, w.bx, w.bz, w.nx, w.nz, b.g - 1, () => b.g); const m = (a + c) / 2; let hit = 0; for (let k = 0; k < col.i.length; k += 3) { const T = [0, 1, 2].map(j => col.v.slice(col.i[k + j] * 3, col.i[k + j] * 3 + 3)), S = T.map(v => (v[0] - w.ax) * ux + (v[2] - w.az) * uz), Q = T.map(v => (v[0] - w.ax) * w.nx + (v[2] - w.az) * w.nz), Y = T.map(v => v[1] - b.g); if (Math.min(...S) < m && Math.max(...S) > m && Math.max(...Y) > 1 && Math.min(...Y) < 1 && Math.max(...Q) > -d + .5) hit++; } ok(!hit, `${at}: something stands in the opening`); } }
+  const posts = [3443212, 3584142, 3860196].map(i => all.find(b => b.i === i)!); ok(posts.every(b => b.s === 'canopy' && !b.op && !b.en), 'carports on posts'); ok(n > 60, `${n}`); return `${n} open garages`;
+}
 /** Shops go in where the photo has a door, and get no second, made-up one beside it. */
 export function shopDoorsAreTheOnesInThePhoto() {
   let n = 0; each((b, e, { ax, az, bx, bz, L }) => { if (b.s !== 'store') return; const D = b.fa![e].filter(q => q[0] === 'D'), ux = (bx - ax) / L, uz = (bz - az) / L, o = doorOf(b); if (o) ok(Math.abs((o.x - ax) * uz - (o.z - az) * ux) > .3 || !D.length, `${b.i} wall ${e} has a made-up door`); if ([104, 105, 221, 310, 253, 262, 402, 245].includes(b.i)) for (const [x, z] of b.en ?? []) if (D.length && Math.abs((x - ax) * uz - (z - az) * ux) < .3) { n++; const t = (x - ax) * ux + (z - az) * uz; ok(D.some(q => t > q[1] && t < q[2]), `${b.i} wall ${e}`); } });
