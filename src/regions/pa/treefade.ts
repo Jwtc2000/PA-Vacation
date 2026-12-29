@@ -54,12 +54,12 @@ export function fadePicture(s: Shader) {
 export const WHOLE = new THREE.Vector2(13, 18);
 /** The leaves for both models. A clump is what hangs together, mostly one card. Every second clump from the ground up is kept, so that the light model is as high and as full as the other: taken in the
  *  order they grew, most of the leaves went missing from the top of a maple, and coming nearer it shot up. Each corner knows the middle of its clump, and w says 1: as it is, 2: kept, 3: left out farther off. */
-export function leafLevels(g: THREE.BufferGeometry, grow: number): { full: THREE.BufferGeometry; light: THREE.BufferGeometry } {
+export function leafLevels(g: THREE.BufferGeometry, grow: number, keep = 2): { full: THREE.BufferGeometry; light: THREE.BufferGeometry } {
   const ix = g.index!, p = g.attributes.position, up = Int32Array.from({ length: p.count }, (_, i) => i), root = (i: number) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
   for (let i = 0; i < ix.count; i += 3) { up[root(ix.getX(i + 1))] = root(ix.getX(i)); up[root(ix.getX(i + 2))] = root(ix.getX(i)); }
   const clumps = new Map<number, { v: number[]; c: THREE.Vector3; kept: boolean }>(); for (let i = 0; i < p.count; i++) { const r = root(i), q = clumps.get(r) ?? clumps.set(r, { v: [], c: new THREE.Vector3(), kept: false }).get(r)!; q.v.push(i); q.c.x += p.getX(i); q.c.y += p.getY(i); q.c.z += p.getZ(i); }
   const card = new Float32Array(p.count * 4), plain = new Float32Array(p.count * 4), big = new Float32Array(p.count * 3); for (const q of clumps.values()) q.c.divideScalar(q.v.length);
-  [...clumps.values()].sort((a, b) => a.c.y - b.c.y).forEach((q, n) => { q.kept = n % 2 === 0; const { x, y, z } = q.c; for (const j of q.v) { card.set([x, y, z, q.kept ? 2 : 3], j * 4); plain[j * 4 + 3] = 1; big.set([x + (p.getX(j) - x) * grow, y + (p.getY(j) - y) * grow, z + (p.getZ(j) - z) * grow], j * 3); } });
+  [...clumps.values()].sort((a, b) => a.c.y - b.c.y).forEach((q, n) => { q.kept = n % keep === 0; const { x, y, z } = q.c; for (const j of q.v) { card.set([x, y, z, q.kept ? 2 : 3], j * 4); plain[j * 4 + 3] = 1; big.set([x + (p.getX(j) - x) * grow, y + (p.getY(j) - y) * grow, z + (p.getZ(j) - z) * grow], j * 3); } });
   const kept: number[] = []; for (let i = 0; i < ix.count; i++) if (clumps.get(root(ix.getX(i)))!.kept) kept.push(ix.getX(i));
   const mk = (a: Float32Array, pos?: Float32Array) => { const o = new THREE.BufferGeometry(); for (const n in g.attributes) o.setAttribute(n, g.attributes[n]); if (pos) o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('aCard', new THREE.BufferAttribute(a, 4)); return o; }, full = mk(card), light = mk(plain, big);
   full.setIndex(ix); light.setIndex(kept); return { full, light };
