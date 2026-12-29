@@ -6,7 +6,7 @@ import { Bucket } from './validate.js';
 /** Modes, in the order of MODES in src/net/proto.ts. h: top horizontal speed in m/s, up: top climbing speed, air: may stay up without limit. */
 export const CAPS = [
   { n: 'foot', h: 20, up: 30 }, { n: 'board', h: 24, up: 30 }, { n: 'scooter', h: 26, up: 30 }, { n: 'bike', h: 26, up: 30 },
-  { n: 'sit', h: 20, up: 30 }, { n: 'fly', h: 450, up: 450, air: true }, { n: 'glide', h: 90, up: 450, air: true }, { n: 'bus', h: 160, up: 450, air: true },
+  /* also standing or sitting on a train of the Loop, 25 m/s */ { n: 'sit', h: 30, up: 30 }, { n: 'fly', h: 450, up: 450, air: true }, { n: 'glide', h: 90, up: 450, air: true }, { n: 'bus', h: 160, up: 450, air: true },
   { n: 'car', h: 40, up: 30 }, { n: 'transit', h: 40, up: 30 },
   /* PA-Vacation: small planes, 95 m/s in a dive (FASTEST in src/regions/pa/planes/flight.ts) */ { n: 'plane', h: 105, up: 60, air: true },
 ];

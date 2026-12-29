@@ -13,6 +13,7 @@ import { EACH, ELSEWHERE, FIRST, GOODS, HERE, LAST, LOOKS, STANDS, TABLES, clean
 import { SOLO, done, flown, follow, raced } from './trail.js';
 import { Bucket, cut, isObj } from './validate.js';
 import { FIELD as PAINT } from './paint.js';
+import { LOT as BASH } from './bash.js';
 import { BOUNTY, TICKET, TICKETS } from './fares.js';
 
 /** What a browser is sent. `_`, the server's own notes on what was paid when, stays here. */
@@ -38,6 +39,7 @@ export const EARN = {
   whole: { cash: 600, once: true, in: ['hikes', 'animals', 'views', 'orcas', 'pools', 'birds', 'fish'], if: (b, id) => id === 'fish' ? R.ALL_FISH.every(f => b.trade.best[f.id]) : id !== 'birds' || Object.keys(R.ROOSTS).every(k => b._.once['bird:' + k]) },
   bird: { cash: 60, once: true, in: Object.keys(R.ROOSTS), at: (m, id) => R.ROOSTS[id].some(q => near(m, q[0], q[1], 170)) }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, cold: { cash: 60, xp: 75, day: 6, cashDay: 3, gap: 5, in: Object.keys(COLD), at: (m, id) => near(m, ...COLD[id]) }, crow: { cash: 1, day: 60, gap: 40 }, paint: { cash: 60, xp: 60, day: 12, gap: 100, at: m => near(m, PAINT.x, PAINT.z, 90) },
   guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK, if: (b, id) => (b._.folk?.[id] ?? 0) >= 4 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
+  bash: { xp: 60, day: 24, gap: 5, at: m => near(m, BASH.x, BASH.z, 60) }, // the van bash (src/regions/pa/bash/): it costs money and pays none
   getaway: { xp: 30, day: 10, gap: 60 }, // shaking off the police (src/regions/pa/police/papd.ts)
 };
 /** The same for things paid from the tables of first and later times (XP and PAY in econ.data.ts). What is not here belongs to the campus and pays nothing. */

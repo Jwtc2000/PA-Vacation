@@ -130,7 +130,7 @@ Names have to stay invented ([rule 14](../../CONTRIBUTING-PA.md)). Check a new o
 
 | What | Change it in |
 |---|---|
-| Buses, car lot, phone shop, photo app and music app | `OURS` in `src/pa/brands.ts` |
+| Buses, car lot, phone shop, ride app, photo app and music app | `OURS` in `src/pa/brands.ts` |
 | Shop signs: name, colour, lettering, picture | `SHOPS` in `src/pa/brands.ts` |
 | Posts on the photo app | `FEED_PA` in `src/pa/brands.ts` |
 | Police | `src/regions/police.ts` |

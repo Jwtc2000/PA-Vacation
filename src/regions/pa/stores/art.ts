@@ -62,7 +62,7 @@ const speck = (x: X, w: number, h: number, n: number, r: () => number, a: number
 const MENUS: Partial<Record<Layout['plan']['id'], [string, string][]>> = {
   cafe: [['Drip', '3'], ['Drizzle latte', '5'], ['Fog, steamed', '4'], ['Triple regret', '6'], ['Marionberry bar', '5'], ['Tap water', 'free']],
   diner: [['Partly Cloudy', '9'], ['Short stack', '8'], ['Clam strips', '11'], ['Coffee', '3'], ['Pie, any', '5'], ['Advice', 'free']],
-  taproom: [['Foghorn Lager', '5'], ['Mudflat Stout', '6'], ['Low Tide Sour', '6'], ['Cider', '6'], ['Hot pretzel', '7'], ['Root beer', '3']],
+  taproom: [['Low Visibility Lager', '5'], ['Mudflat Stout', '6'], ['Low Tide Sour', '6'], ['Cider', '6'], ['Hot pretzel', '7'], ['Root beer', '3']],
   theater: [['Popcorn, small', '4'], ['Popcorn, large', '6'], ['Fizzy drink', '3'], ['Licorice gulls', '3'], ['Butter', 'yes'], ['Silence', 'free']],
 };
 /** The finished sheet and where each picture is on it. */

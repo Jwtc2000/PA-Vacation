@@ -75,6 +75,7 @@ class Plan:
     def narrow(s, *a): s.edits.append(('narrow', a, {}))
     def pits(s, *a): s.edits.append(('pits', a, {}))
     def strollers(s, *a): s.edits.append(('strollers', a, {}))
+    def stroll(s, *a): s.edits.append(('stroll', a, {}))
     def rewalk(s, *a): s.edits.append(('rewalk', a, {}))
     def resurface(s, *a): s.edits.append(('resurface', a, {}))
     def slim(s, *a): s.edits.append(('slim', a, {}))

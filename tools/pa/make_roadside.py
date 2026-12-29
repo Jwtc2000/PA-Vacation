@@ -341,6 +341,11 @@ def strollers(L, a, b, lo, hi, to):
         if len(e) > 4: move(e[4])
     if n: json.dump(J, open(F, 'w', encoding='utf8'), separators=(',', ':'))
     print(n, 'points of walks moved')
+def stroll(a, b, wide, mid):
+    "One way of people on foot (walks.json), found by the map places of its two ends, bends through `mid` and is this wide: round trees that stand in the sidewalk."
+    F = f'{D}/walks.json'; J = json.load(open(F, encoding='utf8')); N = J['n']; end = lambda i: (N[2 * i] / 10, N[2 * i + 1] / 10); new = [round(v * 10) for q in mid for v in q]
+    e = min((e for e in J['e'] if e[2] != 2), key=lambda e: math.dist(end(e[0]), a) + math.dist(end(e[1]), b)); assert math.dist(end(e[0]), a) + math.dist(end(e[1]), b) < 2, ('no such way', a, b)
+    if e[3:] != [round(wide * 10), new]: e[3:] = [round(wide * 10), new]; json.dump(J, open(F, 'w', encoding='utf8'), separators=(',', ':'))
 def unfence(L, k0, h, reach):
     "Railings that the map only knew as `fence` and the photos show as something else."
     for k in squares(L):
@@ -361,7 +366,7 @@ for q, p in R.shapes:
 for m in R.marks:
     c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
     if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
-for n, a, k in R.edits: {'slim': slim, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown}[n](*a, **k) if n != 'wide' else wide(T, *a)
+for n, a, k in R.edits: {'slim': slim, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'stroll': stroll, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown}[n](*a, **k) if n != 'wide' else wide(T, *a)
 for k, x, z, yaw, reach in R.props:
     q = (math.floor(x / 128), math.floor(z / 128)); c = R.chunk(*q)
     if k == 'stop': c['p'] = [p for p in c.get('p', []) if p[0] != k or math.dist(p[1:3], (x, z)) > reach]                 # the one an earlier run stood here

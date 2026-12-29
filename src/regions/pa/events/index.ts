@@ -13,6 +13,7 @@ import { BARGE, fireworks } from './fireworks';
 import { dip, FIRE } from './dip';
 import { END, spot } from './hill';
 import { iceRink } from './ice';
+import { vanBash } from '../bash/game';
 import { DESK, MID, spotAt } from './rink';
 import { salmon } from './salmon';
 import { sled } from './sled';
@@ -77,6 +78,6 @@ export const eventsPage: Page = {
     const ms = eventMs(), now = visiting(), L = EVENTS.map(e => ({ e, w: when(e.id, ms) })).sort((a, c) => +c.w.on - +a.w.on || a.w.from - c.w.from), up = Math.round((BONUS - 1) * 100);
     b.append(h('p', 'dt', `Play any time. In season pays ${up}% more.`));
     const row = (id: Treat, n: string, season: string) => { const r = t.li(null, n, `${WHAT[id]} ${season}`, now === id ? ['Stop', () => { visit(null); t.refresh(); }] : ['Play', () => { t.ui.close(); void play(id); }]); (r.querySelector('b') as HTMLElement).style.whiteSpace = 'normal'; return r; };
-    t.list(b, [...L.map(({ e, w }) => row(e.id, e.n, w.on ? w.to - w.from < 90000000 ? `In season today, 10 ${e.id === 'dip' ? 'AM' : 'PM'}.` : `In season to ${date(w.to - 1)}.` : `Season: ${days(w)}.`)), row('marmot', 'Marmots', 'Season: May to early October.')]);
+    t.list(b, [...L.map(({ e, w }) => row(e.id, e.n, w.on ? w.to - w.from < 90000000 ? `In season today, 10 ${e.id === 'dip' ? 'AM' : 'PM'}.` : `In season to ${date(w.to - 1)}.` : `Season: ${days(w)}.`)), row('marmot', 'Marmots', 'Season: May to early October.'), t.li(null, 'Van bash', 'Bats, a van and a good cause, on Lincoln Street. Always on.', ['Play', () => { t.ui.close(); void vanBash.visit(); }])]);
   },
 };

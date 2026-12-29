@@ -1,5 +1,6 @@
 /** The settings window: pages down the side, a search box over them, and what each page changes on the right. The settings themselves are in pages.ts. */
 import { G } from '../core/ctx';
+import { strip } from '../ui/strip';
 import { ACTIONS, type Action, type Mode } from '../core/input';
 import { freshSettings } from '../core/state';
 import { answer } from '../social/me';
@@ -14,8 +15,8 @@ import { PAGES, find, keysOf, page, pageNamed, type Row, type Win } from './page
 /** The page the player was on last, for as long as the game is open. */
 let last = 'Graphics';
 export function settings(ui: UI, first = last) {
-  const { b, p } = ui.paper('settings', 'Settings', false, () => { stop(); open = false; }), side = h('div', 'sside'), box = h('label', 'sfind'), q = h('input', 'fld'), tabs = h('nav', 'tabs'), main = h('div', 'smain'), pane = h('div', 'spane'), foot = h('footer'), note = h('p', 'sub'), one = btn('', () => reset(false), 'btn alt'), all = btn('', () => { if (sure) reset(true); else { sure = true; all.textContent = 'Yes, reset everything'; note.textContent = 'This puts every setting on every page back, keys too. Your progress stays.'; } }, 'btn alt');
-  let cur = pageNamed(first), sure = false, open = true; p.classList.add('sset'); q.type = 'search'; q.placeholder = 'Find a setting'; q.ariaLabel = 'Find a setting'; q.autocomplete = 'off'; q.maxLength = 40; tabs.ariaLabel = 'Pages of settings'; note.setAttribute('role', 'status'); pane.tabIndex = -1;
+  const { b, p, hd } = ui.paper('settings', 'Settings', false, () => { stop(); open = false; }), side = h('div', 'sside'), box = h('label', 'sfind'), q = h('input', 'fld'), tabs = h('nav', 'tabs'), main = h('div', 'smain'), pane = h('div', 'spane'), foot = h('footer'), note = h('p', 'sub'), one = btn('', () => reset(false), 'btn alt'), all = btn('', () => { if (sure) reset(true); else { sure = true; all.textContent = 'Yes, reset everything'; note.textContent = 'This puts every setting on every page back, keys too. Your progress stays.'; } }, 'btn alt');
+  let cur = pageNamed(first), sure = false, open = true; p.classList.add('sset'); strip(ui, hd, 'Settings'); q.type = 'search'; q.placeholder = 'Find a setting'; q.ariaLabel = 'Find a setting'; q.autocomplete = 'off'; q.maxLength = 40; tabs.ariaLabel = 'Pages of settings'; note.setAttribute('role', 'status'); pane.tabIndex = -1;
   box.append(q); side.append(box, tabs); foot.append(note, one, all); main.append(pane, foot); b.append(side, main);
   const stop = () => { G.input.capture = undefined; G.input.captureBtn = undefined; };
   const x: Win = {
