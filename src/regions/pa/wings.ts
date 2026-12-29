@@ -46,6 +46,12 @@ export function rises(b: BData): { out: Rise[]; whole: Set<number> } {
 export function roofAt(b: BData, x: number, z: number, but?: number[]) {
   let y = -9; if (b.r.t === 'g') for (const r of b.r.r) if (r !== but) { const [cx, cz, w, l, a, rh] = r, c = Math.cos(a), s = Math.sin(a), u = (x - cx) * c + (z - cz) * s, v = -(x - cx) * s + (z - cz) * c; if (Math.abs(u) > w / 2 + .05 || Math.abs(v) > l / 2 + .05) continue; const e = eaveOf(b, r); y = Math.max(y, e + (rh - e) * riseOf(r, u, v)); } return y;
 }
+/** Two parts of a roof can end over the same wall. From where to where (0 its ridge, 1 its eave) the roof edge at the end of one stands clear of the others: no edge is drawn across another one's gable. s: which end, t: which slope; undefined where all of it is clear. */
+export function gableClear(b: BData, r: number[], s: number, t: number): [number, number] | undefined {
+  if (b.r.t !== 'g' || b.r.r.length < 2) return; const N = 24, [cx, cz, w, l, a, rh] = r, c = Math.cos(a), k = Math.sin(a), e = eaveOf(b, r), u = s * (w / 2 - .15); let p = -1, q = -1;
+  for (let i = 0; i <= N; i++) { const f = i / N * .99, v = t * f * l / 2; if (roofAt(b, cx + c * u - k * v, cz + k * u + c * v, r) >= e + (rh - e) * (1 - f) + .03) continue; if (p < 0) p = i; q = i; }
+  return p < 0 ? [0, 0] : p === 0 && q === N ? undefined : [p / N, q / N];
+}
 /** Attic windows in the gable ends: one, or two side by side where the gable is wide, none where another part of the roof covers the place. */
 export function attic(b: BData, r: number[], g: Geo, seed: number) {
   const [cx, cz, w, l, a, rh, hip] = r, e = eaveOf(b, r), rise = rh - e; if (hip && hip !== BARN || rise < 1.55 || l < 4.5) return;
