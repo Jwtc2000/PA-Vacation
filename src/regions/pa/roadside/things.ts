@@ -6,6 +6,7 @@ import type { Plate, Thing } from './plan';
 import { ANGELES } from './angeles';
 import { BEACH } from './beach';
 import { ESPLANADE } from './esplanade';
+import { AIRPORT } from './airport';
 import { LAURIDSEN } from './lauridsen';
 import { MARINE } from './marine';
 import { PIER } from './pier';
@@ -22,7 +23,7 @@ const GALV = { c: '#7d8586', m: .6, g: .5 }, DARK = { c: '#2a2d2e', m: .4, g: .5
 export type Box = [number, number, number, number, number, number];
 export interface Model { make: (k: Kit, n: number[], t: Thing) => void; solid?: (n: number[]) => Box[]; /** Seen this far, if farther than the rest. */ far?: true }
 const post = (r: number, h: number): Box[] => [[0, h / 2, 0, r, h / 2, r]];
-export const THINGS: Record<string, Model> = { ...SPIT, ...MARINE, ...PLAZA, ...ESPLANADE, ...PIER, ...BEACH, ...RAILROAD, ...TRUCK, ...WEST101, ...EAST101, ...ANGELES, ...LAURIDSEN,
+export const THINGS: Record<string, Model> = { ...SPIT, ...MARINE, ...PLAZA, ...ESPLANADE, ...PIER, ...BEACH, ...RAILROAD, ...TRUCK, ...WEST101, ...EAST101, ...ANGELES, ...LAURIDSEN, ...AIRPORT,
   /** A pole with signs. n: height, 1 for a timber post. */
   sign: { make: (k, [h = 2.4, wood = 0]) => { if (h) wood ? k.box(.1, h, .1, { p: [0, h / 2, -.06], ...WOOD }) : k.box(.05, h, .035, { p: [0, h / 2, -.03], ...GALV }); }, solid: ([h = 2.4]) => h ? post(.05, h) : [] },
   /** A board between two posts. n: height, half the distance between the posts. */

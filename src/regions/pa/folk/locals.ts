@@ -15,7 +15,7 @@ import { along, type Way } from './path';
 import { greet, talk } from './talk';
 
 /** How many are drawn at once, and from how far, by graphics quality. A phone on Low gets three. */
-export const MOST: Record<string, [number, number]> = { low: [3, 45], medium: [5, 65], high: [7, 72] };
+export const MOST: Record<string, [number, number]> = { low: [3, 45], medium: [5, 65], high: [7, 72], ultra: [9, 80] };
 const CLIP: Record<Pose, string> = { stand: 'Idle_Loop', fold: 'Idle_FoldArms_Loop', talk: 'Idle_Talking_Loop', phone: 'Idle_TalkingPhone_Loop', sit: 'Sitting_Idle_Loop', in: 'Idle_Loop' };
 interface Body { p: Local; a: Actor; way?: Way; /** Metres walked, and how fast just now. */ s: number; v: number; stop: Stop; seat?: Spot; key?: string; tried?: boolean; called: number }
 

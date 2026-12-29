@@ -62,7 +62,7 @@ import { EAVES, eaves, moss, roofing } from '../regions/pa/eaves';
 import { TRACK, edgeTrees, padsOf, verges, wooded, type BackInfo } from '../regions/pa/backroads/gravel';
 
 export interface GenReq { id: number; cx: number; cz: number; near: boolean; /** Ground only: no map data exists here. */ wild?: boolean; /** Ground under brush: x, z and length of rows 2 m deep (src/regions/pa/thicket.ts). */ shade?: number[]; skip: number[]; signs: { b: number; x: number; z: number; nx: number; nz: number; c: string; i: number; /** Its trade (src/regions/pa/goods.ts). */ t?: number }[] }
-export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; /** Index of what casts a shadow, near chunks only. */ cast?: Uint32Array; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[]; /** Lengths of yard fence, PANEL numbers each (src/regions/pa/fences.ts). */ fences?: number[] }
+export interface GenRes { id: number; cx: number; cz: number; near: boolean; data: ChunkData; terrain: { pos: Float32Array; nor: Float32Array; idx: Uint32Array }; tn: number; t1: Uint8Array; t2: Uint8Array; t3: Uint8Array; arch: GeoOut; /** Index of what casts a shadow, in far chunks for the wide shadow map (farshade.ts). */ cast?: Uint32Array; col?: { v: Float32Array; i: Uint32Array }; scatter: number[]; ranges: number[]; /** Lengths of yard fence, PANEL numbers each (src/regions/pa/fences.ts). */ fences?: number[] }
 
 let W: WorldMeta, T: Terrain, R: Region = regionOf(null), data = '', aveSign = 0;
 const CH = 128, CONC: V3 = [176, 172, 163], P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l);
@@ -284,7 +284,7 @@ function building(b: BData, g: Geo, col: Col | null, near: boolean) {
     if (near && !R.uw && b.s === 'house') { attic(b, wing, g, seed); eaves(b, at, g, (x, z) => T.at(x, z)); }
     if (near) { // soffit and chimney
       const sw = R.uw || hip ? hw + e : hw; g.set(P('siding'), [214, 210, 200]); g.quad(p(-sw, hl, ey - .02), p(sw, hl, ey - .02), p(sw, -hl, ey - .02), p(-sw, -hl, ey - .02), [0, -1, 0], [0, 0, w, 0, w, l, 0, l]);
-      if (b.s === 'house' && w > 7 && b.i !== 95002 && b.i !== 6466 /* PA-Vacation: no chimney in its photos, or one that src/regions/pa/roadside/ draws */ && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); { const lo = R.uw ? ry - 1.8 : Math.max(ry - 1.8, top); g.box(q[0], lo, q[2], .7, ry + .9 - lo, .55, ux, uz); } g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
+      if (b.s === 'house' && w > 7 && b.i !== 95002 && b.i !== 6466 && b.i !== 1364 /* PA-Vacation: no chimney in its photos, or one that src/regions/pa/roadside/ draws */ && hash(b.i, Math.round(cx)) > .45) { const q = p(hw * .5, l * .2, 0); g.set(P('brick'), [140, 84, 66]); { const lo = R.uw ? ry - 1.8 : Math.max(ry - 1.8, top); g.box(q[0], lo, q[2], .7, ry + .9 - lo, .55, ux, uz); } g.set(P('concrete'), CONC); g.box(q[0], ry + .9, q[2], .85, .12, .7, ux, uz); }
     }
     }
   }
@@ -521,7 +521,7 @@ async function gen(q: GenReq): Promise<GenRes> {
     }
   }
   const arch = g.out();
-  return { id: q.id, cx: q.cx, cz: q.cz, near: q.near, data: d, terrain: terrainMesh(q.cx, q.cz, q.near ? 64 : 16), tn: n, ...m, arch, cast: q.near ? casters(arch.pos, arch.idx) : undefined, col: col ? { v: new Float32Array(col.v), i: new Uint32Array(col.i) } : undefined, scatter, ranges, ...fences?.length ? { fences } : {} };
+  return { id: q.id, cx: q.cx, cz: q.cz, near: q.near, data: d, terrain: terrainMesh(q.cx, q.cz, q.near ? 64 : 16), tn: n, ...m, arch, cast: casters(arch.pos, arch.idx), col: col ? { v: new Float32Array(col.v), i: new Uint32Array(col.i) } : undefined, scatter, ranges, ...fences?.length ? { fences } : {} };
 }
 const post = postMessage as (m: unknown, t?: Transferable[]) => void;
 let around: ReturnType<typeof lampsAround> | undefined;

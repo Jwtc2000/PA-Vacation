@@ -19,7 +19,7 @@ export function applySettings() {
 
 let last = '';
 /** Whether the picture's own settings changed since this was last asked. Setting them up again is slow, and moving a volume slider should not do it. */
-export function pictureChanged() { const s = G.set, k = [s.quality, s.view, s.scale, s.auto, s.shadows, s.cool].join(); if (k === last) return false; last = k; return true; }
+export function pictureChanged() { const s = G.set, k = [s.quality, s.view, s.scale, s.auto, s.shadowQ, s.green, s.glow, s.cool].join(); if (k === last) return false; last = k; return true; }
 
 let due = 0, n = 0, from = 0; let el: HTMLElement | undefined;
 /** Asked before each frame: true when the limit on frames says to leave this one out. Also counts the frames for the display. */

@@ -4,7 +4,7 @@ import { moment, span, when } from '../src/regions/pa/events/calendar';
 import { CARS, COUNT, LIMIT, line, local, placeOf, step, winner } from '../src/regions/pa/fair/derby';
 import { BOOTHS, gates, grounds } from '../src/regions/pa/fair/ground';
 import { along, seatFree } from '../src/regions/pa/fair/guests';
-import { ARCH, ARENA, BELL, BOTTLES, CAROUSEL, CARD, DUCKS, inTent, knock, lean, meter, onCarousel, onSwings, onWheel, pace, PINS, puck, RIDES, RING, SLIDE, slideY, slip, SPIN, STALLS, SWINGS, TENT, TICKETS, WALKS, WHEEL } from '../src/regions/pa/fair/plan';
+import { ARCH, ARENA, BELL, BOTTLES, CAROUSEL, CARD, DUCKS, GATES, HALLS, inTent, knock, lean, meter, onCarousel, onSwings, onWheel, pace, PINS, puck, RIDES, RING, SLIDE, slideY, slip, SPIN, STALLS, SWINGS, TENT, TICKETS, WALKS, WHEEL } from '../src/regions/pa/fair/plan';
 import { PENS, stalls } from '../src/regions/pa/fair/stalls';
 import { Kit } from '../src/world/kit';
 import { Signs, Strings } from '../src/regions/pa/fair/make';
@@ -48,6 +48,7 @@ export function gamesAreFair() {
 /** What stands there is whole and light enough, and all signs fit on their sheet. */
 export function fairIsSoundAndNotTooHeavy() {
   const k = new Kit(), s = new Signs(), b = stalls(T, k, s, new Strings()), g = k.geo(), n = g.attributes.position.count / 3, P = g.attributes.position.array; ok(P.every(Number.isFinite) && b.every(q => q.every(Number.isFinite)), 'broken numbers'); ok(n < 330000, `${n} triangles`); const kinds: Kind[] = ['cow', 'calf', 'horse', 'pig', 'piglet', 'sheep', 'goat', 'alpaca', 'hen', 'rabbit']; let m = 0; for (const q of kinds) { const a = beast(q), c = a.body.attributes.position; let lo = 9, hi = -9; for (let i = 0; i < c.count; i++) { lo = Math.min(lo, c.getY(i)); hi = Math.max(hi, c.getY(i)); } ok(lo > -.08 && lo < .05, `${q} stands at ${lo}`); ok(a.at[1] > 0 && a.at[2] > 0, q); m += (c.count + a.head.attributes.position.count) / 3; }
+  for (const [n] of [...HALLS, ...GATES, ...Array(16).fill(['spare'])]) s.add(n as string, '#000', 1, 1, [0, 0, 0], 0); // throws when the sheet is full
   ok(PENS.length >= 4 && seatFree(3) && !seatFree(0), 'pens and seats'); return `${Math.round(n)} triangles of stalls, ${Math.round(m)} for ten kinds of animals`;
 }
 /** The map draws the fence straight across the drives; each has an opening now, and the rest of the fence is still there. */

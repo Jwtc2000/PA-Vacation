@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { G, angDiff, damp, lerp } from '../core/ctx';
 import { Person, manifest, type Look, PANTS, pantOf } from './chars';
 import { REGION } from '../core/region';
+import { fine } from '../settings/detail';
 import { room, spread } from '../regions/pa/walks';
 import { paLooks } from '../regions/pa/people';
 import { Mass, MONG, TOPS, massLooks, type Agent } from './mass';
@@ -70,7 +71,7 @@ export class Crowd {
     this.positions.length = 0; for (const a of this.mass.list) if (!a.hid && a.far < 110) this.positions.push(a.x, a.z); const f = G.cam.getWorldDirection(new THREE.Vector3()), rank = this.list.filter(n => n.on).sort((a, b) => a.dist - b.dist); let hi = 0;
     for (const n of rank) {
       const d = n.dist = Math.hypot(n.x - cam.x, n.z - cam.z); if (!n.actor && d > 98) { this.off(n); continue; } this.positions.push(n.x, n.z);
-      const pd = Math.hypot(n.x - P.x, n.z - P.z); this.think(n, dt, pd); const r = n.p.root; r.position.set(n.x, n.y, n.z); r.rotation.y = n.yaw; const back = (n.x - cam.x) * f.x + (n.z - cam.z) * f.z < -2 && d > 4; n.p.setLod(d < (G.set.quality === 'high' ? 16 : 10) && hi < 9 ? 0 : d < 40 ? 1 : 2); if (n.p.lod === 0) hi++; n.tick++; const sk = back ? 6 : d < 18 ? 1 : d < 40 ? 2 : 4; r.visible = !back || d < 12; if (n.tick % sk === 0) n.p.update(dt * sk);
+      const pd = Math.hypot(n.x - P.x, n.z - P.z); this.think(n, dt, pd); const r = n.p.root; r.position.set(n.x, n.y, n.z); r.rotation.y = n.yaw; const back = (n.x - cam.x) * f.x + (n.z - cam.z) * f.z < -2 && d > 4; n.p.setLod(d < (fine(G.set.quality) ? 16 : 10) && hi < 9 ? 0 : d < 40 ? 1 : 2); if (n.p.lod === 0) hi++; n.tick++; const sk = back ? 6 : d < 18 ? 1 : d < 40 ? 2 : 4; r.visible = !back || d < 12; if (n.tick % sk === 0) n.p.update(dt * sk);
     }
   }
   private think(n: Npc, dt: number, pd: number) {

@@ -1,6 +1,6 @@
 /** Where everything of the county fair stands, and how its rides move. Plain numbers and functions, no three.js: the tests read this too.
- *  Real: the grounds, the paved lot whose booths show on the map (ground.ts), the stage, the grandstand and the pens. A guess: where the carnival's rides stand (on the open field west of the lot),
- *  what is in which tent. Made up: the carnival, all names, prices and people. Prices follow the real fair where it prints them: a wristband was $35 before the fair in 2026. */
+ *  Real, from the county's own plan of the grounds: the carnival's field west of the lot, the stage, the grandstand, the show pen, which hall is which and the gates' colors. A guess: where each ride stands on that field,
+ *  what is in which tent, and the stock tent itself, which stands in for the barns beside it. Made up: the carnival, all names, prices and people. Prices follow the real fair where it prints them: a wristband was $35 before the fair in 2026. */
 import { BOOTHS, type P2 } from './ground';
 
 /** The carnival: a made-up company. */ export const SHOW = 'Tidewheel Amusements';
@@ -28,6 +28,12 @@ export const WHEEL = { x: -3622, z: 106, R: 8.6, hub: 10.4, n: 12, drop: 1.25 },
 export const TICKETS = { x: -3557, z: 104.4, yaw: 0 }, BELL = { x: -3580.5, z: 118.6, yaw: Math.PI }, BOTTLES = { x: -3570.5, z: 119, yaw: Math.PI }, DUCKS = { x: -3561.5, z: 119, yaw: Math.PI }, GAME = { w: 5, d: 3 };
 /** The midway's way in, across the visitors' way. */ export const ARCH = { x: -3551.5, z: 111.2, w: 9 };
 /** The county's side of it: over the drive at the gate in the fence, turned to whoever comes from the road. */ export const ENTRY = { x: -3455, z: 27, yaw: 2.761, w: 9.2 };
+/** The halls and barns by the county's plan, on the end that faces the midway: name, middle of that wall, which way it looks, width of the board, height of the eaves above the ground. */
+export const HALLS: [string, number, number, number, number, number][] = [
+  ['HOME ARTS', -3415.8, 66.9, 1.011, 7, 4.8], ['SCONES', -3424.8, 85.1, 1.029, 4, 2.7], ['FLORAL', -3430.2, 93.4, 1.028, 4.5, 2.5], ['MERCHANTS', -3435.4, 108, 1.014, 6.5, 2.9], ['EXPO', -3453.1, 135.4, 1.031, 4.5, 4.2], ['KITCHEN', -3461.8, 150.4, 1.029, 5, 2.5], ['ARTS', -3469.6, 163.4, 1.028, 4.5, 2.9], ['AGRICULTURE', -3477.6, 176.6, 1.029, 6.5, 2.8],
+  ['CATS', -3398.9, 57.7, -2.087, 3.5, 3.2], ['DOGS', -3384.5, 80.6, -2.115, 3.5, 3], ['HORSES 1', -3393.1, 94, -2.122, 5, 2.5], ['HORSES 2', -3401.8, 109.9, -2.121, 5, 3.2], ['CATTLE', -3388.7, 142.6, -2.112, 5, 3.1], ['RABBITS & POULTRY', -3400.3, 160.1, -2.124, 6, 3.3], ['LLAMAS & GOATS', -3407.9, 175, -2.098, 6, 3.2], ['SHEEP', -3416, 188, -2.116, 4.5, 3.5],
+];
+/** The gates' boards, beside the drives (the red gate has the arch): name, color, place, which way it looks. */ export const GATES: [string, string, number, number, number][] = [['BLUE GATE', '#2f5f9f', -3395.3, 53.4, 2.696], ['YELLOW GATE', '#c9921f', -3661.4, 142.5, -1.82]];
 /** The stock tent on the lawn between the barns: middle, the way it runs, size. */
 export const TENT = { x: -3425, z: 183, dx: -.53, dz: .848, len: 24, w: 10 };
 /** A place in the stock tent: s along it, t across it (to the east). */ export const inTent = (s: number, t: number): P2 => [TENT.x + TENT.dx * s + TENT.dz * t, TENT.z + TENT.dz * s - TENT.dx * t];
