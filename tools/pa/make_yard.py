@@ -48,6 +48,7 @@ def main():
     ways = STRtree([LineString([(e[0] - e[2] * (b['po'][3] if b.get('po') else 0), e[1] - e[3] * (b['po'][3] if b.get('po') else 0)), (e[0] + e[2] * 4.6, e[1] + e[3] * 4.6)]).buffer(.38) for c in N for b in c.get('b', []) for e in b.get('en', []) if e[4]] or [Point(9e9, 0)])      # the way to a front door stays open
     posts = STRtree([Point(p[1], p[2]).buffer(.72) for c in N for p in c.get('p', []) if p[0] in ('signpost', 'stop', 'nameplate', 'bench')] or [Point(9e9, 0)])
     DT = STRtree([q for q, _ in decks] or [Point(9e9, 0)])
+    rest += [LineString([(q[0] - q[2] * .3, q[1] - q[3] * .3), (q[0] + q[2] * (q[4] + .3), q[1] + q[3] * (q[4] + .3))]).buffer(q[5] / 2 + .2, cap_style=2) for c in N for q in c.get('gs', [])]      # garden steps stay free
     T = STRtree(road + walk + wall + door + rest); done = collections.defaultdict(list)
     TR = json.loads(re.sub(r'(\w+):', r'"\1":', re.sub(r'(?<![\d])\.', '0.', re.search(r'TRAILERS[^=]*= (\{[^}]*\})', open('src/regions/pa/trailers.ts', encoding='utf8').read())[1])))     # trailers and boats: nothing stands inside their box
     park = [translate(rotate(box(-TR[p[0]][0] - .1, -TR[p[0]][2] - .1, TR[p[0]][0] + .1, TR[p[0]][2] + .1), -math.degrees(p[3]), origin=(0, 0)), p[1], p[2]) for c in N for p in c.get('p', []) if p[0] in TR]; PT = STRtree(park) if park else None
