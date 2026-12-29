@@ -17,6 +17,7 @@ class Tales implements Thing {
   update(dt: number) {
     for (const t of TALES) t.update(dt); if (!G.s.stats['tale:all'] && TALES.every(t => t.over)) { G.s.stats['tale:all'] = 1; G.econ.money(ALL, 'All three town stories', 'tales'); G.ui.banner('Town historian', `You know all three stories. +${usd(ALL)}`, true); void G.game.save(); }
   }
+  swapped() { for (const t of TALES) t.swapped(); }
   marks(): Mark[] { return TALES.flatMap(t => t.marks()); }
 }
 export const tales = new Tales();

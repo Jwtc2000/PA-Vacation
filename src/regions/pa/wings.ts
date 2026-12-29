@@ -4,6 +4,7 @@ import type { BData } from '../../world/types';
 import type { Geo } from '../../world/geo';
 import { GLASS, layer, PLAIN } from '../../world/spec';
 import { known } from './facades';
+import { BARN, rise as riseOf } from './oddroofs';
 const PLASTER = PLAIN + layer('plaster');
 
 /** A piece of wall: its ends, the way out, the edge of the outline it lies on (or -1 for one that rises out of a lower roof), and how high it goes above b.g. */
@@ -43,11 +44,11 @@ export function rises(b: BData): { out: Rise[]; whole: Set<number> } {
 
 /** How high above b.g the roof stands over a place, leaving one wing out; -9 where there is none. */
 export function roofAt(b: BData, x: number, z: number, but?: number[]) {
-  let y = -9; if (b.r.t === 'g') for (const r of b.r.r) if (r !== but) { const [cx, cz, w, l, a, rh, hip] = r, c = Math.cos(a), s = Math.sin(a), u = Math.abs((x - cx) * c + (z - cz) * s), v = Math.abs(-(x - cx) * s + (z - cz) * c); if (u > w / 2 + .05 || v > l / 2 + .05) continue; const e = eaveOf(b, r); let k = hip === 2 ? 0 : 1 - v / (l / 2); if (hip === 1) k = Math.min(k, (w / 2 - u) / Math.min(l / 2, w / 2)); y = Math.max(y, e + (rh - e) * Math.max(0, k)); } return y;
+  let y = -9; if (b.r.t === 'g') for (const r of b.r.r) if (r !== but) { const [cx, cz, w, l, a, rh] = r, c = Math.cos(a), s = Math.sin(a), u = (x - cx) * c + (z - cz) * s, v = -(x - cx) * s + (z - cz) * c; if (Math.abs(u) > w / 2 + .05 || Math.abs(v) > l / 2 + .05) continue; const e = eaveOf(b, r); y = Math.max(y, e + (rh - e) * riseOf(r, u, v)); } return y;
 }
 /** Attic windows in the gable ends: one, or two side by side where the gable is wide, none where another part of the roof covers the place. */
 export function attic(b: BData, r: number[], g: Geo, seed: number) {
-  const [cx, cz, w, l, a, rh, hip] = r, e = eaveOf(b, r), rise = rh - e; if (hip || rise < 1.55 || l < 4.5) return;
+  const [cx, cz, w, l, a, rh, hip] = r, e = eaveOf(b, r), rise = rh - e; if (hip && hip !== BARN || rise < 1.55 || l < 4.5) return;
   const ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, tall = Math.min(1.25, rise * .42), sill = e + Math.min(.55, rise * .16), room = l * (1 - (sill + tall - e) / rise), two = room > 3 && seed > .3, W = two ? .85 : Math.min(1.1, room - .5); if (W < .5) return;
   for (const s of [1, -1]) for (const o of two ? [-.75, .75] : [0]) {
     const X = cx + ux * s * (w / 2) + vx * o, Z = cz + uz * s * (w / 2) + vz * o, over = (k: number) => roofAt(b, X + ux * s * k, Z + uz * s * k, r) > sill - .15; if (over(.1) || over(.6)) continue;

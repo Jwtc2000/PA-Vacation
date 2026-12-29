@@ -250,7 +250,7 @@ export class Books {
   act(m, c, d) {
     const r = m.book, b = r?.d; if (!b || !isObj(d) || typeof d.t !== 'string') return no(b ? 'bad' : 'off'); const f = Object.hasOwn(ANY, d.t) ? ANY[d.t] : c.region === 'pa' && Object.hasOwn(PA, d.t) ? PA[d.t] : null; if (!f) return no('no'); const now = Date.now(); m.activeAt = now;
     turn(b, now); const S = b.trade.shop, was = !!S.open, slot = S.open && c.market?.tables.get(m.pid)?.slot; const got = sold(b, now, slot && near(m, ...TABLES[slot], 7) ? R.TEND : 1); const a = f(b, m, d, now, c) ?? { ok: true }; if (a.ok && SOON.has(d.t)) r.soon = true; if (d.t === 'tick') a.r = { ...got, over: was && !S.open };
-    if (c.region === 'pa') { const h = b.trade.home; let ch = this.table(m, c, b); if (a.ok && (d.t === 'home' || d.t === 'rent') && h) ch = c.market.home(m.pid, h) || ch; if (ch) c.sendMarket(); } this.tell(r); return a;
+    if (c.region === 'pa') { const h = b.trade.home; let ch = this.table(m, c, b); if (a.ok && (d.t === 'home' || d.t === 'rent' || d.t === 'own') && h) ch = c.market.home(m.pid, h) || ch; if (ch) c.sendMarket(); } this.tell(r); return a;
   }
   /** An officer caught a speeder (server/duty.js). The speeder pays the ticket, or what they have, for the first few of a day; after that it is a warning. The money goes to nobody. The town pays the officer the same for every stop, a warning too, up to 40 a day, so nothing is gained by ticketing a friend. */
   fine(o, p) {
