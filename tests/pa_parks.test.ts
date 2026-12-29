@@ -28,7 +28,7 @@ export function fieldsHaveTheirRealMeasures() {
 export function theGroundIsLaid() {
   let gone = 0; for (const { x, z, d } of chunks()) { const before = d.t?.length ?? 0, q = { ...d }; lay(q, x, z, CH); gone += (before - (q.t?.length ?? 0)) / 5; for (let i = 0; i < (q.t?.length ?? 0); i += 5) ok(q.a === d.a || !bare(q.t![i], q.t![i + 1]), 'a tree left on a field'); }
   const k = (x: number, z: number) => { const c = chunks().find(q => q.x === Math.floor(x / CH) && q.z === Math.floor(z / CH))!, q = { ...c.d }; lay(q, c.x, c.z, CH); let r = ''; for (const a of q.a!) if (inside(a.p, x, z)) r = a.k; return r; };
-  for (const f of FIELDS) ok(k(f.home[0] + 1, f.home[1]) === 'I', `${f.id}: ${k(f.home[0] + 1, f.home[1])} at home plate`); for (const c of COURTS) ok(k(c.x, c.z + .4) === 'N', `court at ${c.x} on ${k(c.x, c.z + .4)}`); for (const c of PICKLE) ok(k(c.x, c.z) === 'A', 'pickleball on grass'); ok(gone > 5 && gone < 120, `${gone} trees gone`); return `${gone} trees gone`;
+  for (const f of FIELDS) ok(k(f.home[0] + 1, f.home[1]) === 'I', `${f.id}: ${k(f.home[0] + 1, f.home[1])} at home plate`); for (const c of COURTS) ok(k(c.x, c.z + .4) === 'N', `court at ${c.x} on ${k(c.x, c.z + .4)}`); for (const c of PICKLE) ok(k(c.x, c.z) === 'N', 'pickleball off its painted ground'); ok(gone > 5 && gone < 120, `${gone} trees gone`); return `${gone} trees gone`;
 }
 /** Every ball field, fence to fence, lies where a player may go. */
 export function fieldsCanBeReached() {

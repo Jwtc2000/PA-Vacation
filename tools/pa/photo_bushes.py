@@ -3,6 +3,7 @@ tools/regions/pa-bushes-<area>.json, looked at one by one in the photos: {"bushe
   turn    the way a wide one runs, in radians from east towards south
   shape   0 as it grew, 1 clipped round, 2 a slim cone, 3 a tuft of long blades, 4 a clipped hedge, 5 a wide cone
   colour  of its leaves, as the photo has it with the shade taken off; bare: 1 where it has no leaves in winter
+"none": [[x, z, radius], ...] are places where the survey from the air has shrubs and photos show none.
 Writes them as `bu` into the chunks (public/data-pa/c), and takes away what stood for the same plants before: shrubs measured from the air (garden.bin) and small trees.
 Order: after make_gardens.py and make_garden_steps.py. Run again after either.   python3 tools/pa/photo_bushes.py
 Places, sizes and colours read from photos by Mapillary contributors, CC BY-SA 4.0; nothing of the photos themselves is kept."""
@@ -22,7 +23,7 @@ def along(b, x, z):
 def main():
     n = collections.Counter(); C = {f: json.load(open(f, encoding='utf8')) for f in glob.glob('public/data-pa/c/*.json')}; was = {f: json.dumps(c) for f, c in C.items()}
     for c in C.values(): c.pop('bu', None)
-    L = [b for f in sorted(glob.glob('tools/regions/pa-bushes-*.json')) for b in json.load(open(f, encoding='utf8'))['bushes']]; near = collections.defaultdict(list)
+    J = [json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('tools/regions/pa-bushes-*.json'))]; L = [b for q in J for b in q['bushes']]; none = [q for j in J for q in j.get('none', [])]; near = collections.defaultdict(list)
     for b in L:
         f = f'public/data-pa/c/{math.floor(b[0] / CH)}_{math.floor(b[1] / CH)}.json'
         if f not in C: n['off the map'] += 1; continue
@@ -38,6 +39,10 @@ def main():
         for j in range(max(0, j0), min(v.shape[0], j1)):
             for i in range(max(0, i0), min(v.shape[1], i1)):
                 if v[j, i] and along(b, x0 + i + .5, z0 + j + .5) < TWICE: v[j, i] = 0; n['shrubs from the air taken away'] += 1
+    for x, z, r in none:
+        for j in range(max(0, int(z - r - z0)), min(v.shape[0], int(z + r - z0) + 1)):
+            for i in range(max(0, int(x - r - x0)), min(v.shape[1], int(x + r - x0) + 1)):
+                if v[j, i] and math.hypot(x0 + i + .5 - x, z0 + j + .5 - z) < r: v[j, i] = 0; n['shrubs from the air no photo shows'] += 1
     open('public/data-pa/garden.bin', 'wb').write(pack(v, x0, z0))
     for f, c in C.items():
         if json.dumps(c) != was[f]: open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False)); n['chunks'] += 1

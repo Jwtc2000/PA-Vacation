@@ -3,7 +3,7 @@ reach the rest of the back yards: there they run on the real lot lines, from the
 a yard with a measured fence goes on in the same kind and a line that photos show open stays open. A made-up fence keeps behind the front of the house. All keep
 clear of buildings, streets, alleys, driveways, paths, water and garage doors on an alley.
 Writes the chunks (`w` entries of the kinds in KINDS, and those marked q), and takes back the ones it wrote before, so it can be run again.
-Where a part of town has a list of its own (tools/regions/pa-fences-<name>.json, with its outlines), that one counts there and pa-fences.json does not.
+Where a part of town has a list of its own (tools/regions/pa-fences-<name>.json, with its outlines), that one counts there and pa-fences.json does not. Its `open` holds lines [x, z, x2, z2] where photos show no fence.
 Run from the project folder after make_boxes.py and before make_wires.py.   python tools/pa/make_fences.py [name]      with a name, only that part of town is done again"""
 import collections, glob, hashlib, json, math, sys
 from shapely.geometry import LineString, Point, Polygon, box
@@ -31,10 +31,11 @@ def main(name=''):
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(O + '/c/*.json'))}; n = collections.Counter(); was = {f: json.dumps(c.get('w') or None) for f, c in C.items()}
     own = {f.split('pa-fences-')[1][:-5]: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('tools/regions/pa-fences-*.json'))}; part = {k: unary_union([Polygon(ring(r)) for r in q['area']]) for k, q in own.items()}
     here = lambda x, z: not name or part[name].contains(Point(x, z)); whose = lambda x, z: next((k for k, g in part.items() if g.contains(Point(x, z))), '')
+    gone = unary_union([LineString(ring(q)).buffer(1.5) for o in own.values() for q in o.get('open', [])])      # fences of the map that photos do not show
     mid = lambda p: LineString(ring(p)).interpolate(.5, normalized=True).coords[0]
     for c in C.values():
         if 'w' in c:
-            c['w'] = [w for w in c['w'] if w['k'] not in KINDS and not w.get('q') or not here(*mid(w['p']))]
+            c['w'] = [w for w in c['w'] if (w['k'] not in KINDS and not w.get('q') or not here(*mid(w['p']))) and not (w['k'] == 'fence' and len(w['p']) > 3 and (lambda l: l.intersection(gone).length > .8 * l.length)(LineString(ring(w['p']))))]
             if not c['w']: del c['w']
     B = list({b['i']: b for c in C.values() for b in c.get('b', [])}.values()); P = [Polygon(ring(b['p'])).buffer(0) for b in B]; T = STRtree(P)
     roads = list({(r['c'], tuple(r['p'])): r for c in C.values() for r in c.get('r', [])}.values()); R = [LineString(ring(r['p'])) for r in roads]; TR = STRtree(R)
@@ -72,7 +73,7 @@ def main(name=''):
         if not best: n['measured, no room'] += 1; continue
         tall = round(h, 1); real.append((full, kind, tall, tone))
         lines += [(q, kind, tall, 1, tone) for q in parts(g) if not q.is_empty]
-    TM = STRtree([q[0] for q in real]); clear = unary_union([Point(p).buffer(2.4) for p in ring(J['open'])]); near_open = STRtree(list(clear.geoms))
+    TM = STRtree([q[0] for q in real]); clear = unary_union([Point(p).buffer(2.4) for p in ring(J['open'])] + [LineString(ring(q)).buffer(2.4) for o in own.values() for q in o.get('open', [])]); near_open = STRtree(list(clear.geoms))
     for G, inside, k in sorted(lots, key=lambda t: t[0].bounds):
         h = hsh('%.1f,%.1f' % G.centroid.coords[0]); r = h % 100; c = P[k].centroid; s = SL[int(TS.nearest(c))]; a = s.interpolate(s.project(c)); d = math.hypot(a.x - c.x, a.y - c.y)
         if d < 3 or d > 70: n['no street in front'] += 1; continue

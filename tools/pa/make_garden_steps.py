@@ -53,7 +53,7 @@ def main():
         pave += [Polygon(pairs(a['p'])).buffer(0) for a in c.get('a', []) if a['k'] in 'CA' and len(a['p']) > 5] + [LineString(pairs(r['p'])).buffer(r['w'] / 2) for r in c.get('r', []) if not r.get('x') and r['k'] in 'ACG']
         for b in c.get('b', []): house.append(Polygon(pairs(b['p'])).buffer(0)); door += [(e, b) for e in b.get('en', []) if e[4] and b['s'] == 'house']
         hard += [Polygon(pairs(a['p'])).buffer(0) for a in c.get('a', []) if a['k'] in 'AD' and len(a['p']) > 5]
-    wall = [LineString([(p[i], p[i + 1]) for i in range(0, len(p), 4)]) for _, *p in M.get('rw', [])]; TR, TH, TW, TA, TP = STRtree(road), STRtree(house), STRtree(wall), STRtree(hard), STRtree(pave); done, bare = [], []
+    wall = [LineString([(p[i], p[i + 1]) for i in range(0, len(p), 4)]) for k, *p in M.get('rw', []) if k < 16]; TR, TH, TW, TA, TP = STRtree(road), STRtree(house), STRtree(wall), STRtree(hard), STRtree(pave); done, bare = [], []
     def whose(x, z, u, d):      # the house these steps lead to: its front door looks this way and nothing stands between
         best = 5., 0, None
         for e, b in door:
