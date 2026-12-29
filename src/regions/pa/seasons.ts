@@ -52,6 +52,11 @@ export function twigTex(): THREE.CanvasTexture {
   const go = (a: number, b: number, q: number, l: number, w: number, k: number) => { const e = a + Math.sin(q) * l, f = b - Math.cos(q) * l; x.strokeStyle = `hsl(${30 + R.r(-6, 8)},${11 + R.r(-4, 5)}%,${29 + R.r(-7, 9)}%)`; x.lineWidth = w; x.beginPath(); x.moveTo(a, b); x.lineTo(e, f); x.stroke(); if (!k) return; go(e, f, q + R.r(-.22, .22), l * .84, w * .8, k - 1); go(e, f, q + (k % 2 ? 1 : -1) * R.r(.4, .8), l * .74, w * .7, k - 1); };
   go(n / 2, n, 0, 50, 7, 5); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+/** Twigs thinner than a pixel used to be cut away in the smaller sizes of their picture, all but where two crossed: a crown of black dots. Their share of the pixel grows with the size used, and goes to the multisampling. `m` is a leaf material that wears twigTex(). */
+export function fineTwigs(m: THREE.Material, size = 256) {
+  const was = m.onBeforeCompile; m.alphaToCoverage = true; m.userData.cut = m.alphaTest; /* for the far picture */ m.alphaTest = 0;
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\n{vec2 q=vMapUv*${size}.,a=dFdx(q),b=dFdy(q);float far=clamp(.5*log2(max(max(dot(a,a),dot(b,b)),1.)),0.,5.);diffuseColor.a=smoothstep(.42-far*.08,.62-far*.03,diffuseColor.a);if(diffuseColor.a<.04)discard;}`); }; m.customProgramCacheKey = () => 'twigs';
+}
 /** Leaf tints for the three broadleaf trees as they turn: bigleaf maple gold, orange and a browner one. They multiply green leaf pictures, so they go past 1. */
 const TURNED = [new THREE.Color(1.45, .82, .22), new THREE.Color(1.75, .72, .28), new THREE.Color(1.35, .78, .4)], BARK = [new THREE.Color('#5f584f'), new THREE.Color('#534b42'), new THREE.Color('#6d675d')];
 let twigs: THREE.CanvasTexture | undefined;
