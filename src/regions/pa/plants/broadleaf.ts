@@ -9,6 +9,12 @@ const V = THREE.Vector3;
 /** How big a card of leaves is to the twigs it covers, and how far the crown reaches from the trunk, to its height. That is about what the laser survey found in town, so that a tree is hardly stretched to fit its place, nor its leaves. */
 const HABIT = { maple: { size: 1.25, reach: .37 }, alder: { size: 1.05, reach: .3 }, cherry: { size: 1.1, reach: .43 } };
 export type Leafy = keyof typeof HABIT;
+/** Leaves out the cards that hardly touch the crown (fewer than two others within one and a half times their half width): such a card reads as a green disc hanging in the air beside the tree. `p` holds four corners a card, `ix` six entries; only `ix` changes. */
+export function attached(p: number[], ix: number[]) {
+  const n = p.length / 12, mid = (i: number, k: number) => (p[i * 12 + k] + p[i * 12 + 6 + k]) / 2, far = (i: number, j: number) => Math.hypot(mid(i, 0) - mid(j, 0), mid(i, 1) - mid(j, 1), mid(i, 2) - mid(j, 2)), keep: number[] = [];
+  for (let i = 0; i < n; i++) { const o = i * 12, r = Math.hypot(p[o] - p[o + 3], p[o + 1] - p[o + 4], p[o + 2] - p[o + 5]) * .75; let near = 0; for (let j = 0; j < n && near < 2; j++) if (j !== i && far(i, j) < r) near++; if (near > 1) keep.push(...ix.slice(i * 6, i * 6 + 6)); }
+  ix.splice(0, ix.length, ...keep);
+}
 export function inLeaf(kind: Leafy, seed: number): Bare {
   const H = HABIT[kind], b = bare(seed), R = new Rng(seed + 5), P = b.leaf.attributes.position, p: number[] = [], n: number[] = [], u: number[] = [], ix: number[] = [], slim = H.reach / b.cr, at = (i: number) => new V().fromBufferAttribute(P, i).multiply(new V(slim, 1, slim)), mid = new V(0, .56, 0); b.wood.scale(slim, 1, slim);
   for (let i = 0; i < P.count; i += 4) {
@@ -19,8 +25,9 @@ export function inLeaf(kind: Leafy, seed: number): Bare {
       for (const [e, g] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { p.push(c.x + (x.x * e + y.x * g) * w, c.y + (x.y * e + y.y * g) * w, c.z + (x.z * e + y.z * g) * w); n.push(m.x, m.y, m.z); u.push(e / 2 + .5, g / 2 + .5); } ix.push(o, o + 1, o + 2, o, o + 2, o + 3);
     }
   }
+  attached(p, ix);
   const leaf = new THREE.BufferGeometry(); leaf.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); leaf.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); leaf.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); leaf.setIndex(ix);
-  let top = 0; for (let i = 1; i < p.length; i += 3) top = Math.max(top, p[i]); const r: number[] = []; for (const g of [b.wood, leaf]) g.scale(1 / top, 1 / top, 1 / top); const q = leaf.attributes.position; for (let i = 0; i < q.count; i++) r.push(Math.hypot(q.getX(i), q.getZ(i))); r.sort((a, c) => a - c); return { wood: b.wood, leaf, cr: r[(r.length * .95) | 0] };
+  let top = 0; for (const i of ix) top = Math.max(top, p[i * 3 + 1]); const r: number[] = []; for (const g of [b.wood, leaf]) g.scale(1 / top, 1 / top, 1 / top); const q = leaf.attributes.position; for (const i of ix) r.push(Math.hypot(q.getX(i), q.getZ(i))); r.sort((a, c) => a - c); return { wood: b.wood, leaf, cr: r[(r.length * .95) | 0] };
 }
 let maple: THREE.Texture | undefined;
 /** For src/world/trees.ts: the tree at place `i` in its list (two maples with an alder between them, and the cherry), on the limbs wear() gives it in winter. */
