@@ -1,7 +1,6 @@
 {"about":"Small things of the grid south of downtown that the outlines in the street photos showed beside the carts and mailboxes: cones, trash cans, barrels and so on. Stood by tools/pa/make_yard.py.",
 "things":[
 ["cone",-1771.6,607.7,159],
-["woodpile",-1726.6,630.5,231],
 ["barrel",-1717.0,518.3,55,"#8a7a6a"],
 ["barrel",-1716.3,520.2,78,"#8a7a6a"],
 ["can",-1714.7,767.5,193,"#8d9294"],
@@ -70,7 +69,6 @@
 ["cone",-246.6,1292.3,74],
 ["cone",-246.4,1080.9,187],
 ["cone",-246.2,1291.3,84],
-["woodpile",-245.8,1030.5,49],
 ["cone",-187.1,916.9,175],
 ["deckbox",-175.2,1058.4,140,"#dcdcd4"],
 ["cone",-167.0,1209.2,81],
@@ -89,7 +87,6 @@
 ["can",17.0,1049.0,260,"#34373a"],
 ["pot",17.1,1048.5,256,"#a5583c"],
 ["can",23.9,1326.7,42,"#5f7f9f"],
-["ridemower",27.3,1199.7,4,"#2a2c2e"],
 ["lawnchair",29.8,296.9,221,"#6a4632"],
 ["cone",42.6,745.9,312],
 ["can",55.0,675.4,270,"#5f7f9f"],

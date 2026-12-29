@@ -67,3 +67,5 @@ export const currantPic = (bloom = false) => picture(clump(512, 101, hsl(92, 28,
 }));
 /** Small leaves without a colour of their own, for bushes that take theirs from a street photo. */
 export const palePic = () => picture(clump(512, 113, hsl(80, 5, 46, 0), 4, 150, (x, R, k) => { lit(x, R, k, 80, 6, 34, 78); ovalLeaf(x, R.r(17, 27), .6, 0); }));
+/** Garden evergreens that grow into trees: holly, laurel, old rhododendrons. Loose at the rim, so that a crown shows leaves and not round clumps. */
+export const laurelPic = () => picture(clump(512, 127, hsl(98, 34, 22, 0), 3, 84, (x, R, k) => { lit(x, R, k, 98, 34, 15, 37); ovalLeaf(x, R.r(28, 46), .5, 0); }));

@@ -3,7 +3,7 @@ One list for each area of town, tools/regions/openings/<area>.json, made by read
 The front door (BData.en) moves to where the photo has it, a shed's way in to its garage door. Run from the repository root after make_porches.py; safe to repeat.   python tools/pa/make_openings.py [area ...]"""
 import collections, glob, json, math, sys
 import numpy as np
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 
 GLASS, WHITE, DARK = '#4a5258', '#e6e3da', '#1d1f22'
 ROOFS = {      # roofs the lidar tools could not make out, from the photos: wings as in BData.r; DORMERS on them as in BData.dm
@@ -48,6 +48,25 @@ def calm(h, much=.2):
     c = [int(h[j:j + 2], 16) for j in (1, 3, 5)]; m = sum(c) / 3; k = 1 - much * min(1, max(0, (max(c) - min(c)) / max(c) - .12) / .15) if max(c) else 1; return '#' + ''.join(f'{round(m + (v - m) * k):02x}' for v in c)
 
 
+def gapes(col):
+    """Whether a garage was seen standing open: nothing but dark in it."""
+    words = (col or '').split('.'); hue = next((q for q in words if q[:1] == '#'), None); return max(int(hue[q:q + 2], 16) for q in (1, 3, 5)) < 0x30 if hue else 'black' in words
+
+
+def bay(b, a, u, nn, x, y, taken):
+    """How far in one can drive between x and y of a wall before the other side of the building, or before another open bay of it; None where that is hardly a step."""
+    P = Polygon(list(zip(b['p'][::2], b['p'][1::2]))).buffer(0); at = lambda s, o: (a[0] + u[0] * s - nn[0] * o, a[1] + u[1] * s - nn[1] * o)
+    for k in range(26, 5, -1):
+        q = Polygon([at(x, .02), at(y, .02), at(y, k / 4 + .12), at(x, k / 4 + .12)])
+        if q.difference(P).area < .05 * (y - x) and all(q.intersection(t).area < .02 for t in taken): taken.append(q); return k / 4
+
+
+def room(x, y, hi, far, b, frame):
+    """An open garage or carport: the wall is left out there, and one can look and walk in (O in facades.ts), with a frame round it."""
+    r = lambda *v: [round(q, 2) if isinstance(q, float) else q for q in v]; x, y, hi = float(x), float(y), float(hi); inside = '#' + ''.join(f'{round(int(b["c"][q:q + 2], 16) * .62 + 14):02x}' for q in (1, 3, 5))
+    return [r('O', x, y, 0, hi, inside, far, 1)] + [r('B', p, q, 0, h, frame, 'plaster', 0, .07) for p, q, h in ((x - .1, x, hi + .1), (y, y + .1, hi + .1))] + [r('B', x - .1, y + .1, hi, hi + .1, frame, 'plaster', 0, .07)]
+
+
 def draw(k, a, c, lo, hi, col, nw, nh, b, frame):
     """One opening as pieces of facades.ts."""
     r = lambda *v: [round(q, 2) if isinstance(q, float) else q for q in v]; w = c - a; own = b['c']; words = (col or '').split('.'); hue = next((q for q in words if q[:1] == '#'), None)
@@ -55,12 +74,12 @@ def draw(k, a, c, lo, hi, col, nw, nh, b, frame):
     if k == 'D':
         tone = hue or (own if 'wall' in words else WHITE); g = [1] if 'glass' in words or 'lit' in words else []; return [r('D', a, c, lo, hi, tone, *g)] if w < 1.35 else [r('D', a, a + w / 2 - .03, lo, hi, tone, *g), r('D', a + w / 2 + .03, c, lo, hi, tone, *g)]
     if k == 'G':
-        if hue == '#26282b' or hue is None and 'black' in words: return [r('P', a, c, lo, hi, DARK, 'stucco', .035)] + [r('B', x, y, lo, h, frame, 'plaster', 0, .07) for x, y, h in ((a - .1, a, hi + .1), (c, c + .1, hi + .1))] + [r('B', a - .1, c + .1, hi, hi + .1, frame, 'plaster', 0, .07)]
+        if gapes(col): return [r('P', a, c, lo, hi, DARK, 'stucco', .035)] + [r('B', x, y, lo, h, frame, 'plaster', 0, .07) for x, y, h in ((a - .1, a, hi + .1), (c, c + .1, hi + .1))] + [r('B', a - .1, c + .1, hi, hi + .1, frame, 'plaster', 0, .07)]
         if 'glass' in words: return [r('W', a, c, lo, hi, frame, max(2, round(w / .8)), 4, GLASS)]
         return [r('U', a, c, lo, hi, hue or (own if 'wall' in words else WHITE), max(1, round(w / 1.2)), 4 if hi - lo < 2.9 else 5, int('lit' in words))]
     if k == 'S': return [r('B', a, c, lo, hi, hue or '#26282b', 'planks', 0, .05)]
     if k == 'C': m, t = STUFF.get(words[0], ('stucco', own) if words[0] == 'wall' else ('stucco', hue) if hue in (WHITE, own) else ('brick', hue or '#96705f')); return [r('B', a, c, min(lo, 0.) if lo < .5 else lo, hi, t, m, 0, .45)]
-    if k == 'R': return [r('T', a, c, max(0., lo) if lo > .3 else 0., hi, '#8f8c86', 1)] if words[0] == 'stone' and c - a > .4 else [r('P', a, c, 0 if lo < .4 else lo, hi, *((hue, 'siding') if hue else STUFF.get(words[0], STUFF['brick'])[::-1]), .025)]
+    if k == 'R': return [r('T', a, c, max(0., lo) if lo > .3 else 0., hi, '#8f8c86', 1)] if words[0] == 'stone' and c - a > .4 else [r('P', a, c, 0 if lo < .4 else lo, hi, *((hue, words[1] if len(words) > 1 else 'siding') if hue else STUFF.get(words[0], STUFF['brick'])[::-1]), .025)]
     if k == 'B': return [r('P', a, c, 0 if lo < .2 else lo, hi, hue or '#8a5f3d', 'planks' if hue in ('#6b4a34', '#8a5f3d') else 'plaster', .04)]
     if k == 'L': return [r('B', a - .06, a + .06, lo - .12, lo + .12, '#2b2d30', 'metal', 0, .16)]
     if k == 'A': return [r('B', a, c, lo, hi, '#c9c9c2', 'metal', 0, .28)]
@@ -72,6 +91,7 @@ def main():
     M = json.load(open('public/data-pa/world.json', encoding='utf8')); H = np.fromfile('public/data-pa/terrain.bin', '<u2').reshape(M['h'], M['w'])
     def ground(x, z): a, c = (x - M['x0']) / M['cell'], (z - M['z0']) / M['cell']; i, j = int(a), int(c); p, q = a - i, c - j; h = H[j:j + 2, i:i + 2] * M['hs'] + M['hmin']; return float((h[0, 0] * (1 - p) + h[0, 1] * p) * (1 - q) + (h[1, 0] * (1 - p) + h[1, 1] * p) * q)
     J = [json.load(open(f'tools/regions/openings/{a}.json', encoding='utf8')) for a in sys.argv[1:] if a[0] != '-'] if len(sys.argv) > 1 else [json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('tools/regions/openings/*.json'))]; n = collections.Counter(); LOST = []; W = collections.defaultdict(dict); K = {}; WAY = collections.defaultdict(dict)      # the wall and place where somebody saw the way in
+    POSTS = {i for j in J for i in j.get('posts', [])}      # roofs on posts with nothing under them, seen in a photo
     for i, k, e, *q in json.load(open('tools/regions/pa-porches.json', encoding='utf8'))['found']:
         if k in 'HPQF': WAY[i] = {e: (q[0] - 1.3, q[0] + 1.3) if k == 'H' else q[:2]}
     for j in J:
@@ -85,6 +105,7 @@ def main():
         for b in c.get('b', []):
             i = b['i']
             if str(i) in K and not b.get('fa') and not b.get('mo'): t = K[str(i)]; b['c'] = calm(t['c']) if 'c' in t else b['c']; PAINT.update({str(i): b['c']} if 'c' in t else {}); b.update({'tr': t['f']} if t.get('f') else {}); m = {'brick': {'mt': 'brick'}, 'stucco': {'sd': 2}, 'up': {'sd': 1}}.get(t.get('m'), {}); b.update(m); b.pop('mt', None) if 'sd' in m else None; CLAD[str(i)] = [b['mt'], b['c']] if b.get('mt') else b['sd'] if 'sd' in m or str(i) in CLAD else None; n['buildings in their colour'] += 1
+            if i in POSTS: b['s'] = 'canopy'; [b.pop(q, None) for q in ('op', 'en', 'po', 'dc')]; n['roofs on posts'] += 1; continue      # a carport with no walls at all
             if i not in W or b.get('fa') or b.get('mo') or b.get('gh') or b['s'] not in ('house', 'shed'): b.pop('op', None) if i in W else None; continue
             for q in ('dc', 'op'): b.pop(q, None)
             m = len(b['p']) // 2; frame = K.get(str(i), {}).get('f', WHITE); home = b['s'] == 'house'; V = {e: v for e, v in W[i].items() if e < m and wall(b, e)[3] >= .9}; en = b.get('en') or []; main_ = next((q for q in en if q[4]), en[0] if en else None)
@@ -123,7 +144,7 @@ def main():
                 for r in b['r']['r'] if b['r']['t'] == 'g' else []:
                     c_, s_ = math.cos(r[4]), math.sin(r[4]); eave = max(b['e'], r[7] if len(r) > 7 else 0); k = 1 if c_ * nn[0] + s_ * nn[1] > 0 else -1; x, z = r[0] + k * c_ * r[2] / 2 - a[0], r[1] + k * s_ * r[2] / 2 - a[1]
                     if r[6] == 1 and i not in FITTED and k * (c_ * nn[0] + s_ * nn[1]) > .97 and -1 < -(x * nn[0] + z * nn[1]) < 2.5 and any(p[0] == 'W' and p[3] > 2.8 and p[4] > eave + up + .35 and abs((p[1] + p[2]) / 2 - x * u[0] - z * u[1]) < r[3] * .3 for p in v['o']): r[6] = 0; n['hips that are gables'] += 1
-            op = {}
+            op = {}; BAYS = []
             for e, v in sorted(V.items()):
                 a, u, nn, L = wall(b, e); base = sorted(ground(a[0] + u[0] * L * (k + .5) / 9 + nn[0], a[1] + u[1] * L * (k + .5) / 9 + nn[1]) for k in range(9))[4]; deep = collections.defaultdict(list); up = b['g'] - base; F = faces(b, e)
                 high = lambda q: up + max([b['e'] - (.04 if b['r']['t'] == 'g' and b['s'] == 'house' else -.12)] + [f(q) for d, x, y, f in F if d < .12 and x - .1 < q < y + .1])
@@ -139,7 +160,7 @@ def main():
                     top = high
                     k, x, y, lo, hi, col, nw, nh = (p + [0, 0])[:8]; col = col or None; rec = po and e == po[0] and po[1] < (x + y) / 2 < po[2] and (lo + hi) / 2 < 2.5 + max(0, main_ and up or 0) and k in 'WDPGSBRL'
                     d = po[3] if rec else 0; E = v['eye']; push = lambda d: (lambda t: (E[0] + (x - E[0]) * t, E[0] + (y - E[0]) * t, E[2] + (lo - E[2]) * t, E[2] + (hi - E[2]) * t))((E[1] + d) / E[1])
-                    if k in 'WDP' and not rec and hi > min(top(x + .05), top(y - .05)) + .15:       # on a gable or a higher part that stands back from the wall
+                    if k in 'WDPS' and not rec and hi > min(top(x + .05), top(y - .05)) + .15:       # on a gable or a higher part that stands back from the wall
                         rim = min(top(x + .05), top(y - .05))
                         for g, f0, f1, hf in F:
                             q = push(g)
@@ -172,6 +193,7 @@ def main():
                         q = b['en'][0]; at = (q[0] - a[0]) * u[0] + (q[1] - a[1]) * u[1]; cut = [(x, min(y, at - .6)), (max(x, at + .6), y)] if x < at + .6 and y > at - .6 else [(x, y)]
                     else: cut = [(x, y)]
                     for x, y in cut:
+                        if k == 'G' and not d and lo < .35 and gapes(col) and (far := bay(b, a, u, nn, x, y, BAYS)): deep[d].extend(room(x, y, hi, far, b, frame)); n['garages and carports that stand open'] += 1; continue
                         if y - x > .12: deep[d].extend(draw(k, float(x), float(y), float(lo), float(hi), col, nw, nh, b, frame))
                     n[k] += 1
                 for P in deep.values():      # two windows moved onto one narrow end

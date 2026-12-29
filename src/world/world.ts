@@ -1,4 +1,5 @@
 /** Streams the city in 128 m chunks around the player: near chunks carry colliders and detail, far chunks are light. */
+import { hedges } from '../regions/pa/facades';
 import { planted, shrubs, yardBushes } from '../regions/pa/plants/shrubs';
 import { texName } from '../regions/pa/surfaces';
 import { TRAILERS } from '../regions/pa/trailers';
@@ -138,7 +139,7 @@ export class World {
     const tr = q.data.t ?? [], it = new Float32Array(tr.length / 5 * 7); for (let i = 0, j = 0; i < tr.length; i += 5, j += 7) it.set([tr[i], this.T.at(tr[i], tr[i + 1]) - .05, tr[i + 1], tr[i + 2] > 38 ? 38 + (tr[i + 2] - 38) * .25 : tr[i + 2], tr[i + 3], tr[i + 4], (hash(tr[i] * 10 | 0, tr[i + 1] * 10 | 0) * 97) | 0], j); if (REGION.live) keepClear(it, q.data.r); this.trees.items.set(k, it);
     const by: Record<string, number[]> = {}; for (const p of q.data.p ?? []) if (this.pools[p[0]]) { const s = this.lifted.has(pid(p[0], Math.fround(p[1]), Math.fround(p[2]))) ? 0 : p[6] ? p[6] : p[0] === 'bench' || p[0] === 'signal' || p[0] === 'nameplate' || p[0] === 'signpost' ? 1 : .97 + hash(p[1] | 0, p[2] | 0) * .06; (by[p[0]] ??= []).push(p[1], p[5] ?? this.T.at(p[1], p[2]), p[2], p[3], s, ...tint(p[4])); } for (const n in this.pools) if (by[n]) this.pools[n].items.set(k, new Float32Array(by[n])); else this.pools[n].items.delete(k);
     for (let t = 0; t < 5; t++) { const a: number[] = []; for (let i = 0; i < q.scatter.length; i += 5) if (q.scatter[i] === t) a.push(q.scatter[i + 1], this.T.at(q.scatter[i + 1], q.scatter[i + 2]) - .04, q.scatter[i + 2], q.scatter[i + 4], q.scatter[i + 3], 1, 1, 1); if (a.length) this.scatter[t].items.set(k, new Float32Array(a)); else this.scatter[t].items.delete(k); }
-    this.bushes.forEach((b, t) => { const a = planted(q.data.bu, t, (x, z) => this.T.at(x, z)); if (a.length) b.items.set(k, new Float32Array(a)); else b.items.delete(k); }); // PA-Vacation: bushes of front yards
+    const bu = [...q.data.bu ?? [], ...hedges(q.data.b)]; this.bushes.forEach((b, t) => { const a = planted(bu, t, (x, z) => this.T.at(x, z)); if (a.length) b.items.set(k, new Float32Array(a)); else b.items.delete(k); }); // PA-Vacation: bushes of front yards
     if (q.near) { if (this.hurry || this.dist(c.cx, c.cz, this.at.x, this.at.z) < 30) this.collide(c); else this.owed.push({ c, part: 0 }); } this.onChunk?.(c, q.near);
   }
   /** part: 0 the ground, 1 the buildings, 2 trees, props and fences; all of it when left out. */

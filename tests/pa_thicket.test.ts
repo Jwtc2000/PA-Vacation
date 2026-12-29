@@ -35,10 +35,13 @@ export function brushBendsAwayFromTheCameraAndPlayer() {
 }
 
 const y = readFileSync('public/data-pa/garden.bin'), beds = unpack(y.buffer.slice(y.byteOffset, y.byteOffset + y.byteLength) as ArrayBuffer, BED), YARDS: Record<string, number[]> = JSON.parse(readFileSync('tools/regions/pa-yards.json', 'utf8'));
-/** Shrubs stand where the photos show plants, and hardly ever where they show a fence, a car or open ground. */
+/** Bushes drawn one by one from the street photos (`bu`), which took the place of many shrubs of the air survey: by 8 m square. */
+const DRAWN = new Map<string, number[][]>(); for (const c of chunks) for (const q of c.bu ?? []) { const k = `${Math.floor(q[0] / 8)},${Math.floor(q[1] / 8)}`; if (!DRAWN.has(k)) DRAWN.set(k, []); DRAWN.get(k)!.push(q); }
+const drawn = (x: number, z: number) => { for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const q of DRAWN.get(`${Math.floor(x / 8) + i},${Math.floor(z / 8) + j}`) ?? []) if (Math.hypot(q[0] - x, q[1] - z) < Math.max(q[3] / 2, .8)) return true; return false; };
+/** Shrubs of either kind stand where the photos show plants, and hardly ever where they show a fence, a car or open ground. */
 export function gardensFollowThePhotos() {
-  const part = (k: string) => { const q = YARDS[k]; let n = 0; for (let i = 0; i < q.length; i += 2) if (tall(beds, q[i] + .5, q[i + 1] + .5)) n++; return n / (q.length / 2); };
-  const p = part('plants'), f = part('fence'), v = part('vehicle'), o = part('none of these'); assert.ok(p > .25, `${p} of the plants`); assert.ok(f < .1 && v < .1 && o < .1, `${f} ${v} ${o}`); let n = 0; for (const h of beds.v) if (h) n++; assert.ok(n > 50000 && n < 300000); return `${Math.round(p * 100)}% of the plants, ${n} squares`;
+  const part = (k: string) => { const q = YARDS[k]; let n = 0; for (let i = 0; i < q.length; i += 2) if (tall(beds, q[i] + .5, q[i + 1] + .5) || drawn(q[i] + .5, q[i + 1] + .5)) n++; return n / (q.length / 2); };
+  const p = part('plants'), f = part('fence'), v = part('vehicle'), o = part('none of these'); assert.ok(p > .3, `${p} of the plants`); assert.ok(f < .1 && v < .1 && o < .1, `${f} ${v} ${o}`); let n = 0; for (const h of beds.v) if (h) n++; assert.ok(n > 50000 && n < 300000); return `${Math.round(p * 100)}% of the plants, ${n} squares`;
 }
 export function noShrubInAStreetOrADoorway() {
   let street = 0, door = 0; for (const c of chunks) { for (const r of c.r ?? []) for (let i = 0; i < r.p.length; i += 2) if (tall(beds, r.p[i], r.p[i + 1])) street++; for (const q of c.b ?? []) for (const e of q.en ?? []) if (tall(beds, e[0] + e[2] * 1.5, e[1] + e[3] * 1.5)) door++; }
