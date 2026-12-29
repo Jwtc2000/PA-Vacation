@@ -130,6 +130,11 @@ def main():
                 stair = next((q[3] for q in v['o'] if q[0] == 'D' and .9 < q[3] < 2.9 and po[1] < (q[1] + q[2]) / 2 < po[2]), 0) if po and e == po[0] else 0      # a porch at the top of a flight of steps, which stands at the ground here: all that is on it comes down with it
                 for p in v['o']:
                     if p is skip: continue
+                    if p[0] == 'Y':      # the triangle of each gable end over this wall, in its own colour
+                        for g, f0, f1, hf in F:
+                            lo, hi = hf(f0) + up, hf((f0 + f1) / 2) + up
+                            if g < 1.5 and hi - lo > .5 and abs(hf((3 * f0 + f1) / 4) + up - (lo + hi) / 2) < .05: d = 0 if g < .12 else g; words = p[5].split('.'); deep[d].insert(0, ['Y', round(f0 + .03, 2), round(f1 - .03, 2), round(lo + .03, 2), round(hi - .03, 2), words[0], round((f0 + f1) / 2, 2), words[1] if len(words) > 1 else 'siding', .05]); n['gables in their own colour'] += 1
+                        continue
                     if stair and p[0] in 'WDP' and p[3] > stair - .2 and p[4] < stair + 2.9 and po[1] < (p[1] + p[2]) / 2 < po[2]: p = [*p[:3], round(p[3] - stair, 2), round(p[4] - stair, 2), *p[5:]]; n['brought down with their porch'] += 1
                     top = high
                     k, x, y, lo, hi, col, nw, nh = (p + [0, 0])[:8]; col = col or None; rec = po and e == po[0] and po[1] < (x + y) / 2 < po[2] and (lo + hi) / 2 < 2.5 + max(0, main_ and up or 0) and k in 'WDPGSBRL'

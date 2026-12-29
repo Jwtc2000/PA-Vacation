@@ -6,8 +6,8 @@ import { ARCH, HALF, RAIL, TUNNELS, beside, plan, tidy } from '../src/regions/pa
 import { signs } from '../src/regions/pa/ridgesigns';
 import { Terrain, type Relief } from '../src/world/types';
 const O = 'public/data-pa/', J = (f: string) => JSON.parse(fs.readFileSync(O + f, 'utf8')), B = (f: string) => readGrid(fs.readFileSync(O + f)), ok = (c: unknown, m: string) => { if (!c) throw new Error(m); };
-const M = J('world.json'), T = new Terrain(M, B('terrain.bin'), B('outer.bin'), { at: () => 0 } as unknown as Relief, new Patch(M.ridge, B('ridge.bin'))), W = J('roads_wide.json') as { e: [number, number, number[]][]; a: { p: number[] }[]; ridge: { e: number } };
-const roads = W.e.slice(W.ridge.e).map(e => e[2]), lots = W.a.map(a => a.p), P = plan((x, z) => T.at(x, z), roads, lots);
+const M = J('world.json'), T = new Terrain(M, B('terrain.bin'), B('outer.bin'), { at: () => 0 } as unknown as Relief, new Patch(M.ridge, B('ridge.bin'))), W = J('roads_wide.json') as { e: [number, number, number[]][]; a: { p: number[] }[]; ridge: { e: number; to?: number } };
+const roads = W.e.slice(W.ridge.e, W.ridge.to).map(e => e[2]), lots = W.a.map(a => a.p), P = plan((x, z) => T.at(x, z), roads, lots);
 const off = (x: number, z: number) => { let b = 1e9; for (const p of roads) for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], t = Math.max(0, Math.min(1, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); b = Math.min(b, Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t)); } return b; };
 
 export function threeTunnelsUnderRealHills() {

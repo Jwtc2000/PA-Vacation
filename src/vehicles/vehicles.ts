@@ -25,6 +25,7 @@ import { trails } from './trail';
 import { Shove, type Loose, type Parked } from '../regions/pa/shove';
 import { inTheWay } from '../regions/pa/bash/lot';
 import { ease, under } from '../regions/pa/slick';
+import { cutAt } from '../regions/pa/backroads/roads';
 import { climbs, heavy, specOf } from '../regions/pa/power';
 import { Mix, kindOf } from '../regions/pa/traffic';
 import { deadEnds } from '../regions/pa/deadends';
@@ -72,7 +73,8 @@ export class Vehicles {
     const S = this.RB.scooter, B = this.RB.bike; this.sPool = new Pool(G.scene, [{ g: S.g, m: S.m }], 60, 28, true, true); this.sFar = new Pool(G.scene, [{ g: S.lod!, m: S.m }], 120, 120, true, true, 28); this.bPool = new Pool(G.scene, [{ g: B.g, m: B.m }], 40, 18, true, true); this.bFar = new Pool(G.scene, [{ g: B.lod!, m: B.m }], 160, 90, false, true, 18);
   }
   /** Joins the streets of the surrounding city to the campus network where they meet, and gives each of them a sidewalk to walk on. */
-  private city(n: { car: { n: number[]; e: NavEdge[] }; ped: { n: number[]; e: NavEdge[] } }, o: { n: number[]; e: [number, number, number[], number, number, string, number, number, number[]?][] }, walks = true) {
+  private city(n: { car: { n: number[]; e: NavEdge[] }; ped: { n: number[]; e: NavEdge[] } }, o: { n: number[]; e: [number, number, number[], number, number, string, number, number, number[]?][]; back?: { cut: [number, number, number] } }, walks = true) {
+    if (o.back) o.e = cutAt(o.e, o.back.cut); // PA-Vacation: Little River Road meets the mountain road between two of its junctions
     const k = (x: number, z: number) => Math.round(x * 2) + '_' + Math.round(z * 2), at = new Map<string, number>(), N = n.car.n; for (let i = 0; i < N.length; i += 2) for (const [a, b] of [[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]]) at.set(k(N[i] + a, N[i + 1] + b), i / 2);
     const id: number[] = []; for (let i = 0; i < o.n.length; i += 2) { let m = at.get(k(o.n[i], o.n[i + 1])); if (m === undefined) { m = N.length / 2; N.push(o.n[i], o.n[i + 1]); } id.push(m); }
     const have = new Set(n.car.e.map(e => Math.min(e.a, e.b) + '_' + Math.max(e.a, e.b))), P = n.ped, pid = new Map<number, number>(), foot = (i: number) => { let p = pid.get(i); if (p === undefined) { p = P.n.length / 2; P.n.push(N[i * 2], N[i * 2 + 1]); pid.set(i, p); } return p; };
@@ -167,7 +169,7 @@ export class Vehicles {
     const p = G.player.p; let best = 2.6, r: { label: string; go: () => void } | null = null; const D = (x: number, z: number, y: number, w = 0) => Math.abs(y - p.y) < 2.2 ? Math.hypot(x - p.x, z - p.z) - w : 99;
     for (const [k, l] of this.scooters) for (const s of l) if (!s.gone) { const d = D(s.x, s.z, s.y); if (d < best && d < 1.7) { best = d; r = { label: 'Ride the Lemon scooter', go: () => { s.gone = true; this.syncSmall(k); this.enter('scooter', '#f2d31b', s.x, s.z, s.rot); } }; } }
     for (const [k, l] of this.bikes) for (const s of l) if (!s.gone) { const d = D(s.x, s.z, s.y); if (d < best - .3 && d < 1.3) { best = d; r = { label: 'Ride the bike', go: () => { s.gone = true; this.syncSmall(k); this.enter('bike', '#3f6f8f', s.x, s.z, s.rot); } }; } }
-    const small = !!r, c = this.taking?.beside() ?? this.parkedNear(p.x, p.z, 3.6); { if (c && !r && Math.abs(c.y - p.y) < 2.2) { const spec = CARS[c.type], own = (c as { own?: string }).own; r = { label: own === 'jerimiah' ? `Drive Jerimiah's ${spec.name}` : own ? `Drive your ${spec.name}` : `Drive the ${spec.name}`, go: () => { this.takeParked(c); if (!own) emit('crime', { k: 'steal', x: c.x, z: c.z }); this.owned = own; this.enter(c.type, spec.paint ? PAINT[c.color] : '#ffffff', c.x, c.z, c.rot); } }; } }
+    const small = !!r, c = this.taking?.beside() ?? this.parkedNear(p.x, p.z, 3.6); { if (c && !r && Math.abs(c.y - p.y) < 2.2) { const spec = CARS[c.type], own = (c as { own?: string }).own; r = { label: own === 'jerimiah' ? `Drive Jerimiah's ${spec.name}` : c.type === 'dirtbike' ? 'Ride the dirt bike' : own ? `Drive your ${spec.name}` : `Drive the ${spec.name}`, go: () => { this.takeParked(c); if (!own) emit('crime', { k: 'steal', x: c.x, z: c.z }); this.owned = own; this.enter(c.type, spec.paint ? PAINT[c.color] : '#ffffff', c.x, c.z, c.rot); } }; } }
     return this.taking && !small ? this.taking.offer(r, r && c as Parked) : r;
   }
   /** The skateboard: src/skate/play.ts. */ nu = new Play(); /** Cars: see drive.ts. */ dr = new Drive(); private flip = new Flip(); private up = new THREE.Vector3(); private pitch = 0; private jumped = false;

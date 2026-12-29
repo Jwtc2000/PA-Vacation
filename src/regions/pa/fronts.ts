@@ -66,9 +66,9 @@ export function porch(b: BData, g: Geo, col: Col | null, near: boolean, floor: n
   if (!b.po) return; const [e, s0, s1, d, kind] = b.po, { ax, az, ux, uz, nx, nz, L } = wall(b, e);
   stand(b, g, col, near, { at: (s, o) => [ax + ux * s - nx * o, az + uz * s - nz * o], ux, uz, s0, s1, d, l: s0 < .01, r: s1 > L - .01, kind, door: doorAt(b) }, floor, under, ground);
 }
-/** A porch that stands out from the wall under a roof of its own (tools/pa/photo_porches.py): edge of the outline, from and to in metres along it, how far out, 0 to 3 as for Porch or 4 closed in with walls,
+/** A porch that stands out from the wall under a roof of its own (tools/pa/photo_porches.py): edge of the outline, from and to in metres along it, how far out, 0 to 3 as for Porch, 4 closed in with walls or 5 a bay window,
  *  roof 0 gable, 1 slope, 2 slope with slanted ends, 3 none, and how high the roof rises. */
-export type Front = [number, number, number, number, 0 | 1 | 2 | 3 | 4, 0 | 1 | 2 | 3, number];
+export type Front = [number, number, number, number, 0 | 1 | 2 | 3 | 4 | 5, 0 | 1 | 2 | 3, number];
 /** The porch in front of a place on a wall. */
 export const inFront = (b: BData, e: number, s: number) => b.pf?.find(q => q[0] === e && s > q[1] + .3 && s < q[2] - .3);
 /** Its floor from above. */
@@ -79,7 +79,13 @@ export function frontPorch(b: BData, q: Front, g: Geo, col: Col | null, near: bo
   floor = Math.max(floor, ground(...at(mid, 1)) + .03); const way = b.en?.find(w => { const t = (w[0] - ax) * ux + (w[1] - az) * uz; return Math.abs((w[0] - ax) * nx + (w[1] - az) * nz) < .4 && t > s0 + .3 && t < s1 - .3; }), door = way ? (way[0] - ax) * ux + (way[1] - az) * uz : null, c = parseInt(b.c.slice(1), 16), paint: V3 = [c >> 16, (c >> 8) & 255, c & 255], clad = () => g.set(P(b.sd === 2 ? 'stucco' : 'siding'), paint);
   // under an eave the slope goes on where the house's own roof ends; otherwise it leans on the wall
   const low = roof === 1 || roof === 2, ends = over(...at(mid, -.3)) < eave + .6, from = low && ends && eave - floor < 3.2 ? .4 : 0, hi = from ? eave - .2 : floor + 2.62 + rise, lo = low ? Math.min(floor + 2.62, hi - (D - from) * .12) : Math.min(floor + 2.62, eave), under = lo - .2, trim = WHITE;
-  stand(b, g, col, near, { at: (s, o) => at(s, D - o), ux, uz, s0, s1, d: D, l: true, r: true, kind, door }, floor, under, ground, roof === 3);
+  if (kind !== 5) stand(b, g, col, near, { at: (s, o) => at(s, D - o), ux, uz, s0, s1, d: D, l: true, r: true, kind, door }, floor, under, ground, roof === 3);
+  if (kind === 5) { // a bay window: windows on three sides over a wall down to the ground
+    const y = Math.min(ground(...at(s0, D)), ground(...at(s1, D))) - .3, x = at(mid, D / 2), n = Math.max(1, Math.round((W - .3) / 1.05)), w = (W - .3) / n; clad(); g.box(x[0], y, x[1], W, lo - y, D, ux, uz); col?.box(x[0], y, x[1], W, lo - y, D, ux, uz);
+    const light = (a: V3, c: V3, X: number, Z: number, len: number) => { g.set(P('plaster'), trim); g.box((a[0] + c[0]) / 2, a[1] - .08, (a[2] + c[2]) / 2, side(X) ? len + .16 : .07, c[1] - a[1] + .16, side(X) ? .07 : len + .16, ux, uz, true); g.set(GLASS, [54, 60, 64], len, 1.3, 1.7); g.wall(a[0] + X * .045, a[2] + Z * .045, c[0] + X * .045, c[2] + Z * .045, a[1], c[1], X, Z, a[1]); }, side = (X: number) => X === nx;
+    const y0 = floor + .7, y1 = Math.min(lo - .22, y0 + 1.45); for (let i = 0; i < n; i++) light(p(s0 + .15 + i * w + .08, D, y0), p(s0 + .15 + (i + 1) * w - .08, D, y1), nx, nz, w - .16);
+    if (D > .5) { light(p(s0, .12, y0), p(s0, D - .12, y1), -ux, -uz, D - .24); light(p(s1, D - .12, y0), p(s1, .12, y1), ux, uz, D - .24); }
+  }
   if (kind === 4) { // walls round it, with a way in
     const w = (s: number, o: number, y0: number, y1: number, len: number, dep: number) => { const [x, z] = at(s, o); clad(); g.box(x, y0, z, len, y1 - y0, dep, ux, uz); col?.box(x, y0, z, len, y1 - y0, dep, ux, uz); }, y = floor - .05, a = Math.max(s0 + .15, (door ?? mid) - .55), z = Math.min(s1 - .15, (door ?? mid) + .55);
     w(s0 + .06, D / 2, y, lo, .12, D); w(s1 - .06, D / 2, y, lo, .12, D); if (a - s0 > .2) w((s0 + a) / 2, D - .06, y, lo, a - s0, .12); if (s1 - z > .2) w((s1 + z) / 2, D - .06, y, lo, s1 - z, .12); w((a + z) / 2, D - .06, floor + 2.1, lo, z - a, .12);
