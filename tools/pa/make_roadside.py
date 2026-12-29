@@ -7,9 +7,9 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from roadside_kit import Line, Plan
-import roadside_beach, roadside_ferry, roadside_marine, roadside_pier, roadside_pierlot, roadside_spit, roadside_trail, roadside_west, roadside_westend
+import roadside_beach, roadside_ferry, roadside_marine, roadside_pier, roadside_pierlot, roadside_railroad, roadside_spit, roadside_trail, roadside_west, roadside_westend
 from shared_lists import save
-D = 'public/data-pa'; GONE = (110, 111, 417, 3139494, 3333706, 2015, 2016, 3363999, 3120754, 3330490, 3318778, 3133651); USE = {277: 'open shelter', 479: 'wine bar'}; NAMES = {479: 'Fern Wine Bar'}; LOOK = {1522: dict(s='shed', c='#9d978a', rc='#8f918e'), 8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735'), 1988: dict(c='#a98f66'), 4963: dict(s='industrial', c='#a3aca6', rc='#8d9692'), 4781: dict(c='#cfccc2'), 4163: dict(c='#7c8782', rc='#8b8f8c'), 3647133: dict(c='#85827b'), 4859: dict(c='#7f9184'), 4586: dict(c='#9c9f9d', rc='#6f7374'), 4710: dict(s='industrial'), 1340: dict(c='#8a9093', rc='#47484a')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
+D = 'public/data-pa'; GONE = (110, 111, 417, 3139494, 3333706, 2015, 2016, 3363999, 3120754, 3330490, 3318778, 3133651, 3019588); USE = {277: 'open shelter', 479: 'wine bar'}; NAMES = {479: 'Fern Wine Bar', 1235: 'Ferry Tickets', 1236: 'Victoria Ferry Hall'}; LOOK = {1522: dict(s='shed', c='#9d978a', rc='#8f918e'), 8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735'), 1988: dict(c='#a98f66'), 4963: dict(s='industrial', c='#a3aca6', rc='#8d9692'), 4781: dict(c='#cfccc2'), 4163: dict(c='#7c8782', rc='#8b8f8c'), 3647133: dict(c='#85827b'), 4859: dict(c='#7f9184'), 4586: dict(c='#9c9f9d', rc='#6f7374'), 4710: dict(s='industrial'), 1340: dict(c='#8a9093', rc='#47484a')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
 R = Plan(D); touched = set()
 def trail():
     "The middle of the waterfront trail from the hotel to the east edge of the map, out of the map squares."
@@ -278,7 +278,7 @@ def strip(p, kinds):
     K, on = within(p)
     for k in K:
         c = R.chunk(*k); keep = [q for q in c.get('p', []) if q[0] not in kinds or not on(q[1], q[2])]
-        if len(keep) != len(c.get('p', [])): c['p'] = keep; touched.add(k)
+        if len(keep) != len(c.get('p', [])): UNSIGNED.update((q[1], q[2]) for q in c['p'] if q[0] == 'signpost' and q not in keep); c['p'] = keep; touched.add(k)
 def unbridge(x0, z0, x1, z1):
     "A footbridge of the map inside a frame goes, where a gangway is modelled by hand."
     for k in within((x0, z0, x1, z0, x1, z1, x0, z1))[0]:
@@ -289,7 +289,7 @@ def relot(p, lines, cars):
     K, on = within(p)
     for k in K:
         c = R.chunk(*k); x0, z0 = k[0] * 128, k[1] * 128
-        for e, new in (('l', [[round(x - math.cos(t) * -1.325, 2), round(z - math.sin(t) * 1.325, 2), t, 0] for x, z, t in lines if x0 - 3 < x < x0 + 131 and z0 - 3 < z < z0 + 131]), ('v', [[x, z, round(t, 2), m] for x, z, t, m in cars if (math.floor(x / 128), math.floor(z / 128)) == k])):
+        for e, new in (('l', [[round(x - math.cos(t) * -1.325, 2), round(z - math.sin(t) * 1.325, 2), t, 0] for x, z, t in lines if x0 - 3 < x < x0 + 131 and z0 - 3 < z < z0 + 131]), ('v', [[x, z, round(t, 2), m, *([None, *own] if own else [])] for x, z, t, m, *own in cars if (math.floor(x / 128), math.floor(z / 128)) == k])):
             v = [q for q in c.get(e, []) if not on(q[0], q[1])] + new
             if v != c.get(e, []): c[e] = v; touched.add(k)
 def rewalk(p, kind):
@@ -302,6 +302,30 @@ def rewalk(p, kind):
             if not l or r['k'] == kind or l.intersection(S).length < .5: out.append(r); continue
             for g, to in ((l.difference(S), r['k']), (l.intersection(S), kind)): out += [{**r, 'k': to, 'p': [round(v, 2) for q in m.coords for v in q]} for m in getattr(g, 'geoms', [g]) if m.geom_type == 'LineString' and m.length > .4 and to]
         if len(out) != len(c.get('r', [])) or any(a is not b for a, b in zip(out, c.get('r', []))): c['r'] = out; touched.add(k)
+def unfenced(p):
+    "The map's fences with their middle inside corners go, where the photos show another one."
+    K, on = within(p)
+    for k in K:
+        c = R.chunk(*k); keep = [q for q in c.get('w', []) if not on(sum(q['p'][::2]) / len(q['p'][::2]), sum(q['p'][1::2]) / len(q['p'][1::2]))]
+        if len(keep) != len(c.get('w', [])): c['w'] = keep; touched.add(k)
+def mown(p, h=0):
+    "Brush of the lidar inside map corners goes, where the photos show an open bed, or is this many metres high."
+    head, X0, Z0, v = brush(); K, on = within(p); x0, x1, z0, z1 = box(p); n = 0
+    for j in range(int(z0 - Z0) // 2 - 1, int(z1 - Z0) // 2 + 2):
+        for i in range(int(x0 - X0) // 2 - 1, int(x1 - X0) // 2 + 2):
+            if v[j, i] != round(h * 4) and on(X0 + i * 2 + 1, Z0 + j * 2 + 1): v[j, i] = round(h * 4); n += 1
+    if n: unbrush(head, v)
+    print(n, 'squares of brush set')
+def unpath(p, kinds):
+    "The part of the map's footpaths and trails that lies inside corners goes, where the photos show a whole sidewalk that the ground areas draw."
+    S = Polygon(list(zip(p[::2], p[1::2])))
+    for k in within(p)[0]:
+        c = R.chunk(*k); out = []
+        for r in c.get('r', []):
+            l = LineString(list(zip(r['p'][::2], r['p'][1::2]))) if r['c'] in kinds and len(r['p']) > 3 else None
+            if not l or l.intersection(S).length < .3: out.append(r); continue
+            out += [{**r, 'p': [round(v, 2) for q in m.coords for v in q]} for m in getattr(l.difference(S), 'geoms', [l.difference(S)]) if m.geom_type == 'LineString' and m.length > .4]; touched.add(k)
+        c['r'] = out
 def strollers(L, a, b, lo, hi, to):
     "The ways that people on foot take (walks.json) beside a line, moved to where the photos show the walk: points between `lo` and `hi` from it go to `to`."
     F = f'{D}/walks.json'; J = json.load(open(F, encoding='utf8')); n = 0; N = J['n']
@@ -317,6 +341,11 @@ def strollers(L, a, b, lo, hi, to):
         if len(e) > 4: move(e[4])
     if n: json.dump(J, open(F, 'w', encoding='utf8'), separators=(',', ':'))
     print(n, 'points of walks moved')
+def stroll(a, b, wide, mid):
+    "One way of people on foot (walks.json), found by the map places of its two ends, bends through `mid` and is this wide: round trees that stand in the sidewalk."
+    F = f'{D}/walks.json'; J = json.load(open(F, encoding='utf8')); N = J['n']; end = lambda i: (N[2 * i] / 10, N[2 * i + 1] / 10); new = [round(v * 10) for q in mid for v in q]
+    e = min((e for e in J['e'] if e[2] != 2), key=lambda e: math.dist(end(e[0]), a) + math.dist(end(e[1]), b)); assert math.dist(end(e[0]), a) + math.dist(end(e[1]), b) < 2, ('no such way', a, b)
+    if e[3:] != [round(wide * 10), new]: e[3:] = [round(wide * 10), new]; json.dump(J, open(F, 'w', encoding='utf8'), separators=(',', ':'))
 def unfence(L, k0, h, reach):
     "Railings that the map only knew as `fence` and the photos show as something else."
     for k in squares(L):
@@ -325,19 +354,19 @@ def unfence(L, k0, h, reach):
         if len(keep) != len(w): c['w'] = keep; touched.add(k)
 
 T = trail(); own(T); roadside_trail.trail(R, T); bare(T, (300, 330), (1830, 1880), (3150, 3172)); unfence(T, 'fence', 0, 9)
-H = hook(); own(H, ('bench', 'bin', 'picnic', 'hydrant', 'mailbox', 'maillock', 'mailwhite', 'mailgrey'), 34); M = roadside_spit.roads(R); N, MD = marine(); W = west(); PL = Line([(104, -206), (150, -232), (200, -262)]); HB = Line(list(roadside_beach.WAY)); WAS = {k: json.dumps(R.chunk(*k)) for k in sorted({*squares(H), *squares(M), *squares(N), *squares(W), *squares(PL), *squares(HB)})}      # M: the road down to the mill. N: the trail beside Marine Drive, MD: the drive
+H = hook(); own(H, ('bench', 'bin', 'picnic', 'hydrant', 'mailbox', 'maillock', 'mailwhite', 'mailgrey'), 34); M = roadside_spit.roads(R); N, MD = marine(); W = west(); PL = Line([(104, -206), (150, -232), (200, -262)]); HB = Line(list(roadside_beach.WAY)); RA = Line([(-112, -286), (-62, -259), (0, -222), (60, -190)]); WAS = {k: json.dumps(R.chunk(*k)) for k in sorted({*squares(H), *squares(M), *squares(N), *squares(W), *squares(PL), *squares(HB), *squares(RA)})}      # M: the road down to the mill. N: the trail beside Marine Drive, MD: the drive
 for k in WAS:                                                                                                        # what an earlier run laid on the ground goes first
     c = R.chunk(*k)
     if 'a' in c: c['a'] = [q for q in c['a'] if not q.get('rs')]
     if 'pt' in c: c['pt'] = [q for q in c['pt'] if not H.p[0][0] < q[1][0] < H.p[-1][0] or abs(H.where(*q[1][:2])[1]) > 9]
-roadside_spit.spit(R, H); roadside_marine.marine(R, N, MD); roadside_west.drive(R, W); roadside_westend.park(R, W); roadside_ferry.dock(R, W); roadside_pier.pier(R); roadside_pierlot.lot(R); roadside_beach.beach(R, HB); roadside_beach.hotel(R, HB); roadside_beach.forecourt(R)
+roadside_spit.spit(R, H); roadside_marine.marine(R, N, MD); roadside_west.drive(R, W); roadside_westend.park(R, W); roadside_ferry.dock(R, W); roadside_pier.pier(R); roadside_pierlot.lot(R); roadside_beach.beach(R, HB); roadside_beach.hotel(R, HB); roadside_beach.forecourt(R); roadside_railroad.avenue(R); roadside_railroad.terminal(R)
 for q, p in R.shapes:
     for k in WAS:
         if meets(k, p) and [q, p] not in R.chunk(*k).setdefault('pt', []): R.chunk(*k)['pt'].append([q, p])
 for m in R.marks:
     c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
     if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
-for n, a, k in R.edits: {'slim': slim, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot}[n](*a, **k) if n != 'wide' else wide(T, *a)
+for n, a, k in R.edits: {'slim': slim, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'stroll': stroll, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown}[n](*a, **k) if n != 'wide' else wide(T, *a)
 for k, x, z, yaw, reach in R.props:
     q = (math.floor(x / 128), math.floor(z / 128)); c = R.chunk(*q)
     if k == 'stop': c['p'] = [p for p in c.get('p', []) if p[0] != k or math.dist(p[1:3], (x, z)) > reach]                 # the one an earlier run stood here
@@ -349,7 +378,7 @@ for k, v in WAS.items():
     if json.dumps(c) != v: touched.add(k)
 PAVED = [(LineString(list(zip(r['p'][::2], r['p'][1::2]))), r['w'] / 2) for c in R.C.values() if c for r in c.get('r', []) if r['c'] == 'cyc']                       # no rock rolls onto the trail
 R.stones = [q for q in R.stones if all(l.distance(Point(q[0], q[1])) > w + min(.5, q[4] * .3) for l, w in PAVED)]
-AREA = {(i, j) for L in (T, H, M, N, W, PL, HB) for i, j in squares(L)}; mark = lambda x, z: (round(x, 2), round(z, 2)); made = {mark(t[0], t[1]) for t in R.trees}
+AREA = {(i, j) for L in (T, H, M, N, W, PL, HB, RA) for i, j in squares(L)}; mark = lambda x, z: (round(x, 2), round(z, 2)); made = {mark(t[0], t[1]) for t in R.trees}
 for k in AREA:                                                                                                       # trees: what an earlier run planted goes first
     c = R.chunk(*k); t = c.get('t', []); keep = [v for q in range(0, len(t), 5) if mark(*t[q:q + 2]) not in made for v in t[q:q + 5]]
     if len(keep) != len(t): c['t'] = keep; touched.add(k)
@@ -374,7 +403,7 @@ keep = [v for i in range(0, len(d), 4) for v in d[i:i + 4] if (math.floor(d[i + 
 if len(keep) != len(d): J['drops'] = keep; save(f'{D}/wires.json', J)
 U = json.load(open(f'{D}/uses.json', encoding='utf8')); V = {k: [i for i in v if i not in GONE and USE.get(i, k) == k] + [i for i, u in USE.items() if u == k and i not in v] for k, v in U.items()}                      # their uses go too
 if V != U: save(f'{D}/uses.json', V)
-P = json.load(open(f'{D}/pois.json', encoding='utf8')); Q = [p for p in P if p['b'] not in GONE]; new = [p for p in Q if NAMES.get(p['b'], p['n']) != p['n']]; [p.update(n=NAMES[p['b']]) for p in new]
+P = json.load(open(f'{D}/pois.json', encoding='utf8')); Q = [p for p in P if p['b'] not in GONE]; new = [p for p in Q if NAMES.get(p['b'], p['n']) != p['n']]; [p.update(n=NAMES[p['b']]) for p in new]; Q = [p for i, p in enumerate(Q) if p['b'] not in NAMES or not any(o['b'] == p['b'] for o in Q[:i])]
 if len(Q) != len(P) or new: save(f'{D}/pois.json', Q)
 S = json.load(open(f'{D}/signs.json', encoding='utf8')); up = {tuple(p[:3]) for i, j in AREA for p in R.chunk(i, j).get('p', [])}; put = [q for q in S['put'] if (math.floor(q[1] / 128), math.floor(q[2] / 128)) not in AREA or tuple(q[:3]) in up]
 at = [q for q in S['at'] if (q[0], q[1]) not in UNSIGNED]
