@@ -1,7 +1,9 @@
 /** The faces of the waterfront's signs: every different board is painted once on a shared sheet. The words are our own or plain road words, never a name, a number or a logo from a photo. */
 import * as THREE from 'three';
+import { CORNERED, PICTURES } from './highway';
 import type { Plate, Thing } from './plan';
 
+const cornered = (p: Plate) => p.f === 'dia' || p.f === 'walk' || CORNERED.includes(p.f ?? '');
 const SIDE = 2048;
 type Spot = [number, number, number, number];
 const id = (p: Plate) => JSON.stringify([p.w, p.h, p.c, p.i, p.t, p.b, p.f]);
@@ -12,6 +14,7 @@ export function pack(ps: Plate[], side = SIDE): { at: Map<string, Spot>; scale: 
 }
 function paint(x: CanvasRenderingContext2D, p: Plate, [X, Y, W, H]: Spot) {
   x.save(); x.translate(X, Y); const m = Math.min(W, H);
+  if (p.f && PICTURES[p.f]) { PICTURES[p.f](x, W, H, p.t); x.restore(); return; }
   if (p.f === 'dots') { x.fillStyle = p.c; x.fillRect(0, 0, W, H); x.fillStyle = p.i; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(W * (i + .5) / 3, H / 2, m * .3, 0, 7); x.fill(); } x.restore(); return; }
   x.fillStyle = p.c; if (p.f === 'round') { x.beginPath(); x.arc(W / 2, H / 2, m / 2, 0, 7); x.fill(); } else x.fillRect(0, 0, W, H); if (p.b) { x.strokeStyle = p.i; x.lineWidth = Math.max(2, m * .03); const e = m * .05; x.strokeRect(e, e, W - e * 2, H - e * 2); }
   if (p.f === 'walk') { /* on its corner on the sheet too, so the figure leans back upright */ x.fillStyle = p.i; x.strokeStyle = p.i; x.lineCap = x.lineJoin = 'round'; x.translate(W / 2, H / 2); x.scale(W * .01, H * .01); x.beginPath(); x.arc(2, -27, 5.5, 0, 7); x.fill(); const line = (w: number, ...q: number[]) => { x.lineWidth = w; x.beginPath(); for (let i = 0; i < q.length; i += 2) if (i) x.lineTo(q[i], q[i + 1]); else x.moveTo(q[i], q[i + 1]); x.stroke(); }; line(9, 1, -14, -1, 3); line(5, 0, 4, 7, 14, 9, 29); line(5, -1, 4, -5, 17, -13, 27); line(4, 1, -16, 10, -6, 15, -8); line(4, 1, -16, -9, -8, -10, 2); x.restore(); return; }
@@ -29,8 +32,8 @@ export class Boards {
   geo(ts: Thing[], ground: (t: Thing) => number): THREE.BufferGeometry | null {
     const pos: number[] = [], nor: number[] = [], uv: number[] = [], ix: number[] = [];
     for (const t of ts) for (const [n, p] of (t.b ?? []).entries()) {
-      const [X, Y, W, H] = this.at.get(id(p))!, y = ground(t) + p.y, c = Math.cos(t.yaw), s = Math.sin(t.yaw), r = p.f === 'dia' || p.f === 'walk' ? Math.PI / 4 : 0, C = Math.cos(r), S = Math.sin(r), P = (a: number, b: number, d: number) => { const u = a * p.w / 2, v = b * p.h / 2, q = u * C - v * S, h = u * S + v * C; return [t.x + c * q + s * d, y + h, t.z - s * q + c * d]; };
-      const face = (d: number, k: number) => { const o = pos.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(...P(a, b, d)); nor.push(s * k, 0, c * k); if (k < 0) uv.push(1 / SIDE, 1 - 1 / SIDE); else { /* the words of a diamond stay level */ const g = p.f === 'dia' || p.f === 'walk' ? [(a - b) / 2 * .5 * 1.0, (a + b) / 2 * .5] : [a / 2, b / 2]; uv.push((X + (.5 + g[0]) * W) / SIDE, 1 - (Y + (.5 - g[1]) * H) / SIDE); } } ix.push(...(k > 0 ? [o, o + 1, o + 2, o, o + 2, o + 3] : [o, o + 2, o + 1, o, o + 3, o + 2])); };
+      const [X, Y, W, H] = this.at.get(id(p))!, y = ground(t) + p.y, c = Math.cos(t.yaw), s = Math.sin(t.yaw), r = cornered(p) ? Math.PI / 4 : 0, C = Math.cos(r), S = Math.sin(r), P = (a: number, b: number, d: number) => { const u = a * p.w / 2, v = b * p.h / 2, q = u * C - v * S, h = u * S + v * C; return [t.x + c * q + s * d, y + h, t.z - s * q + c * d]; };
+      const face = (d: number, k: number) => { const o = pos.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(...P(a, b, d)); nor.push(s * k, 0, c * k); if (k < 0) uv.push(1 / SIDE, 1 - 1 / SIDE); else { /* the words of a diamond stay level */ const g = cornered(p) ? [(a - b) / 2 * .5 * 1.0, (a + b) / 2 * .5] : [a / 2, b / 2]; uv.push((X + (.5 + g[0]) * W) / SIDE, 1 - (Y + (.5 - g[1]) * H) / SIDE); } } ix.push(...(k > 0 ? [o, o + 1, o + 2, o, o + 2, o + 3] : [o, o + 2, o + 1, o, o + 3, o + 2])); };
       face(.012 + n * .012, 1); face(-.012, -1); // one board over another keeps clear of it
     }
     if (!pos.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
