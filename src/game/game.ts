@@ -1,4 +1,5 @@
 /** Rules of the world: time, weather, people to talk to, things to find, the route line and everything you can press E on. */
+import { armed } from '../regions/pa/bash/armed';
 import * as THREE from 'three';
 import { G, angDiff, emit, on, room } from '../core/ctx';
 import { hash } from '../world/types';
@@ -68,7 +69,7 @@ export class Game {
   reroute() { this.routeT = 0; const t = G.s.waypoint, q = G.player.p; this.target = t; this.route = t ? this.gps.find(q.x, q.z, t.x, t.z) : null; }
   mark(x: number, z: number, n: string) { G.s.waypoint = { x, z, n }; this.reroute(); }
   /** Fades out, moves the player and waits for the streets to load. `settle` can then pick a better spot nearby, before the picture comes back. */
-  async travel(x: number, z: number, settle?: () => [number, number]) { if (this.scene || G.mission?.air || G.mission?.away || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); if (settle) [x, z] = settle(); G.player.teleport(x, landing(x, z), z); await G.ui.fade(false); } finally { this.scene = false; } }
+  async travel(x: number, z: number, settle?: () => [number, number]) { if (this.scene || G.mission?.air || G.mission?.away || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); G.rag.up(); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); if (settle) [x, z] = settle(); G.player.teleport(x, landing(x, z), z); await G.ui.fade(false); } finally { this.scene = false; } }
 
   // ---------------- people
   async talkTo(n: Npc) {
@@ -89,7 +90,7 @@ export class Game {
   collectPrompts() {
     const L = this.prompts; L.length = 0; const P = G.player, p = P.p; if (this.scene || G.ui.blocking || G.foot?.on || G.titan?.gear.flying || G.mission?.air || G.ss.prompts(L)) return; if (G.veh.cur?.kind === 'boat') { boats.aboard(L); return; } if (G.veh.cur?.kind === 'plane') { planes.aboard(L); return; } if (P.mode === 'vehicle') { G.trials.prompts(L); L.push({ label: cab.up ? 'Take my car off' : G.veh.cur?.kind === 'car' ? 'Get out' : 'Get off', go: () => { if (!cab.held()) G.veh.leave(); }, d: 9, key: 'ride' }); return; } if (G.barber?.sit) { G.barber.prompts(L); return; } if (P.mode === 'sit') { L.push({ label: 'Stand up', go: () => P.stand(), d: 0 }); return; }
     if (cab.aboard(L) || riders.aboard(L) || G.transit.prompts(L)) { L.sort((a, b) => a.d - b.d); return; } { const R = room(); if (R) { R.prompts(L); G.mission?.indoors(L); G.duel?.prompts(L); L.sort((a, b) => a.d - b.d); return; } } G.race.prompts(L); G.pizza.prompts(L); G.barber.prompts(L); G.foot.prompts(L); G.jobs.prompts(L); G.errands.prompts(L); G.secret?.prompts(L); G.hood?.prompts(L); G.thieves?.prompts(L); G.pets?.prompts(L); G.extras?.prompts(L); G.pals.prompts(L); G.royale.prompts(L); G.titan?.prompts(L); G.mission?.prompts(L); G.undead?.prompts(L); G.duel?.prompts(L); const n = G.crowd.near(2.3), last = (id?: string, who?: { n: string }) => id && who ? who.n.split(' ').at(-2) : ''; if (n) { const d = Math.hypot(n.x - p.x, n.z - p.z), r = G.mog.rival(n.actor), c = G.chess.has(n.actor), w = n.name.split(' '); L.push({ label: r ? `Challenge ${last(r.id, r)}` : c ? `Play chess with ${last(n.actor, c)}` : `Talk to ${w[/^(Dr\.|Officer)$/.test(w[0]) ? 2 : 0]}`, go: () => void this.talkTo(n), d: d + (d > .5 ? Math.abs(angDiff(P.yaw, Math.atan2(n.x - p.x, n.z - p.z))) * .35 : 0) - (n.actor ? .9 : -.5) }); }
-    const s = G.crowd.seatNear(p.x, p.z); if (s && G.others.free(s.x, s.z)) L.push({ label: 'Sit down', go: () => P.sit(s.x, s.y, s.z, s.yaw), d: 1.6 }); const v = G.veh.nearest(); if (v) L.push({ label: v.label, go: v.go, d: 5, key: 'ride' }); L.sort((a, b) => a.d - b.d);
+    const s = G.crowd.seatNear(p.x, p.z); if (s && G.others.free(s.x, s.z)) L.push({ label: 'Sit down', go: () => P.sit(s.x, s.y, s.z, s.yaw), d: 1.6 }); const v = G.veh.nearest(); if (v) L.push({ label: v.label, go: v.go, d: 5, key: 'ride' }); L.sort((a, b) => a.d - b.d); if (armed.on) this.prompts = L.filter(q => q.key === 'ride'); /* PA-Vacation: nobody talks to a person with a bat up */
   }
   update(dt: number) {
     const s = G.s, P = G.player, p = P.p; s.playtime += dt; this.clock(dt); past.time(); if (this.scene) this.prompts.length = 0;

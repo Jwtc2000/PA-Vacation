@@ -1,5 +1,5 @@
 """Corrects the ground of a part of Port Angeles from street photos (tools/regions/pa-ground-<name>.json): alleys go to their true line and width, driveways, lots and
-sidewalks that are lawn in the photos become lawn, and driveways, pads, planting beds and short walks to the curb that the map did not have are laid (marked `pg`).
+sidewalks that are lawn in the photos become lawn, gravel lots that are asphalt in the photos (`tar`, a place in each) become asphalt, and driveways, pads, planting beds and short walks to the curb that the map did not have are laid (marked `pg`).
 Trees and posts that would then stand on pavement step to its edge, and parked cars that stand on lawn or in an alley go. Run from the repository root after make_drives.py,
 make_lots.py and make_beds.py, and before make_fences.py, make_yard.py, make_wires.py and tools/skate/make_rails.py; safe to repeat.   python tools/pa/photo_ground.py south"""
 import collections, glob, json, math, os, sys
@@ -80,11 +80,12 @@ def alleys():
 
 def lawns():
     """Grass where the map had pavement, and pavement where it had grass."""
-    hole = {k: [Polygon(pairs(q['p'])).buffer(0) for q in S.get(k, [])] for k in ('lawn', 'nowalk')}; T = {k: STRtree(v) for k, v in hole.items()}; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); shape = lambda a: Polygon(pairs(a['p']), [pairs(h) for h in a.get('h', [])]).buffer(0)
+    hole = {k: [Polygon(pairs(q['p'])).buffer(0) for q in S.get(k, [])] for k in ('lawn', 'nowalk')}; tar = [Point(q) for q in S.get('tar', [])]; T = {k: STRtree(v) for k, v in hole.items()}; FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc'); shape = lambda a: Polygon(pairs(a['p']), [pairs(h) for h in a.get('h', [])]).buffer(0)
     for c in C.values():
         out = []
         for a in c.get('a', []):
             if a.get('pg'): continue
+            if a['k'] == 'D' and tar and any(shape(a).intersects(q) for q in tar): a = {**a, 'k': 'A'}; n['gravel that is asphalt'] += 1
             k = 'nowalk' if a['k'] == 'C' and a.get('cy') else 'lawn' if a['k'] in 'ADPC' and not a.get('rs') and len(a['p']) > 5 else None; g = shape(a) if k else None; near = [hole[k][i] for i in T[k].query(g, predicate='intersects')] if k else []
             if not near or (left := g.difference(unary_union(near))).area > g.area - .5: out.append(a); continue
             n[f'{k} cut'] += 1

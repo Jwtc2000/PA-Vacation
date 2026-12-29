@@ -20,7 +20,7 @@ export interface Race { id: string; n: string; t: string; /** Junctions it passe
 export const RACES: Race[] = [
   { id: 'pa-hook', n: 'The Spit Run', t: 'From the marina, past the mill and all the way out along Ediz Hook.', via: [[-1417, -571], [314, -2600]], cut: [40, 100], top: 29 },
   { id: 'pa-loop', n: 'Downtown Loop', t: 'Out on First Street, back on Front Street, the way the one-ways run.', via: [[-68, 5], [877, 589], [937, 492], [-290, -267], [-351, -171], [-68, 5]], cut: [40, 12], top: 24 },
-  { id: 'pa-climb', n: 'Mountain Road Climb', t: 'Five miles up Hurricane Ridge Road, all of it uphill.', via: [[430, 2215], [1, 8946]], cut: [150, 200], top: 27 },
+  { id: 'pa-climb', n: 'Mountain Road Climb', t: 'Five miles up Hurricane Ridge Road, all of it uphill.', via: [[430, 2215], [1, 8946]], cut: [165, 200], top: 27 },
   { id: 'pa-dash', n: 'The Spit Dash', t: 'On foot, down the middle of the Spit with salt water on both sides.', via: [[-985, -2478], [285, -2604]], cut: [120, 20], top: 8, foot: true },
 ];
 /** What carries the player: a vehicle's kind, or their own feet. */
@@ -87,6 +87,7 @@ class Races implements Thing {
   prompts(L: Prompt[]) {
     const p = G.player.p, M = together.busy; if (this.run) return; for (const c of this.courses) {
       const [x, z] = c.w.at(0); if (Math.hypot(p.x - x, p.z - z) > (M ? 25 : 10)) continue; if (M) { if (M.k === 'race' && M.on === c.r.id && M.phase === 'open') L.push({ label: M.host === G.net.pid && M.who.length > 1 ? `Start the race: ${c.r.n} (${M.who.length} racing)` : `Waiting to race: ${c.r.n}`, go: () => void together.wait(M), d: .4 }); continue; }
+      if (G.trials.run) return; // following the pickup (caper.ts), which sets off from the same spot
       const O = together.list.find(q => q.k === 'race' && q.on === c.r.id && together.free(q)); if (O) L.push({ label: `Join ${together.name(O.host)}’s race: ${c.r.n}`, go: () => void together.join(O), d: .3 });
       const kind = ridden(), fit = !!c.r.foot === (kind === 'foot') && !!kind, b = fit && this.best[`${c.r.id}:${kind}`]; L.push({ label: `Race: ${c.r.n}${fit ? b ? ` (best ${fmt(b.t)})` : '' : c.r.foot ? ': come on foot' : ': come back on wheels'}`, go: () => fit ? void this.offer(c) : G.ui.toast(c.r.foot ? 'This one is run. Leave the wheels by the road.' : 'Come back in a car, or on a scooter, bike or board.', 'note'), d: .4 });
     }

@@ -3,7 +3,7 @@ reach the rest of the back yards: there they run on the real lot lines, from the
 a yard with a measured fence goes on in the same kind and a line that photos show open stays open. A made-up fence keeps behind the front of the house. All keep
 clear of buildings, streets, alleys, driveways, paths, water and garage doors on an alley.
 Writes the chunks (`w` entries of the kinds in KINDS, and those marked q), and takes back the ones it wrote before, so it can be run again.
-Where a part of town has a list of its own (tools/regions/pa-fences-<name>.json, with its outlines), that one counts there and pa-fences.json does not.
+Where a part of town has a list of its own (tools/regions/pa-fences-<name>.json, with its outlines), that one counts there and pa-fences.json does not. Its `open` holds lines [x, z, x2, z2] where photos show no fence.
 Run from the project folder after make_boxes.py and before make_wires.py.   python tools/pa/make_fences.py [name]      with a name, only that part of town is done again"""
 import collections, glob, hashlib, json, math, sys
 from shapely.geometry import LineString, Point, Polygon, box
@@ -31,15 +31,17 @@ def main(name=''):
     C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob(O + '/c/*.json'))}; n = collections.Counter(); was = {f: json.dumps(c.get('w') or None) for f, c in C.items()}
     own = {f.split('pa-fences-')[1][:-5]: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('tools/regions/pa-fences-*.json'))}; part = {k: unary_union([Polygon(ring(r)) for r in q['area']]) for k, q in own.items()}
     here = lambda x, z: not name or part[name].contains(Point(x, z)); whose = lambda x, z: next((k for k, g in part.items() if g.contains(Point(x, z))), '')
+    gone = unary_union([LineString(ring(q)).buffer(1.5) for o in own.values() for q in o.get('open', [])])      # fences of the map that photos do not show
     mid = lambda p: LineString(ring(p)).interpolate(.5, normalized=True).coords[0]
     for c in C.values():
         if 'w' in c:
-            c['w'] = [w for w in c['w'] if w['k'] not in KINDS and not w.get('q') or not here(*mid(w['p']))]
+            c['w'] = [w for w in c['w'] if (w['k'] not in KINDS and not w.get('q') or not here(*mid(w['p']))) and not (w['k'] == 'fence' and len(w['p']) > 3 and (lambda l: l.intersection(gone).length > .8 * l.length)(LineString(ring(w['p']))))]
             if not c['w']: del c['w']
     B = list({b['i']: b for c in C.values() for b in c.get('b', [])}.values()); P = [Polygon(ring(b['p'])).buffer(0) for b in B]; T = STRtree(P)
     roads = list({(r['c'], tuple(r['p'])): r for c in C.values() for r in c.get('r', [])}.values()); R = [LineString(ring(r['p'])) for r in roads]; TR = STRtree(R)
     street = [k for k, r in enumerate(roads) if r['c'] not in FOOT and r['c'] != 'ser']; SL = [R[k] for k in street]; TS = STRtree(SL)
     paved = [area(a) for c in C.values() for a in c.get('a', []) if a['k'] in ('C', 'A', 'P', 'W') or a.get('dw')]; TP = STRtree(paved)
+    lot = {j for j, q in enumerate(q for c in C.values() for q in c.get('a', []) if q['k'] in ('C', 'A', 'P', 'W') or q.get('dw')) if q['k'] == 'P' and not q.get('dw')}      # parking lots: a fence that photos show stands at their edge, or in them
     old = [LineString(ring(w['p'])).buffer(1) for c in C.values() for w in c.get('w', []) if len(w['p']) > 3]; TO = STRtree(old)
     stuck = [Point(t[i], t[i + 1]) for c in C.values() for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(p[1], p[2]) for c in C.values() for p in c.get('p', []) if p[0] not in CARTS and p[0] not in TRAILERS]; cars = [Point(v[0], v[1]).buffer(2.9) for c in C.values() for v in c.get('v', [])]; TC = STRtree(cars); TK = STRtree(stuck)
     L = [q for q in json.load(open('data/raw-pa/parcels.json')) if q['u'] in (11, 12)]; lots = []
@@ -62,7 +64,7 @@ def main(name=''):
                     if x and math.dist(x, f[a]) < 1.8 and math.dist(x, g[b]) < 1.8: f[a][:] = x; g[b][:] = x
     lines = []; real = []
     for a, b, h, kind, tone in M:
-        g = LineString([a, b]); near = g.buffer(9); full = g; bad = [P[int(j)].buffer(.15) for j in T.query(near)] + [paved[int(j)].buffer(.2) for j in TP.query(near)] + [old[int(j)] for j in TO.query(near)] + [cars[int(j)].buffer(-1) for j in TC.query(near)] + [stuck[int(j)].buffer(.3) for j in TK.query(near)]
+        g = LineString([a, b]); near = g.buffer(9); full = g; bad = [P[int(j)].buffer(.15) for j in T.query(near)] + [paved[int(j)].buffer(.2) for j in TP.query(near) if int(j) not in lot] + [old[int(j)] for j in TO.query(near)] + [cars[int(j)].buffer(-1) for j in TC.query(near)] + [stuck[int(j)].buffer(.3) for j in TK.query(near)]
         for j in TR.query(near): bad.append(R[int(j)].buffer(roads[int(j)]['w'] / 2 + .2))
         bad = unary_union(bad); best = 0; nx, nz = (b[1] - a[1]) / full.length, (a[0] - b[0]) / full.length
         for d in (0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.5, -1.5, 1.8, -1.8, 2.2, -2.2):      # the game's alleys and walks are not to the centimetre: a fence gives way a little sideways
@@ -71,14 +73,15 @@ def main(name=''):
         if not best: n['measured, no room'] += 1; continue
         tall = round(h, 1); real.append((full, kind, tall, tone))
         lines += [(q, kind, tall, 1, tone) for q in parts(g) if not q.is_empty]
-    TM = STRtree([q[0] for q in real]); clear = unary_union([Point(p).buffer(2.4) for p in ring(J['open'])]); near_open = STRtree(list(clear.geoms))
+    TM = STRtree([q[0] for q in real]); clear = unary_union([Point(p).buffer(2.4) for p in ring(J['open'])] + [LineString(ring(q)).buffer(2.4) for o in own.values() for q in o.get('open', [])]); near_open = STRtree(list(clear.geoms))
     for G, inside, k in sorted(lots, key=lambda t: t[0].bounds):
-        h = hsh('%.1f,%.1f' % G.centroid.coords[0]); r = h % 100; mine = [real[int(j)] for j in TM.query(G.buffer(2)) if real[int(j)][1] in KINDS]; mine = max(((q, G.buffer(2).intersection(q[0]).length) for q in mine), key=lambda t: t[1], default=(None, 0))
-        if mine[1] < 3 and r >= YARDS: n['yard left open'] += 1; continue
-        kind, tall, tone = mine[0][1:] if mine[1] >= 3 else ('board', 1.8, None) if r < YARDS * .6 else ('link', 1.2, None) if r < YARDS * .9 else ('picket', 1.05, None); n['yard goes on from a measured fence' if mine[1] >= 3 else 'yard made up'] += 1; c = P[k].centroid; s = SL[int(TS.nearest(c))]; a = s.interpolate(s.project(c)); d = math.hypot(a.x - c.x, a.y - c.y)
+        h = hsh('%.1f,%.1f' % G.centroid.coords[0]); r = h % 100; c = P[k].centroid; s = SL[int(TS.nearest(c))]; a = s.interpolate(s.project(c)); d = math.hypot(a.x - c.x, a.y - c.y)
         if d < 3 or d > 70: n['no street in front'] += 1; continue
         f = ((a.x - c.x) / d, (a.y - c.y) / d); front = max((x - c.x) * f[0] + (z - c.y) * f[1] for x, z in P[k].exterior.coords) - 1.6      # fences start a little behind the front wall
         w = 200; o = (c.x + f[0] * front, c.y + f[1] * front); u = (-f[1], f[0]); back = Polygon([(o[0] + u[0] * w, o[1] + u[1] * w), (o[0] - u[0] * w, o[1] - u[1] * w), (o[0] - u[0] * w - f[0] * w, o[1] - u[1] * w - f[1] * w), (o[0] + u[0] * w - f[0] * w, o[1] + u[1] * w - f[1] * w)])
+        mine = [real[int(j)] for j in TM.query(G.buffer(2)) if real[int(j)][1] in KINDS]; mine = max(((q, G.buffer(2).intersection(back).intersection(q[0]).length) for q in mine), key=lambda t: t[1], default=(None, 0))      # a front fence says nothing of the back yard
+        if mine[1] < 3 and r >= YARDS: n['yard left open'] += 1; continue
+        kind, tall, tone = mine[0][1:] if mine[1] >= 3 else ('board', 1.8, None) if r < YARDS * .6 else ('link', 1.2, None) if r < YARDS * .9 else ('picket', 1.05, None); n['yard goes on from a measured fence' if mine[1] >= 3 else 'yard made up'] += 1
         near = G.buffer(8); bad = [P[int(j)].buffer(.5) for j in T.query(near)] + [paved[int(j)].buffer(.4) for j in TP.query(near)] + [old[int(j)] for j in TO.query(near)] + [cars[int(j)] for j in TC.query(near)] + [stuck[int(j)].buffer(.55) for j in TK.query(near)]
         for j in TR.query(near): bad.append(R[int(j)].buffer(roads[int(j)]['w'] / 2 + (3 if roads[int(j)]['c'] not in FOOT and roads[int(j)]['c'] != 'ser' else .8)))
         alley = [R[int(j)] for j in TR.query(near) if roads[int(j)]['c'] == 'ser']

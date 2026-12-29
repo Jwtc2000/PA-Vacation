@@ -1,4 +1,5 @@
 /** Touch controls: a stick under the left thumb, dragging anywhere else to look, and buttons that change with what the player is doing. */
+import { armed } from '../regions/pa/bash/armed';
 import { isCopter } from '../regions/pa/planes/flight';
 import { G, clamp } from '../core/ctx';
 import type { Action } from '../core/input';
@@ -68,7 +69,7 @@ export class Touch {
   update() {
     const I = G.input, touch = I.mode === 'touch', ui = this.ui, on = touch && G.playing && !ui.window && !ui.hidden && !G.game?.scene && !G.chess?.on && !G.mog?.on && !G.foot?.on;
     if (on !== this.shown) { this.shown = on; this.el.hidden = !on; if (!on) this.drop(); } this.turn.hidden = !(touch && G.playing && innerHeight > innerWidth && innerWidth < 600); if (!on) return;
-    const P = G.player, pr = G.game.prompts, W = buttons({ mode: P.mode, kind: G.veh.cur?.kind, skate: !!G.veh.nu, use: pr.some(p => p.key !== 'ride'), ride: pr.some(p => p.key === 'ride'), sab: G.carry.prompt(), held: !!G.carry.kind, low: P.crouch?.want, fly: fly.on, photo: ui.photoMode, rotor: isCopter(G.veh.cur?.type ?? '') });
+    const P = G.player, pr = G.game.prompts, W = buttons({ mode: P.mode, kind: G.veh.cur?.kind, skate: !!G.veh.nu, use: armed.on || pr.some(p => p.key !== 'ride'), ride: pr.some(p => p.key === 'ride'), sab: G.carry.prompt(), held: !!G.carry.kind, low: P.crouch?.want, fly: fly.on, photo: ui.photoMode, rotor: isCopter(G.veh.cur?.type ?? '') });
     this.el.classList.toggle('skate', !!G.veh.nu && G.veh.cur?.kind === 'board'); this.el.classList.toggle('plane', G.veh.cur?.kind === 'plane'); for (const [a, k] of this.b) { const t = W[a]; if (k.hidden !== !t) { k.hidden = !t; if (!t) this.free(a); } if (t && k.textContent !== t) k.textContent = t; } this.base.hidden = ui.photoMode; arrange(this.el, this.b, W, G.veh.cur?.kind, !!G.veh.nu);
   }
 }

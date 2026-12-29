@@ -8,7 +8,7 @@ export interface Shadows { /** Metres around the player with sharp shadows. */ n
 
 export const SHADOWS: Record<Quality, Shadows> = {
   low: { near: 55, map: 1024, far: 0, farMap: 0 },
-  medium: { near: 85, map: 2048, far: 260, farMap: 2048 },
+  medium: { near: 85, map: 2048, far: 0, farMap: 0 },
   high: { near: 110, map: 3072, far: 420, farMap: 3072 },
   ultra: { near: 130, map: 4096, far: 640, farMap: 4096 },
 };

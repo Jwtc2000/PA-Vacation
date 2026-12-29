@@ -35,6 +35,7 @@ export interface Want { code?: string; make?: 'open' | 'private'; mode?: ModeId 
 /** Where the server lives. Empty means the same place the page came from. */
 const HOST = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? '', KEY = 'uwsim.seat';
 const WHY: Record<string, string> = { none: 'Code not found', full: `${WORDS.One} full`, max: `All ${WORDS.many} full`, slow: 'Too many tries', off: 'Server unreachable', server: 'Server error', busy: 'Too many connections from this network.', packed: 'The game is full right now. Try again soon.', region: 'That game is on another map. Open its invite link to join.', age: 'Online play is not available to you. You can still play alone.', place: 'Online play is not available to you. You can still play alone.', rules: 'The player rules have changed. Reload the page to read them.', signin: 'Sign in to play with others', seats: 'You are already playing in two other windows.' };
+/** Times the server is asked for the seat back after a dropout. */ const TRIES = 6;
 /** What the server last said about a closed account. */ let shut: Shut = {};
 export const why = (e: string) => e === 'closed' ? shutText(shut) : e === 'address' ? addressText(shut) : WHY[e] ?? WHY.server;
 
@@ -82,10 +83,7 @@ export class Net {
   private sync(now: number, rtt: number) { const k = now + rtt / 2 - Date.now(); this.skew = this.skewSet ? this.skew + (k - this.skew) * .3 : k; this.skewSet = true; }
   private wire(s: Socket) {
     s.on('disconnect', () => { if (this.waiting) this.giveUp(); if (!this.on) return; this.lost = true; G.duel?.lost(); G.ui?.toast('Connection lost. Getting your seat back…', 'warn'); G.ui?.netChanged(); });
-    s.on('connect', async () => {
-      if (!this.lost) return; const go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, ...this.papers(), region: REGION.id, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && (r.err === 'none' || r.err === 'full')) r = await go();
-      if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); } else if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); }
-    });
+    s.on('connect', () => void this.back());
     s.on('seat', (d: Seat) => this.waiting?.(d)); s.on('fix', (p: { x: number; y: number; z: number; why?: string }) => { if (p.why === 'trips') G.ui?.toast('Too many trips in a row. Try again in a few seconds.', 'note'); const [fx, fz] = frame.here(); if (planes.moved(p.x + fx, p.y, p.z + fz) || riders.inside || jumping.moved(p.x + fx, p.y, p.z + fz)) return; if (G.veh?.cur) G.veh.leave(true); G.player?.teleport(p.x + fx, p.y, p.z + fz); }); s.on('queue', (d: { pos: number }) => { this.queue = d.pos; this.onQueue?.(d.pos); });
     s.on('bye', (d: { why: string } & Shut) => { if (d.why === 'restart') { G.ui?.toast('Server restarting', 'warn'); return; } /* put out as under 18: this browser now answers the age question that way, and like that answer it is not told why */ if (d.why === 'age') setAnswer(false); if (d.why === 'closed') shut = d; this.forget(); this.drop(); G.ui?.toast(d.why === 'idle' ? 'Removed for inactivity' : d.why === 'closed' ? why('closed') : d.why === 'age' ? WHY.age : d.why === 'gone' ? 'This account was deleted' : d.why === 'cheat' ? 'Removed: movement the game does not allow' : 'Joined from another window', 'warn'); s.disconnect(); });
     s.on('in', (m: Info) => { const was = this.members.get(m.pid); this.members.set(m.pid, m); G.others?.sync(); if (!was) G.ui?.say(null, `${m.name} is here.`); G.ui?.netChanged(); });
@@ -98,6 +96,17 @@ export class Net {
     s.on('roy', (d: RoyaleState) => { this.roy = d; G.royale?.sync(d); }); s.on('sab', (d: { from: string; k: Sab; to: string | null; x: number; z: number }) => G.royale?.onSab(d));
     s.on('pz', (d: { from: string; b: ArrayBuffer }) => G.others?.map.get(d.from)?.puppet.feed(d.b)); s.on('s', (b: ArrayBuffer) => this.snap(b)); s.on('vn', (d: { can: string[] }) => G.voice?.near(d.can)); s.on('vc', (b: ArrayBuffer) => G.voice?.recv(b));
   }
+  /** The line is up again: asks for the seat that was held, or another when that one has gone. A server that is only busy is asked again, up to TRIES times; any other no ends the visit, and the player carries on alone. */
+  private async back() {
+    for (let n = 1; this.lost && this.sock?.connected; n++) {
+      const s = this.sock, id = s.id, go = (code?: string) => this.ask<Seat>('join', { name: G.s.name, look: G.s.look, ...this.papers(), region: REGION.id, token: this.token || undefined, code }); let r = await go(this.code); if (!r.ok && ['none', 'full', 'packed'].includes(r.err)) r = await go();
+      if (!this.lost || s.id !== id) return; // left meanwhile, or the line went down again and the next one asks for itself
+      if (r.ok) { this.seat(r); G.ui?.toast('You are back.'); return; } if (r.err === 'queue') { this.waiting = q => { this.waiting = undefined; this.queue = 0; this.seat(q); }; G.ui?.toast('The game is full. You are in line for a seat.', 'warn'); return; }
+      if (n < TRIES && ['off', 'slow', 'busy', 'server'].includes(r.err)) { await new Promise(ok => setTimeout(ok, this.pause * n)); if (this.sock?.id !== id) return; continue; }
+      if (r.err === 'closed' || r.err === 'address') shut = r; this.drop(); this.forget(); G.ui?.toast(`${why(r.err)}. You are playing alone now.`.replace('..', '.'), 'warn'); s.disconnect(); return;
+    }
+  }
+  /** Milliseconds to wait after the first no, and longer after each. */ private pause = 2000;
   private snap(b: ArrayBuffer) {
     if (!this.on || !b || !G.others) return; const v = new DataView(b), t = v.getFloat64(0, true), by = new Map([...this.members.values()].map(m => [m.slot, m.pid]));
     for (let o = 8; o + SIZE < v.byteLength; o += SIZE + 1) { const p = by.get(v.getUint8(o)); if (p && p !== this.pid) G.others.feed(p, unpack(v, o + 1, t)); }

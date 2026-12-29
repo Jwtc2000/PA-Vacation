@@ -9,7 +9,11 @@ const POST = { c: '#4d5357', m: .3, g: .55 }, STEEL = { c: '#a9aeae', m: .6, g: 
 /** Colours of the photographs printed on the glass, from the top down: dusk, deep water, the northern lights, a sunset, a wave. */
 const PRINTS = [['#2c3350', '#24305c', '#1c2a5c', '#17234c', '#141c3a', '#10162b'], ['#5d7a98', '#486a8b', '#3a5b7c', '#304f6e', '#2a4663', '#223b56'], ['#2a2740', '#2d3a55', '#2c5f6e', '#2f7f82', '#1f4a58', '#152833'], ['#4c5a78', '#7a6a86', '#a5707e', '#8a5f78', '#3a4a70', '#26365a'], ['#38597e', '#2d5079', '#4d7296', '#6f8fab', '#2f547c', '#20426a']];
 type Make = (k: Kit, q: Piece) => void;
-export const TERRACE: Record<'strip' | 'tread' | 'cable' | 'glass' | 'bars' | 'spear' | 'paint' | 'paved' | 'planter', Make> = {
+export const TERRACE: Record<'strip' | 'tread' | 'cable' | 'glass' | 'bars' | 'spear' | 'paint' | 'paved' | 'planter' | 'bull' | 'arcade', Make> = {
+  /** The side of a concrete pier: a low solid parapet above, a deep beam under it, and dark openings between stout legs. The water is on the left of the way the line runs. */
+  arcade: (k, q) => { const A = rig(k, q), c = { c: q.r.c ?? '#a5a49b', g: .95 }, d = { c: '#8b8a81', g: .97 }; A.along(.24, 1.1, 0, .5, c, .02); A.along(.32, .1, 0, 1.06, { c: '#b3b2a9', g: .95 }, .02); A.along(.7, .9, -.3, -.42, c, .02); A.along(.06, 3.4, -.12, -2.4, { c: '#15171a', g: 1 }, .02); for (const u of q.last ? [0, 1] : [0]) { A.up(.62, 3.6, .55, u, -.32, -2.5, d); A.up(.6, .3, 1.7, u, -.32, -1, d); A.up(.6, .3, 1.1, u, -.32, -1.28, d); } },
+  /** Heavy black timbers laid end to end on short blocks along the edge of a dock, with moss on them. */
+  bull: (k, q) => { const A = rig(k, q), s = Math.round(q.a[0] * 5), c = { c: ['#2f2a22', '#37312a', '#28251f'][Math.abs(s) % 3], g: .97 }; A.along(.36, .34, 0, .42, c, -.25); A.along(.3, .012, 0, .596, { c: '#4a4d33', g: 1 }, -1.1); for (const u of [.12, .5, .88]) A.up(.4, .3, .55, u, 0, .12, { c: '#3a352c', g: .97 }); },
   /** A concrete slab whose top follows the line. s: its width. h: how thick it is. */
   strip: (k, q) => { const A = rig(k, q), w = q.r.s ?? 1, h = q.r.h ?? .4; A.along(w, h, 0, -h / 2, { c: q.r.c ?? STONE, g: .96 }, .01); if (w > 1.2) A.up(w, .004, .02, 0, 0, .001, { c: '#5c5a54', g: 1 }); },
   /** A dark step with grooves along its edge. */

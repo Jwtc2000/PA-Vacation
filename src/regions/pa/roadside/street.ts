@@ -19,6 +19,8 @@ export const STREET: Record<string, [number, number, (k: Kit) => void]> = {
   }],
   /** The same lamp on a plain steel post, by the hotel and downtown. */
   hooklamp: [420, 60, k => { k.cyl(.055, .075, 5.4, { p: [0, 2.7, 0], ...DARK }, 12); k.cyl(.12, .14, .5, { p: [0, .25, 0], ...DARK }, 12); bell(k, 5.3); }],
+  /** The lamp of Railroad Avenue by the ferry terminal: a tall dark blue post on a ribbed foot, its neck bent over so that an acorn of milky glass hangs from it. */
+  swanlamp: [420, 60, k => { const N = { c: '#1f2b40', m: .3, g: .5 }; k.lathe([[.19, 0], [.19, .1], [.14, .16], [.13, .62], [.17, .66], [.17, .74], [.1, .82], [.07, 1], [.055, 4.7]], N, 14); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; k.box(.025, .44, .025, { p: [Math.sin(a) * .137, .4, Math.cos(a) * .137], r: [0, a, 0], ...N }); } k.cyl(.075, .075, .06, { p: [0, 3.1, 0], ...N }, 12); const A: P3[] = [[0, 4.68, 0], [0, 5.02, .04], [0, 5.24, .17], [0, 5.3, .33], [0, 5.2, .5], [0, 4.98, .58], [0, 4.72, .58]]; for (let i = 1; i < A.length; i++) bar(k, A[i - 1], A[i], .034, N, 8); k.lathe([[.03, .34], [.05, .26], [.1, .22], [.12, .12], [.19, .04], [.2, 0], [.16, -.01]], { p: [0, 4.42, .58], ...N }, 16); k.lathe([[.18, 0], [.205, -.1], [.19, -.24], [.12, -.38], [.03, -.45], [0, -.46]], { p: [0, 4.42, .58], c: '#ffe4bd', g: .3, e: 5 }, 16); }],
   /** The same bell on a gray concrete pole, by the beach. */
   belllamp: [420, 60, k => { k.cyl(.07, .13, 5.5, { p: [0, 2.7, 0], c: '#77766f', g: .95 }, 8); bell(k, 5.3); }],
   /** The lamp of West End Park: a tall pale steel pole on a flared foot, a ribbed glass drum under a wide flat disc. */

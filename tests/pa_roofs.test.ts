@@ -2,15 +2,29 @@ import fs from 'node:fs';
 import { ok } from 'node:assert/strict';
 import { eaveOf, rises } from '../src/regions/pa/wings';
 import type { BData, ChunkData } from '../src/world/types';
+import { Geo } from '../src/world/geo';
+import { BARN, CLIPPED, oddRoof, ONE, pitch, rise } from '../src/regions/pa/oddroofs';
 
 const D = 'public/data-pa/c/', ALL = [...new Map(fs.readdirSync(D).flatMap(f => (JSON.parse(fs.readFileSync(D + f, 'utf8')) as ChunkData).b ?? []).filter(b => !b.bg).map(b => [b.i, b])).values()], B = ALL.filter(b => b.s === 'house');
 const R = JSON.parse(fs.readFileSync('tools/regions/pa-roofs.json', 'utf8')).roofs as Record<string, number[][]>;
 const high = (b: BData) => b.r.t === 'g' ? b.r.r.filter(r => eaveOf(b, r) > b.e + .25) : [];
 
+/** Barn roofs, clipped gables and single slopes run from their eave to their ridge without a jump, and what is drawn lies on the same line. */
+export function oddRoofsAreSound() {
+  for (const kind of [BARN, CLIPPED, ONE]) {
+    const r = [0, 0, 10, 8, 0, 6, kind], b = { i: 1, g: 0, e: 3, s: 'house', c: '#fff', rc: '#444' } as unknown as BData, at = (u: number, v: number) => 3 + 3 * rise(r, u, v); let top = 0;
+    for (let u = -5; u <= 5; u += .25) for (let v = -4; v <= 4; v += .25) { const y = at(u, v); top = Math.max(top, y); ok(y >= 2.99 && y <= 6.01 && Math.abs(y - at(u, Math.min(4, v + .05))) < .15, `kind ${kind} at ${u}, ${v}: ${y}`); }
+    ok(Math.abs(top - 6) < .1 && Math.abs(at(0, 4) - 3) < .01 && (kind === ONE ? at(0, -4) > 5.9 : at(0, -4) < 3.01) && Math.abs(at(0, 3.9) - 3 - .1 * pitch(r, 3)) < .01, `kind ${kind}`);
+    const g = new Geo(); let part = ''; const P = { roof: [] as number[] }; const mark = (q: string) => () => { if (part === 'roof') P.roof.push(...g.pos.slice(from)); part = q; from = g.pos.length; }; let from = 0;
+    oddRoof(b, r, 3, g, null, true, mark('wall'), mark('roof'), mark('board')); ok(g.pos.every(Number.isFinite) && P.roof.length >= 12);
+    for (let i = 0; i < P.roof.length; i += 3) { const [x, y, z] = P.roof.slice(i, i + 3); if (Math.abs(x) <= 5 && Math.abs(z) <= 4) ok(Math.abs(y - at(x, z)) < .02, `kind ${kind}: roof at ${x}, ${z} is ${y} high, not ${at(x, z)}`); ok(y <= 6.3 && y > 2, `kind ${kind}: ${y}`); }
+  }
+}
 /** Houses have the roofs that were measured, and few are flat. */
+const SOUTH = fs.existsSync('tools/regions/pa-roofs-south.json') ? JSON.parse(fs.readFileSync('tools/regions/pa-roofs-south.json', 'utf8')).roofs as Record<string, unknown> : {};      // fitted house by house (tools/pa/photo_roofs.py)
 const PHOTO = JSON.parse(fs.readFileSync('tools/regions/pa-roofs-photos.json', 'utf8')).roofs as Record<string, { r?: unknown }>;      // put right by eye afterwards (tools/pa/make_openings.py)
 export function roofsAreMeasured() {
-  let n = 0; for (const b of B) { const w = R[b.i]; if (!w || b.mo || PHOTO[b.i]?.r) continue; n++; ok(b.r.t === 'f' ? w.length === 1 && w[0][6] === 2 : b.r.t === 'g' && b.r.r.length - (b.jr ? 1 : 0) <= w.length, `building ${b.i}: run tools/pa/make_roofs.py`); }
+  let n = 0; for (const b of B) { const w = R[b.i]; if (SOUTH[b.i]) n++; if (!w || b.mo || PHOTO[b.i]?.r || SOUTH[b.i]) continue; n++; ok(b.r.t === 'f' ? w.length === 1 && w[0][6] === 2 : b.r.t === 'g' && b.r.r.length - (b.jr ? 1 : 0) <= w.length, `building ${b.i}: run tools/pa/make_roofs.py`); }
   const flat = B.filter(b => b.r.t === 'f').length; ok(n > 7000 && flat < B.length * .06, `${n} measured, ${flat} flat`); return `${n} of ${B.length} measured, ${flat} flat`;
 }
 /** Doors fit under the lowest eave, ridges are over their eaves, and no roof is steeper than about 55 degrees. */

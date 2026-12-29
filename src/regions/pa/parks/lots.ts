@@ -1,6 +1,7 @@
 /** Where things stand in the city's parks: ball fields, courts, play equipment and benches. Positions, turns and heights are read from the 2017 USGS lidar (fences, dugouts, nets and swings
  *  all show in it) and the outlines of the bare ground from its echo (pads.ts). No three.js here: the ground worker reads this too. */
 import type { AData, ChunkData, Prop, RData } from '../../../world/types';
+import { BOOTHS } from '../fair/ground';
 import { PADS } from './pads';
 import { BENCHES, offWay, WAYS } from './ways';
 
@@ -9,7 +10,7 @@ export type P2 = [number, number];
 export interface Dugout { x: number; z: number; to: P2; w: number; d: number; h: number }
 export interface Field { id: string; home: P2; /** Along the two foul lines. */ a: P2; b: P2; base: number; line: number; pitch: number; /** Fence behind home plate, and how high. */ back: P2[]; h: number; /** Low fences on from there. */ low: P2[][]; lowH: number; dug: Dugout[]; hood?: { front: P2[]; h: number } }
 /** Map "buildings" that are really dugouts, a backstop, play equipment, a reservoir and a lookout: left out, and built here as what they are. */
-export const STAND_INS: Record<number, P2> = { 3841901: [-2477, -632], 3677249: [-2482, -657], 3308652: [-1650, 715], 3774012: [-1646, 737], 1269562: [-1675, 708], 541: [800, 770], 906: [786, 792], 693: [838, 779], 1203033: [1156, 522], 3627002: [-3551, 321], 3664079: [-3542.5, 322], 3572544: [-3578.6, 336], 15: [868.7, 1607], 3940302: [-422.6, -450] };
+export const STAND_INS: Record<number, P2> = { 3841901: [-2477, -632], 3677249: [-2482, -657], 3308652: [-1650, 715], 3774012: [-1646, 737], 1269562: [-1675, 708], 541: [800, 770], 906: [786, 792], 693: [838, 779], 1203033: [1156, 522], 3627002: [-3551, 321], 3664079: [-3542.5, 322], 3572544: [-3578.6, 336], 15: [868.7, 1607], 3940302: [-422.6, -450], ...BOOTHS };
 
 const u = (x: number, z: number): P2 => { const l = Math.hypot(x, z); return [x / l, z / l]; };
 export const FIELDS: Field[] = [
@@ -96,7 +97,7 @@ const quad = (x: number, z: number, d: P2, l: number, w: number, k: string): ADa
 /** Hard ground under the courts, laid before their lines; and everything that lies on top of the lawns. */
 const UNDER: AData[] = [{ k: 'A', p: [-2409, -540, -2378.6, -522.7, -2360.7, -554.1, -2391.2, -571.4] }, { k: 'A', p: [-957, 1027, -939, 997, -924, 1006, -942, 1036] }, { k: 'A', p: [640, 799, 645.2, 790.5, 712.7, 831.8, 693.3, 863.5, 625.7, 822.2] }, { k: 'A', p: [-3422.6, 370.9, -3393.9, 378.3, -3401.7, 409.2, -3430.1, 401.9] }];
 const OVER: AData[] = [
-  { k: 'A', p: [-1652, 632, -1620, 651, -1642, 689, -1677, 668] }, ...FIELDS.map(f => { const [, q, ...h] = pad(f.id); return { k: 'I', p: q, h } as AData; }), { k: 'I', p: ring(809.6, 775.4, 4) }, ...FIELDS.filter(f => f.pitch === 14).flatMap(f => [{ k: 'I', p: ring(...f.home, 3.6) }, { k: 'I', p: ring(...at(f.home, mid(f), f.pitch), 2.1) }, ...[f.a, f.b].map(d => quad(...at(f.home, d, 10.5), d, 16, .9, 'I'))]) /* dirt round home, the mound and the base lines of a grass infield */, ...YARDS.map(y => { const [k, q, ...h] = pad(y.pad); return { k, p: q, h } as AData; }),
+  { k: 'A', p: [-1652, 632, -1620, 651, -1642, 689, -1677, 668] }, { ...quad(-1646.4, 658.8, u(.52, -.85), 34.6, 28.6, 'N'), sp: 'pickleball' } /* the pickleball courts are painted blue, and the ground round them */, ...FIELDS.map(f => { const [, q, ...h] = pad(f.id); return { k: 'I', p: q, h } as AData; }), { k: 'I', p: ring(809.6, 775.4, 4) }, ...FIELDS.filter(f => f.pitch === 14).flatMap(f => [{ k: 'I', p: ring(...f.home, 3.6) }, { k: 'I', p: ring(...at(f.home, mid(f), f.pitch), 2.1) }, ...[f.a, f.b].map(d => quad(...at(f.home, d, 10.5), d, 16, .9, 'I'))]) /* dirt round home, the mound and the base lines of a grass infield */, ...YARDS.map(y => { const [k, q, ...h] = pad(y.pad); return { k, p: q, h } as AData; }),
   { k: 'A', p: pad('willsonCourt')[1] }, ...FIELDS.flatMap(f => f.dug.map(d => quad(d.x, d.z, d.to, d.d + .6, d.w + .4, 'C'))), ...STANDS.map(s => quad(s.x, s.z, s.to, s.n * .62 + .8, s.w + .8, 'C')), 
   ...COURTS.slice(-2).map(c => { const p = box(c.x, c.z, c.to, 23.77, 10.97); return { k: 'N', sp: 'tennis', p, fr: p } as AData; }), { k: 'D', p: [-3683.6, 237.6, -3678.8, 238.8, -3675.8, 236.4, -3673.6, 223.8, -3668.4, 224.4, -3670.6, 239, -3668.6, 242.6, -3653, 245.4, -3652.6, 251.6, -3669, 249.2, -3672, 251.4, -3676, 274, -3683.6, 273, -3680.4, 251, -3683, 246, -3697, 243.6, -3698, 236] }, // the ground between the four fields
   { k: 'D', p: [-645, 1270.6, -644, 1267.4, -622, 1273.6, -624, 1282.6, -646, 1278] },
