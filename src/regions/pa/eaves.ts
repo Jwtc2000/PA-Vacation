@@ -9,6 +9,7 @@ import { hash } from '../../world/types';
 import { LOW_SIDING } from './stoop';
 import { eaveOf, roofAt } from './wings';
 import { frontFloor } from './fronts';
+import { ONE, pitch } from './oddroofs';
 
 const PLASTER = PLAIN + layer('plaster'), OUT = .45, STEP = .5;
 /** Shingles as they look from the street. */
@@ -24,8 +25,8 @@ export const FOOTING = REGION.uw ? '' : `if(sid==0){float fq=h21(vec2(vA.w*37.,1
 /** An edge of a wing's roof that water runs to: middle of the edge, the way along it, the way out, half its length. */
 export interface Edge { /** Which side of the ridge, 0 for the ends of a hip. */ s: number; x: number; z: number; tx: number; tz: number; nx: number; nz: number; h: number }
 export const edges = (r: number[]): Edge[] => {
-  const [cx, cz, w, l, a, , hip] = r, ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, e = hip ? OUT : OUT * .8, o: Edge[] = [];
-  for (const s of [1, -1]) { o.push({ s, x: cx + vx * s * l / 2, z: cz + vz * s * l / 2, tx: ux, tz: uz, nx: vx * s, nz: vz * s, h: w / 2 + e }); if (hip) o.push({ s: 0, x: cx + ux * s * w / 2, z: cz + uz * s * w / 2, tx: vx, tz: vz, nx: ux * s, nz: uz * s, h: l / 2 + OUT }); }
+  const [cx, cz, w, l, a, , kind] = r, hip = kind === 1, ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, e = hip ? OUT : OUT * .8, o: Edge[] = [];
+  for (const s of kind === ONE ? [1] : [1, -1]) { o.push({ s, x: cx + vx * s * l / 2, z: cz + vz * s * l / 2, tx: ux, tz: uz, nx: vx * s, nz: vz * s, h: w / 2 + e }); if (hip) o.push({ s: 0, x: cx + ux * s * w / 2, z: cz + uz * s * w / 2, tx: vx, tz: vz, nx: ux * s, nz: uz * s, h: l / 2 + OUT }); }
   return o;
 };
 /** Stretches of an edge that no other part of the roof covers, as distances from its middle. porch: stretches where a low gable reaches out over it. */
@@ -42,7 +43,7 @@ const before = (b: BData, q: Edge): [number, number][] => (b.pf ?? []).filter(f 
 /** ground: height of the ground at a place. */
 export function eaves(b: BData, i: number, g: Geo, ground: (x: number, z: number) => number) {
   if (b.r.t !== 'g') return; const r = b.r.r[i], hip = r[6]; if (hip === 2) return;
-  const k = hash(b.i, 137), trim: V3 = k < .62 ? [226, 222, 212] : k < .8 ? [92, 78, 64] : [58, 58, 58], bare = hash(b.i, 139) < .12, e = eaveOf(b, r), ey = e - OUT * (r[5] - e) / (r[3] / 2);
+  const k = hash(b.i, 137), trim: V3 = k < .62 ? [226, 222, 212] : k < .8 ? [92, 78, 64] : [58, 58, 58], bare = hash(b.i, 139) < .12, e = eaveOf(b, r), ey = e - OUT * pitch(r, e);
   for (const q of edges(r)) for (const [t0, t1] of runs(b, r, q, ey, (b.dm ?? []).filter(d => d[0] === i && d[1] === q.s && d[4] > r[3] / 2 - .2).map((d): [number, number] => [d[2] - d[3] / 2 - .3, d[2] + d[3] / 2 + .3]).concat(before(b, q)))) {
     const at = (t: number, d: number, y: number): V3 => [q.x + q.tx * t + q.nx * d, b.g + y, q.z + q.tz * t + q.nz * d], L = t1 - t0, m = (t0 + t1) / 2; g.set(PLASTER, trim);
     const A = at(t0, OUT + .005, ey - .17), B = at(t1, OUT + .005, ey - .17); g.quad(A, B, [B[0], B[1] + .19, B[2]], [A[0], A[1] + .19, A[2]], [q.nx, 0, q.nz], [0, 0, L, 0, L, .19, 0, .19]);
