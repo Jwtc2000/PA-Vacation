@@ -87,6 +87,7 @@ class Races implements Thing {
   prompts(L: Prompt[]) {
     const p = G.player.p, M = together.busy; if (this.run) return; for (const c of this.courses) {
       const [x, z] = c.w.at(0); if (Math.hypot(p.x - x, p.z - z) > (M ? 25 : 10)) continue; if (M) { if (M.k === 'race' && M.on === c.r.id && M.phase === 'open') L.push({ label: M.host === G.net.pid && M.who.length > 1 ? `Start the race: ${c.r.n} (${M.who.length} racing)` : `Waiting to race: ${c.r.n}`, go: () => void together.wait(M), d: .4 }); continue; }
+      if (G.trials.run) return; // following the pickup (caper.ts), which sets off from the same spot
       const O = together.list.find(q => q.k === 'race' && q.on === c.r.id && together.free(q)); if (O) L.push({ label: `Join ${together.name(O.host)}’s race: ${c.r.n}`, go: () => void together.join(O), d: .3 });
       const kind = ridden(), fit = !!c.r.foot === (kind === 'foot') && !!kind, b = fit && this.best[`${c.r.id}:${kind}`]; L.push({ label: `Race: ${c.r.n}${fit ? b ? ` (best ${fmt(b.t)})` : '' : c.r.foot ? ': come on foot' : ': come back on wheels'}`, go: () => fit ? void this.offer(c) : G.ui.toast(c.r.foot ? 'This one is run. Leave the wheels by the road.' : 'Come back in a car, or on a scooter, bike or board.', 'note'), d: .4 });
     }

@@ -41,6 +41,8 @@ class Lesson implements Thing {
   }
   /** Something else has the player busy, or they came by car. */
   private busy() { const c = G.veh.cur; return !!c && c.kind !== 'board' || !!races.run || !!work.run || !!G.trials.run || !!G.game.scene; }
+  /** Went online or came back: on from where the other save is. */
+  swapped() { this.hide(); this.wait = this.fell = 0; if (this.on) this.coach.to(Math.min(this.at, STEPS.length) - 1); }
   start() { this.go(0); }
   private go(i: number) { this.coach.to(i); this.wait = this.fell = 0; G.s.stats.skatelesson = i + 1; void G.game.save(); }
   /** Skipped: it only comes back when asked for at the board. */

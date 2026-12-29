@@ -2,6 +2,7 @@
  *  outside the campus, and src/regions/campus.ts puts this in their place, so the game sets it up, asks it for prompts and updates it where it would have asked them. */
 import type { Prompt } from '../../game/game';
 import { REGION } from '../../core/region';
+import { book } from '../../net/book';
 import { caper } from './caper';
 import { guide } from './guide';
 import { eggs } from './eggs/eggs';
@@ -36,11 +37,11 @@ import { vanBash } from './bash/game';
 
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
-export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[] }
+export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[]; /** The save's stats are now somebody else's story: the player went online or came back (src/net/book.ts). Anything standing about because of them has to be put right. */ swapped?(): void }
 export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, visit, events, finds, gather, yule, locals, boats, planes, riders, jumping, errands, eggs, lesson, paintball, chess, vanBash];
 
 export const town = {
-  init() { for (const t of THINGS) void t.init?.(); },
+  init() { for (const t of THINGS) void t.init?.(); book.swapped.push(() => { for (const t of THINGS) t.swapped?.(); }); },
   prompts(L: Prompt[]) { for (const t of THINGS) t.prompts?.(L); jail.prompts(L); /* last: in a cell nothing else is on offer */ },
   update(dt: number) { for (const t of THINGS) t.update?.(dt); },
 };
