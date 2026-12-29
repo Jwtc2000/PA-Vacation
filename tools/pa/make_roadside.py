@@ -3,11 +3,12 @@ Writes public/data-pa/roadside.json (fences, guard rails, sea walls, signs, sing
 benches, trees and the trail's paving into the map squares (public/data-pa/c), and takes out brush (brush.bin) where the photos show none. Only squares along the measured stretches change, and only what this tool owns, so it can run again:
 after a merge that touched those squares, take main's and run it once more.   python tools/pa/make_roadside.py"""
 import json, math, os, re, struct, sys
+import brush_file
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from shapely.geometry import LineString, Point, Polygon
 from roadside_kit import Line, Plan
-import roadside_beach, roadside_east101, roadside_ferry, roadside_marine, roadside_pier, roadside_pierlot, roadside_railroad, roadside_spit, roadside_trail, roadside_truck, roadside_west, roadside_west101, roadside_westend
+import roadside_angeles, roadside_beach, roadside_east101, roadside_ferry, roadside_marine, roadside_pier, roadside_pierlot, roadside_railroad, roadside_spit, roadside_trail, roadside_truck, roadside_west, roadside_west101, roadside_westend
 from shared_lists import save
 D = 'public/data-pa'; GONE = (110, 111, 417, 3139494, 3333706, 2015, 2016, 3363999, 3120754, 3330490, 3318778, 3133651, 3019588, 1345, 1637, 1638, 3473202, 3763980); USE = {277: 'open shelter', 479: 'wine bar'}; NAMES = {479: 'Fern Wine Bar', 1235: 'Ferry Tickets', 1236: 'Victoria Ferry Hall'}; LOOK = {6466: dict(c='#8b7f63', rc='#54493f', tr='#4a3d32'), 1300: dict(c='#585b4f', rc='#4a4841'), 4206: dict(c='#a1957c', rc='#6b6358'), 6653: dict(c='#a1957c', rc='#6b6358'), 7195: dict(c='#8d8a80', rc='#66625b'), 1522: dict(s='shed', c='#9d978a', rc='#8f918e'), 8387: dict(s='shed', c='#8d877b', rc='#4d4b48'), 2014: dict(c='#5a2f28', rc='#3b3735'), 1988: dict(c='#a98f66'), 4963: dict(s='industrial', c='#a3aca6', rc='#8d9692'), 4781: dict(c='#cfccc2'), 4163: dict(c='#7c8782', rc='#8b8f8c'), 3647133: dict(c='#85827b'), 4859: dict(c='#7f9184'), 1354: dict(c='#a59a7e', rc='#8f8c84'), 6255: dict(s='industrial', c='#8c9190', rc='#a3a6a3'), 1346: dict(c='#c9cac5', rc='#6f6f6c'), 3174013: dict(c='#dddcd6', rc='#c9c9c3'), 3242240: dict(c='#dddcd6', rc='#c9c9c3'), 3896628: dict(s='shed', c='#d9d8d1', rc='#b9bab5'), 3592956: dict(c='#d9d8d1', rc='#b9bab5'), 6792: dict(c='#d9d8d1', rc='#b9bab5'), 6961: dict(s='workshop', c='#b3a88f', rc='#2d5b45'), 1334: dict(c='#4f7f86', rc='#8d9a9a', bk=[0, 1, 2, 3]), 1335: dict(c='#cdb795', rc='#b9b6ac', bk=list(range(8))), 4582: dict(c='#e3d6c2'), 4672: dict(c='#b5d0a6'), 6345: dict(c='#bcc3c6', rc='#6f88a3'), 3459065: dict(s='shed', c='#54402f', rc='#5f5d58'), 5002: dict(s='shed', c='#84919b', rc='#575755'), 4954: dict(s='shed', c='#8c9caa', rc='#6b6b69'), 4586: dict(c='#9c9f9d', rc='#6f7374'), 4710: dict(s='industrial'), 1340: dict(c='#8a9093', rc='#47484a'), 11100: dict(c='#e0d9c2', rc='#8f9290'), 1362: dict(c='#6f8288', rc='#4f6b57'), 1160345: dict(c='#d9dad6'), 11312: dict(c='#d9d8d2', rc='#6d2a26'), 1360: dict(c='#d6d9d8', rc='#3f5f86'), 3034234: dict(c='#d3d3cb', rc='#6f716e'), 3432174: dict(c='#d9d8d1', rc='#5c5d5b'), 11505: dict(c='#6d6f70', rc='#4a4a4a'), 11506: dict(c='#8a8478', rc='#4f4e4c'), 1356: dict(c='#8d999e', rc='#7f8688'), 1357: dict(c='#97a3a8', rc='#8f9698')}; FURN = ('traillamp', 'hooklamp', 'trailblocks', 'trailbench', 'trailtable'); OLD = ('polelamp', 'polebox', 'bench', 'bin', 'picnic', 'lamp', 'streetlamp')                # the city's own power poles stay: wires hang from them
 R = Plan(D); touched = set()
@@ -104,7 +105,7 @@ def unbrush(head, v):
     open(f'{D}/brush.bin', 'wb').write(head + bytes(out))
 def near(L, v, X0, Z0):
     "The squares of brush.bin near a line, with where each lies along it."
-    A, B = L.p[0][0], L.p[-1][0]; zs = [q[1] for q in L.p]; j0, i0 = max(0, int(min(zs) - 40 - Z0) // 2), max(0, int(A - X0) // 2)
+    A, B = min(q[0] for q in L.p) - L.pad, max(q[0] for q in L.p) + L.pad; zs = [q[1] for q in L.p]; j0, i0 = max(0, int(min(zs) - 40 - Z0) // 2), max(0, int(A - X0) // 2)
     for j in range(j0, min(v.shape[0], int(max(zs) + 40 - Z0) // 2)):
         for i in range(i0, min(v.shape[1], int(B - X0) // 2)): yield j, i, X0 + i * 2 + 1, Z0 + j * 2 + 1
 def bush(L, spans):
@@ -279,6 +280,15 @@ def strip(p, kinds):
     for k in K:
         c = R.chunk(*k); keep = [q for q in c.get('p', []) if q[0] not in kinds or not on(q[1], q[2])]
         if len(keep) != len(c.get('p', [])): UNSIGNED.update((q[1], q[2]) for q in c['p'] if q[0] == 'signpost' and q not in keep); c['p'] = keep; touched.add(k)
+def unbed(x, z):
+    "A raised bed of the city's survey that lies at this place goes, where the photos show cars."
+    c = R.chunk(math.floor(x / 128), math.floor(z / 128)); keep = [q for q in c.get('a', []) if not (q.get('bd') and Polygon(list(zip(q['p'][::2], q['p'][1::2]))).buffer(0).contains(Point(x, z)))]
+    if len(keep) != len(c.get('a', [])): c['a'] = keep; touched.add((math.floor(x / 128), math.floor(z / 128)))
+def reramp(was, to):
+    "A curb ramp follows its curb, where the road is wider in the photos than on the map. Both places lie in one square."
+    k = tuple(math.floor(v / 128) for v in was)
+    for q in R.chunk(*k).get('cr', []):
+        if math.dist(q[:2], was) < .1: q[:2] = to; touched.add(k)
 def unbridge(x0, z0, x1, z1):
     "A footbridge of the map inside a frame goes, where a gangway is modelled by hand."
     for k in within((x0, z0, x1, z0, x1, z1, x0, z1))[0]:
@@ -311,11 +321,19 @@ def unfenced(p):
 def mown(p, h=0):
     "Brush of the lidar inside map corners goes, where the photos show an open bed, or is this many metres high."
     head, X0, Z0, v = brush(); K, on = within(p); x0, x1, z0, z1 = box(p); n = 0
-    for j in range(int(z0 - Z0) // 2 - 1, int(z1 - Z0) // 2 + 2):
-        for i in range(int(x0 - X0) // 2 - 1, int(x1 - X0) // 2 + 2):
+    for j in range(max(0, int(z0 - Z0) // 2 - 1), min(v.shape[0], int(z1 - Z0) // 2 + 2)):
+        for i in range(max(0, int(x0 - X0) // 2 - 1), min(v.shape[1], int(x1 - X0) // 2 + 2)):
             if v[j, i] != round(h * 4) and on(X0 + i * 2 + 1, Z0 + j * 2 + 1): v[j, i] = round(h * 4); n += 1
     if n: unbrush(head, v)
     print(n, 'squares of brush set')
+def prune(p):
+    "Garden shrubs inside map corners go, where the photos show a bank or a wall without them. garden.bin has squares of 1 m."
+    v, X0, Z0 = brush_file.read(f'{D}/garden.bin'); K, on = within(p); x0, x1, z0, z1 = box(p); n = 0
+    for j in range(max(0, int(z0 - Z0) - 1), min(v.shape[0], int(z1 - Z0) + 2)):
+        for i in range(max(0, int(x0 - X0) - 1), min(v.shape[1], int(x1 - X0) + 2)):
+            if v[j, i] and on(X0 + i + .5, Z0 + j + .5): v[j, i] = 0; n += 1
+    if n: open(f'{D}/garden.bin', 'wb').write(brush_file.pack(v, X0, Z0))
+    print(n, 'squares of garden shrubs taken out')
 def unpath(p, kinds):
     "The part of the map's footpaths and trails that lies inside corners goes, where the photos show a whole sidewalk that the ground areas draw."
     S = Polygon(list(zip(p[::2], p[1::2])))
@@ -387,12 +405,46 @@ def widen(L, s, kind, w):
     for k in squares(L):
         for r in R.chunk(*k).get('r', []):
             if r['c'] == 'ser' and any(abs(d - s) < 5 and abs(l) < 3 for d, l in (L.where(*r['p'][:2]), L.where(*r['p'][-2:]))) and (r['k'], r['w']) != (kind, w): r['k'], r['w'] = kind, w; touched.add(k)
-def surface(p, kind):
-    "Service ways inside map corners have this paving in the photos."
+def surface(p, kind, ways=('ser',), w=None):
+    "Service ways (or ways of other classes) inside map corners have this paving in the photos, and are this wide."
     K, on = within(p)
     for k in K:
         for r in R.chunk(*k).get('r', []):
-            if r['c'] == 'ser' and r['k'] != kind and on(*r['p'][len(r['p']) // 4 * 2:len(r['p']) // 4 * 2 + 2]): r['k'] = kind; touched.add(k)
+            if r['c'] in ways and (r['k'], r['w']) != (kind, w or r['w']) and on(*r['p'][len(r['p']) // 4 * 2:len(r['p']) // 4 * 2 + 2]): r['k'], r['w'] = kind, w or r['w']; touched.add(k)
+def part(kind, *at):
+    "Roads that run on past these corners of theirs are cut there into two pieces, so that each piece can have its own lanes."
+    for k in {(math.floor(x / 128) + u, math.floor(z / 128) + v) for x, z in at for u in (-1, 0, 1) for v in (-1, 0, 1)}:
+        c = R.chunk(*k) or {}; out = []
+        for r in c.get('r', []):
+            p = r['p']; i = next((i for i in range(2, len(p) - 2, 2) if r['c'] == kind and any(math.dist(p[i:i + 2], q) < .4 for q in at)), None)
+            while i: out.append({**r, 'p': p[:i + 2]}); p = p[i:]; i = next((i for i in range(2, len(p) - 2, 2) if any(math.dist(p[i:i + 2], q) < .4 for q in at)), None)
+            out.append(r if p is r['p'] else {**r, 'p': p})
+        if len(out) != len(c.get('r', [])): c['r'] = out; touched.add(k)
+def onto(L, a, b, reach, one=None, kind='ter'):
+    "A road that the map draws up to `reach` metres beside its true place follows the line, bends and all, from the metres `a` to `b`: its one-way pieces only (`one` = 1), or only the others (0). The streets and drives that end on it come along, and so does the way that traffic takes (nav.json)."
+    K = sorted({(i + u, j + v) for i, j in squares(L) for u in (-1, 0, 1) for v in (-1, 0, 1) if R.chunk(i + u, j + v)}); F = f'{D}/nav.json'; J = json.load(open(F, encoding='utf8')); was = json.dumps(J); N, E = J['car']['n'], J['car']['e']; moved = {}
+    mine = lambda r: r['c'] == kind and (one is None or bool(r.get('o')) == bool(one)); ends = {tuple(e) for k in K for r in R.chunk(*k).get('r', []) if not mine(r) for e in (r['p'][:2], r['p'][-2:])} | {tuple(N[i:i + 2]) for i in range(0, len(N), 2)}
+    def follow(p):
+        q = [L.where(*p[i:i + 2]) for i in range(0, len(p), 2)]; on = [i for i, (d, l) in enumerate(q) if a - .05 <= d <= b + .05 and abs(l) < reach]
+        if len(on) < 2 or on[-1] - on[0] != len(on) - 1: return None
+        put = lambda i: tuple(p[2 * i:2 * i + 2]) if abs(q[i][1]) < .05 else L.on(q[i][0], 0); moved.update({tuple(p[2 * i:2 * i + 2]): put(i) for i in on})
+        at = [(q[i][0], put(i)) for i in on if i in (on[0], on[-1]) or tuple(p[2 * i:2 * i + 2]) in ends]; lo, hi = sorted((at[0][0], at[-1][0]))
+        at += [(d, L.on(d, 0)) for n in range(math.ceil(lo / 4.5), math.floor(hi / 4.5) + 1) for d in [n * 4.5] if all(abs(d - e) > 1.6 for e, _ in at)]; at.sort(key=lambda v: v[0], reverse=q[on[0]][0] > q[on[-1]][0])
+        return p[:2 * on[0]] + [v for _, e in at for v in e] + p[2 * on[-1] + 2:]
+    ways = [(k, r) for k in K for r in R.chunk(*k).get('r', [])]; edges = [(None, e) for e in E]
+    for k, r in ways + edges:
+        if mine(r):
+            p = follow(r['p'])
+            if p and (p != r['p'] or k and r['k'] != 'A'): r['p'] = p; touched.add(k); r.update(k='A') if k else None
+    for k, r in ways + edges:
+        for e in (slice(0, 2), slice(-2, None)):
+            v = moved.get(tuple(r['p'][e]))
+            if v and list(v) != r['p'][e]: r['p'][e] = list(v); touched.add(k)
+        if not k: r['l'] = round(sum(math.dist(r['p'][i:i + 2], r['p'][i + 2:i + 4]) for i in range(0, len(r['p']) - 2, 2)), 1) if any(tuple(r['p'][i:i + 2]) in moved.values() for i in (0, len(r['p']) - 2)) else r['l']
+    for i in range(0, len(N), 2): N[i:i + 2] = moved.get(tuple(N[i:i + 2]), N[i:i + 2])
+    touched.discard(None)
+    if json.dumps(J) != was: json.dump(J, open(F, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    print(len(moved), 'corners of a road moved to its true course')
 def crisp(L, kind, lines=None):
     "The edge lines of a road's pieces are shapes instead of paint close by (STRIP of src/regions/pa/lanes.ts); `lines` gives other lines for the metres from and to of a piece."
     for k in squares(L):
@@ -453,13 +505,13 @@ def restand(kind, was, to):
         f = f'{D}/wires.json'; N = json.load(open(f, encoding='utf8')); i = min(range(0, len(N['poles']), 2), key=lambda i: math.dist(N['poles'][i:i + 2], was)); assert math.dist(N['poles'][i:i + 2], was) < 1; N['poles'][i:i + 2] = to; save(f, N)
     if kind == 'nameplate':
         f = f'{D}/names.json'; N = json.load(open(f, encoding='utf8')); i = min(range(0, len(N['at']), 5), key=lambda i: math.dist(N['at'][i:i + 2], was)); N['at'][i:i + 2] = to; json.dump(N, open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-def retree(p, was, to, grow=1, crown=None):
-    "The map's trees of these kinds inside map corners are of another kind in the photos."
+def retree(p, was, to, grow=1, crown=None, over=0):
+    "The map's trees of these kinds inside map corners are of another kind in the photos. `over`: only those taller than this, so that trees which keep their kind are not cut shorter by every run."
     K, on = within(p)
     for k in K:
         t = R.chunk(*k).get('t', [])
         for q in range(0, len(t), 5):
-            if t[q + 3] in was and on(t[q], t[q + 1]) and not any(math.dist(t[q:q + 2], v[:2]) < .6 for v in R.trees): t[q + 2:q + 5] = [round(t[q + 2] * grow, 1), to, round(max(1, t[q + 2] * crown), 1) if crown else t[q + 4]]; touched.add(k)
+            if t[q + 3] in was and t[q + 2] > over and on(t[q], t[q + 1]) and not any(math.dist(t[q:q + 2], v[:2]) < .6 for v in R.trees): t[q + 2:q + 5] = [round(t[q + 2] * grow, 1), to, round(max(1, t[q + 2] * crown), 1) if crown else t[q + 4]]; touched.add(k)
 def railless(x, z):
     "A road's bridge whose railings are in the plan: the deck nearest to a place."
     k = (math.floor(x / 128), math.floor(z / 128)); d = min((d for i in (-1, 0, 1) for j in (-1, 0, 1) for d in (R.chunk(k[0] + i, k[1] + j) or {}).get('d', [])), key=lambda d: abs((d['p'][0] + d['p'][-3]) / 2 - x) + abs((d['p'][2] + d['p'][-1]) / 2 - z))
@@ -483,19 +535,19 @@ def unfence(L, k0, h, reach):
         if len(keep) != len(w): c['w'] = keep; touched.add(k)
 
 T = trail(); own(T); roadside_trail.trail(R, T); bare(T, (300, 330), (1830, 1880), (3150, 3172)); unfence(T, 'fence', 0, 9)
-H = hook(); own(H, ('bench', 'bin', 'picnic', 'hydrant', 'mailbox', 'maillock', 'mailwhite', 'mailgrey'), 34); M = roadside_spit.roads(R); N, MD = marine(); W = west(); PL = Line([(104, -206), (150, -232), (200, -262)]); HB = Line(list(roadside_beach.WAY)); RA = Line([(-112, -286), (-62, -259), (0, -222), (60, -190)]); TR = roadside_truck.line(); HW, HL, HE = roadside_west101.line(), roadside_west101.loop(), roadside_east101.line(); WAS = {k: json.dumps(R.chunk(*k)) for k in sorted({*squares(H), *squares(M), *squares(N), *squares(W), *squares(PL), *squares(HB), *squares(RA), *squares(TR), *squares(HW), *squares(HL), *squares(HE)})}      # M: the road down to the mill. N: the trail beside Marine Drive, MD: the drive
+H = hook(); own(H, ('bench', 'bin', 'picnic', 'hydrant', 'mailbox', 'maillock', 'mailwhite', 'mailgrey'), 34); M = roadside_spit.roads(R); N, MD = marine(); W = west(); PL = Line([(104, -206), (150, -232), (200, -262)]); HB = Line(list(roadside_beach.WAY)); RA = Line([(-112, -286), (-62, -259), (0, -222), (60, -190)]); TR = roadside_truck.line(); HW, HL, HE, MA = roadside_west101.line(), roadside_west101.loop(), roadside_east101.line(), roadside_angeles.line(); WAS = {k: json.dumps(R.chunk(*k)) for k in sorted({*squares(H), *squares(M), *squares(N), *squares(W), *squares(PL), *squares(HB), *squares(RA), *squares(TR), *squares(HW), *squares(HL), *squares(HE), *squares(MA)})}      # M: the road down to the mill. N: the trail beside Marine Drive, MD: the drive
 for k in WAS:                                                                                                        # what an earlier run laid on the ground goes first
     c = R.chunk(*k)
     if 'a' in c: c['a'] = [q for q in c['a'] if not q.get('rs')]
     if 'pt' in c: c['pt'] = [q for q in c['pt'] if not H.p[0][0] < q[1][0] < H.p[-1][0] or abs(H.where(*q[1][:2])[1]) > 9]
-roadside_spit.spit(R, H); roadside_marine.marine(R, N, MD); roadside_west.drive(R, W); roadside_westend.park(R, W); roadside_ferry.dock(R, W); roadside_pier.pier(R); roadside_pierlot.lot(R); roadside_beach.beach(R, HB); roadside_beach.hotel(R, HB); roadside_beach.forecourt(R); roadside_railroad.avenue(R); roadside_railroad.terminal(R); roadside_truck.truck(R, TR); roadside_west101.highway(R, HW, HL); roadside_east101.highway(R, HE)
+roadside_spit.spit(R, H); roadside_marine.marine(R, N, MD); roadside_west.drive(R, W); roadside_westend.park(R, W); roadside_ferry.dock(R, W); roadside_pier.pier(R); roadside_pierlot.lot(R); roadside_beach.beach(R, HB); roadside_beach.hotel(R, HB); roadside_beach.forecourt(R); roadside_railroad.avenue(R); roadside_railroad.terminal(R); roadside_truck.truck(R, TR); roadside_west101.highway(R, HW, HL); roadside_east101.highway(R, HE); roadside_angeles.road(R, MA)
 for q, p in R.shapes:
     for k in WAS:
         if meets(k, p) and [q, p] not in R.chunk(*k).setdefault('pt', []): R.chunk(*k)['pt'].append([q, p])
 for m in R.marks:
     c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
     if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
-for n, a, k in R.edits: {'culvert': culvert, 'restand': restand, 'relane': relane, 'unbroken': unbroken, 'outback': outback, 'crisp': crisp, 'resign': resign, 'retree': retree, 'railless': railless, 'slim': slim, 'bend': bend, 'slender': slender, 'widen': widen, 'surface': surface, 'unsign': unsign, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'stroll': stroll, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown}[n](*a, **k) if n != 'wide' else wide(T, *a)
+for n, a, k in R.edits: {'unbed': unbed, 'reramp': reramp, 'onto': onto, 'part': part, 'culvert': culvert, 'restand': restand, 'relane': relane, 'unbroken': unbroken, 'outback': outback, 'crisp': crisp, 'resign': resign, 'retree': retree, 'railless': railless, 'slim': slim, 'bend': bend, 'slender': slender, 'widen': widen, 'surface': surface, 'unsign': unsign, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'stroll': stroll, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown, 'prune': prune}[n](*a, **k) if n != 'wide' else wide(T, *a)
 for k, x, z, yaw, reach in R.props:
     q = (math.floor(x / 128), math.floor(z / 128)); c = R.chunk(*q)
     if k == 'stop': c['p'] = [p for p in c.get('p', []) if p[0] != k or math.dist(p[1:3], (x, z)) > reach]                 # the one an earlier run stood here
@@ -507,7 +559,7 @@ for k, v in WAS.items():
     if json.dumps(c) != v: touched.add(k)
 PAVED = [(LineString(list(zip(r['p'][::2], r['p'][1::2]))), r['w'] / 2) for c in R.C.values() if c for r in c.get('r', []) if r['c'] == 'cyc']                       # no rock rolls onto the trail
 R.stones = [q for q in R.stones if all(l.distance(Point(q[0], q[1])) > w + min(.5, q[4] * .3) for l, w in PAVED)]
-AREA = {(i, j) for L in (T, H, M, N, W, PL, HB, RA, TR, HW, HL, HE) for i, j in squares(L)}; mark = lambda x, z: (round(x, 2), round(z, 2)); made = {mark(t[0], t[1]) for t in R.trees}
+AREA = {(i, j) for L in (T, H, M, N, W, PL, HB, RA, TR, HW, HL, HE, MA) for i, j in squares(L)}; mark = lambda x, z: (round(x, 2), round(z, 2)); made = {mark(t[0], t[1]) for t in R.trees}
 for k in AREA:                                                                                                       # trees: what an earlier run planted goes first
     c = R.chunk(*k); t = c.get('t', []); keep = [v for q in range(0, len(t), 5) if mark(*t[q:q + 2]) not in made for v in t[q:q + 5]]
     if len(keep) != len(t): c['t'] = keep; touched.add(k)

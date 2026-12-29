@@ -4,6 +4,7 @@ Run from the repository root after everything else that changes the ground (grad
 import json
 import math
 import numpy as np
+import roadside_angeles
 import roadside_truck
 from shapely import contains_xy
 from shapely.geometry import LineString, Polygon
@@ -36,6 +37,18 @@ def verge(M, z, X, Z, c):
     return n
 
 
+def bench(M, z, X, Z, c):
+    """The left side of Mount Angeles Road below the houses: the lidar blurs the upright wall of rocks there into a slope that reaches into the road. Level with the road's middle out to the wall's foot, never raised."""
+    L = roadside_angeles.line(); S = np.arange(0, 122, 2.); C = [L.on(s, 1) for s in S]; at = lambda x, y: (int((x - M['x0']) / c), int((y - M['z0']) / c)); h = np.array([z[(q := at(*p))[1], q[0]] for p in C], float); h = np.convolve(np.pad(h, 3, 'edge'), np.ones(7) / 7, 'valid'); n = 0
+    R = LineString([L.on(s, -5) for s in S]).buffer(6); i0, i1 = at(R.bounds[0], 0)[0], at(R.bounds[2], 0)[0]; j0, j1 = at(0, R.bounds[1])[1], at(0, R.bounds[3])[1]
+    for j, i in zip(*np.nonzero(contains_xy(R, X[j0:j1, i0:i1], Z[j0:j1, i0:i1]))):
+        j += j0; i += i0; s, l = L.where(X[j, i], Z[j, i])
+        if not (4 < s < 114 and -9.3 + max(0, min(2, (s - 78) * .2)) < l < -2.5): continue
+        v = int(round(np.interp(s, S, h) + (.12 + 2 * max(0, 1 - (s - 4) / 8, 1 - (114 - s) / 8)) / M['hs']))
+        if z[j, i] > v: z[j, i] = v; n += 1
+    return n
+
+
 def main():
     M = json.load(open(O + 'world.json', encoding='utf8')); z = np.fromfile(O + 'terrain.bin', '<u2').reshape(M['h'], M['w']); c = M['cell']; n = 0
     for (x, y, a, b), u0, u1, v0, v1, h, hu, hv in LOTS:
@@ -45,7 +58,7 @@ def main():
     for p, h, put in SHAPES:
         i0, i1 = (int((v - M['x0']) / c) for v in (min(q[0] for q in p) - 3, max(q[0] for q in p) + 3)); j0, j1 = (int((v - M['z0']) / c) for v in (min(q[1] for q in p) - 3, max(q[1] for q in p) + 3)); s = np.s_[j0:j1, i0:i1]
         m = contains_xy(Polygon(p).buffer(0 if put else 1), X[s], Z[s]); v = int(round((h - M['hmin']) / M['hs'])); g = z[s]; m &= (g != v) if put else (g > v); n += int(m.sum()); g[m] = v
-    n += verge(M, z, X, Z, c); z.tofile(O + 'terrain.bin'); print(n, 'cells changed')
+    n += verge(M, z, X, Z, c) + bench(M, z, X, Z, c); z.tofile(O + 'terrain.bin'); print(n, 'cells changed')
 
 
 if __name__ == '__main__': main()

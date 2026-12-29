@@ -5,11 +5,11 @@ import type { Kit } from '../../../world/kit';
 import { hash } from '../../../world/types';
 import type { Model } from './things';
 
-type P6 = [number, number, number, number, number, number];
+export type P6 = [number, number, number, number, number, number];
 /** Triangles with the way each corner faces: six numbers a corner. */
-function faced(k: Kit, v: number[], c: string) { const n = v.length / 6, P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P.set(v.slice(i * 6, i * 6 + 3), i * 3); N.set(v.slice(i * 6 + 3, i * 6 + 6), i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); k.add(g, { c, g: 1 }); }
+export function faced(k: Kit, v: number[], c: string) { const n = v.length / 6, P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P.set(v.slice(i * 6, i * 6 + 3), i * 3); N.set(v.slice(i * 6 + 3, i * 6 + 6), i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); k.add(g, { c, g: 1 }); }
 /** A skin of small leaves over a solid shape: `at` gives a place on the shape and the way it faces for two numbers from 0 to 1. */
-function skin(k: Kit, n: number, size: number, greens: string[], seed: number, at: (u: number, v: number) => P6) {
+export function skin(k: Kit, n: number, size: number, greens: string[], seed: number, at: (u: number, v: number) => P6) {
   const p: number[][] = greens.map(() => []), f = (i: number, j: number) => hash(i * 7 + (seed * 13 | 0), j);
   for (let i = 0; i < n; i++) { const [x, y, z, a, b, c] = at((i + f(i, 1)) / n, f(i, 2)), s = size * (.6 + .8 * f(i, 3)), t = f(i, 4) * 6.283, h = Math.hypot(a, c) || 1, ux = -c / h, uz = a / h, vx = -b * a / h, vy = h, vz = -b * c / h, q = p[i % greens.length], o = .01 + .035 * f(i, 5);
     const T = [0, 2.1, 4.2].map((w, j): P6 => { const C = Math.cos(t + w) * s, S = Math.sin(t + w) * s, e = o + (j ? 0 : .025); return [x + a * e + ux * C + vx * S, y + b * e + vy * S, z + c * e + uz * C + vz * S, a, b, c]; }); q.push(...T[0], ...T[1], ...T[2], ...T[0], ...T[2], ...T[1]); }
