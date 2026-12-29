@@ -89,10 +89,13 @@ def main():
             if main_:
                 D = [(e, p) for e, v in V.items() for p in v['o'] if (p[0] == 'D' and p[3] < (2.3 if e in WAY[i] else 1.9) + (.6 if po and e == po[0] and po[1] < (p[1] + p[2]) / 2 < po[2] else 0) and p[4] - p[3] < 3 if home else p[0] in 'GD')]
                 def worth(q): e, p = q; near = min([abs(p[1] - g[2]) if p[1] > g[1] else abs(g[1] - p[2]) for g in V[e]['o'] if g[0] == 'G'] + [9]); s = WAY[i].get(e, (9, 0)); return (3 if e == here else 0) + (4 if s[0] < (p[1] + p[2]) / 2 < s[1] else 0) + (3 if po and e == po[0] and po[1] < (p[1] + p[2]) / 2 < po[2] else 0) - (1.5 if near < 1.2 else 0) - abs((p[1] + p[2]) / 2 - along(e)) * (.05 if e == here else 0) - (V[e]['eye'][1] / 40) + (0 if home or p[0] != 'G' else 4) - (9 if home and wall(b, e)[3] < 4 else 0)
-                if D and (best := max(D, key=worth)) and worth(best) > -5:
+                sure = next((e for e, v in V.items() if v.get('way')), None); D = [q for q in D if q[0] == sure] if sure is not None else D      # the reader of the photo says it is on this wall
+                dark = home and sure is None and po and po[0] in V and here == po[0] and here in WAY[i] and D and not any(e == here for e, _ in D)      # the door in the porch can't be made out; one seen on another wall is a second door
+                if dark: n['front doors in a dark porch, with a second door elsewhere'] += 1
+                elif D and (best := max(D, key=worth)) and worth(best) > -5:
                     e, p = best; new = to(e, (p[1] + p[2]) / 2)
                     if home: skip = p; words = (p[5] or WHITE).split('.'); b['dc'] = [next((q for q in words if q[0] == '#'), b['c'] if 'wall' in words else WHITE), int('lit' in words or 'glass' in words)]
-                    b['en'] = [new + [1 if home else main_[4]]] + [q for q in en if q is not main_]; n['front doors where the photo has them' if home else 'garages opened where the photo shows it'] += 1
+                    b['en'] = [new + [2 if e == sure else 1 if home else main_[4]]] + [q for q in en if q is not main_]; n['front doors where the photo has them' if home else 'garages opened where the photo shows it'] += 1
                 elif home and here in V and here in WAY[i]:      # its door was taken for a window, or stands in the dark
                     at = along(here); skip = next((p for p in V[here]['o'] if p[0] == 'W' and p[1] - .4 < at < p[2] + .4 and p[2] - p[1] < 1.3), None)
                     if skip: b['en'] = [to(here, (skip[1] + skip[2]) / 2) + [1]] + [q for q in en if q is not main_]
@@ -125,10 +128,14 @@ def main():
                     k, x, y, lo, hi, col, nw, nh = (p + [0, 0])[:8]; col = col or None; rec = po and e == po[0] and po[1] < (x + y) / 2 < po[2] and (lo + hi) / 2 < 2.5 + max(0, main_ and up or 0) and k in 'WDPGSBRL'
                     d = po[3] if rec else 0; E = v['eye']; push = lambda d: (lambda t: (E[0] + (x - E[0]) * t, E[0] + (y - E[0]) * t, E[2] + (lo - E[2]) * t, E[2] + (hi - E[2]) * t))((E[1] + d) / E[1])
                     if k in 'WDP' and not rec and hi > min(top(x + .05), top(y - .05)) + .15:       # on a gable or a higher part that stands back from the wall
+                        rim = min(top(x + .05), top(y - .05))
                         for g, f0, f1, hf in F:
                             q = push(g)
                             if g >= .12 and min(q[1], f1) - max(q[0], f0) > .45 * (q[1] - q[0]): w = min(q[1] - q[0], f1 - f0 - .1); at = min(f1 - w - .05, max(f0 + .05, q[0])); q = (at, at + w, *q[2:])
                             else: continue
+                            if q[2] < rim - .1:      # its foot is behind the wall in front: it stays on that wall, or stands above it
+                                if (q[2] + q[3]) / 2 < rim or q[3] < rim + .5: n['on the wall in front'] += 1; break
+                                q = (q[0], q[1], rim + .06, q[3])
                             if q[3] < min(hf(q[0]), hf(q[1])) + up + 1: d = g; x, y, lo, hi = q; top = lambda z, hf=hf: hf(z) + up; n['on a part that stands back'] += 1; break
                     if rec:      # seen on the front, but it is on the wall behind the porch
                         x, y, lo, hi = push(d); x, y = max(po[1] + .1, x), min(po[2] - .1, y)

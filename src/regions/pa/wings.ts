@@ -10,6 +10,11 @@ const PLASTER = PLAIN + layer('plaster');
 export interface Rise { ax: number; az: number; bx: number; bz: number; nx: number; nz: number; edge: number; hi: number }
 /** Eave of a wing above b.g. */
 export const eaveOf = (b: BData, r: number[]) => Math.max(b.e, r[7] ?? b.e);
+/** How high above b.g the wall goes that has the front door in it. b.e is the lowest eave of the house, often that of a lean-to at the back. */
+export function doorEave(b: BData): number {
+  const e = b.en?.find(q => q[4]) ?? b.en?.[0]; if (!e || b.r.t !== 'g') return b.e; const x = e[0] - e[2] * .5, z = e[1] - e[3] * .5;
+  return b.r.r.reduce((m, r) => { const c = Math.cos(r[4]), s = Math.sin(r[4]), dx = x - r[0], dz = z - r[1]; return Math.abs(dx * c + dz * s) <= r[2] / 2 + .05 && Math.abs(dz * c - dx * s) <= r[3] / 2 + .05 ? Math.max(m, eaveOf(b, r)) : m; }, b.e);
+}
 const NEAR = .5, MIN = .25;
 /** What is left of the pieces after one is taken out. */
 const less = (l: [number, number][], a: number, b: number) => l.flatMap(([p, q]): [number, number][] => b <= p || a >= q ? [[p, q]] : [[p, a], [b, q]].filter((r): r is [number, number] => r[1] - r[0] > .05));

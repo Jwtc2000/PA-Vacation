@@ -4,6 +4,7 @@ import type { Piece } from '../regions/pa/facades';
 import type { Motel } from '../regions/pa/motels';
 import type { Deck, Front, Porch } from '../regions/pa/fronts';
 import { raised } from '../regions/pa/stoop';
+import { doorEave } from '../regions/pa/wings';
 import type { Dormer } from '../regions/pa/dormers';
 import type { Patch, PatchInfo } from '../regions/pa/ridge';
 
@@ -75,7 +76,7 @@ export function levels(b: BData, T: Terrain): { y0: number; fh: number; nf: numb
   const main = b.en?.find(e => e[4]) ?? b.en?.[0];
   const top = b.g + b.e;
   let y0 = main ? T.at(main[0] + main[2], main[1] + main[3]) + .06 : b.g + .1;
-  y0 = Math.min(Math.max(y0, b.g), Math.max(b.g, Math.min(b.gm + .3, top - 2.6)));
+  y0 = Math.min(Math.max(y0, b.g), Math.max(b.g, Math.min(b.gm + .3, (b.s === 'house' ? b.g + doorEave(b) : top) - 2.6)));
   let av = top - y0 - .25, st = STYLES[b.s];
   let nf = Math.max(1, b.f);
   const mn = b.mo ? 2.3 : b.s === 'house' || b.s === 'panel' || b.s === 'brick' ? 2.55 : 3;
