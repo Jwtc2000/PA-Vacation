@@ -10,7 +10,7 @@ const inside = (x: number, z: number, p: number[]) => { let c = false; for (let 
 export function coversLieOnTheTarmac() {
   let lids = 0, off = 0; ok(d.length % 4 === 0, 'broken list');
   for (let i = 0; i < d.length; i += 4) {
-    const [x, z, , k] = d.slice(i, i + 4), near = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => C.get(`${Math.floor(x / 128) + a}_${Math.floor(z / 128) + b}`))).filter(c => !!c); /* a street is listed in one chunk only */ if (!k) lids++; ok(k === 0 || k === 1, 'unknown kind');
+    const [x, z, , k] = d.slice(i, i + 4), near = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => C.get(`${Math.floor(x / 128) + a}_${Math.floor(z / 128) + b}`))).filter(c => !!c); /* a street is listed in one chunk only */ if (!k) lids++; ok(k === 0 || k === 1 || k === 2, 'unknown kind');
     const road = near.flatMap(c => c.r ?? []).some(r => { if (['foo', 'pat', 'ste', 'ped', 'cyc'].includes(r.c)) return false; for (let j = 0; j + 3 < r.p.length; j += 2) { const [ax, az, bx, bz] = r.p.slice(j, j + 4), dx = bx - ax, dz = bz - az, s = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * s - x, az + dz * s - z) < r.w / 2 - .2) return true; } return false; });
     if (!road && !near.flatMap(c => c.a ?? []).some(a => 'AP'.includes(a.k) && inside(x, z, a.p))) off++;
   }
