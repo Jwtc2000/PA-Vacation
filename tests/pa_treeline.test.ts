@@ -1,3 +1,4 @@
+import { toned } from '../src/regions/pa/fartone';
 import { arrive, cellOf } from '../src/regions/pa/treeline';
 const ok = (c: unknown, m = 'failed') => { if (!c) throw new Error(m); };
 /** A square's far trees stay until its own trees are loaded, then the two change over in a few seconds and not in one frame. */
@@ -14,3 +15,5 @@ export function nothingGrowsBesideThePlayer() {
 }
 /** Squares west and north of zero have places of their own in the table. */
 export function squaresDoNotShareAPlace() { const s = new Set<number>(); for (let x = -20; x < 20; x++) for (let z = -20; z < 20; z++) s.add(cellOf(x, z)); ok(s.size === 1600); }
+/** On Low the far view turns its own light into screen colors, and only once. */
+export function farShadersFinishTheirColors() { const a = toned('void main(){if(x){y;}gl_FragColor=c;} '); ok(a.startsWith('void main(){if(x){y;}gl_FragColor=c;\n') && a.includes('colorspace_fragment') && a.endsWith('}')); ok(toned(a) === a); }
