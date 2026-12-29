@@ -689,7 +689,8 @@ const OURS = {
 	dealer: "Strait Deal Auto",
 	shop: "Strait Mart",
 	insta: "Instaclam",
-	music: "Shantify"
+	music: "Shantify",
+	cab: "Cab-ezon"
 };
 const SHOPS = {
 	"Geoduck Pizza": {
