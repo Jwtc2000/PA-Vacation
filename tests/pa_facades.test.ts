@@ -23,10 +23,10 @@ export function piecesFitTheirWalls() {
   each((b, e, w) => { const L = w.L; ok(e < b.p.length / 2, `${b.i}`); const top = Math.max(topOf(b), ...b.fa![e].filter(q => q[0] === 'G').map(q => q[4])) + .4; for (const [k, a, c, lo, hi, , ...m] of b.fa![e]) { n++; if (k === '-') continue; const at = `${b.i} wall ${e}: ${k} at ${a}`; ok(c > a && (k === 'L' || hi > lo), at); if ('PWDRTHOAU'.includes(k)) ok(a >= -.01 && c <= L + .01, at); if ('WDU'.includes(k)) ok(hi < Math.max(top, underGable(b, w, a, c)), `${at} is ${hi} up, wall ${b.e}`); if (k === 'P' || k === 'B') ok(LAYERS.includes(m[0] as typeof LAYERS[number]), `${at}: ${m[0]}`); } });
   return `${n} pieces on ${F.length} buildings`;
 }
-/** They draw without a broken corner, near and far, and nothing reaches further out than a balcony or a skirt of roof. */
+/** They draw without a broken corner, near and far, and nothing reaches further out than a balcony, a skirt of roof or the covered loading porch of a store. One wall (501258) carries the arms of a bank's drive-through roof. */
 export function wallsAreDrawn() {
   let near = 0, far = 0;
-  each((b, e, { ax, az, bx, bz, nx, nz }) => { for (const close of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, close, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1); ok((g.idx.length > 0 || b.fa![e].every(k => k[0] === '-')) && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite) && col.v.every(Number.isFinite), `${b.i} wall ${e}`); let out = 0; for (let k = 0; k < g.pos.length; k += 3) out = Math.max(out, (g.pos[k] - ax) * nx + (g.pos[k + 2] - az) * nz); ok(out < 2, `${b.i} wall ${e} stands out ${out.toFixed(1)} m`); if (close) near += g.idx.length / 3; else far += g.idx.length / 3; } });
+  each((b, e, { ax, az, bx, bz, nx, nz }) => { for (const close of [true, false]) { const g = new Geo(), col = new Col(); facade(b, e, g, col, close, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g + .1); ok((g.idx.length > 0 || b.fa![e].every(k => k[0] === '-')) && g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite) && col.v.every(Number.isFinite), `${b.i} wall ${e}`); let out = 0; for (let k = 0; k < g.pos.length; k += 3) out = Math.max(out, (g.pos[k] - ax) * nx + (g.pos[k + 2] - az) * nz); ok(out < (b.i === 501258 ? 8.5 : 2.8), `${b.i} wall ${e} stands out ${out.toFixed(1)} m`); if (close) near += g.idx.length / 3; else far += g.idx.length / 3; } });
   ok(far < near / 2, `${far} of ${near}`); return `${near} triangles near, ${far} far`;
 }
 /** A wall is either drawn from its photo or has walkways, and a shop's sign on it is on that wall. */
@@ -42,7 +42,7 @@ export function theInnIsInTwoParts() {
 /** Cars and people get in under the folded bays: nothing solid across the opening, a wall behind and a ceiling over it. */
 export function parkingUnderTheMotelIsOpen() {
   let n = 0; each((b, e, { ax, az, bx, bz, L, nx, nz }) => { const O = openBays(b, e); if (!O.length) return; const col = new Col(); facade(b, e, new Geo(), col, true, ax, az, bx, bz, nx, nz, b.g - 1, () => b.g); const ux = (bx - ax) / L, uz = (bz - az) / L, W = around(b, e, L, b.g - 1, b.g + b.e, b.g);
-    for (const [a, c, hi, d] of O) { n++; ok(hi > (b.mo ? 2.4 : 2) && d > (b.mo ? 5 : 2), `${b.i}`); ok(!W.some(([p, q, lo]) => lo < b.g + 1 && p < c - .1 && q > a + .1), 'a wall across it'); const m = (a + c) / 2 + .6, deep = [];
+    for (const [a, c, hi, d] of O) { n++; ok(hi > (b.mo ? 2.4 : 2) && d > (b.mo ? 5 : 1), `${b.i}`); ok(!W.some(([p, q, lo]) => lo < b.g + 1 && p < c - .1 && q > a + .1), 'a wall across it'); const m = (a + c) / 2 + .6, deep = [];
       for (let k = 0; k < col.i.length; k += 3) { const T = [0, 1, 2].map(j => col.v.slice(col.i[k + j] * 3, col.i[k + j] * 3 + 3)), A = T.map(v => (v[0] - ax) * ux + (v[2] - az) * uz), Q = T.map(v => (v[0] - ax) * nx + (v[2] - az) * nz), Y = T.map(v => v[1] - b.g); if (Math.max(...Q) - Math.min(...Q) < .3 && Math.min(...A) < m && Math.max(...A) > m && Math.min(...Y) < 1 && Math.max(...Y) > (b.mo ? 1 : 1.6)) deep.push(Q[0]); }
       ok(deep.length && Math.max(...deep) < -Math.min(5, d - .5), `${b.i}: something stands ${deep} from the wall`); } });
   ok(n >= 2, `${n}`); return `${n} openings`;

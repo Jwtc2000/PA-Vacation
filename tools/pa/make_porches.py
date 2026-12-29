@@ -142,7 +142,7 @@ def main():
                 elif q[0] == 'W': n['walls behind a porch set back'] += back(b, *q[1:]); continue
                 elif q[0] == 'F':
                     a, ux, uz, nx, nz, _ = wall(b, q[1]); b.setdefault('pf', []).append(q[1:]); s = next((s for x, z, u, v, _ in b.get('en', []) for s in [(x - a[0]) * ux + (z - a[1]) * uz] if abs((x - a[0]) * nx + (z - a[1]) * nz) < .4 and q[2] + .3 < s < q[3] - .3), None)
-                    if s is None: door(b, q[1], (q[2] + q[3]) / 2)
+                    if s is None and q[5] != 5: door(b, q[1], (q[2] + q[3]) / 2)
                 elif q[0] == 'Q':      # a piece of the outline that is all porch
                     b['po'] = q[1:6]; door(b, q[1], (q[2] + q[3]) / 2); g = gable(b, q[1], wall(b, q[1])[5], q[4], True) if q[6] else None
                     if g: b['jr'] = g; b['r']['r'].append(list(g)); n['with a gable'] += 1
