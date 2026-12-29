@@ -76,6 +76,8 @@ class Plan:
     def aside(s, *a): s.edits.append(('aside', a, {}))
     def fell(s, *a): s.edits.append(('fell', a, {}))
     def strip(s, *a): s.edits.append(('strip', a, {}))
+    def unbed(s, *a): s.edits.append(('unbed', a, {}))
+    def reramp(s, *a): s.edits.append(('reramp', a, {}))
     def unbridge(s, *a): s.edits.append(('unbridge', a, {}))
     def clear(s, *a): s.edits.append(('clear', a, {}))
     def unmark(s, *a): s.edits.append(('unmark', a, {}))

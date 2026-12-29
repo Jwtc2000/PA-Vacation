@@ -280,6 +280,15 @@ def strip(p, kinds):
     for k in K:
         c = R.chunk(*k); keep = [q for q in c.get('p', []) if q[0] not in kinds or not on(q[1], q[2])]
         if len(keep) != len(c.get('p', [])): UNSIGNED.update((q[1], q[2]) for q in c['p'] if q[0] == 'signpost' and q not in keep); c['p'] = keep; touched.add(k)
+def unbed(x, z):
+    "A raised bed of the city's survey that lies at this place goes, where the photos show cars."
+    c = R.chunk(math.floor(x / 128), math.floor(z / 128)); keep = [q for q in c.get('a', []) if not (q.get('bd') and Polygon(list(zip(q['p'][::2], q['p'][1::2]))).buffer(0).contains(Point(x, z)))]
+    if len(keep) != len(c.get('a', [])): c['a'] = keep; touched.add((math.floor(x / 128), math.floor(z / 128)))
+def reramp(was, to):
+    "A curb ramp follows its curb, where the road is wider in the photos than on the map. Both places lie in one square."
+    k = tuple(math.floor(v / 128) for v in was)
+    for q in R.chunk(*k).get('cr', []):
+        if math.dist(q[:2], was) < .1: q[:2] = to; touched.add(k)
 def unbridge(x0, z0, x1, z1):
     "A footbridge of the map inside a frame goes, where a gangway is modelled by hand."
     for k in within((x0, z0, x1, z0, x1, z1, x0, z1))[0]:
@@ -538,7 +547,7 @@ for q, p in R.shapes:
 for m in R.marks:
     c = R.chunk(math.floor(m[1] / 128), math.floor(m[2] / 128)); q = c.setdefault('mk', [])
     if not any(o[0] == m[0] and math.dist(o[1:3], m[1:3]) < 1 for o in q): q.append(m)
-for n, a, k in R.edits: {'onto': onto, 'part': part, 'culvert': culvert, 'restand': restand, 'relane': relane, 'unbroken': unbroken, 'outback': outback, 'crisp': crisp, 'resign': resign, 'retree': retree, 'railless': railless, 'slim': slim, 'bend': bend, 'slender': slender, 'widen': widen, 'surface': surface, 'unsign': unsign, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'stroll': stroll, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown, 'prune': prune}[n](*a, **k) if n != 'wide' else wide(T, *a)
+for n, a, k in R.edits: {'unbed': unbed, 'reramp': reramp, 'onto': onto, 'part': part, 'culvert': culvert, 'restand': restand, 'relane': relane, 'unbroken': unbroken, 'outback': outback, 'crisp': crisp, 'resign': resign, 'retree': retree, 'railless': railless, 'slim': slim, 'bend': bend, 'slender': slender, 'widen': widen, 'surface': surface, 'unsign': unsign, 'leafy': leafy, 'pave': pave, 'only': only, 'bush': bush, 'ramp': ramp, 'paint': paint, 'ground': ground, 'patch': patch, 'unlawn': unlawn, 'unstall': unstall, 'undrive': undrive, 'cut': cut, 'shoreless': shoreless, 'aside': aside, 'clear': clear, 'unmark': unmark, 'thicket': thicket, 'swap': swap, 'nofence': nofence, 'unstep': unstep, 'narrow': narrow, 'cars': cars, 'pits': pits, 'resurface': resurface, 'strollers': strollers, 'stroll': stroll, 'fell': fell, 'strip': strip, 'unbridge': unbridge, 'rewalk': rewalk, 'relot': relot, 'unpath': unpath, 'unfenced': unfenced, 'mown': mown, 'prune': prune}[n](*a, **k) if n != 'wide' else wide(T, *a)
 for k, x, z, yaw, reach in R.props:
     q = (math.floor(x / 128), math.floor(z / 128)); c = R.chunk(*q)
     if k == 'stop': c['p'] = [p for p in c.get('p', []) if p[0] != k or math.dist(p[1:3], (x, z)) > reach]                 # the one an earlier run stood here

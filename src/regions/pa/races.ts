@@ -20,7 +20,7 @@ export interface Race { id: string; n: string; t: string; /** Junctions it passe
 export const RACES: Race[] = [
   { id: 'pa-hook', n: 'The Spit Run', t: 'From the marina, past the mill and all the way out along Ediz Hook.', via: [[-1417, -571], [314, -2600]], cut: [40, 100], top: 29 },
   { id: 'pa-loop', n: 'Downtown Loop', t: 'Out on First Street, back on Front Street, the way the one-ways run.', via: [[-68, 5], [877, 589], [937, 492], [-290, -267], [-351, -171], [-68, 5]], cut: [40, 12], top: 24 },
-  { id: 'pa-climb', n: 'Mountain Road Climb', t: 'Five miles up Hurricane Ridge Road, all of it uphill.', via: [[430, 2215], [1, 8946]], cut: [150, 200], top: 27 },
+  { id: 'pa-climb', n: 'Mountain Road Climb', t: 'Five miles up Hurricane Ridge Road, all of it uphill.', via: [[430, 2215], [1, 8946]], cut: [165, 200], top: 27 },
   { id: 'pa-dash', n: 'The Spit Dash', t: 'On foot, down the middle of the Spit with salt water on both sides.', via: [[-985, -2478], [285, -2604]], cut: [120, 20], top: 8, foot: true },
 ];
 /** What carries the player: a vehicle's kind, or their own feet. */

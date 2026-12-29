@@ -3593,7 +3593,7 @@ const RACES = [
 		n: "Mountain Road Climb",
 		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
 		via: [[430, 2215], [1, 8946]],
-		cut: [150, 200],
+		cut: [165, 200],
 		top: 27
 	},
 	{
