@@ -14,7 +14,7 @@ import { LOTS } from '../landmarks/lots';
 import { beast, Standing, type Beast } from './animals';
 import { PEN } from './ground';
 import { feet, front, Guests, onLot, seatFree, SIT, standSeat, trot } from './guests';
-import { put as mount, Signs, Strings } from './make';
+import { pools, put as mount, Signs, Strings } from './make';
 import { ARENA, BAND, BELL, BOTTLES, CARD, CAROUSEL, DUCKS, ENTRY, FARE, GAME, GATE, inTent, knock, meter, MID, OPEN, PINS, PIT, PLAY, puck, RIDES, RING, SLIDE, slip, STALLS, SWINGS, TENT, TICKETS, WHEEL, type Ride } from './plan';
 import { carousel, slide, swings, wheel, type Turn } from './rides';
 import { Derby, NAMES } from './show';
@@ -29,7 +29,7 @@ interface Going { r: Ride; t: Turn; i: number; at: THREE.Vector3; yaw: number; w
 type Play = { k: 'bell'; t: number; tries: number; hit: number; p: number; best: number } | { k: 'pins'; t: number; balls: number; up: boolean[]; u: number; h: number; fly: number; from: THREE.Vector3; to: THREE.Vector3; end: number } | { k: 'duck'; t: number; u: number; end: number };
 
 class Fair implements Part {
-  private g?: THREE.Group; private signs?: Signs; private rides: Turn[] = []; private beasts: { b: Standing; pen: number; yaw: number }[] = []; private guests = new Guests(); private cols: RAPIER.Collider[] = []; private boxes: ReturnType<typeof stalls> = []; private hud = new Hud(); private shown = false; private seen = false;
+  private g?: THREE.Group; private signs?: Signs; private glow?: ReturnType<typeof pools>; private rides: Turn[] = []; private beasts: { b: Standing; pen: number; yaw: number }[] = []; private guests = new Guests(); private cols: RAPIER.Collider[] = []; private boxes: ReturnType<typeof stalls> = []; private hud = new Hud(); private shown = false; private seen = false;
   derby?: Derby; private horse?: { g: THREE.Group; legs: THREE.Mesh[]; head: THREE.Mesh }; private puck?: THREE.Mesh; private pins?: THREE.InstancedMesh; private ball?: THREE.Mesh; private aim?: THREE.Mesh; private ducks?: THREE.InstancedMesh; private maul?: THREE.Mesh; private fell: { x: number; y: number; z: number; r: number; vx: number; vy: number; vz: number }[] = [];
   going: Going | null = null; game: Play | null = null; private busy = false; private seat: { row: number; x: number } | null = null; /** At the wheel in the derby. */ driving = false; private quit = 0; private folk?: Folk; private met = new Set<number>(); private step = 0; private o = new THREE.Object3D();
 
@@ -62,7 +62,7 @@ class Fair implements Part {
   private pet(i: number) { G.snd.ui('good'); this.met.add(i); const p = PENS[i], n = this.met.size; G.ui.toast(p.says, '', p.n); if (n >= 4) this.stamp('barn'); }
 
   // ---- the grandstand
-  private sit(u: number, v: number) { /* from the steps at either end one is shown to a good seat */ const far = v > -1.3, row = far ? 7 : clamp(Math.round((-1.4 - v) / .85 - .5), 0, 13); let x = clamp(u, far ? -11 : -23, far ? 11 : 23); for (let k = 0; k < 40 && !seatFree(x); k++) x += u > 0 ? -.25 : .25; this.seat = { row, x }; this.guests.seatRow = this.seat; const s = standSeat(row, x); G.player.sit(...feet(s), s.yaw); const P = G.player; P.cy = s.yaw + PI; P.cp = .16; this.eyes = P.first; P.first = true; /* the rows behind are in the way of any other view */ }
+  private sit(u: number, v: number) { /* from the steps at either end one is shown to a good seat */ const far = v > -1.3, row = far ? 7 : clamp(Math.round((-1.4 - v) / .85 - .5), 0, 13); let x = clamp(u, far ? -6.9 : -23, far ? 6.9 : 23); for (let k = 0; k < 40 && !seatFree(x); k++) x += u > 0 ? -.25 : .25; this.seat = { row, x }; this.guests.seatRow = this.seat; const s = standSeat(row, x); G.player.sit(...feet(s), s.yaw); const P = G.player; P.cy = s.yaw + PI; P.cp = .16; this.eyes = P.first; P.first = true; /* the rows behind are in the way of any other view */ }
   private eyes = false; private rise() { if (!this.seat) return; this.guests.seatRow = this.seat = null; const P = G.player; P.first = this.eyes; if (P.mode === 'sit') P.stand(); }
 
   // ---- rides
@@ -137,7 +137,7 @@ class Fair implements Part {
     if (this.g && this.shown !== near) { this.shown = near; this.g.visible = near; this.solid(near); if (!near) { this.derby!.hide(); if (this.held) this.drop(); this.rise(); } }
     const live = near && !!this.g && this.open; this.guests.set(live && d < 330, this.rides); this.folk?.set(live && far(LOTS.fairstage.x, LOTS.fairstage.z) < 95); if (!near || !this.g) return;
     if (this.seat && G.player.mode !== 'sit') this.rise();
-    this.signs!.update(); if (live) { for (const t of this.rides) t.update(dt); this.guests.update(dt); this.tune(dt); }
+    this.signs!.update(); this.glow!.update(); if (live) { for (const t of this.rides) t.update(dt); this.guests.update(dt); this.tune(dt); }
     if (this.going) { const g = this.going, P = G.player; if (!g.off && (P.mode !== 'busy' || P.p.distanceTo(g.at) > 6 || G.game.scene)) this.drop(); else if (!g.off || this.busy) { this.follow(dt); if (!g.off && (g.r.id === 'slide' ? g.s >= SLIDE.len - .1 : g.t.t < 0 && g.quiet)) void this.getOff(); if (g.t.t > 1) g.quiet = true; } }
     if (d < 150) this.games(dt); this.arena(dt, far(ARENA.x, ARENA.z)); this.barn(dt);
     if (this.open && !this.seen && far(GATE.x, GATE.z) < 40 && !G.game.scene) { this.seen = true; if (daily('fair')) G.ui.toast(`Rides west, food east, animals and the derby south.${pay('fair', 40, 30, 'County Fair')}`, '', 'Welcome to the County Fair'); }
@@ -154,6 +154,7 @@ class Fair implements Part {
     { // the way in from Lauridsen Boulevard's side
       const { x, z, yaw, w } = ENTRY, y = T.at(x, z), l = new Kit(); for (const s of [-1, 1]) { const [X, Z] = out(ENTRY, s * w / 2, 0), h = T.at(X, Z) - y; l.box(.5, 4.8, .5, { p: [s * w / 2, h + 2.2, 0], c: '#2f6b4f', g: .85 }); l.cyl(0, .5, .6, { p: [s * w / 2, 5.4, 0], r: [0, PI / 4, 0], c: '#e8b53a', g: .5 }, 4); this.boxes.push([X, T.at(X, Z) + 1.4, Z, yaw, .26, 1.6, .26]); } l.box(w + .2, 1.3, .3, { p: [0, 4.5, 0], c: '#2f6b4f', g: .85 }); mount(k, l, x, y, z, yaw); const [fx, fz] = out(ENTRY, 0, .17), [bx, bz] = out(ENTRY, 0, -.17); signs.add('COUNTY FAIR', '#2f6b4f', w - .2, 1.15, [fx, y + 4.5, fz], yaw, '#ffe2a0', 0, 'SINCE 1895'); signs.add('THANKS FOR COMING', '#2f6b4f', w - .2, 1.15, [bx, y + 4.5, bz], yaw + PI, '#ffe2a0'); }
     const m = new THREE.Mesh(k.geo(), KM); m.castShadow = m.receiveShadow = true; g.add(m, signs.mesh()); S.add(g);
+    this.glow = pools(T, [...STALLS.map(b => [...out(b, 0, 2.2), 4.2] as [number, number, number]), [WHEEL.x + 2, WHEEL.z, 11], [CAROUSEL.x, CAROUSEL.z, 12], [SWINGS.x, SWINGS.z, 12], [SLIDE.x, SLIDE.z + 21, 7], [TICKETS.x, TICKETS.z + 1.5, 5], [BELL.x, BELL.z - 1, 5], [BOTTLES.x, BOTTLES.z - 2, 5.5], [DUCKS.x, DUCKS.z - 2, 5.5], [-3541.5, 112, 9], [-3553, 113, 7], [ENTRY.x, ENTRY.z, 7], ...[-9, 0, 9].map(q => [...inTent(q, 0), 7] as [number, number, number]), [PIT.x + 1, PIT.z, 4]]); g.add(this.glow.m);
     // animals
     const made = new Map<string, Beast>(); PENS.forEach((p, i) => p.L.forEach(q => { const id = q.k + (q.c ?? ''); if (!made.has(id)) made.set(id, beast(q.k, q.c)); const b = new Standing(made.get(id)!, q.k === 'hen' ? .9 : q.k === 'rabbit' ? .2 : .55), a = beastAt(p, q); b.g.position.set(a.x, T.at(a.x, a.z) + .02, a.z); b.g.rotation.y = a.yaw; g.add(b.g); this.beasts.push({ b, pen: i, yaw: a.yaw }); }));
     { const b = beast('horse', '#8f5a2e', true), G2 = new THREE.Group(), add = (q: THREE.BufferGeometry) => { const w = new THREE.Mesh(q, KM); w.castShadow = true; G2.add(w); return w; }; add(b.body); const s = new Kit(); s.rbox(.46, .12, .6, .05, { p: [0, 1.55, -.08], c: '#4a2c1a', g: .5 }); s.rbox(.6, .05, .78, .02, { p: [0, 1.5, -.08], c: '#c8352c', g: .9 }); s.cyl(.03, .05, .14, { p: [0, 1.66, .18], c: '#4a2c1a' }, 8); add(s.geo()); const head = add(b.head); head.position.set(...b.at); const legs = b.hips!.map(h => { const l = add(b.leg!); l.position.set(...h); return l; }); g.add(G2); this.horse = { g: G2, legs, head }; }
