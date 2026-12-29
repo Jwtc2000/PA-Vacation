@@ -55,7 +55,7 @@ def draw(k, a, c, lo, hi, col, nw, nh, b, frame):
     if k == 'D':
         tone = hue or (own if 'wall' in words else WHITE); g = [1] if 'glass' in words or 'lit' in words else []; return [r('D', a, c, lo, hi, tone, *g)] if w < 1.35 else [r('D', a, a + w / 2 - .03, lo, hi, tone, *g), r('D', a + w / 2 + .03, c, lo, hi, tone, *g)]
     if k == 'G':
-        if hue == '#26282b' or hue is None and 'black' in words: return [r('P', a, c, lo, hi, DARK, 'stucco', .035)] + [r('B', x, y, lo, h, frame, 'plaster', 0, .07) for x, y, h in ((a - .1, a, hi + .1), (c, c + .1, hi + .1))] + [r('B', a - .1, c + .1, hi, hi + .1, frame, 'plaster', 0, .07)]
+        if hue and max(int(hue[q:q + 2], 16) for q in (1, 3, 5)) < 0x30 or hue is None and 'black' in words: return [r('P', a, c, lo, hi, DARK, 'stucco', .035)] + [r('B', x, y, lo, h, frame, 'plaster', 0, .07) for x, y, h in ((a - .1, a, hi + .1), (c, c + .1, hi + .1))] + [r('B', a - .1, c + .1, hi, hi + .1, frame, 'plaster', 0, .07)]
         if 'glass' in words: return [r('W', a, c, lo, hi, frame, max(2, round(w / .8)), 4, GLASS)]
         return [r('U', a, c, lo, hi, hue or (own if 'wall' in words else WHITE), max(1, round(w / 1.2)), 4 if hi - lo < 2.9 else 5, int('lit' in words))]
     if k == 'S': return [r('B', a, c, lo, hi, hue or '#26282b', 'planks', 0, .05)]
