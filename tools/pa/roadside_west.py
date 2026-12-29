@@ -2,6 +2,7 @@
 (CC BY-SA 4.0, see NOTICE.md). A ground grid was drawn on every photo, so each thing here is a place along the trail (its x) and metres to the side of its middle:
 below 0 on the left of someone riding east (the harbour's side), above 0 on the right (the road's side). Where the trail loops north to the creek's mouth the photos'
 places turn with the rider, so the park's plants (PARK, the patches of brush) are map places, set by eye."""
+import math
 from roadside_kit import board
 BLACK, YEL, INK, BLUE, PALE = '#2b2f30', '#e7b416', '#1d2326', '#1c4e9a', '#f1f4ee'
 def dia(y, t, s=.76): return dict(board(s, s, y, YEL, INK, t, 1), f='dia')
@@ -16,7 +17,19 @@ PARK = ((-819, -388.5, 1.6, 3, 1.2), (-818, -384, 1.3, 3, 1.3), (-815.5, -383.3,
         (-721, -377.2, 12, 5, 4.2), (-718.6, -378.2, 10, 5, 3.6), (-708, -376.2, 13, 5, 4.8), (-697, -375.2, 10, 5, 4.2), (-686, -375.4, 9, 5, 3.6),                     # the five old shore pines east of the notice board
         (-632.5, -386.5, 4.5, 5, 2), (-626.5, -392, 4, 5, 1.8), (-617, -394.5, 5, 5, 2.2), (-606.3, -395.2, 7, 5, 3), (-600.6, -390.3, 6, 5, 2.6), (-595.8, -403.8, 8, 5, 3.5),   # pines in the loop and the pair the trail passes between
         (-606, -421.8, 2.4, 3, 1.5), (-600, -420.6, 2, 3, 1.3), (-594, -418.7, 2.6, 3, 1.6), (-596.5, -425.2, 2.2, 3, 1.4), (-590, -424.6, 2, 3, 1.3),   # round shrubs on the sand north of the footbridge
-        (-581, -410.6, 6, 5, 3), (-575.2, -408.2, 4.5, 5, 2.2), (-547.4, -410.7, 6, 5, 4.2))                                                                           # pines by the creek's mouth; the flat-topped one on the point
+        (-581, -410.6, 6, 5, 3), (-575.2, -408.2, 4.5, 5, 2.2))                                                                           # pines by the creek's mouth
+
+def lookout(R):
+    "The round lookout at the creek's mouth: a ramp between two concrete walls down to a sunken floor, a wall round it, and a blue-green railing toward the water. Its floor is set by level_lots.py."
+    X, Z, r = -543.6, -412.9, 3.05; ring = lambda a, b, n: [round(v, 2) for i in range(n + 1) for v in (X + r * math.sin(math.radians(a + (b - a) * i / max(n, 1))), Z - r * math.cos(math.radians(a + (b - a) * i / max(n, 1))))]
+    R.run('wall', ring(-157, 137, 20), y=[4.3] * 21, h=.98, c='#a9a79b'); R.run('bars', ring(-105, 82, 12), y=[5.28] * 13, h=.72, c='#2f7f8e')
+    R.run('wall', (-543.05, -404.35, -543.75, -407.2, *ring(-157, -157, 0)), y=[4.75, 4.5, 4.3], h=.98, c='#a9a79b'); R.run('wall', (-540.35, -404.75, -541.05, -407.4, *ring(137, 137, 0)), y=[4.75, 4.62, 4.3], h=1.08, c='#a9a79b')
+    R.thing('readboard', -544.7, -414.6, -.6); R.tree(-546.9, -408.6, 3.1, 0, 1.6)
+    for x, z in ((-549.4, -409.8), (-551.6, -407.6), (-555, -407), (-538.6, -413.4)): R.thing('blossom', x, z, x, [1.1, 1.5, 9])
+    # behind the pump house: the bark bed beside its wall, no board fence on the lot, the transformer inside the yard
+    R.unfenced((-556, -360, -545, -352, -543, -354, -554, -362)); R.patch('O', (-545.4, -367.5, -536.2, -362.9, -534.4, -366.8, -531.8, -372.6, -545.6, -370.9)); R.patch('L', (-549.8, -364.6, -547.6, -363.6, -545.4, -367.5, -545.6, -370.9, -548.6, -370.6)); R.run('curb', (-549.6, -364.4, -547.6, -363.5, -545.3, -367.4, -536.4, -363), c='#8f8d84', h=.12)
+    R.strip((-535, -361.5, -532, -361.5, -532, -358.5, -535, -358.5), ('padbox3',)); R.prop('padbox3', -532.9, -363.9, -.57)
+    for x, z in ((-541.4, -368.7), (-536.8, -367.4)): R.thing('shrub', x, z, x, [.55, .8], c='#5a4a3c')
 
 def drive(R, L):
     "R: the plan being written. L: the middle of the sidewalk and of the trail it becomes."
@@ -45,8 +58,9 @@ def drive(R, L):
     for x, l, h, k, c in TREES: R.tree(*at(x, l), h, k, c)
     for x, z, h, k, c in PARK: R.tree(x, z, h, k, c)
     # ---- the estuary park: thickets of wild rose, willow and broom close the trail in; the lamps are slender black posts with a hooked arm
-    R.thicket(L, ((-648, -618, -4.2, -1.9, 2.2), (-596, -566, -8, -1.9, 2.4), (-519, -499, -4.6, -1.9, 2.6),
+    R.thicket(L, ((-648, -618, -4.2, -1.9, 2.2), (-596, -566, -8, -1.9, 2.4), (-519, -499, -4.6, -1.9, 2.6), (1.7, [-566, -404.6, -556, -405.2, -549, -407.4, -547.6, -411.6, -549, -415, -556, -412, -566, -409]), (1.5, [-540, -414.4, -531, -414.6, -519, -415, -519, -417.6, -531, -417.6, -541, -417.4]),
                   (1.4, [-638, -383.5, -631, -395, -624, -398.5, -619, -392, -611, -397.5, -604.5, -397, -602, -391, -600, -385, -608, -381.5, -630, -377.5])))
+    lookout(R)
     R.swap(L, -620, -488, 7, 'lamp', 'hooklamp', 1)
     R.thing('domecan', *at(-595, 2.2), S(-595)); R.thing('domecan', *at(-546, -2.2), S(-546))
     R.thing('kiosk', -492.3, -404.8, -.905, [1.1])                                                                     # the park's map board, where the trail meets the sidewalk again
