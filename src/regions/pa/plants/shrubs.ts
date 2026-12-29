@@ -64,7 +64,7 @@ export const yardBushes = (): { g: THREE.BufferGeometry; m: THREE.MeshStandardMa
   return [...[ball(21, .5, 120, .37, .075, 2), ball(27, .5, 128, .32, .012, 2.6), cone(29, .2, 104, .2), tuft(), slab(), cone(31, .34, 96, .27)].map((g, i) => ({ g, m: i === BUSH.tuft ? blade : i === BUSH.hedge ? even : m })), { g: fan().scale(.62, 1, .62), m: cloth(twigTex(), '#ffffff', .3, .4) }];
 };
 /** How much brighter leaves and blades are painted than their photo colour, for the grey of the leaf picture. */
-const GAIN = 3.1, BLADE = 1.25, TWIG = '#8a7c6d';
+const GAIN = 3.1, BLADE = 1.25, TWIG = '#c0ab96';
 /** What makes up the bushes of a chunk that have shape `t`: x, foot, z, turn, size, colour, as the pools of src/world/kit.ts take them. A wide one is several side by side, a high hedge more than one on top of each other. */
 export function planted(bu: Bush[] | undefined, t: number, at: (x: number, z: number) => number, leafless = season() === 'winter'): number[] {
   const o: number[] = [], c = new THREE.Color(), H = BUSH.hedge; for (const [x, z, h, w, a, shape, hue, falls] of bu ?? []) {
