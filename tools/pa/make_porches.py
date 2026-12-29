@@ -113,7 +113,7 @@ def main():
     for f, c in C.items():
         had = False
         for b in c.get('b', []):
-            if b['s'] != 'house' or b.get('bg') or b.get('mo') or only and b['i'] not in only: continue
+            if b['s'] != 'house' and not any(q[0] == 'Q' for q in R.get(b['i'], [])) or b.get('bg') or b.get('mo') or only and b['i'] not in only: continue
             had = True
             for k in ('po', 'pf', 'hd', 'dk', 'sh'): b.pop(k, None)
             if (g := b.pop('jr', None)) and b['r'].get('r') and b['r']['r'][-1] == g: b['r']['r'].pop()

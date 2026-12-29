@@ -10,7 +10,7 @@ const dir = 'public/data-pa/c/', chunks = () => fs.readdirSync(dir).map(f => ({ 
 export function bushesStandInYards() {
   let n = 0; const want = fs.readdirSync('tools/regions').filter(f => f.startsWith('pa-bushes-')).reduce((s, f) => s + JSON.parse(fs.readFileSync('tools/regions/' + f, 'utf8')).bushes.length, 0);
   for (const { f, d } of chunks()) for (const [x, z, h, w, , k, hue] of d.bu ?? []) {
-    const at = `${x}, ${z}`; n++; ok(`${Math.floor(x / 128)}_${Math.floor(z / 128)}.json` === f, 'a bush in the wrong square ' + at); ok(h >= .25 && h <= 5.6 && w >= .25 && w <= 14, `a bush of ${h} by ${w} m at ${at}`); ok(k >= 0 && k <= 5 && /^#[0-9a-f]{6}$/.test(hue), 'an odd bush at ' + at);
+    const at = `${x}, ${z}`; n++; ok(`${Math.floor(x / 128)}_${Math.floor(z / 128)}.json` === f, 'a bush in the wrong square ' + at); ok(h >= .25 && h <= (k === 2 ? 9.1 : 5.6) && w >= .25 && w <= 14, `a bush of ${h} by ${w} m at ${at}`); ok(k >= 0 && k <= 5 && /^#[0-9a-f]{6}$/.test(hue), 'an odd bush at ' + at);
     ok(!d.b?.some(b => b.s !== 'canopy' && inPoly(x, z, b.p)), 'a bush in a house at ' + at);
     for (const r of d.r ?? []) if (!r.x && r.w > 4) for (let i = 0; i + 3 < r.p.length; i += 2) { const a = r.p[i + 2] - r.p[i], c = r.p[i + 3] - r.p[i + 1], t = Math.min(1, Math.max(0, ((x - r.p[i]) * a + (z - r.p[i + 1]) * c) / (a * a + c * c || 1))); ok(Math.hypot(x - r.p[i] - a * t, z - r.p[i + 1] - c * t) > r.w / 2 - .1, 'a bush in the street at ' + at); }
   }

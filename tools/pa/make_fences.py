@@ -12,8 +12,8 @@ from shapely.strtree import STRtree
 from make_carts import KINDS as CARTS
 from make_trailers import SIZE as TRAILERS      # these are placed last, round everything else
 
-O, CH = 'public/data-pa', 128; KINDS = {'board', 'link', 'picket', 'slat', 'rail', 'lattice', 'metal'}; SPAN = {'board': (1.2, 2.3), 'link': (1, 2.6), 'picket': (.8, 1.3), 'fence': (.9, 1.9), 'wall': (.4, 1.6)}      # least and greatest height
-SEEN = {'board': (.7, 2.6), 'link': (.8, 3.4), 'picket': (.7, 1.9), 'fence': (.7, 2.2), 'wall': (.4, 2.4), 'slat': (.7, 2.4), 'rail': (.7, 2.1), 'lattice': (.6, 2.2), 'metal': (1, 2.5)}      # the same where someone looked at every one
+O, CH = 'public/data-pa', 128; KINDS = {'board', 'link', 'picket', 'slat', 'rail', 'lattice', 'metal', 'topped'}; SPAN = {'board': (1.2, 2.3), 'link': (1, 2.6), 'picket': (.8, 1.3), 'fence': (.9, 1.9), 'wall': (.4, 1.6)}      # least and greatest height
+SEEN = {'board': (.7, 2.6), 'link': (.8, 3.4), 'picket': (.7, 1.9), 'fence': (.7, 2.2), 'wall': (.4, 2.4), 'slat': (.7, 2.4), 'rail': (.7, 2.1), 'lattice': (.6, 2.2), 'metal': (1, 2.5), 'topped': (1.2, 2.6)}      # the same where someone looked at every one
 YARDS = 40      # of a hundred yards that no photo shows, those that get a fence
 FOOT = ('foo', 'pat', 'ste', 'ped', 'cyc')
 hsh = lambda s: int(hashlib.md5(str(s).encode()).hexdigest()[:8], 16); ring = lambda p: list(zip(p[::2], p[1::2])); parts = lambda g: [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'LineString']
@@ -54,7 +54,7 @@ def main(name=''):
     J = json.load(open('tools/regions/pa-fences.json', encoding='utf8')); M = []
     for k, q in [('', q) for q in J['fences']] + [(k, q) for k, o in own.items() for q in o['fences']]:
         x, z = (q[0] + q[2]) / 2, (q[1] + q[3]) / 2; lo, hi = (SEEN if k else SPAN)[q[5]]
-        if whose(x, z) == k and here(x, z): M.append([list(q[:2]), list(q[2:4]), min(hi, max(lo, q[4])), q[5], q[6] if len(q) > 6 else None])
+        if whose(x, z) == k and here(x, z): M.append([list(q[:2]), list(q[2:4]), min(hi, max(lo, q[4])), q[5], q[6] if len(q) > 6 else None, len(q) > 7 and q[7]])
     for i, f in enumerate(M):
         for g in M[:i]:
             for a in (0, 1):
@@ -63,8 +63,8 @@ def main(name=''):
                     x = corner(f, g)
                     if x and math.dist(x, f[a]) < 1.8 and math.dist(x, g[b]) < 1.8: f[a][:] = x; g[b][:] = x
     lines = []; real = []
-    for a, b, h, kind, tone in M:
-        g = LineString([a, b]); near = g.buffer(9); full = g; bad = [P[int(j)].buffer(.15) for j in T.query(near)] + [paved[int(j)].buffer(.2) for j in TP.query(near) if int(j) not in lot] + [old[int(j)] for j in TO.query(near)] + [cars[int(j)].buffer(-1) for j in TC.query(near)] + [stuck[int(j)].buffer(.3) for j in TK.query(near)]
+    for a, b, h, kind, tone, over in M:
+        g = LineString([a, b]); near = g.buffer(9); full = g; bad = [P[int(j)].buffer(.15) for j in T.query(near)] + [paved[int(j)].buffer(.2) for j in TP.query(near) if int(j) not in lot and not over] + [old[int(j)] for j in TO.query(near)] + [cars[int(j)].buffer(-1) for j in TC.query(near)] + [stuck[int(j)].buffer(.3) for j in TK.query(near)]
         for j in TR.query(near): bad.append(R[int(j)].buffer(roads[int(j)]['w'] / 2 + .2))
         bad = unary_union(bad); best = 0; nx, nz = (b[1] - a[1]) / full.length, (a[0] - b[0]) / full.length
         for d in (0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2, 1.5, -1.5, 1.8, -1.8, 2.2, -2.2):      # the game's alleys and walks are not to the centimetre: a fence gives way a little sideways

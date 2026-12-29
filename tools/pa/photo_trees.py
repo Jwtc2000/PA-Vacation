@@ -4,7 +4,7 @@
   add   [x, z, height, kind, crown]   seen in photos from several sides, never in the map
   size  [x, z, height, crown]         the map took its heights from a smoothed picture of the lidar and lost the tops, a fifth to a third of most trees. These are the highest
                                       lidar returns inside each crown plus the growth since, or the height several photos agree on
-Kinds are those of the chunks: 0 bare in winter, 1 conifer, 3 round evergreen. A new tree that would stand on a driveway, a road or in a wall is left out.
+Kinds are those of the chunks: 0 bare in winter, 1 conifer, 3 round evergreen. A new tree that would stand on a driveway, a road or in a wall goes to the nearest free ground, or is left out where there is none within 3 m.
 Run from the repo root, `python3 tools/pa/photo_trees.py south`, after make_crowns.py, which would undo the widths, and before clear_walk_trees.py. Safe to repeat."""
 import glob, json, math, sys
 from shapely.geometry import LineString, Point, Polygon
@@ -31,6 +31,7 @@ for f, c in F.items():
         out += a
     c['t'] = out
 for x, z, *a in P['add']:
+    x, z = next(((round(x + r * math.cos(w), 2), round(z + r * math.sin(w), 2)) for r in (0, .7, 1.4, 2.1, 2.8) for w in (0, 1.57, 3.14, 4.71, .79, 2.36, 3.93, 5.5) if free(x + r * math.cos(w), z + r * math.sin(w))), (x, z))      # the nearest free ground
     if free(x, z): new.append([x, z, *a]); n['added'] += 1
     else: n['blocked'] += 1
 for a in new:
