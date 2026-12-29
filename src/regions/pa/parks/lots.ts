@@ -65,12 +65,8 @@ export const YARDS: Yard[] = [
   { name: 'Kiel playground', pad: 'kielPlay', play: [p('swing', -965, 998.2, -.08, 6, 1), p('tower', -961.6, 1002.4, -.1, 2.8, 2, { slide: [3] })] },
   { name: 'Rains Park playground', pad: 'rainsPlay', play: [p('tower', 554.6, 1293.4, -.6, 3, 1, { slide: [0] }), p('climber', 551.4, 1290.6, 0, 1.6, 0)] },
   { name: 'Oak Street playground', pad: 'oakPlay', play: [p('tower', -588.3, 265.2, -.5, 3.2, 0, { slide: [0] }), p('climber', -590.6, 263.6, 0, 1.6, 1)] },
-  { name: 'City Pier playground', pad: 'pierPlay', play: [p('ship', 99.6, -162.8, .35, 7, 0)] },
   { name: 'Elks playground', pad: 'elksPlay', play: [p('tower', -1677, 701.7, .5, 4.4, 0, { slide: [0], to: [-1678.9, 707.2] }), p('tower', -1678.9, 707.2, .5, 4.4, 1, { slide: [2] }), p('climber', -1672.6, 705.6, 0, 2.4, 2), p('swing', -1670.6, 697.4, .55, 6, 1)] },
 ];
-
-/** Raised planting beds in the pier's car park, from the lidar's echo. */
-export const BEDS: number[][] = [[107.4, -194, 108.2, -197.6, 110, -201.8, 111.2, -201.4, 112.2, -197, 112.9, -194, 111.6, -191.4, 109.2, -191, 107.9, -192], [81, -194.2, 82.4, -196, 84.2, -195.6, 84.8, -193.6, 83.6, -192, 81.6, -192.3], [77.3, -188.8, 79.2, -190.2, 81.2, -188.6, 82, -184.8, 81.8, -182.2, 79.6, -181.8, 78.4, -184]];
 
 const OWN: Record<string, [string, number[], ...number[][]]> = {
   dream: ['N', [677, 806, 699.6, 819.4, 704.3, 820.2, 707.4, 818.3, 712.8, 821.9, 717.5, 820.9, 723.3, 811.7, 721.5, 805, 723.5, 801.7, 716.1, 795.9, 715.9, 793, 707.2, 787.9, 704.6, 789, 700.6, 795.7, 697, 796, 690.4, 792.6, 688.3, 788, 684, 788.7, 680.6, 786.7, 678.4, 787.2, 674.7, 793.4, 674.9, 796.4, 677, 797.6, 674.7, 801.1]],
@@ -101,7 +97,7 @@ const quad = (x: number, z: number, d: P2, l: number, w: number, k: string): ADa
 const UNDER: AData[] = [{ k: 'A', p: [-2409, -540, -2378.6, -522.7, -2360.7, -554.1, -2391.2, -571.4] }, { k: 'A', p: [-957, 1027, -939, 997, -924, 1006, -942, 1036] }, { k: 'A', p: [640, 799, 645.2, 790.5, 712.7, 831.8, 693.3, 863.5, 625.7, 822.2] }, { k: 'A', p: [-3422.6, 370.9, -3393.9, 378.3, -3401.7, 409.2, -3430.1, 401.9] }];
 const OVER: AData[] = [
   { k: 'A', p: [-1652, 632, -1620, 651, -1642, 689, -1677, 668] }, ...FIELDS.map(f => { const [, q, ...h] = pad(f.id); return { k: 'I', p: q, h } as AData; }), { k: 'I', p: ring(809.6, 775.4, 4) }, ...FIELDS.filter(f => f.pitch === 14).flatMap(f => [{ k: 'I', p: ring(...f.home, 3.6) }, { k: 'I', p: ring(...at(f.home, mid(f), f.pitch), 2.1) }, ...[f.a, f.b].map(d => quad(...at(f.home, d, 10.5), d, 16, .9, 'I'))]) /* dirt round home, the mound and the base lines of a grass infield */, ...YARDS.map(y => { const [k, q, ...h] = pad(y.pad); return { k, p: q, h } as AData; }),
-  { k: 'A', p: pad('willsonCourt')[1] }, ...FIELDS.flatMap(f => f.dug.map(d => quad(d.x, d.z, d.to, d.d + .6, d.w + .4, 'C'))), ...STANDS.map(s => quad(s.x, s.z, s.to, s.n * .62 + .8, s.w + .8, 'C')), { k: 'P', p: [80, -211, 101, -215, 109, -212, 116, -206, 117, -200, 113, -186, 109, -179, 81, -173, 77, -181, 77, -204] }, ...BEDS.map(b => ({ k: 'S', p: b })),
+  { k: 'A', p: pad('willsonCourt')[1] }, ...FIELDS.flatMap(f => f.dug.map(d => quad(d.x, d.z, d.to, d.d + .6, d.w + .4, 'C'))), ...STANDS.map(s => quad(s.x, s.z, s.to, s.n * .62 + .8, s.w + .8, 'C')), 
   ...COURTS.slice(-2).map(c => { const p = box(c.x, c.z, c.to, 23.77, 10.97); return { k: 'N', sp: 'tennis', p, fr: p } as AData; }), { k: 'D', p: [-3683.6, 237.6, -3678.8, 238.8, -3675.8, 236.4, -3673.6, 223.8, -3668.4, 224.4, -3670.6, 239, -3668.6, 242.6, -3653, 245.4, -3652.6, 251.6, -3669, 249.2, -3672, 251.4, -3676, 274, -3683.6, 273, -3680.4, 251, -3683, 246, -3697, 243.6, -3698, 236] }, // the ground between the four fields
   { k: 'D', p: [-645, 1270.6, -644, 1267.4, -622, 1273.6, -624, 1282.6, -646, 1278] },
 ];

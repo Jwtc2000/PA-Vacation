@@ -19,6 +19,8 @@ export const STREET: Record<string, [number, number, (k: Kit) => void]> = {
   }],
   /** The same lamp on a plain steel post, by the hotel and downtown. */
   hooklamp: [420, 60, k => { k.cyl(.055, .075, 5.4, { p: [0, 2.7, 0], ...DARK }, 12); k.cyl(.12, .14, .5, { p: [0, .25, 0], ...DARK }, 12); bell(k, 5.3); }],
+  /** The same bell on a gray concrete pole, by the beach. */
+  belllamp: [420, 60, k => { k.cyl(.07, .13, 5.5, { p: [0, 2.7, 0], c: '#77766f', g: .95 }, 8); bell(k, 5.3); }],
   /** The lamp of West End Park: a tall pale steel pole on a flared foot, a ribbed glass drum under a wide flat disc. */
   disclamp: [420, 60, k => { const P = { c: '#b9bebf', m: .35, g: .45 }; k.lathe([[.27, 0], [.27, .05], [.2, .09], [.18, .17], [.11, .22]], P, 18); k.cyl(.07, .105, 5.9, { p: [0, 3.1, 0], ...P }, 14); for (const y of [6.02, 6.12, 6.22]) k.cyl(.15, .13, .055, { p: [0, y, 0], ...P }, 16); k.cyl(.16, .12, .26, { p: [0, 6.42, 0], c: '#ffeccb', g: .3, e: 5 }, 16); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; k.box(.018, .34, .018, { p: [Math.cos(a) * .17, 6.42, Math.sin(a) * .17], ...P }); } k.lathe([[0, 6.68], [.2, 6.66], [.44, 6.6], [.44, 6.57], [.2, 6.58], [0, 6.58]], P, 26); k.cyl(.05, .09, .07, { p: [0, 6.7, 0], ...P }, 12); }],
   /** The street light of Railroad Avenue: a tapered steel pole, a straight arm toward the street with a flat round lamp, and two thin rods for banners. */
@@ -34,6 +36,8 @@ export const STREET: Record<string, [number, number, (k: Kit) => void]> = {
     for (const x of [-.72, .72]) { k.box(.09, .08, .56, { p: [x, .04, 0], ...LEG }); bar(k, [x, .06, -.2], [x, .42, .06], .045, LEG); bar(k, [x, .06, .2], [x, .4, .12], .045, LEG); k.box(.08, .07, .46, { p: [x, .41, .02], ...LEG }); bar(k, [x, .4, -.18], [x, .9, -.33], .04, LEG); }
     for (let i = 0; i < 4; i++) k.rbox(1.85, .045, .1, .01, { p: [0, .465, -.14 + i * .115], ...SLAT }); for (let i = 0; i < 3; i++) k.rbox(1.85, .13, .045, .01, { p: [0, .6 + i * .15, -.225 - i * .045], r: [-.29, 0, 0], ...SLAT }); k.box(.16, .06, .01, { p: [0, .77, -.24], r: [-.29, 0, 0], c: '#8a7440', m: .7, g: .4 });
   }],
+  /** The plaza's table: a square top of brown steel mesh on one post, four short seats on arms. */
+  plazatable: [220, 30, k => { const S = { c: '#4a3f38', m: .25, g: .6 }; k.cyl(.07, .07, .74, { p: [0, .37, 0], ...S }, 10); k.box(.5, .02, .5, { p: [0, .012, 0], ...S }); k.rbox(1.15, .045, 1.15, .02, { p: [0, .755, 0], ...S }); for (let a = 0; a < 4; a++) { const s = Math.sin(a * Math.PI / 2), c = Math.cos(a * Math.PI / 2); bar(k, [0, .3, 0], [s * .82, .41, c * .82], .028, S); k.rbox(.95, .04, .28, .015, { p: [s * .84, .45, c * .84], r: [0, a * Math.PI / 2, 0], ...S }); } }],
   /** A picnic table of dark recycled boards on one leg at each end. */
   trailtable: [180, 30, k => { for (let i = 0; i < 5; i++) k.rbox(2.1, .05, .145, .01, { p: [0, .76, (i - 2) * .155], ...SLAT }); for (const z of [-.72, .72]) for (const e of [-1, 1]) k.rbox(2.1, .05, .14, .01, { p: [0, .45, z + e * .075], ...SLAT }); for (const x of [-.7, .7]) { k.box(.12, .74, .3, { p: [x, .37, 0], ...LEG }); k.box(.1, .08, 1.5, { p: [x, .39, 0], ...LEG }); k.box(.12, .06, .9, { p: [x, .03, 0], ...LEG }); } }],
 };

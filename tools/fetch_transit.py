@@ -15,6 +15,7 @@ Local frame as everywhere: x = easting - OX, z = -(northing - OY), metres, UTM 1
 import argparse, bisect, csv, io, json, math, os, sys, urllib.request, zipfile
 from pyproj import Transformer
 from region import NAME, R, W, S, E, N, OX, OY
+from local_names import localize
 
 MARGIN = 300  # metres kept past the region's edge, so buses drive in from off the map instead of popping up at the edge
 
@@ -206,7 +207,7 @@ def main():
     for rid, P in pats_by_route.items():
         pats = [v for v in P.values() if v]
         if not pats: continue
-        r = routes[rid]; R0 = {'id': rid, 'n': (r.get('route_short_name') or '').strip(), 'name': (r.get('route_long_name') or '').strip(), 'color': '#' + (r.get('route_color') or '1f4e8c').strip().lower(), 'text': '#' + (r.get('route_text_color') or 'ffffff').strip().lower(), 'pats': []}
+        r = routes[rid]; R0 = {'id': rid, 'n': (r.get('route_short_name') or '').strip(), 'name': localize((r.get('route_long_name') or '').strip()), 'color': '#' + (r.get('route_color') or '1f4e8c').strip().lower(), 'text': '#' + (r.get('route_text_color') or 'ffffff').strip().lower(), 'pats': []}
         for v in sorted(pats, key=lambda v: v['i']):
             p = paths[v['shape']]; runs, cur = [], None
             for (x, z), m in zip(p['pts'], p['m']):
