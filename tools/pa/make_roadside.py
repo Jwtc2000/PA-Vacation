@@ -496,13 +496,13 @@ def restand(kind, was, to):
         f = f'{D}/wires.json'; N = json.load(open(f, encoding='utf8')); i = min(range(0, len(N['poles']), 2), key=lambda i: math.dist(N['poles'][i:i + 2], was)); assert math.dist(N['poles'][i:i + 2], was) < 1; N['poles'][i:i + 2] = to; save(f, N)
     if kind == 'nameplate':
         f = f'{D}/names.json'; N = json.load(open(f, encoding='utf8')); i = min(range(0, len(N['at']), 5), key=lambda i: math.dist(N['at'][i:i + 2], was)); N['at'][i:i + 2] = to; json.dump(N, open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-def retree(p, was, to, grow=1, crown=None):
-    "The map's trees of these kinds inside map corners are of another kind in the photos."
+def retree(p, was, to, grow=1, crown=None, over=0):
+    "The map's trees of these kinds inside map corners are of another kind in the photos. `over`: only those taller than this, so that trees which keep their kind are not cut shorter by every run."
     K, on = within(p)
     for k in K:
         t = R.chunk(*k).get('t', [])
         for q in range(0, len(t), 5):
-            if t[q + 3] in was and on(t[q], t[q + 1]) and not any(math.dist(t[q:q + 2], v[:2]) < .6 for v in R.trees): t[q + 2:q + 5] = [round(t[q + 2] * grow, 1), to, round(max(1, t[q + 2] * crown), 1) if crown else t[q + 4]]; touched.add(k)
+            if t[q + 3] in was and t[q + 2] > over and on(t[q], t[q + 1]) and not any(math.dist(t[q:q + 2], v[:2]) < .6 for v in R.trees): t[q + 2:q + 5] = [round(t[q + 2] * grow, 1), to, round(max(1, t[q + 2] * crown), 1) if crown else t[q + 4]]; touched.add(k)
 def railless(x, z):
     "A road's bridge whose railings are in the plan: the deck nearest to a place."
     k = (math.floor(x / 128), math.floor(z / 128)); d = min((d for i in (-1, 0, 1) for j in (-1, 0, 1) for d in (R.chunk(k[0] + i, k[1] + j) or {}).get('d', [])), key=lambda d: abs((d['p'][0] + d['p'][-3]) / 2 - x) + abs((d['p'][2] + d['p'][-1]) / 2 - z))
