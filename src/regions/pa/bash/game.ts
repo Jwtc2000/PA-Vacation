@@ -20,8 +20,8 @@ import { Van, outward } from './van';
 const ME = 'me', DOG = 4, /** Seconds to draw the bat all the way back. */ WIND = .62, SEE = 260, BITS = 260;
 /** Who runs it, and who watches: place in the van's frame, the way they look (from facing the van), what they do. */
 const PEOPLE: { id: string; n: string; x: number; z: number; look: number; anim: string }[] = [
-  { id: 'host', n: 'Verl Bjornstad', x: .1, z: 8.85, look: 10, anim: 'Idle_Talking_Loop' }, { id: 'cook', n: 'Dolly Ransom', x: 1, z: 8.9, look: 11, anim: 'Idle_Loop' }, { id: 'f1', n: 'Gil', x: 4.1, z: 3.1, look: 12, anim: 'Emote_Hype' }, { id: 'f2', n: 'Roxanne', x: 4.2, z: -.6, look: 13, anim: 'Idle_FoldArms_Loop' },
-  { id: 'f3', n: 'Cliff', x: -4.1, z: 0, look: 14, anim: 'Dance_Sway' }, { id: 'f4', n: 'Wanda', x: -4, z: -4, look: 15, anim: 'Idle_TalkingPhone_Loop' }, { id: 'pony', n: 'Brent, a Ponies fan', x: 1.7, z: -7, look: PONY, anim: 'Idle_No_Loop' },
+  { id: 'host', n: 'Verl Bjornstad', x: .1, z: 8.85, look: 10, anim: 'Idle_Talking_Loop' }, { id: 'cook', n: 'Dolly Ransom', x: 1, z: 8.9, look: 11, anim: 'Idle_Loop' }, { id: 'f1', n: 'Gil', x: 3.5, z: 4.6, look: 12, anim: 'Emote_Hype' }, { id: 'f2', n: 'Roxanne', x: 3.4, z: -4.6, look: 13, anim: 'Idle_FoldArms_Loop' },
+  { id: 'f3', n: 'Cliff', x: -3.5, z: 4.5, look: 14, anim: 'Dance_Sway' }, { id: 'f4', n: 'Wanda', x: -3.4, z: -4.7, look: 15, anim: 'Idle_TalkingPhone_Loop' }, { id: 'pony', n: 'Brent, a Ponies fan', x: 1.7, z: -7, look: PONY, anim: 'Idle_No_Loop' },
 ];
 const SHOUTS = ['SQUAWK!', 'That one’s for the bikes!', 'Get the mirror!', 'Again! Again!', 'My uncle had this van!', 'Swing from the hips!', 'Louder!', 'Oh, that’s going to need a rental.'], SAD = ['She only had one owner.', 'We’ll be fine. We’ll be fine.', 'I can’t look.', 'That was the good door.'];
 const RIVALS = ['Gil', 'Roxanne', 'Wanda', 'Cliff'];
