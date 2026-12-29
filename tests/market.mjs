@@ -4,6 +4,7 @@ import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
 import { PAPERS } from './papers.mjs';
 import { EACH, TABLES } from '../server/market.js';
+import { HOMES } from '../server/rules.gen.js';
 import { STATE } from '../server/validate.js';
 const wait = ms => new Promise(r => setTimeout(r, ms)), ask = (s, ev, d) => new Promise((ok, no) => s.timeout(3000).emit(ev, d, (e, r) => e ? no(e) : ok(r))), look = { shape: 'm0', outfit: 1, hair: 0, skin: 1 }; let pass = 0;
 async function test(name, over, fn) {
@@ -42,6 +43,11 @@ await test('nobody can buy up a whole shop', {}, async ({ S, join }) => {
 });
 await test('a browser cannot set up tables or homes by itself', {}, async ({ S, join }) => {
   const a = await join('Ann'); for (const d of [null, 'x', {}, { op: 'nope' }, { op: 'table', name: [1, 2], items: [{ k: 'soap', n: 12, p: 1 }] }, { op: 'close' }, { op: 'home', home: { unit: 0, wall: 0, floor: 0, open: true, items: [] } }, { op: 'in', of: 'nobody' }, { op: 'in', of: { a: 1 } }]) assert.equal((await a.op(d)).ok, false, JSON.stringify(d)); assert.deepEqual([(await a.op({ op: 'state' })).tables, (await a.op({ op: 'state' })).homes], [[], []]);
+});
+await test('a home bought outright is known to the others at once, and the old one is gone', {}, async ({ S, join }) => {
+  const a = await join('Ann'), b = await join('Bob'); member(S, a).book.d.money = 1e6; const home = unit => ask(a.s, 'book', { t: 'home', home: { unit, wall: 2, floor: 1, open: true, items: [] } });
+  stand(S, a, ...HOMES[0].door); assert.ok((await ask(a.s, 'book', { t: 'own', i: 0 })).ok); assert.ok((await a.op({ op: 'in', of: a.pid })).ok, 'the owner of a first home cannot be at home'); assert.ok((await home(0)).ok); assert.ok((await b.op({ op: 'in', of: a.pid })).ok);
+  stand(S, a, ...HOMES[2].door); assert.ok((await ask(a.s, 'book', { t: 'own', i: 2 })).ok); await wait(40); assert.deepEqual(b.got.st.homes, [], 'the home that was sold is still open to visitors'); assert.equal((await b.op({ op: 'in', of: a.pid })).ok, false); assert.equal((await a.op({ op: 'in', of: a.pid })).home.unit, 2);
 });
 await test('only an open home lets others in, and closing it shows them out', {}, async ({ S, join }) => {
   const a = await join('Ann'), b = await join('Bob'); flat(S, a); const home = open => ask(a.s, 'book', { t: 'home', home: { unit: 1, wall: 2, floor: 1, open, items: [{ k: 'bed', x: 1, z: 1, r: 0 }] } }); assert.ok((await home(false)).ok); await wait(30); assert.equal((await b.op({ op: 'in', of: a.pid })).ok, false); assert.deepEqual((await b.op({ op: 'state' })).homes, []);
