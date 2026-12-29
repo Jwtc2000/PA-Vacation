@@ -52,12 +52,13 @@ def bench(M, z, X, Z, c):
 
 def shelf(M, z, X, Z, c):
     """The walks round the ravine at Lauridsen Boulevard's bridge: the lidar's grid blurs its edge into them. Raised as high as the street beside them out to the parapet, never lowered."""
-    n = 0
+    n = 0; (x0, y0, z0), (x1, y1, z1) = roadside_lauridsen.BRIDGE; deck = LineString([(x0, z0), (x1, z1)]); wide = deck.buffer(roadside_lauridsen.WIDE / 2 + .4, cap_style=2).buffer(1)      # and it stays under the deck
     for row in roadside_lauridsen.shelves():
         at = lambda x, y: z[int((y - M['z0']) / c), int((x - M['x0']) / c)]; h = np.array([float(at(*q)) for q, _ in row]); P = [p for _, p in row]; q = (P[0][0] * 2.6 - P[1][0] * 1.6, P[0][1] * 2.6 - P[1][1] * 1.6); P, h = [q, *P], np.array([h[0], *h]); L = LineString(P); D = np.array([L.project(Point(p)) for p in P]); a, b = row[1]; k = math.copysign(1, (P[1][0] - P[0][0]) * (a[1] - b[1]) - (P[1][1] - P[0][1]) * (a[0] - b[0]))
         i0, i1 = (int((v - M['x0']) / c) for v in (L.bounds[0] - 6, L.bounds[2] + 6)); j0, j1 = (int((v - M['z0']) / c) for v in (L.bounds[1] - 6, L.bounds[3] + 6)); A = LineString(P).buffer(4.2 * k, single_sided=True).union(LineString(P).buffer(1.3 * -k, single_sided=True))
         for j, i in zip(*np.nonzero(contains_xy(A, X[j0:j1, i0:i1], Z[j0:j1, i0:i1]))):
-            v = int(round(np.interp(L.project(Point(X[j + j0, i + i0], Z[j + j0, i + i0])), D, h)))
+            v = int(round(np.interp(L.project(Point(X[j + j0, i + i0], Z[j + j0, i + i0])), D, h))); q = Point(X[j + j0, i + i0], Z[j + j0, i + i0])
+            if wide.contains(q): v = min(v, int((y0 + (y1 - y0) * deck.project(q, normalized=True) - .06 - M['hmin']) / M['hs']))
             if z[j + j0, i + i0] < v: z[j + j0, i + i0] = v; n += 1
     return n
 
