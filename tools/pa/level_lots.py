@@ -1,5 +1,5 @@
 """Lays flat the places downtown where the ground of the lidar survey is blurred or filled in as a slope: the covered level of the garage on Front Street, which is dug into the hill,
-and the paved lot beside the old service station, where a building stood until a few years ago, the two levels of the esplanade beside the ferry dock, and the ground under City Pier, which must stay below its planks. Heights are set, not added, so it is safe to repeat.
+and the paved lot beside the old service station, where a building stood until a few years ago, the two levels of the esplanade beside the ferry dock, the edges of the ferry pier, and the ground under City Pier, which must stay below its planks. Heights are set, not added, so it is safe to repeat.
 Run from the repository root after everything else that changes the ground (grade_walks.py) and before photo_walls.py and tools/skate/make_rails.py.   python tools/pa/level_lots.py"""
 import json
 import numpy as np
@@ -15,7 +15,10 @@ LOTS = [((-52, -188, .8543, .5197), -7.6, 11, -43.6, 12.6, 5.07, 0, .008), ((-9,
 # City Pier: map corners, the height, and whether the ground is set to it or only kept from being higher
 UPPER, LOWER = (list(zip(d['p'][::2], d['p'][1::2])) for d in json.load(open('src/regions/pa/fleet/citypier.json', encoding='utf8'))['decks'])
 HALL = [(145.6, -249.6), (156.6, -268.4), (166, -277.6), (172, -279), (177.6, -268.4), (192, -258), (184, -262), (171, -260.4), (159, -248), (153.2, -243.5)]                          # the floor under the hall's roof, and the wooden one east of it
-SHAPES = [(UPPER, 5.08, 0), ([(146, -277.4), (146, -292), (182, -300), (182, -281.6), (174, -280.2), (163, -277.6)], -1.4, 0), (HALL, 4.47, 1), (LOWER, 4.47, 0)]
+SHAPES = [(UPPER, 5.08, 0), ([(146, -277.4), (146, -292), (182, -300), (182, -281.6), (174, -280.2), (163, -277.6)], -1.4, 0), (HALL, 4.47, 1), (LOWER, 4.47, 0),
+          # the ferry pier: its deck is level up to the slab along its edge, open water lies under the arches outside it, and the basin east of the lanes has upright walls, as the aerial photo and the street photos show
+          ([(-108.4, -303.9), (-95.5, -324.7), (-81.9, -347.1), (-77.9, -353.9), (-73.8, -351.4), (-104.3, -301.4)], 4.5, 1), ([(-106.9, -311.3), (-97.7, -326.1), (-84.1, -348.5), (-80.1, -355.3), (-92.5, -362.9), (-119.4, -318.9)], -.8, 0),
+          ([(-42, -298.3), (-36.9, -291.3), (-29.9, -286.7), (-20.7, -280.6), (-12.3, -274.9), (-3, -269.4), (0, -273), (1, -300), (-3, -319), (-15, -318), (-24.4, -314.6), (-29.4, -306.8), (-39, -301.9)], -.9, 0)]
 
 
 def main():

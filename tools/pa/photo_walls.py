@@ -1128,7 +1128,7 @@ def sheds():
 
 
 # buildings that are whole models by now (src/regions/pa/landmarks), so their drawn walls below stay out of the map
-MODELS = {100, 11520, 11521}
+MODELS = {49, 100, 224, 1235, 1236, 1984, 11520, 11521, 91235, 92235}
 # 86 and 11521: roofs that slope down over the end walls as well; colour of the roof where the aerial photo has it wrong
 ROOFS = {86: ('#8a6655', (0, 1)), 460: ('#5a5d48', ()), 505: ('#5c6349', ()), 99: ('#3d3f43', ()), 100: ('#4a4a4b', ()), 11521: (None, (0, 1, 2, 3))}
 
