@@ -90,7 +90,7 @@ export function mound(seed = 12): THREE.BufferGeometry {
   return geo(p, n, u, ix);
 }
 /** Twigs that fan up out of the ground. */
-function fan(): THREE.BufferGeometry {
+export function fan(): THREE.BufferGeometry {
   const R = new Rng(5), p: number[] = [], n: number[] = [], u: number[] = [], ix: number[] = [];
   for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 * 2 + R.r(-.2, .2), c = Math.cos(a), s = Math.sin(a), b = R.r(0, .35), w = R.r(.42, .6), h = R.r(.75, 1.02), l = R.r(.1, .4), q = p.length / 3; for (const [e, g] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const o = b + l * g; p.push(c * o - s * e * w, h * g - .03, s * o + c * e * w); n.push(c * .4, .9, s * .4); u.push(e * .5 + .5, g); } ix.push(q, q + 1, q + 2, q, q + 2, q + 3); }
   return geo(p, n, u, ix);
@@ -108,16 +108,16 @@ function brambleTex(): THREE.CanvasTexture {
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-export function cloth(map: THREE.Texture, color: string, cut: number, snow: number): THREE.MeshStandardMaterial {
+export function cloth(map: THREE.Texture, color: string, cut: number, snow: number, /** How much light gets in at the foot. */ foot = .38): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ map, color, alphaTest: cut, side: THREE.DoubleSide, roughness: .85, envMapIntensity: .7 });
   m.onBeforeCompile = s => {
     s.uniforms.uTime = U.uTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;varying float vH;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvH=position.y;{float ph=instanceMatrix[3].x*.7+instanceMatrix[3].z*.4,w=position.y*position.y*.012;transformed.x+=sin(uTime*1.3+ph+position.z*5.)*w;transformed.z+=cos(uTime*1.1+ph+position.x*5.)*w;}');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(.38,1.05,smoothstep(-.05,.8,vH));' /* little light gets in at the foot */).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vH;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=mix(' + foot.toFixed(2) + ',1.05,smoothstep(-.05,.8,vH));' /* little light gets in at the foot */).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularColor*=.25;material.specularF90=0.;' /* leaves seen edge-on would shine like frost */);
     dust(s, U.uSnow, snow, .1, .8);
   };
-  return m;
+  if (foot !== .38) m.customProgramCacheKey = () => 'cloth' + foot; return m;
 }
 
 /** Plants of one kind near the camera. It makes them tile by tile from the map of brush, so world.ts only has to call update(). */

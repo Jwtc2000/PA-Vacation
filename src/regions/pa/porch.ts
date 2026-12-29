@@ -34,6 +34,7 @@ const on = (x: number, z: number, p: number[], w: number) => { for (let i = 0; i
 /** The path from a front door to the sidewalk or the street, straight out from the house. Null when there is none close by, or something is in the way. */
 export function walkOf(b: BData, d: ChunkData, x0: number, z0: number, size: number): number[] | null {
   const o = b.s === 'house' && doorOf(b); if (!o) return null;
+  const up = d.gs?.find(q => q[8] === b.i); if (up) { const e = up[4] + .2, x = up[0] + up[2] * e, z = up[1] + up[3] * e, f = (x - o.x) * o.nx + (z - o.z) * o.nz, m = Math.min(f - .3, Math.max(1.4, f * .4)); if (f > .8) return [o.x, o.z, o.x + o.nx * m, o.z + o.nz * m, x, z]; } // to the top of the garden steps (gardensteps.ts)
   for (let s = 1; s < 22; s += .5) {
     const x = o.x + o.nx * s, z = o.z + o.nz * s; if (x < x0 || z < z0 || x > x0 + size || z > z0 + size) return null; if (d.b?.some(q => q !== b && inPoly(x, z, q.p))) return null;
     if (d.a?.some(q => (q.k === 'C' || q.k === 'A') && inPoly(x, z, q.p)) || d.r?.some(r => !r.x && on(x, z, r.p, r.w / 2))) return s < 2 ? null : [o.x, o.z, x, z];

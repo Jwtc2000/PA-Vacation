@@ -23,7 +23,7 @@ class Line:
         d = s.l.project(Point(x, z)); c = s.l.interpolate(d); t = s.dir(d); return d, (x - c.x) * -t[1] + (z - c.y) * t[0]
 class Plan:
     def __init__(s, D):
-        s.D, s.runs, s.things, s.stones, s.props, s.trees, s.edits, s.shapes, s.marks, s.C = D, [], [], [], [], [], [], [], [], {}; s.r = random.Random(7)
+        s.D, s.runs, s.things, s.stones, s.props, s.trees, s.edits, s.shapes, s.marks, s.wires, s.C = D, [], [], [], [], [], [], [], [], [], {}; s.r = random.Random(7)
     def chunk(s, i, j):
         k = f'{i}_{j}'
         if k not in s.C: f = f'{s.D}/c/{k}.json'; s.C[k] = json.load(open(f, encoding='utf8')) if os.path.exists(f) else None
@@ -90,5 +90,14 @@ class Plan:
     def surface(s, *a): s.edits.append(('surface', a, {}))
     def unsign(s, *a): s.edits.append(('unsign', a, {}))
     def cut(s, *a): s.edits.append(('cut', a, {}))
+    def crisp(s, *a): s.edits.append(('crisp', a, {}))
+    def resign(s, *a): s.edits.append(('resign', a, {}))
+    def retree(s, *a): s.edits.append(('retree', a, {}))
+    def restand(s, *a): s.edits.append(('restand', a, {}))
+    def railless(s, *a): s.edits.append(('railless', a, {}))
+    def relane(s, *a): s.edits.append(('relane', a, {}))
+    def unbroken(s, *a): s.edits.append(('unbroken', a, {}))
+    def outback(s, *a): s.edits.append(('outback', a, {}))
+    def wired(s, *a): s.wires.append(a)
     def shape(s, colour, p): s.shapes.append((colour, [round(v, 2) for v in p]))
     def mark(s, k, x, z, yaw, w): s.marks.append([k, x, z, yaw, w])
