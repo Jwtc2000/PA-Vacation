@@ -10,6 +10,8 @@ export const LIMIT = 20, TICKET = 20, BOUNTY = 12, TICKETS = 5;
 export const CATCH = 16, CATCH_MS = 4000, FLEE_MS = 60000, AWAY_MS = 45000, PEACE_MS = 300000;
 /** The tow truck's number in WIRE (src/vehicles/models.ts, byte 14 of a driver's packet), and the longest car that fits on it (metres). */
 export const TRUCK = 'flatbed', TRUCK_NO = 49, FITS = 6;
+/** The cab company's own car and its number in WIRE. Its radio finds fares on every server, and for somebody playing alone. */
+export const TAXI = 'taxi', TAXI_NO = 54;
 /** The share of the fare that a smooth, finished ride earns the driver on top. */
 export const TIP = .5;
 /** Metres: from the car to where they are going (it is seldom right on the street), and the shortest and longest ride. */

@@ -3,6 +3,7 @@ export const JOBS: Record<JobId, { most: number; base: number; km: number; max: 
 export const PATROL: string, PATROL_NO: number, LIMIT: number, TICKET: number, BOUNTY: number, TICKETS: number, CATCH: number, CATCH_MS: number, FLEE_MS: number;
 /** A ticket for speeding: who got it, which officer wrote it, what was paid and what the officer got. */
 export interface Ticket { who: string; by: string; at: number; paid: number; got: number }
+export const TAXI: string, TAXI_NO: number;
 export const TRUCK: string, TRUCK_NO: number, FITS: number, TIP: number, THERE: number, SHORT: number, STREETS: number;
 export function price(m: number, job?: JobId): number;
 export interface Spot { x: number; z: number; n: string }
