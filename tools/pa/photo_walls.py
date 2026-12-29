@@ -31,6 +31,7 @@ class Wall:
     def skirt(s, a, b, lo, hi, c, o, p, q): return s.put('M', a, b, lo, hi, c, o, s.x(p), s.x(q))
     def gable(s, a, b, lo, hi, c, ridge, depth, roof, edge=WHITE): return s.put('G', a, b, lo, hi, c, s.x(ridge), depth, roof, edge)
     def bay(s, a, b, lo, hi, c, o0, o1, cap, *mat): return s.put('F', a, b, lo, hi, c, o0, o1, cap, *mat)
+    def back(s, d): return s.put('N', s.t[0], s.t[0] + 99, 0, 1, WHITE, d)      # what follows is on a wall that stands this far behind, such as an upper storey's
     def flat(s): s.q.append(['-', 0, 0, 0, 0, WHITE]); return s
     def arch(s, a, b, lo, hi, c, fill, rise, o=.05, pointed=0): return s.put('A', a, b, lo, hi, c, fill, round(rise * abs(s.t[3]), 2), pointed, o)
     def sign(s, a, b, lo, hi, o): return s.put('S', a, b, lo, hi, WHITE, o)
