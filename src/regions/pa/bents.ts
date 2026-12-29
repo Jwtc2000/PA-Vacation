@@ -1,12 +1,17 @@
 /** Where the legs of a long bridge stand, as street photos show them, instead of one pair every 22 m from its end: round columns in pairs under a cap beam.
- *  The Eighth Street bridge over the Tumwater Truck Route: one pair just past the road on the creek's side, one up the other bank, 45 metres apart, and the rest at the same distance. Halfway between two pairs its sidewalks widen to a place to stand and look, and a high fence with a wavy top runs along both sides. */
+ *  The Eighth Street bridge over the Tumwater Truck Route: one pair just past the road on the creek's side, one up the other bank, 45 metres apart, and the rest at the same distance. Halfway between two pairs its sidewalks widen to a place to stand and look, and a high fence with a wavy top runs along both sides.
+ *  The bridge that carries a street over US 101 has no legs: six dark beams reach from one bank to the other, onto a block of concrete in each, and a row of thin steel bars stands on its low walls. */
 import type { V3 } from '../../world/geo';
 
 const AT: [number, number][] = [[-1447.8, 82.9], [-1485.8, 59.6], [-1523.7, 36.3], [-1561.6, 13], [-1599.6, -10.3]];
 /** How far the sidewalk of the bridge reaches out past its edge at a place: 1.6 m over 6 m of length, tapering off on both sides. */
 const bay = (x: number, z: number) => AT.reduce((m, a, i) => i ? Math.max(m, Math.min(1, (8 - Math.hypot(x - (a[0] + AT[i - 1][0]) / 2, z - (a[1] + AT[i - 1][1]) / 2)) / 5)) : m, 0) * 1.6;
+const OVER = [-1740.8, 1185.5];
+/** A bridge of beams from bank to bank: its set of legs holds only this. */
+export const BEAMS = -1;
 /** Which points of a deck's line have legs, or undefined where the photos do not say. */
 export function bents(q: V3[]): Set<number> | undefined {
+  if (q.some(p => Math.hypot(p[0] - OVER[0], p[2] - OVER[1]) < 5)) return new Set([BEAMS]);
   const s = new Set<number>(); for (const [x, z] of AT) { let b = -1, d = 3.2; q.forEach((p, i) => { const e = Math.hypot(p[0] - x, p[2] - z); if (e < d) { d = e; b = i; } }); if (b > 0) s.add(b); } return s.size ? s : undefined;
 }
 type G = { box: (x: number, y: number, z: number, l: number, h: number, w: number, dx: number, dz: number) => void; quad: (a: V3, b: V3, c: V3, d: V3, n: V3, uv: [number, number, number, number, number, number, number, number]) => void; beam: (a: V3, b: V3, t: number) => void };
@@ -14,8 +19,16 @@ type G = { box: (x: number, y: number, z: number, l: number, h: number, w: numbe
 function column(g: G, x: number, z: number, y0: number, y1: number, r = .78, n = 14) {
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, P = (t: number, y: number): V3 => [x + Math.cos(t) * r, y, z + Math.sin(t) * r], m = (a + b) / 2, w = r * 6.283 / n; g.quad(P(b, y0), P(a, y0), P(a, y1), P(b, y1), [Math.cos(m), 0, Math.sin(m)], [w * (i + 1), y0, w * i, y0, w * i, y1, w * (i + 1), y1]); }
 }
+/** One piece of the bridge of beams, between its two ends in the banks; `th` is how thick its slab is. The bars on its walls run along all of it. */
+function beams(g: G, q: V3[], i: number, ground: number, th: number, hw: number, e: (i: number, s: number, y?: number) => V3, paint: (c: V3) => void) {
+  const [a, b] = [q[i], q[i + 1]], L = Math.hypot(b[0] - a[0], b[2] - a[2]), dx = (b[0] - a[0]) / L, dz = (b[2] - a[2]) / L, y = Math.min(a[1], b[1]) - th, D = 1.15, open = a[1] - ground > 1.7;
+  paint([198, 196, 176]); for (const s of [-1, 1]) { const A = e(i, s * (hw - .12)), B = e(i + 1, s * (hw - .12)), n = Math.max(1, Math.round(L / .32)); for (const h of [.93, 1.34]) g.beam([A[0], A[1] + h, A[2]], [B[0], B[1] + h, B[2]], .045); for (let k = 0; k < n; k++) { const t = k / n, x = A[0] + (B[0] - A[0]) * t, z = A[2] + (B[2] - A[2]) * t, v = A[1] + (B[1] - A[1]) * t; g.beam([x, v + .85, z], [x, v + 1.34, z], k % 6 ? .016 : .05); } }
+  if (!open) return; for (let k = 0; k < 6; k++) { paint(k % 5 ? [74, 77, 78] : [108, 114, 116]); const s = (k / 2.5 - 1) * (hw - .55), P = (j: number, o: number, h: number) => e(j, s + o, h - th), uv: [number, number, number, number, number, number, number, number] = [0, 0, L, 0, L, D, 0, D]; for (const o of [-.21, .21]) { const m = P(i, o, 0), c = P(i, 0, 0), N: V3 = [(m[0] - c[0]) / .21, 0, (m[2] - c[2]) / .21]; g.quad(P(i, o, -D), P(i + 1, o, -D), P(i + 1, o, .02), P(i, o, .02), N, uv); g.quad(P(i + 1, o, -D), P(i, o, -D), P(i, o, .02), P(i + 1, o, .02), N, uv); } g.quad(P(i, -.21, -D), P(i + 1, -.21, -D), P(i + 1, .21, -D), P(i, .21, -D), [0, -1, 0], uv); g.quad(P(i + 1, -.21, -D), P(i, -.21, -D), P(i, .21, -D), P(i + 1, .21, -D), [0, -1, 0], uv); }
+  if (a[1] - ground < 3.4) { paint([112, 114, 110]); g.box(a[0], ground - 1.5, a[2], .9, y - ground + 1.5, hw * 2 + .4, dx, dz); }
+}
 /** What carries one piece of such a deck: five dark beams between two of pale concrete, the places to look from with the high fence, and at a bent the cap beam on its two round columns. `e` gives a place on the deck by point and metres from the middle. */
-export function underDeck(g: G, col: { box: (x: number, y: number, z: number, w: number, h: number, d: number) => void } | null, q: V3[], i: number, legs: Set<number>, ground: number, th: number, hw: number, e: (i: number, s: number) => V3, paint: (c: V3) => void) {
+export function underDeck(g: G, col: { box: (x: number, y: number, z: number, w: number, h: number, d: number) => void } | null, q: V3[], i: number, legs: Set<number>, ground: number, th: number, hw: number, e: (i: number, s: number, y?: number) => V3, paint: (c: V3) => void) {
+  if (legs.has(BEAMS)) return beams(g, q, i, ground, th, hw, e, paint);
   const y = q[i][1] - th; if (y - ground < 2.5) return; const [a, b] = [q[i], q[i + 1]], L = Math.hypot(b[0] - a[0], b[2] - a[2]), dx = (b[0] - a[0]) / L, dz = (b[2] - a[2]) / L;
   paint([52, 49, 46]); for (const s of [-.8, -.4, 0, .4, .8]) { const A = e(i, s * hw), B = e(i + 1, s * hw); g.box((A[0] + B[0]) / 2, Math.min(a[1], b[1]) - th - 1.5, (A[2] + B[2]) / 2, L + .05, 1.6, .5, dx, dz); }
   paint([176, 165, 152]); for (const s of [-1, 1]) { const A = e(i, s * (hw - .45)), B = e(i + 1, s * (hw - .45)); g.box((A[0] + B[0]) / 2, Math.min(a[1], b[1]) - th - 1.5, (A[2] + B[2]) / 2, L + .05, 1.62, .6, dx, dz); }
