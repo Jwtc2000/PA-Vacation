@@ -11,7 +11,7 @@ const off = (r: RData, x: number, z: number) => { let b = 1e9; for (let i = 0; i
 
 export function addedTreesStandClear() {
   let n = 0; for (const [k, c] of at) for (const [x, z, h, kind, r] of trees(c)) { if (!mine(r)) continue; n++;
-    assert.equal(`${Math.floor(x / 128)}_${Math.floor(z / 128)}`, k, 'in the wrong chunk'); assert.ok(h >= 5 && h <= 52 && kind < 2, `${h} m, kind ${kind}`);
+    assert.equal(`${Math.floor(x / 128)}_${Math.floor(z / 128)}`, k, 'in the wrong chunk'); assert.ok(h >= 5 && h <= 52 && [0, 1, 4, 7].includes(kind), `${h} m, kind ${kind}`);
     for (const b of c.b ?? []) assert.ok(!inside(x, z, b.p), `a tree in a building at ${x}, ${z}`); for (const s of c.r ?? []) assert.ok(off(s, x, z) > s.w / 2 + (WALK.has(s.c) ? 0 : .5), `a tree in a street at ${x}, ${z}`); }
   assert.ok(n > 15000, `${n} trees`); return `${n} trees`;
 }

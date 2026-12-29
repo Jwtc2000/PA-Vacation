@@ -10,6 +10,8 @@ export interface Conifer { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometr
 const V = THREE.Vector3;
 interface Shape { seed: number; /** Lowest bough, and rows of them. */ foot: number; rows: number; /** Boughs in the lowest row and the highest. */ n: [number, number]; r: number; /** How the outline tapers: 1 is a cone, less is rounder. */ taper: number; /** Slope of the boughs at foot and top (down is negative). */ droop: [number, number]; wide: number; core: number }
 export const FIR: Shape = { seed: 11, foot: .13, rows: 28, n: [10, 4], r: .19, taper: .8, droop: [-.42, .3], wide: .8, core: .2 }, CEDAR: Shape = { seed: 23, foot: .045, rows: 30, n: [11, 5], r: .215, taper: .62, droop: [-.75, -.35], wide: .85, core: .34 };
+/** An old fir left standing between houses west of town: a bare trunk to almost half its height, then short, uneven boughs and a blunt top. */
+export const TALL: Shape = { seed: 53, foot: .42, rows: 21, n: [9, 5], r: .15, taper: .5, droop: [-.5, .15], wide: .95, core: .3 };
 
 const mk = ([p, n, u, i]: number[][]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(i); return g; };
 export function conifer(S: Shape): Conifer {
