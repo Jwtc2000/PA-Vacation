@@ -3,7 +3,7 @@
 import type { Col, Geo, V3 } from '../../world/geo';
 import { PLAIN, layer } from '../../world/spec';
 
-/** What it is made of and more: 1 with a pipe railing on top, plus 2 field stone, 4 brick, 6 concrete blocks, 8 timbers (0 plain concrete), plus 16 a low one before a yard (tools/pa/photo_walls.py). Then x, z, the height at its foot and at its top for every point. The high ground is to the right as one walks along. */
+/** What it is made of and more: 1 with a pipe railing on top, plus 2 field stone, 4 brick, 6 concrete blocks, 8 timbers (0 plain concrete), plus 16 a low one before a yard (tools/pa/garden_walls.py). Then x, z, the height at its foot and at its top for every point. The high ground is to the right as one walks along. */
 export type WallData = [number, ...number[]];
 const THICK = .42, STEP = .3 /* the ground steps up this far behind the wall's face: more than the reach of a fine triangle */, FINE = 10 /* pieces a 2 m cell of the mesh is cut into along each side */, CAP = .12, REACH = 5, FLAT = 3, CELL = 16, END = 1;          // metres; the ground gives way to a bank from END before a wall's end, so that the wall's end stands in it; level up to FLAT from the wall, the ground's own height from REACH on
 /** What the walls are faced with: the picture, the colour of the face and of the top. */

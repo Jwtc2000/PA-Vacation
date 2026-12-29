@@ -20,7 +20,7 @@ export function wallsStandClearOfStreets() {
   for (const [, ...p] of RW) worst = Math.min(worst, street(p[p.length >> 3 << 2], p[(p.length >> 3 << 2) + 1], ['ser'])); ok(worst > -1.2, `a wall stands ${-worst} m inside a street`); return `${RW.length} walls, ${m | 0} m`;
 }
 export function theWallPhotosShowIsThere() { const w = new Walls(RW); for (const [x, z] of [[-160, 74.5], [-133, -275], [29, -85]]) ok((w.find(x, z)?.d ?? 9) < 4.5, `no wall at ${x}, ${z}`); }
-/** The low walls before yards (tools/pa/photo_walls.py): known materials, a foot on the ground there is, and the sidewalk beside them stays as it was a step away. */
+/** The low walls before yards (tools/pa/garden_walls.py): known materials, a foot on the ground there is, and the sidewalk beside them stays as it was a step away. */
 export function gardenWallsStandOnTheGround() {
   const M = JSON.parse(fs.readFileSync('public/data-pa/world.json', 'utf8')), b = fs.readFileSync('public/data-pa/terrain.bin'), H = new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), grid = (x: number, z: number) => { const a = (x - M.x0) / M.cell, c = (z - M.z0) / M.cell, i = Math.floor(a), j = Math.floor(c), p = a - i, q = c - j, h = (m: number, n: number) => H[n * M.w + m] * M.hs + M.hmin; return (h(i, j) * (1 - p) + h(i + 1, j) * p) * (1 - q) + (h(i, j + 1) * (1 - p) + h(i + 1, j + 1) * p) * q; };
   const low = RW.filter(w => w[0] & 16), W = new Walls(low), kinds = new Set<number>(); ok(low.length > 140, `only ${low.length} garden walls`); let n = 0;
