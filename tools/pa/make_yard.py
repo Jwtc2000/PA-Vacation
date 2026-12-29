@@ -17,7 +17,8 @@ from make_porches import wall as wallof
 OUT, CH, FOOT = 'public/data-pa/c', 128, ('foo', 'pat', 'ste', 'ped', 'cyc'); n = collections.Counter(); pairs = lambda p: list(zip(p[::2], p[1::2]))
 SRC = open('src/regions/pa/yard.ts', encoding='utf8').read(); KINDS = {m[1]: m[2] for m in re.finditer(r'^  (\w+): \{( (?:s: (?:\[[^\]]*\]|undefined), )?d: \d+, (?:t: 1, )?(?:m: \d+, )?)f:', SRC, re.M)}
 BOX = {k: json.loads(re.sub(r'(?<![\d])\.', '0.', m[1])) for k, v in KINDS.items() if (m := re.search(r's: (\[[^\]]*\])', v))}; TINT = {k for k, v in KINDS.items() if 't: 1' in v}
-BIG = {'carport': (1.9, 3), 'canopytent': (1.5, 1.5), 'arbor': (.7, .4)}       # walked through, but they need room
+BIG = {'carport': (1.9, 3), 'canopytent': (1.5, 1.5), 'arbor': (.7, .4), 'arch': (.65, .3), 'gablearbor': (.7, .5), 'widecarport': (3.4, 3.7), 'busshed': (2, .9)}       # walked through, but they need room
+ROOFS = ('carport', 'widecarport', 'tentopen')       # what these stand over may be a trailer or a boat
 CARTS = ('cart', 'cartblue', 'cartgreen', 'tub', 'dumpster', 'cabinet', 'cabinet2')
 
 
@@ -49,12 +50,13 @@ def main():
     posts = STRtree([Point(p[1], p[2]).buffer(.72) for c in N for p in c.get('p', []) if p[0] in ('signpost', 'stop', 'nameplate', 'bench')] or [Point(9e9, 0)])
     DT = STRtree([q for q, _ in decks] or [Point(9e9, 0)])
     rest += [LineString([(q[0] - q[2] * .3, q[1] - q[3] * .3), (q[0] + q[2] * (q[4] + .3), q[1] + q[3] * (q[4] + .3))]).buffer(q[5] / 2 + .2, cap_style=2) for c in N for q in c.get('gs', [])]      # garden steps stay free
-    T = STRtree(road + walk + wall + door + rest); done = collections.defaultdict(list)
+    T = STRtree(road + walk + wall + door + rest); TW = STRtree(road + walk + wall); done = collections.defaultdict(list)
     TR = json.loads(re.sub(r'(\w+):', r'"\1":', re.sub(r'(?<![\d])\.', '0.', re.search(r'TRAILERS[^=]*= (\{[^}]*\})', open('src/regions/pa/trailers.ts', encoding='utf8').read())[1])))     # trailers and boats: nothing stands inside their box
     park = [translate(rotate(box(-TR[p[0]][0] - .1, -TR[p[0]][2] - .1, TR[p[0]][0] + .1, TR[p[0]][2] + .1), -math.degrees(p[3]), origin=(0, 0)), p[1], p[2]) for c in N for p in c.get('p', []) if p[0] in TR]; PT = STRtree(park) if park else None
     carts = STRtree([Point(p[1], p[2]).buffer(.68) for c in N for p in c.get('p', []) if p[0] in CARTS] or [Point(9e9, 0)])     # nor right against a trash cart or a utility box (tests/pa_carts)
     def shape(k, x, z, yaw, s): a, _, l = BOX.get(k) or (BIG.get(k, (.12, .12))[0], 0, BIG.get(k, (.12, .12))[1]); return translate(rotate(box(-a * s, -l * s, a * s, l * s), -math.degrees(yaw), origin=(0, 0)), x, z)
     def free(k, x, z, yaw, s):
+        if k in ROOFS and PT and len(PT.query(Point(x, z), predicate='intersects')): return not len(TW.query(shape(k, x, z, yaw, s * .8), predicate='intersects'))      # over a trailer: its eaves may reach over a fence or a wall
         q = shape(k, x, z, yaw, s); return not len(T.query(q, predicate='intersects')) and not (PT and len(PT.query(Point(x, z), predicate='intersects'))) and not len(carts.query(Point(x, z), predicate='intersects')) and not any(q.intersects(o) for i in (-1, 0, 1) for j in (-1, 0, 1) for o in done[int(x // 8) + i, int(z // 8) + j])
     ring = [(0, 0)] + [(r * math.cos(a * math.pi / 6), r * math.sin(a * math.pi / 6)) for r in (.25, .5, .75, 1, 1.35, 1.7, 2) for a in range(12)]
     for a, (k, x, z, face, *more) in sorted(L, key=lambda q: -math.prod((BOX.get(q[1][0]) or [.1])[::2])):

@@ -27,8 +27,10 @@ def main():
     no = [LineString(pairs(r['p'])).buffer(r['w'] / 2 + .1) for r in seen if r['c'] in FOOT] + [Polygon(pairs(b['p'])).buffer(.25) for c in V for b in c.get('b', []) if len(b['p']) > 5] + [LineString(pairs(w['p'])).buffer(.15) for c in V for w in c.get('w', []) if len(w['p']) > 3]
     no += [Point(p[1], p[2]).buffer(.5) for c in V for p in c.get('p', []) if p[0] not in LATER or not IN(p[1], p[2])] + [Point(t[i], t[i + 1]).buffer(.5) for c in V for t in [c.get('t', [])] for i in range(0, len(t), 5)] + [Point(e[0], e[1]).buffer(1.3) for c in V for b in c.get('b', []) for e in b.get('en', [])] + [Point(v[0], v[1]).buffer(2.2) for c in V for v in c.get('v', []) if len(v) > 3 and v[3] in (1, 3)]
     walks = [Polygon(pairs(a['p'])).buffer(0) for c in V for a in c.get('a', []) if a['k'] == 'C' and not a.get('dw') and len(a['p']) > 5]; TW = STRtree(walks); T = STRtree(no); streets = STRtree([l.buffer(w + .3, cap_style='flat') for l, w, _ in ways]); done = []; file = lambda x, z: f'{OUT}/{math.floor(x / CH)}_{math.floor(z / CH)}.json'
-    for k, x, z, wide, cx, cz in D:
+    for k, x, z, wide, cx, cz, *way in sorted(D, key=lambda q: len(q) < 7):
         if not IN(x, z): continue
+        if way:      # its middle and the way its front looks (degrees from north) are known: it stands just there
+            yaw = math.pi - math.radians(way[0]); done.append(shape(k, x, z, yaw, .4)); C[file(x, z)].setdefault('p', []).append([k, x, z, round(yaw % (2 * math.pi), 2)]); n[k] += 1; continue
         p = Point(x, z); i = int(S.nearest(p)); l, w, kind = ways[i]; s = l.project(p); a, b = l.interpolate(max(s - .5, 0)), l.interpolate(min(s + .5, l.length)); d = a.distance(b) or 1; u = ((b.x - a.x) / d, (b.y - a.y) / d); o = l.interpolate(s); side = 1 if (x - o.x) * -u[1] + (z - o.y) * u[0] >= 0 else -1; v = (-u[1] * side, u[0] * side); off = o.distance(p)      # v: from the street to the yard
         if off > 32: n['far from any street'] += 1; continue
         W, back, front = SIZE[k]; long = back + front; e = math.dist((x, z), (cx, cz)) or 1; e = ((x - cx) / e, (z - cz) / e); seed = (x * 7.3 + z * 3.1) % 1; along = math.atan2(*u) + (math.pi if seed > .5 else 0); across = math.atan2(*v) + (math.pi if seed * 7 % 1 > .3 else 0)
