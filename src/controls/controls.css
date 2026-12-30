@@ -26,3 +26,10 @@
 #ui[data-input=touch] :is(.toast,.ban,.log p,.pop){will-change:transform}
 /* Flying: Up stands over Down. */
 #ui .plane .tb-gas:not([hidden])~.tb-jump{right:calc(var(--r) + 172px);bottom:calc(var(--b) + 74px)}#ui .plane .tb-gas:not([hidden])~.tb-crouch{right:calc(var(--r) + 172px);bottom:var(--b);width:62px;height:62px;font-size:12px}
+/* Edge on an Xbox: how to hand the controller to the game. And the keys for writing with a controller (typing.ts) */
+.xbhelp{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:45;pointer-events:none;display:grid;gap:4px;width:max-content;max-width:min(620px,80vw);background:var(--ink);color:#fff;border:2px solid var(--gold);border-radius:12px;padding:12px 20px;text-align:center;font-size:calc(18px*var(--k,1));line-height:1.35}.xbhelp b{color:var(--gold)}
+#ui:has(>.title) .xbhelp{left:auto;right:24px;transform:none;max-width:min(560px,44vw)}
+.pkeys{background:var(--paper);color:var(--ink);border-radius:12px;padding:18px;box-shadow:0 18px 60px #000a;width:min(680px,94vw)}.pkeys.num{width:320px}
+.pkout{min-height:1.5em;margin:0 0 12px;padding:8px 12px;border:2px solid var(--ink);border-radius:8px;font-size:22px;font-weight:650;overflow-wrap:anywhere;white-space:pre-wrap}.pkout.no{opacity:.6}
+.pkgrid{display:grid;gap:6px}.pkrow{display:flex;gap:6px}#ui .pkeys button{flex:1;min-height:46px;border-radius:8px;background:#fff;color:var(--ink);font-weight:700;font-size:19px;text-align:center;border:1px solid #0003}#ui .pkeys button.wide{flex:3}#ui .pkeys button:is(.fin,.on){background:var(--gold)}
+#ui .pkeys.list{width:min(900px,94vw);max-height:92vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}#ui .pkeys.list button{min-height:38px;font-size:15px;padding:4px}
