@@ -4,5 +4,6 @@ import { frame, toLocal, type Plan } from './plans';
 export interface View { r: 0 | 1 | 2 | 3; a: number; b: number; lo: number; hi: number; /** A way out, not a window. */ open?: true }
 export function viewsOf(p: Plan): View[] {
   const f = frame(p); return [...(p.views ?? []), ...(p.outs ?? []).map(o => ({ ...o, lo: 0, open: true as const }))].map(({ wall: [ax, az, bx, bz], s, e, lo, hi, ...o }) => { const L = Math.hypot(bx - ax, bz - az), P = (t: number) => toLocal(f, ax + (bx - ax) * t / L, az + (bz - az) * t / L), [u0, v0] = P(s), [u1, v1] = P(e), side = Math.abs(u1 - u0) < Math.abs(v1 - v0);
-    return { r: side ? (u0 < 0 ? 1 : 3) : v0 < p.deep / 2 ? 2 : 0, a: side ? Math.min(v0, v1) : Math.min(u0, u1), b: side ? Math.max(v0, v1) : Math.max(u0, u1), lo, hi, ...o }; });
+    let a = side ? Math.min(v0, v1) : Math.min(u0, u1), b = side ? Math.max(v0, v1) : Math.max(u0, u1); if ('open' in o) { a = Math.max(a, side ? 0 : -p.left); b = Math.min(b, side ? p.deep : p.right); } // a way out that runs into a corner stops where the room does
+    return { r: side ? (u0 < 0 ? 1 : 3) : v0 < p.deep / 2 ? 2 : 0, a, b, lo, hi, ...o }; });
 }

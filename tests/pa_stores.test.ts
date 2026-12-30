@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { PLANS, frame, gaps, levelStores, toWorld, toLocal, within, ceilOf, doorH, atDoor, doorSigns, openCol, openWall, roomWalls, SKIN, strips } from '../src/regions/pa/stores/plans';
 import { STORE_NAMES } from '../src/regions/pa/stores/names';
+import { viewsOf } from '../src/regions/pa/stores/views';
 import { LAYOUTS, half } from '../src/regions/pa/stores/layout';
 import { REELS, sceneAt } from '../src/regions/pa/stores/alive';
 import { library } from '../src/regions/pa/landmarks/library';
@@ -89,3 +90,9 @@ export function landmarkDoorsAreOpen() {
 }
 /** Every moment of the film has a scene, and it comes round again. */
 export function theFilmRuns() { const seen = new Set(); let t = 0; for (; t < 200; t += .5) { const [s, k] = sceneAt(t); ok(k >= 0 && k <= 1, 'time'); seen.add(s); } ok(seen.size === REELS.length, `${seen.size} of ${REELS.length} scenes`); return `${REELS.reduce((s, e) => s + e.s, 0)} s`; }
+
+/** Every other way out of a room (Plan.outs) is a hole in one of its walls, wide enough to walk through: the wall is drawn whole where a hole runs past its end. */
+export function waysOutAreOpen() {
+  let n = 0; for (const p of PLANS) for (const v of viewsOf(p)) if (v.open) { n++; ok(roomWalls(p).some(w => w.r === v.r && v.a >= w.a - .001 && v.b <= w.b + .001) && v.b - v.a > .8 && v.lo === 0 && v.hi > 2.1, `${p.id}: the way out at ${v.a.toFixed(2)} to ${v.b.toFixed(2)} is walled up`); }
+  ok(n === 2, `${n} ways out`); return `${n} ways out`;
+}
