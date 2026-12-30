@@ -28,6 +28,9 @@ export function bareTint(kind: number) { TINT[kind][0].set(1.3, 1.3, 1.25); TINT
 /** How far the middle of the picture stands out toward the camera, as a share of the crown's radius, at the foot and at the top. */
 const ROUND = Array.from({ length: KINDS }, (_, i) => i === 3 || i === 4 || i === 8 || i === 10 ? new THREE.Vector2(.9, .05) : new THREE.Vector2(.75, .6));
 
+/** Leaves cut out of a card get smooth edges: the share of a pixel they cover goes to the multisampling, where a hard cut left steps and specks that jump about as the camera moves. The picture's own
+ *  alpha stays as it was, or the page would shine through on Low, where the game draws straight to the canvas. */
+export function softEdge(m: THREE.Material) { m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; }
 /** The distance within which the nearest `cap` of these squared distances lie, or `far` when there are fewer. It moves smoothly with the camera. */
 export function reach(d2: number[], cap: number, far: number): number { return d2.length <= cap ? far : Math.sqrt(d2.sort((a, b) => a - b)[cap]); }
 export function setReach(kind: number, r: number) { FADE[kind].set(r * .76, r); }

@@ -7,6 +7,7 @@ import { PHOTO, PHOTOS } from './materials';
 import { FAR_LAND, FAR_ROOF, FAR_SNOW, HIGH, LOW } from '../regions/pa/snow';
 import type { Sky } from './sky';
 import { MEADOW } from '../regions/pa/meadow';
+import { toneFar } from '../regions/pa/fartone';
 import { farWoods } from '../regions/pa/farwoods';
 import { backWoods } from '../regions/pa/backroads/gravel';
 import { HILLS, HILL_WOODS } from '../regions/pa/hills';
@@ -81,11 +82,12 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),s=q.w,ho=ste
   private kept: THREE.Object3D[] = []; private hills?: THREE.Mesh; private su = { fogD: { value: .0005 }, flash: { value: 0 } };
   get siteU() { return { ...this.u, ...this.su }; }
   site(hills: THREE.Mesh | null, dome: THREE.Object3D) { if (this.hills) { this.scene.remove(this.hills); this.hills.geometry.dispose(); (this.hills.material as THREE.Material).dispose(); for (const o of this.kept) o.visible = true; this.kept.length = 0; } this.hills = hills ?? undefined; if (!hills) return; for (const o of this.scene.children) if (o !== dome && o.visible) { o.visible = false; this.kept.push(o); } this.scene.add(hills); }
-  private bounds = [0, 0, 0, 0];
+  private bounds = [0, 0, 0, 0]; private parts = 0;
   /** Inside the mapped area, where the detailed city replaces these buildings. */
   private local(x: number, z: number, r: number) { const b = this.bounds; return x - r > b[0] && z - r > b[1] && x + r < b[2] && z + r < b[3]; }
   /** Port Angeles's look into the past draws the hills without today's houses. The next update() puts them back. */ town(on: boolean) { for (const h of this.homes) h.m.visible = on; }
   update(sky: Sky, cam: THREE.PerspectiveCamera, view: number, t: number) {
+    if (this.scene.children.length !== this.parts) { this.parts = this.scene.children.length; toneFar(this.scene); }
     const c = this.cam; c.position.copy(cam.position); c.quaternion.copy(cam.quaternion); c.fov = cam.fov; c.aspect = cam.aspect; c.updateProjectionMatrix(); c.updateMatrixWorld(); const u = this.u, s = sky.sun, dd = THREE.MathUtils.smoothstep(sky.dir.y, -.12, .2), f = (sky.scene.fog as THREE.FogExp2).color; u.view.value = view; this.su.fogD.value = (sky.scene.fog as THREE.FogExp2).density; this.su.flash.value = sky.flash; if (!this.hills) for (const h of this.homes) { const q = Math.hypot(h.x - cam.position.x, h.z - cam.position.z), e = q - h.r; h.m.visible = q + h.r > view + 90 || !this.local(h.x, h.z, h.r); h.g.instanceCount = Math.ceil(h.n * (e < 1500 ? 1 : e < 2800 ? .55 : e < 4500 ? .25 : .1)); } /* each district lists its largest buildings first; from afar the photograph carries the rest */ u.t.value = t; u.night.value = sky.night; u.sun.value.copy(s.position).sub(s.target.position).normalize(); u.sunC.value.copy(s.color).multiplyScalar(s.visible ? s.intensity : 0); u.ambC.value.setRGB(.05 + .62 * dd, .06 + .72 * dd, .1 + .86 * dd); if (REGION.realSea) u.ambC.value.add(evening(sky.dir.y)); u.haze.value.copy(f).multiplyScalar(1.15);
     const K = sky.cur; u.hz.value = 1.1e-5 + 2.2e-5 * K.cloud * K.cloud + Math.max(0, K.fog - .0005) * .9; u.hz.value += (2.5e-6 - u.hz.value) * this.clear; const sh = (sky.sea.material as THREE.ShaderMaterial).uniforms.hz; if (sh) sh.value = u.hz.value;
   }
