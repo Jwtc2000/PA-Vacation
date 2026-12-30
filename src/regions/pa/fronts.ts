@@ -45,20 +45,68 @@ function rail(g: Geo, A: [number, number], B: [number, number], y: number, near:
   g.box(mx, y + .84, mz, L, .07, .09, ux, uz, true); g.box(mx, y + .1, mz, L, .06, .06, ux, uz, true); if (!near) return;
   const n = Math.max(2, Math.round(L / .17)); for (let i = 1; i < n; i++) { const t = i / n * L, x = A[0] + ux * t, z = A[1] + uz * t; for (const s of [1, -1]) g.quad([x - ux * .02, y + .15, z - uz * .02], [x + ux * .02, y + .15, z + uz * .02], [x + ux * .02, y + .85, z + uz * .02], [x - ux * .02, y + .85, z - uz * .02], [-uz * s, 0, ux * s], [0, 0, .04, 0, .04, .7, 0, .7]); }
 }
-/** floor: height of the porch floor. under: of its ceiling. */
-export function porch(b: BData, g: Geo, col: Col | null, near: boolean, floor: number, under: number, ground: Ground) {
-  if (!b.po) return; const [e, s0, s1, d, kind] = b.po, { ax, az, ux, uz, nx, nz, L } = wall(b, e), at = (s: number, o: number): [number, number] => [ax + ux * s - nx * o, az + uz * s - nz * o], W = s1 - s0, thick = kind === 1 || kind === 3, trim = b.op || hash(b.i, 151) < .8 ? WHITE : DARK;
+/** What a porch stands on and what holds up its roof, in its own frame: along the wall from s0 to s1, and in from its front edge to the wall behind it, d. l, r: open at that end too. door: where the steps come up. */
+interface Stand { at: (s: number, o: number) => [number, number]; ux: number; uz: number; s0: number; s1: number; d: number; l: boolean; r: boolean; kind: number; door: number | null }
+function stand(b: BData, g: Geo, col: Col | null, near: boolean, q: Stand, floor: number, under: number, ground: Ground, open = false) {
+  const { at, ux, uz, s0, s1, d, l, r, kind, door } = q, W = s1 - s0, thick = kind === 1 || kind === 3, trim = b.op || hash(b.i, 151) < .8 ? WHITE : DARK;
   const [mx, mz] = at((s0 + s1) / 2, d / 2 - .04), around = [[s0, 0], [s1, 0], [s0, d], [s1, d]].map(([s, o]) => ground(...at(s, o))), low = Math.min(...around) - .4, up = Math.max(floor - .02, Math.min(floor + .06, Math.max(...around) + .03)); g.set(P('concrete'), CONCRETE); g.box(mx, low, mz, W, up - low, d + .08, ux, uz); col?.box(mx, low, mz, W, up - low, d, ux, uz);
   const skirt = hash(b.i, 173); if (floor - low > .75 && skirt < .8) { // boards around the foot of the porch: siding like the house, or upright boards
     const c = parseInt(b.c.slice(1), 16); if (skirt < .5) g.set(P('siding'), [c >> 16, (c >> 8) & 255, c & 255]); else g.set(P('planks'), trim === DARK ? DARK : [186, 182, 172]); g.box(mx, low, mz, W + .02, up - .1 - low, d + .12, ux, uz); }
-  g.set(P('plaster'), trim); const beam = (s: number, o: number, w: number, d: number) => { const [x, z] = at(s, o); g.box(x, under - .05, z, w, .26, d, ux, uz, true); }; beam((s0 + s1) / 2, .04, W, .14); if (s0 < .01) beam(.04, d / 2, .14, d); if (s1 > L - .01) beam(L - .04, d / 2, .14, d);
+  if (kind > 3) return; g.set(P('plaster'), trim); const beam = (s: number, o: number, w: number, d: number) => { const [x, z] = at(s, o); g.box(x, under - .05, z, w, .26, d, ux, uz, true); }; if (!open) { beam((s0 + s1) / 2, .04, W, .14); if (l) beam(s0 + .04, d / 2, .14, d); if (r) beam(s1 - .04, d / 2, .14, d); }
   // the posts, with room for the steps in front of the door
-  const door = doorAt(b)!, gap: [number, number] = [door - .75, door + .75], edge = .14, n = Math.max(1, Math.round(W / 2.9)), S = Array.from({ length: n + 1 }, (_, i) => s0 + edge + (W - edge * 2) * i / n).map(s => s > gap[0] && s < gap[1] ? (s - gap[0] < gap[1] - s ? gap[0] : gap[1]) : s).filter((s, i, a) => i === 0 || s - a[i - 1] > .4);
-  const post = (s: number, o: number) => { const [x, z] = at(s, o); if (thick) { g.set(P('stone'), [150, 140, 128]); g.box(x, floor - .3, z, .46, 1.25, .46, ux, uz); g.set(P('plaster'), trim); g.box(x, floor + .95, z, .54, .07, .54, ux, uz, true); g.box(x, floor + 1.02, z, .28, under - floor - 1.02, .28, ux, uz); } else { g.set(P('plaster'), trim); g.box(x, floor - .05, z, .13, under - floor + .05, .13, ux, uz); if (near) { g.box(x, floor - .02, z, .2, .16, .2, ux, uz); g.box(x, under - .14, z, .2, .14, .2, ux, uz, true); } } col?.box(x, floor, z, .2, under - floor, .2, ux, uz); };
-  for (const s of S) post(s, edge); if (s0 < .01 && d > 1.9) post(edge, d - edge); if (s1 > L - .01 && d > 1.9) post(L - edge, d - edge);
-  if (kind > 1) return; g.set(P('plaster'), trim); let a = s0 + edge;
+  const gap: [number, number] = door === null ? [s1, s1] : [door - .75, door + .75], edge = .14, n = Math.max(1, Math.round(W / 2.9)), S = Array.from({ length: n + 1 }, (_, i) => s0 + edge + (W - edge * 2) * i / n).map(s => s > gap[0] && s < gap[1] ? (s - gap[0] < gap[1] - s ? Math.max(s0 + edge, gap[0]) : Math.min(s1 - edge, gap[1])) : s).filter((s, i, a) => i === 0 || s - a[i - 1] > .4);
+  const post = (s: number, o: number) => { const [x, z] = at(s, o); if (open) { g.set(P('plaster'), trim); g.box(x, floor - .05, z, .11, 1.08, .11, ux, uz, true); return; } if (thick) { g.set(P('stone'), [150, 140, 128]); g.box(x, floor - .3, z, .46, 1.25, .46, ux, uz); g.set(P('plaster'), trim); g.box(x, floor + .95, z, .54, .07, .54, ux, uz, true); g.box(x, floor + 1.02, z, .28, under - floor - 1.02, .28, ux, uz); } else { g.set(P('plaster'), trim); g.box(x, floor - .05, z, .13, under - floor + .05, .13, ux, uz); if (near) { g.box(x, floor - .02, z, .2, .16, .2, ux, uz); g.box(x, under - .14, z, .2, .14, .2, ux, uz, true); } } col?.box(x, floor, z, .2, under - floor, .2, ux, uz); };
+  for (const s of S) post(s, edge); if (l && d > 1.9) post(s0 + edge, d - edge); if (r && d > 1.9) post(s1 - edge, d - edge);
+  if (kind > 1) return; g.set(P('plaster'), trim); const a = s0 + edge;
   for (const [p, q] of [[a, gap[0]], [gap[1], s1 - edge]] as const) if (q - p > .4) { rail(g, at(p, edge), at(q, edge), floor, near); const [x, z] = at((p + q) / 2, edge); col?.box(x, floor, z, q - p, .9, .08, ux, uz); }
-  if (s0 < .01) rail(g, at(edge, edge), at(edge, d), floor, near); if (s1 > L - .01) rail(g, at(L - edge, edge), at(L - edge, d), floor, near);
+  if (l) rail(g, at(s0 + edge, edge), at(s0 + edge, d), floor, near); if (r) rail(g, at(s1 - edge, edge), at(s1 - edge, d), floor, near);
+}
+/** floor: height of the porch floor. under: of its ceiling. */
+export function porch(b: BData, g: Geo, col: Col | null, near: boolean, floor: number, under: number, ground: Ground) {
+  if (!b.po) return; const [e, s0, s1, d, kind] = b.po, { ax, az, ux, uz, nx, nz, L } = wall(b, e);
+  stand(b, g, col, near, { at: (s, o) => [ax + ux * s - nx * o, az + uz * s - nz * o], ux, uz, s0, s1, d, l: s0 < .01, r: s1 > L - .01, kind, door: doorAt(b) }, floor, under, ground);
+}
+/** A porch that stands out from the wall under a roof of its own (tools/pa/photo_porches.py): edge of the outline, from and to in metres along it, how far out, 0 to 3 as for Porch, 4 closed in with walls or 5 a bay window,
+ *  roof 0 gable, 1 slope, 2 slope with slanted ends, 3 none, and how high the roof rises. */
+export type Front = [number, number, number, number, 0 | 1 | 2 | 3 | 4 | 5, 0 | 1 | 2 | 3, number];
+/** The porch in front of a place on a wall. */
+export const inFront = (b: BData, e: number, s: number) => b.pf?.find(q => q[0] === e && s > q[1] + .3 && s < q[2] - .3);
+/** Its floor from above. */
+export const frontFloor = (b: BData, q: Front) => { const { ax, az, ux, uz, nx, nz } = wall(b, q[0]), at = (s: number, o: number) => [ax + ux * s + nx * o, az + uz * s + nz * o]; return [at(q[1], 0), at(q[2], 0), at(q[2], q[3]), at(q[1], q[3])].flat(); };
+/** eave: height of the house's own eave. over: height of its roof over a place. */
+export function frontPorch(b: BData, q: Front, g: Geo, col: Col | null, near: boolean, floor: number, eave: number, ground: Ground, shingle: V3, over: (x: number, z: number) => number) {
+  const [e, s0, s1, D, kind, roof, rise] = q, { ax, az, ux, uz, nx, nz } = wall(b, e), W = s1 - s0, mid = (s0 + s1) / 2, at = (s: number, o: number): [number, number] => [ax + ux * s + nx * o, az + uz * s + nz * o], p = (s: number, o: number, h: number): V3 => { const [x, z] = at(s, o); return [x, h, z]; };
+  floor = Math.max(floor, ground(...at(mid, 1)) + .03); const way = b.en?.find(w => { const t = (w[0] - ax) * ux + (w[1] - az) * uz; return Math.abs((w[0] - ax) * nx + (w[1] - az) * nz) < .4 && t > s0 + .3 && t < s1 - .3; }), door = way ? (way[0] - ax) * ux + (way[1] - az) * uz : null, c = parseInt(b.c.slice(1), 16), paint: V3 = [c >> 16, (c >> 8) & 255, c & 255], clad = () => g.set(P(b.sd === 2 ? 'stucco' : 'siding'), paint);
+  // under an eave the slope goes on where the house's own roof ends; otherwise it leans on the wall
+  const low = roof === 1 || roof === 2, ends = over(...at(mid, -.3)) < eave + .6, from = low && ends && eave - floor < 3.2 ? .4 : 0, hi = from ? eave - .2 : floor + 2.62 + rise, lo = low ? Math.min(floor + 2.62, hi - (D - from) * .12) : Math.min(floor + 2.62, eave), under = lo - .2, trim = WHITE;
+  if (kind !== 5) stand(b, g, col, near, { at: (s, o) => at(s, D - o), ux, uz, s0, s1, d: D, l: true, r: true, kind, door }, floor, under, ground, roof === 3);
+  if (kind === 5) { // a bay window: windows on three sides over a wall down to the ground
+    const y = Math.min(ground(...at(s0, D)), ground(...at(s1, D))) - .3, x = at(mid, D / 2), n = Math.max(1, Math.round((W - .3) / 1.05)), w = (W - .3) / n; clad(); g.box(x[0], y, x[1], W, lo - y, D, ux, uz); col?.box(x[0], y, x[1], W, lo - y, D, ux, uz);
+    const light = (a: V3, c: V3, X: number, Z: number, len: number) => { g.set(P('plaster'), trim); g.box((a[0] + c[0]) / 2, a[1] - .08, (a[2] + c[2]) / 2, side(X) ? len + .16 : .07, c[1] - a[1] + .16, side(X) ? .07 : len + .16, ux, uz, true); g.set(GLASS, [54, 60, 64], len, 1.3, 1.7); g.wall(a[0] + X * .045, a[2] + Z * .045, c[0] + X * .045, c[2] + Z * .045, a[1], c[1], X, Z, a[1]); }, side = (X: number) => X === nx;
+    const y0 = floor + .7, y1 = Math.min(lo - .22, y0 + 1.45); for (let i = 0; i < n; i++) light(p(s0 + .15 + i * w + .08, D, y0), p(s0 + .15 + (i + 1) * w - .08, D, y1), nx, nz, w - .16);
+    if (D > .5) { light(p(s0, .12, y0), p(s0, D - .12, y1), -ux, -uz, D - .24); light(p(s1, D - .12, y0), p(s1, .12, y1), ux, uz, D - .24); }
+  }
+  if (kind === 4) { // walls round it, with a way in
+    const w = (s: number, o: number, y0: number, y1: number, len: number, dep: number) => { const [x, z] = at(s, o); clad(); g.box(x, y0, z, len, y1 - y0, dep, ux, uz); col?.box(x, y0, z, len, y1 - y0, dep, ux, uz); }, y = floor - .05, a = Math.max(s0 + .15, (door ?? mid) - .55), z = Math.min(s1 - .15, (door ?? mid) + .55);
+    w(s0 + .06, D / 2, y, lo, .12, D); w(s1 - .06, D / 2, y, lo, .12, D); if (a - s0 > .2) w((s0 + a) / 2, D - .06, y, lo, a - s0, .12); if (s1 - z > .2) w((s1 + z) / 2, D - .06, y, lo, s1 - z, .12); w((a + z) / 2, D - .06, floor + 2.1, lo, z - a, .12);
+    g.set(P('plaster'), trim); for (const s of [a, z]) g.box(...at2(at(s, D + .01), y), .1, 2.2, .06, ux, uz); g.box(...at2(at((a + z) / 2, D + .01), floor + 2.08), z - a + .1, .1, .06, ux, uz, true);
+    const pane = (m: number, o: number, len: number, side: number) => { if (len < .55) return; const l = Math.min(len, 1.5) / 2, [x0, z0] = side ? at(m, o - l) : at(m - l, o), [x1, z1] = side ? at(m, o + l) : at(m + l, o), X = side ? ux * side : nx, Z = side ? uz * side : nz; g.set(P('plaster'), trim); g.box((x0 + x1) / 2 - X * .02, floor + .86, (z0 + z1) / 2 - Z * .02, l * 2 + .16, 1.18, .05, side ? nx : ux, side ? nz : uz, true); g.set(GLASS, [54, 60, 64], l * 2, 1.02, 1.7); g.wall(x0 + X * .012, z0 + Z * .012, x1 + X * .012, z1 + Z * .012, floor + .94, floor + 1.96, X, Z, floor + .94); };
+    pane((s0 + a) / 2, D, a - s0 - .5, 0); pane((s1 + z) / 2, D, s1 - z - .5, 0); if (D > 1.3) { pane(s0, D / 2, D - .7, -1); pane(s1, D / 2, D - .7, 1); }
+  }
+  if (roof === 3) return; const V = .25, front = D + .25, tile = () => g.set(P(b.sm ? 'stucco' : 'shingle'), shingle), drop = (v: V3, k: number): V3 => [v[0], v[1] - k, v[2]], white = () => g.set(P('plaster'), trim);
+  white(); g.quad(p(s0, 0, under + .2), p(s1, 0, under + .2), p(s1, D, under + .2), p(s0, D, under + .2), [0, -1, 0], [0, 0, W, 0, W, D, 0, D]);
+  if (roof === 0) {
+    const top = lo + rise, H = W / 2, sl = rise / H, len = Math.hypot(H + V, (H + V) * sl), nl = Math.hypot(1, sl); let back = 0; while (back < 5 && over(...at(mid, -back)) < top) back += .25; if (over(...at(mid, -back)) < top) back = 0; // up the slope of the main roof until that covers the ridge
+    for (const s of [-1, 1]) {
+      const A = p(mid + s * (H + V), 0, lo - V * sl), B = p(mid + s * (H + V), front, lo - V * sl), C = p(mid, front, top), E = p(mid, 0, top), n: V3 = [ux * s * sl / nl, 1 / nl, uz * s * sl / nl], F = p(mid, -back, top); tile(); g.quad(A, B, C, E, n, [0, 0, front, 0, front, len, 0, len]); if (back) g.tri(A, E, F, n, [0, 0, 0, len, -back, len]); col?.quad(A, B, C, E);
+      white(); g.quad(drop(A, .06), drop(B, .06), drop(C, .06), drop(E, .06), [-n[0], -n[1], -n[2]], [0, 0, front, 0, front, len, 0, len]); g.quad(drop(B, .17), drop(C, .17), C, B, [nx, 0, nz], [0, 0, len, 0, len, .17, 0, .17]); g.quad(drop(A, .14), drop(B, .14), B, A, [ux * s, 0, uz * s], [0, 0, front, 0, front, .14, 0, .14]);
+    }
+    clad(); g.tri(p(s0, D - .02, lo), p(s1, D - .02, lo), p(mid, D - .02, top), [nx, 0, nz], [0, 0, W, 0, H, rise]); return;
+  }
+  const run = front - from, side = roof === 2 ? Math.min(run, W / 2 + V) : 0, A = p(s0 - V, front, lo - .04), B = p(s1 + V, front, lo - .04), C = p(s1 + V - side, from, hi), E = p(s0 - V + side, from, hi), l = Math.hypot(run, hi - lo), n: V3 = [nx * (hi - lo) / l, run / l, nz * (hi - lo) / l];
+  tile(); g.quad(A, B, C, E, n, [0, 0, W + V * 2, 0, W + V * 2 - side, l, side, l]); col?.quad(A, B, C, E); white(); g.quad(drop(A, .06), drop(B, .06), drop(C, .06), drop(E, .06), [-n[0], -n[1], -n[2]], [0, 0, W, 0, W, l, 0, l]); g.quad(drop(A, .16), drop(B, .16), B, A, [nx, 0, nz], [0, 0, W, 0, W, .16, 0, .16]);
+  for (const s of [-1, 1]) { const a = s < 0 ? A : B, k = s < 0 ? E : C, f = p(mid + s * (W / 2 + V), from, side ? lo - .04 : hi); if (side) { const m = Math.hypot(side, hi - lo); tile(); g.tri(a, f, k, [ux * s * (hi - lo) / m, side / m, uz * s * (hi - lo) / m], [0, 0, run, 0, 0, m]); white(); g.quad(drop(a, .16), drop(f, .16), f, a, [ux * s, 0, uz * s], [0, 0, run, 0, run, .16, 0, .16]); }
+    else { white(); g.quad(drop(a, .16), drop(k, .16), k, a, [ux * s, 0, uz * s], [0, 0, run, 0, run, .16, 0, .16]); clad(); const e = mid + s * (W / 2 - .02); g.quad(p(e, from, lo - .02), p(e, D - .05, lo - .02), p(e, D - .05, lo + (hi - lo) * .06), p(e, from, hi - .07), [ux * s, 0, uz * s], [0, 0, D, 0, D, .1, 0, hi - lo]); } }
 }
 /** Where along the edge the front door stands; behind a porch it is a place between two windows, as shared out by the wall's bays. */
 /** Where the front door is along a porch's edge: where a photo has it, or between two bays. */

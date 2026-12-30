@@ -31,6 +31,7 @@ export abstract class Tale {
   /** Prompts at this step; the teller's own words are asked for through talk(). */ abstract offers(L: Prompt[]): void;
   /** Puts things where this step has them. */ stage() { const w = this.where(); G.crowd.setActor({ id: 'tale-' + this.id, name: this.teller.n, look: this.teller.look(), x: w.x, z: w.z, yaw: w.yaw, anim: 'Idle_Loop' }); }
   init() { this.stage(); }
+  /** Went online or came back: the other save has its own place in the story. */ swapped() { this.stage(); }
   update(_dt: number) { /* most steps wait for the player */ }
   marks(): Mark[] { const n = this.next(); return n ? [{ x: n.x, z: n.z, n: n.n, c: COLOR }] : []; }
   prompts(L: Prompt[]) {

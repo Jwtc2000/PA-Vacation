@@ -32,7 +32,7 @@ export function the_combo_reads_as_words() {
   ev.forEach((e, i) => { c = r.add(c, { ...e, seq: c.next, tick: i * 10 } as C.TrickEvent); }); const t = comboText(c, r); ok(t === 'Switch 360 Kickflip + 50-50', t); ok(comboText(c, r, 1) === '… 50-50', comboText(c, r, 1));
 }
 export function the_board_is_kept_away_only_with_a_reason() {
-  const none = { carrying: false, aboard: false, royale: false, creative: false }; ok(noBoard(none) === null, 'free'); for (const k of Object.keys(none)) ok((noBoard({ ...none, [k]: true }) ?? '').length > 10, k);
+  const none = { carrying: false, aboard: false, royale: false, creative: false, past: false }; ok(noBoard(none) === null, 'free'); for (const k of Object.keys(none)) ok((noBoard({ ...none, [k]: true }) ?? '').length > 10, k);
 }
 export function touch_shows_the_new_buttons_only_with_the_new_board() {
   ok(JSON.stringify(buttons({ mode: 'vehicle', kind: 'board', skate: true })) === JSON.stringify(touchButtons()), 'new'); ok(buttons({ mode: 'vehicle', kind: 'board' }).use === 'Trick', 'old'); ok(!('sense' in buttons({ mode: 'vehicle', kind: 'bike', skate: true })), 'bike');

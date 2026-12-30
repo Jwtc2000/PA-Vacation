@@ -7,17 +7,19 @@ import { PHOTO, PHOTOS } from './materials';
 import { FAR_LAND, FAR_ROOF, FAR_SNOW, HIGH, LOW } from '../regions/pa/snow';
 import type { Sky } from './sky';
 import { MEADOW } from '../regions/pa/meadow';
+import { toneFar } from '../regions/pa/fartone';
 import { farWoods } from '../regions/pa/farwoods';
+import { backWoods } from '../regions/pa/backroads/gravel';
 import { HILLS, HILL_WOODS } from '../regions/pa/hills';
 import { evening } from '../regions/pa/dusk';
 import { loadBaked } from '../core/assets';
 import { FAR_LIGHTS } from '../regions/pa/lamps';
 import { DARK } from '../regions/pa/eaves';
 interface Info extends ReliefInfo { roads: { p: number[]; b: number; w: number; n: string }[] }
-const NS = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}` + MEADOW + HILLS;
+export const NS = `float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}` + MEADOW + HILLS;
 /** Curvature plus normal refraction, so far peaks sit at the height they really appear. */
-const CURVE = 'vec3 crv(vec3 q){vec2 d=q.xz-cameraPosition.xz;q.y-=dot(d,d)/(2.*7320000.);return q;}';
-const HAZE = REGION.realSea ? FAR_HAZE : 'uniform vec3 haze,sunC,ambC,sun;uniform float hz,night,wet;vec3 hazed(vec3 c,float d,float y){float k=1.-exp(-d*hz*exp(-max(y,0.)*.00028));return mix(c,haze,clamp(k,0.,.985));}';
+export const CURVE = 'vec3 crv(vec3 q){vec2 d=q.xz-cameraPosition.xz;q.y-=dot(d,d)/(2.*7320000.);return q;}';
+export const HAZE = REGION.realSea ? FAR_HAZE : 'uniform vec3 haze,sunC,ambC,sun;uniform float hz,night,wet;vec3 hazed(vec3 c,float d,float y){float k=1.-exp(-d*hz*exp(-max(y,0.)*.00028));return mix(c,haze,clamp(k,0.,.985));}';
 /** Walls (part 0), a pitched roof (1) and its gable ends (2). Level 0 is the ground, 1 the eaves, 2 the ridge; the shader flattens the roof of larger blocks. */
 function houseGeo() {
   const p: number[] = [], n: number[] = [], t: number[] = [], ix: number[] = [], quad = (v: number[][], m: number[], k: number) => { const o = p.length / 3; for (const q of v) { p.push(...q); n.push(...m); t.push(k); } ix.push(o, o + 1, o + 2); if (v.length > 3) ix.push(o, o + 2, o + 3); }, e = .5;
@@ -28,14 +30,14 @@ function houseGeo() {
 export class Far {
   scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(60, 1, 3, 190000);
   /** 1: no haze at all, so that the mountain stands out. */ clear = 0;
-  u = { haze: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, ambC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, hz: { value: 2e-5 }, night: { value: 0 }, wet: { value: 0 }, view: { value: 900 }, t: { value: 0 }, ...PHOTOS, ...SEA, uSnow: LOW, uHigh: HIGH };
+  u = { haze: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, ambC: { value: new THREE.Color() }, sun: { value: new THREE.Vector3() }, hz: { value: 2e-5 }, night: { value: 0 }, wet: { value: 0 }, view: { value: 900 }, t: { value: 0 }, /** A rectangle (x0, z0, x1, z1) where a detailed survey replaces the relief, such as Mount Pilchuck's surroundings. */ cut: { value: new THREE.Vector4() }, ...PHOTOS, ...SEA, uSnow: LOW, uHigh: HIGH };
   /** Where the near water sheet may show: 1 = water or land drawn in detail, 0 = land that only exists in this distant view. */
   mask!: THREE.DataTexture; /** Where the sea's sheet may show, for regions with seaNear: low ground that is sea. */ seaMask?: THREE.DataTexture; private homes: { m: THREE.Mesh; g: THREE.InstancedBufferGeometry; n: number; x: number; z: number; r: number }[] = []; static MASK = 15000;
   async init(meta: WorldMeta, T: Terrain, j: Info, near: (x: number, z: number) => boolean) {
     const [bb, wide] = await Promise.all([fetch(REGION.data + 'farb.bin').then(r => r.arrayBuffer()), fetch(REGION.data + 'roads_wide.json').then(r => r.json()) as Promise<{ e: [number, number, number[], number, number][] }>]), H = T.far.d, O = meta.outer, X0 = O.x0, Z0 = O.z0, X1 = O.x0 + O.w * O.cell, Z1 = O.z0 + O.h * O.cell, sea = REGION.sea, A = j.A, NR = j.rad.length, lake = meta.lake;
-    const land = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `varying vec3 w,nr;varying float fl;attribute float flat_;${CURVE}void main(){w=(modelMatrix*vec4(position,1.)).xyz;nr=normal;fl=flat_;gl_Position=projectionMatrix*viewMatrix*vec4(crv(w),1.);}`, fragmentShader: `varying vec3 w,nr;varying float fl;uniform float t;${HAZE}${NS}${PHOTO}${REGION.realSea ? FAR_SEA + FAR_LIGHTS : ''}${FAR_SNOW}
-void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.xz),y=w.y;vec3 c=photo(w.xz),ph=c;${REGION.uw ? '' : 'c=meadow(c,w);'}float urb=(1.-smoothstep(9000.,26000.,r))*(1.-smoothstep(150.,260.,y));c*=mix(1.,.82+.36*n(w.xz*.09),1.-smoothstep(300.,2600.,d));${HILL_WOODS}${FAR_LAND}
- float lit=max(dot(N,sun),0.);c*=sunC*lit*.32+ambC*(.55+.45*N.y);float W=smoothstep(.75,.97,fl);
+    const land = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `varying vec3 w,nr;varying float fl;attribute float flat_;${CURVE}void main(){w=(modelMatrix*vec4(position,1.)).xyz;nr=normal;fl=flat_;gl_Position=projectionMatrix*viewMatrix*vec4(crv(w),1.);}`, fragmentShader: `varying vec3 w,nr;varying float fl;uniform float t;uniform vec4 cut;${HAZE}${NS}${PHOTO}${REGION.realSea ? FAR_SEA + FAR_LIGHTS : ''}${FAR_SNOW}
+void main(){if(w.x>cut.x&&w.x<cut.z&&w.z>cut.y&&w.z<cut.w)discard;vec3 N=normalize(nr);float d=distance(w,cameraPosition),r=length(w.xz),y=w.y;vec3 c=photo(w.xz),ph=c;${REGION.uw ? '' : 'c=meadow(c,w);'}float urb=(1.-smoothstep(9000.,26000.,r))*(1.-smoothstep(150.,260.,y));c*=mix(1.,.82+.36*n(w.xz*.09),1.-smoothstep(300.,2600.,d));${HILL_WOODS}${FAR_LAND}
+ float lit=max(dot(N,sun),0.);c*=sunC*lit*.32+ambC*(.55+.45*N.y);float W=smoothstep(.75,.97,fl);W=max(W,(1.-smoothstep(.018,.045,dot(c,vec3(.33))))*smoothstep(.996,.9992,N.y)); // the relief is not quite level on every lake
  ${REGION.realSea ? 'if(W>.01){float a;c=mix(c,seaAt(w,normalize(cameraPosition-w),d,vec2(8.,64.),a),W);}else ' : ''}if(W>.01){vec3 V=normalize(cameraPosition-w);vec2 q=w.xz*.02+t*.05;vec3 M=normalize(vec3((n(q)-.5)*.07,1.,(n(q+9.)-.5)*.07));float f=.03+.97*pow(1.-max(dot(M,V),0.),5.);vec3 R=reflect(-V,M);vec3 wc=mix(vec3(.015,.05,.065)*ambC,haze*.92,f)+sunC*pow(max(dot(R,sun),0.),180.)*.35;c=mix(c,wc,W);}
  ${REGION.realSea ? 'if(night>.01)c+=farLights(w.xz,ph,normalize(w-cameraPosition),d)*(1.-W)*urb*night*(1.-smoothstep(4000.,16000.,d));' : 'float li=step(.82,h(floor(w.xz/34.)))*(1.-W)*urb*night;c+=vec3(1.,.72,.42)*li*.5*(1.-smoothstep(4000.,16000.,d));'}
  gl_FragColor=vec4(hazed(c,d,y),1.);}` });
@@ -65,7 +67,7 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),s=q.w,ho=ste
  c*=1.-ho*wall*near*.10*step(.86,fract(l.y*5.));if(roof>.5){a=rf*vec3(1.42,1.30,.98);${FAR_ROOF}c=mix(a,a*(.8+.4*h(floor(vec2(dot(l.xz,vec2(1.))*3.,l.y*7.)))),near*ho);c*=1.-.25*near*ho*step(.82,fract(l.y*7.));}
  float lit=max(dot(N,sun),0.);vec3 o=c*(sunC*lit*.34+ambC*(.6+.4*N.y));float gl=pow(max(dot(reflect(-sun,N),normalize(cameraPosition-w)),0.),40.)*T;o+=sunC*gl*.25+haze*T*.10*wall;
  float on=step(.58,h(floor(vec2(u/sz.x,l.y/sz.y))+s*99.));o+=vec3(1.,.8,.5)*mix(.30,mix(win,hw,ho)*on,aw)*night*wall*.75;gl_FragColor=vec4(hazed(o,d,w.y),1.);}` });
-    if (REGION.farWoods) for (const m of farWoods(await fetch(REGION.data + 'farwoods.bin').then(r => r.arrayBuffer()), (x, z) => T.at(x, z), this.u, { haze: HAZE + FAR_SNOW, noise: NS, curve: CURVE })) this.scene.add(m);
+    if (REGION.farWoods) for (const m of farWoods(await fetch(REGION.data + 'farwoods.bin').then(r => r.arrayBuffer()), (x, z) => T.at(x, z), this.u, { haze: HAZE + FAR_SNOW, noise: NS, curve: CURVE }, meta.back ? backWoods(await fetch(REGION.data + 'woods_back.json').then(r => r.json())) : [])) this.scene.add(m);
     const cells = new Map<string, number[]>(); for (let i = 0; i < n; i++) { const x = a[i * 4], z = a[i * 4 + 2], S = x > X0 && x < X1 && z > Z0 && z < Z1 ? 900 : 5200, k = S + '_' + Math.floor(x / S) + '_' + Math.floor(z / S); (cells.get(k) ?? cells.set(k, []).get(k)!).push(i); }
     for (const L of cells.values()) { // one batch per district, so districts out of view cost nothing
       const g = new THREE.InstancedBufferGeometry(), A = new Float32Array(L.length * 4), C = new Float32Array(L.length * 4), D = new Uint8Array(L.length * 4), bx = new THREE.Box3(), v = new THREE.Vector3(); L.forEach((i, j) => { A.set(a.subarray(i * 4, i * 4 + 4), j * 4); C.set(b.subarray(i * 4, i * 4 + 4), j * 4); D.set(rc.subarray(i * 4, i * 4 + 4), j * 4); bx.expandByPoint(v.set(a[i * 4], a[i * 4 + 1], a[i * 4 + 2])); bx.expandByPoint(v.set(a[i * 4], a[i * 4 + 1] + b[i * 4 + 1], a[i * 4 + 2])); });
@@ -80,11 +82,12 @@ void main(){vec3 N=normalize(nr);float d=distance(w,cameraPosition),s=q.w,ho=ste
   private kept: THREE.Object3D[] = []; private hills?: THREE.Mesh; private su = { fogD: { value: .0005 }, flash: { value: 0 } };
   get siteU() { return { ...this.u, ...this.su }; }
   site(hills: THREE.Mesh | null, dome: THREE.Object3D) { if (this.hills) { this.scene.remove(this.hills); this.hills.geometry.dispose(); (this.hills.material as THREE.Material).dispose(); for (const o of this.kept) o.visible = true; this.kept.length = 0; } this.hills = hills ?? undefined; if (!hills) return; for (const o of this.scene.children) if (o !== dome && o.visible) { o.visible = false; this.kept.push(o); } this.scene.add(hills); }
-  private bounds = [0, 0, 0, 0];
+  private bounds = [0, 0, 0, 0]; private parts = 0;
   /** Inside the mapped area, where the detailed city replaces these buildings. */
   private local(x: number, z: number, r: number) { const b = this.bounds; return x - r > b[0] && z - r > b[1] && x + r < b[2] && z + r < b[3]; }
   /** Port Angeles's look into the past draws the hills without today's houses. The next update() puts them back. */ town(on: boolean) { for (const h of this.homes) h.m.visible = on; }
   update(sky: Sky, cam: THREE.PerspectiveCamera, view: number, t: number) {
+    if (this.scene.children.length !== this.parts) { this.parts = this.scene.children.length; toneFar(this.scene); }
     const c = this.cam; c.position.copy(cam.position); c.quaternion.copy(cam.quaternion); c.fov = cam.fov; c.aspect = cam.aspect; c.updateProjectionMatrix(); c.updateMatrixWorld(); const u = this.u, s = sky.sun, dd = THREE.MathUtils.smoothstep(sky.dir.y, -.12, .2), f = (sky.scene.fog as THREE.FogExp2).color; u.view.value = view; this.su.fogD.value = (sky.scene.fog as THREE.FogExp2).density; this.su.flash.value = sky.flash; if (!this.hills) for (const h of this.homes) { const q = Math.hypot(h.x - cam.position.x, h.z - cam.position.z), e = q - h.r; h.m.visible = q + h.r > view + 90 || !this.local(h.x, h.z, h.r); h.g.instanceCount = Math.ceil(h.n * (e < 1500 ? 1 : e < 2800 ? .55 : e < 4500 ? .25 : .1)); } /* each district lists its largest buildings first; from afar the photograph carries the rest */ u.t.value = t; u.night.value = sky.night; u.sun.value.copy(s.position).sub(s.target.position).normalize(); u.sunC.value.copy(s.color).multiplyScalar(s.visible ? s.intensity : 0); u.ambC.value.setRGB(.05 + .62 * dd, .06 + .72 * dd, .1 + .86 * dd); if (REGION.realSea) u.ambC.value.add(evening(sky.dir.y)); u.haze.value.copy(f).multiplyScalar(1.15);
     const K = sky.cur; u.hz.value = 1.1e-5 + 2.2e-5 * K.cloud * K.cloud + Math.max(0, K.fog - .0005) * .9; u.hz.value += (2.5e-6 - u.hz.value) * this.clear; const sh = (sky.sea.material as THREE.ShaderMaterial).uniforms.hz; if (sh) sh.value = u.hz.value;
   }

@@ -20,12 +20,14 @@ import { fences } from '../regions/pa/fencecrash';
 import { props } from '../creative/props';
 import { rise } from '../regions/pa/decks';
 import { hill, pedals, specOf, steady } from '../regions/pa/power';
+import { leans, straddle } from '../regions/pa/backroads/dirtbike';
+import { onGravel } from '../regions/pa/backroads/roads';
 import { bend, limit, show, spent, suits, under } from '../regions/pa/slick';
 
 const V3 = THREE.Vector3;
 export class Drive {
   /** The secret car drives by its own rules. */ wild = new Wild(); /** What the engine sounds like it is doing. */ box = new Gearbox();
-  private steer = 0; private pitch = 0; private roll = 0; private up = new V3(); private vy = -2; private hit = 0; wheel = 0; private flip = new Flip(); private air = 0; private off = new V3();
+  /** How far a dirt bike's rider stands on the pegs. */ private stood = 0; private steer = 0; private pitch = 0; private roll = 0; private up = new V3(); private vy = -2; private hit = 0; wheel = 0; private flip = new Flip(); private air = 0; private off = new V3();
   start(r: Ride) { this.wild.stop(); this.box.start(); this.steer = this.pitch = this.roll = this.wheel = this.hit = 0; this.vy = -2; this.up.copy(r.pos); this.flip.reset(); this.air = 0; if (G.veh.shove) G.veh.shove.side = 0; }
   /** What goes out to other players. */
   wire(r: Ride) { if (r.type === SECRET && this.wild.live) return this.wild.wire(); return { lean: this.roll + this.hr, pitch: this.pitch + this.hp, push: 0, trick: 0, flip: this.flip.on ? this.flip.a : 0 }; }
@@ -39,7 +41,7 @@ export class Drive {
     else if (th < -.05) r.speed = r.speed > .3 ? r.speed - 14 * dt : Math.max(-7, r.speed - 5 * dt);
     else r.speed *= 1 - damp(.25, dt);
     r.speed = limit(was, r.speed, wx, dt); const used = spent(was, r.speed, wx, dt);
-    if (P.ground) r.speed = REGION.uw ? r.speed - slope * .25 * 9.8 * dt : hill(r.speed, slope, 4, th, sort, dt); if (P.surface() === 'grass') r.speed *= 1 - damp(.5, dt); const hand = I.held('jump') && P.ground; if (hand) r.speed = limit(r.speed, r.speed * (1 - damp(3, dt)), wx, dt); // handbrake
+    if (P.ground) r.speed = REGION.uw ? r.speed - slope * .25 * 9.8 * dt : hill(r.speed, slope, 4, th, sort, dt); if (P.surface() === 'grass') r.speed *= 1 - damp(r.type === 'dirtbike' ? .08 : .5, dt); const hand = I.held('jump') && P.ground; if (hand) r.speed = limit(r.speed, r.speed * (1 - damp(3, dt)), wx, dt); // handbrake
     // steering: front wheels turn less at speed; the car turns by its wheelbase
     let sp = Math.abs(r.speed); const lim = lerp(.6, .16 * up.grip, clamp(sp / 22, 0, 1)) * (up.grip > 1 ? 1.08 : 1); this.steer = lerp(this.steer, -a.x * lim, damp(8, dt)); let turn = r.speed / Math.max(2, c.len * .6) * Math.tan(this.steer); if (!REGION.uw) turn = steady(turn, r.speed, up.grip); const shove = G.veh.shove; if (shove && P.ground) { const b = bend(r.speed, shove.side, turn, wx, up.grip * suits(r.type, c.len, wx), used, hand, dt); r.speed = b.speed; shove.side = b.side; turn = b.turn; } r.yaw += turn * dt;
     if (P.ground) this.vy = -2; else this.vy -= 13.5 * dt;
@@ -51,7 +53,7 @@ export class Drive {
     // the whole body counts, not only the capsule in the middle: walls by probes at nose, tail and flanks, other cars as turned boxes
     const me: Box = { x: r.pos.x, y: r.pos.y, z: r.pos.z, yaw: r.yaw, l: c.len / 2, w: c.w / 2 }, near = G.veh.solids(me.x, me.z, 16), out = new V3(); posts.size.l = me.l; posts.size.w = me.w; r.speed *= posts.ram(me, f, r.speed * dt, r.speed); /* PA-Vacation: lamp posts break off (src/regions/pa/posts.ts) */ r.speed *= fences.ram(me, f, r.speed * dt, r.speed); /* PA-Vacation: and yard fences give way (src/regions/pa/fencecrash.ts) */ r.speed *= props.ram(me, f, r.speed * dt, r.speed); /* PA-Vacation: creative mode's props (src/creative/props.ts) */ glance(r, me, f, dt); /* PA-Vacation: scrape along a wall met at a shallow angle (src/regions/pa/glance.ts) */ let go = this.wall(me, f, r.speed * dt);
     /* PA-Vacation: cars that are hit give way (src/regions/pa/shove.ts) */ const hit = G.veh.shove?.ram(r, me, f, go, turn, near, dt); if (hit) { go = hit.go; sp = Math.abs(r.speed); out.set(hit.out.x, 0, hit.out.z); }
-    const k = sweep(me, f.x * go, f.z * go, near); go *= k; const ox = out.x, oz = out.z; this.flanks(me, f, out); if (shove && (shove.thrown || wx.w + wx.s > .1)) shove.scrape((out.x - ox) * f.z - (out.z - oz) * f.x); /* slid sideways into a wall */ const struck = { hit: k < 1, v: Math.abs(r.speed) };
+    const k = sweep(me, f.x * go, f.z * go, near); go *= k; const ox = out.x, oz = out.z; this.flanks(me, f, out); if (shove && (shove.thrown || wx.w + wx.s + (wx.g ?? 0) > .1)) shove.scrape((out.x - ox) * f.z - (out.z - oz) * f.x); /* slid sideways into a wall */ const struck = { hit: k < 1, v: Math.abs(r.speed) };
     for (const o of near) { const p = push({ ...me, x: me.x + f.x * go + out.x, z: me.z + f.z * go + out.z }, o); if (p) { out.x += p.x; out.z += p.z; struck.hit = true; } }
     const ol = Math.hypot(out.x, out.z), lim1 = 4 * dt + (hit?.slip ?? 0); if (ol > lim1) out.multiplyScalar(lim1 / ol);
     if (struck.hit) for (const o of near) if (o.car && Math.hypot(o.x - me.x, o.z - me.z) < me.l + o.l + 1) { o.car.v = 0; o.car.honk = Math.max(o.car.honk, 2.6); }
@@ -62,7 +64,7 @@ export class Drive {
     if (G.rag.ram(P.p, f, sp, c.len * .5 + .3)) { r.speed *= .85; emit('crime', { k: 'ram', x: P.p.x, z: P.p.z }); P.shake = Math.max(P.shake, .2); }
     if (I.consume('horn')) { if (up.horn) G.snd.carTune(); else G.snd.horn(); } if (up.hydro) this.bounce(dt, P.ground && I.consume('flip') && !P.frozen); else this.hy = this.hp = this.hr = 0;
     r.pos.copy(P.p); P.yaw = r.yaw; P.speed = sp; this.up.set(P.p.x, Math.abs(P.p.y - this.up.y) > .8 ? P.p.y : lerp(this.up.y, P.p.y, damp(14, dt)), P.p.z); r.group.position.copy(this.up); r.group.position.y += this.hy;
-    this.pitch = lerp(this.pitch, P.ground ? -Math.atan2(slope, 4) - G.kart.tilt(P.p.x, P.p.z, r.yaw) : clamp(-this.vy * .04, -.3, .22), damp(P.ground ? 14 : 4, dt)); this.roll = lerp(this.roll, clamp(this.steer * r.speed * .02, -.08, .08), damp(5, dt)); r.group.rotation.set(this.pitch + this.hp, r.yaw, -(this.roll + this.hr), 'YXZ'); if (this.flip.on) this.flip.apply(r.group, .75); if (shove) show(wx, { x: this.up.x, y: this.up.y, z: this.up.z, yaw: r.yaw, len: c.len }, r.speed, shove.side, P.ground); const seat = SEAT[r.type]; if (seat) sitOn(P.person, r.group, seat, G.t, sp, r.type === SECRET);
+    this.pitch = lerp(this.pitch, P.ground ? -Math.atan2(slope, 4) - G.kart.tilt(P.p.x, P.p.z, r.yaw) : clamp(-this.vy * .04, -.3, .22), damp(P.ground ? 14 : 4, dt)); const moto = r.type === 'dirtbike'; this.roll = lerp(this.roll, moto ? P.ground ? leans(r.speed, turn) : this.roll : clamp(this.steer * r.speed * .02, -.08, .08), damp(moto ? 7 : 5, dt)); r.group.rotation.set(this.pitch + this.hp, r.yaw, -(this.roll + this.hr), 'YXZ'); if (this.flip.on) this.flip.apply(r.group, .75); if (shove) show(wx, { x: this.up.x, y: this.up.y, z: this.up.z, yaw: r.yaw, len: c.len }, r.speed, shove.side, P.ground); const seat = SEAT[r.type]; if (moto) { this.stood = lerp(this.stood, !P.ground || sp > 9 && P.surface() !== 'hard' || onGravel(P.p.x, P.p.z) && sp > 13 ? 1 : 0, damp(5, dt)); P.person.play('Sitting_Idle_Loop', .15); straddle(P.person, r.group, this.stood, G.t, sp); } else if (seat) sitOn(P.person, r.group, seat, G.t, sp, r.type === SECRET);
     this.wheel += r.speed * dt / (c.b.ax?.[2] ?? .32); if (mesh) { const at = mesh.geometry.attributes.aRoll as THREE.InstancedBufferAttribute | undefined; if (at) { at.array[0] = this.wheel % (Math.PI * 10); at.needsUpdate = true; } const st = mesh.geometry.attributes.aSteer as THREE.InstancedBufferAttribute | undefined; if (st) { st.array[0] = this.steer; st.needsUpdate = true; } }
     /* the engine */ this.box.step(r.speed, P.frozen || hold ? 0 : Math.max(0, r.speed < -.3 ? -th : th), dt); G.snd.engine(this.box.rpm, this.box.load, c.len > 6 ? 1.3 : 1); G.s.stats.driven = (G.s.stats.driven ?? 0) + sp * dt;
   }

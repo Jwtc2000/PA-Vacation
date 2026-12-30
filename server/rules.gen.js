@@ -71,7 +71,11 @@ const PA = {
 		[
 			-74,
 			-174.9,
-			1.02
+			1.02,
+			1,
+			null,
+			"taxi",
+			0
 		]
 	],
 	live: {
@@ -238,7 +242,10 @@ const XP$2 = {
 	bob: [300, 0],
 	jerimiah: [400, 0],
 	rainier: [400, 80],
+	pilchuck: [500, 100],
+	costco: [350, 70],
 	wsu: [600, 150],
+	ode: [350, 80],
 	job: [80, 25],
 	help: [40, 10]
 };
@@ -252,7 +259,10 @@ const PAY$2 = {
 	bob: [200, 0],
 	jerimiah: [300, 0],
 	rainier: [400, 90],
+	pilchuck: [400, 90],
+	costco: [200, 50],
 	wsu: [600, 150],
+	ode: [250, 60],
 	help: [25, 10]
 };
 POLICE.top;
@@ -685,7 +695,8 @@ const OURS = {
 	dealer: "Strait Deal Auto",
 	shop: "Strait Mart",
 	insta: "Instaclam",
-	music: "Shantify"
+	music: "Shantify",
+	cab: "Cab-ezon"
 };
 const SHOPS = {
 	"Geoduck Pizza": {
@@ -3586,7 +3597,7 @@ const RACES = [
 		n: "Mountain Road Climb",
 		t: "Five miles up Hurricane Ridge Road, all of it uphill.",
 		via: [[430, 2215], [1, 8946]],
-		cut: [150, 200],
+		cut: [165, 200],
 		top: 27
 	},
 	{

@@ -71,7 +71,7 @@ class Work implements Thing {
     const p = G.player.p, M = together.busy; for (const g of GIGS) {
       if (this.run?.g.at === g.at || Math.min(Math.hypot(p.x - g.at[0], p.z - g.at[1]), Math.hypot(p.x - g.board[0], p.z - g.board[1])) > (G.veh.cur ? RING : 3.5)) continue; if (M?.k === 'job' && M.on === g.id && M.phase === 'open') { L.push({ label: `${M.host === G.net.pid ? 'Start the job' : 'Waiting to start'}: ${g.n} (${M.who.length} of you)`, go: () => void together.wait(M), d: .5 }); continue; }
       const O = this.run || M || errands.run ? undefined : together.list.find(q => q.k === 'job' && q.on === g.id && together.free(q)); if (O) L.push({ label: `Help ${together.name(O.host)}: ${g.n}`, go: () => void together.join(O), d: .5 });
-      const no = this.run || M || errands.run ? 'finish the job you have first' : this.lacks(g);
+      const no = this.run || M || errands.run || cab.driving ? 'finish the job you have first' : this.lacks(g);
       L.push({ label: `${g.n} · ${g.place}${no ? `: ${no}` : ''}`, go: () => no ? G.ui.toast(`${no[0].toUpperCase()}${no.slice(1)}.`, 'note') : void this.offer(g), d: .6 });
     }
   }

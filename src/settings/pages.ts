@@ -18,6 +18,8 @@ import { pick, way, type Song } from './songs';
 import { touchEditor } from './touch';
 import { FIXED } from './bind';
 import { COOL } from './heat';
+import { VIEW, type Quality } from './detail';
+import { findBest } from './best';
 
 /** What a row can ask of the window it is in. */
 export interface Win { ui: UI; /** Puts the settings into effect. */ apply(): void; /** Draws the page again, after a change that shows elsewhere on it. */ again(): void; device: Mode; setDevice(m: Mode): void; /** Waits for a key or controller button for an action. */ rebind(a: Action, b: HTMLButtonElement): void }
@@ -43,16 +45,19 @@ const se = (t: string, k: keyof Settings, O: [string, string][], m: More = {}, t
 const go = (t: string, b: string | (() => string), f: (x: Win) => void, m: More = {}): Row => ({ t, ...m, el: x => btn(typeof b === 'string' ? b : b(), () => f(x), 'btn alt') });
 const say = (t: string, d = '', m: More = {}): Row => ({ t, d, ...m });
 
-const VIEW = { low: 560, medium: 900, high: 1300 } as Record<string, number>;
 const graphics = (): Group[] => [
   { n: 'Heat and battery', rows: [
     ck('Cool mode', 'cool', { d: `Keeps a phone or laptop cooler and its battery going longer: ${COOL.fps} frames a second and a slightly softer picture.`, w: 'heat hot warm phone battery saver low power performance fan' }, () => { }) ] },
   { n: 'Picture quality', rows: [
-    se('Quality', 'quality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], { d: 'Low is for phones and older computers. The sharpest textures load the next time the game starts.', w: 'preset performance speed fps lag slow graphics' }, v => { G.set.view = VIEW[v]; }),
+    se('Quality', 'quality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], { d: 'Low is for phones and older computers, Ultra for strong graphics cards. The sharpest textures load the next time the game starts.', w: 'preset performance speed fps lag slow graphics' }, v => { G.set.view = VIEW[v as Quality]; }),
+    go('Find the best quality', 'Test', x => { void findBest().then(m => { x.apply(); x.again(); G.ui.toast(m, 'note', 'Graphics'); }); }, { d: 'Draws the place you are standing in at each level for a moment and keeps the best one that runs smoothly.', w: 'benchmark auto detect recommended optimal', off: () => G.playing ? '' : 'Start playing first.' }),
     ck('Automatic resolution', 'auto', { d: 'Softens the picture for a moment when the game slows down.', w: 'dynamic scaling performance' }), sl('Resolution', 'scale', .5, 1.5, .05, pc, { w: 'sharpness render scale blurry' }),
     se('Frame limit', 'fpsCap', [['0', 'None'], ['60', '60'], ['30', '30']], { d: 'A limit saves battery and keeps fans quiet.', w: 'fps cap framerate battery heat', off: () => G.set.cool ? `Cool mode holds it at ${COOL.fps}.` : '' }) ] },
   { n: 'Detail', rows: [
-    sl('View distance', 'view', 400, 1600, 50, v => G.set.units === 'kmh' ? `${v} m` : `${Math.round(v * .3281) * 10} ft`, { w: 'draw distance fog far' }), ck('Shadows', 'shadows'), ck('Soft contact shading', 'ao', { d: 'The faint shade in corners and under cars.', w: 'ambient occlusion ssao', off: () => G.set.quality === 'low' ? 'Not used on low quality.' : '' }),
+    sl('View distance', 'view', 400, 1600, 50, v => G.set.units === 'kmh' ? `${v} m` : `${Math.round(v * .3281) * 10} ft`, { w: 'draw distance fog far' }), se('Shadows', 'shadowQ', [['auto', 'Auto'], ['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], { d: 'Auto follows the quality above. On High and Ultra, buildings and trees far down the street have shadows too.', w: 'shadow sun distance' }),
+    ck('Soft contact shading', 'ao', { d: 'The faint shade in corners and under cars.', w: 'ambient occlusion ssao', off: () => G.set.quality === 'low' ? 'Not used on low quality.' : '' }),
+    sl('Trees and grass', 'green', .3, 1.5, .1, pc, { d: 'How far off trees are drawn in full, and how thick the grass is.', w: 'foliage vegetation plants lod' }), se('Textures', 'tex', [['auto', 'Auto'], ['low', 'Smaller'], ['high', 'Full size']], { d: 'Auto follows the quality above. Changes the next time the game starts.', w: 'texture memory sharp blurry' }),
+    ck('Glow and sun rays', 'glow', { w: 'bloom god rays light shafts', off: () => G.set.quality === 'low' ? 'Not used on low quality.' : '' }),
     sl('People on the streets', 'crowd', 0, 1.5, .1, pc, { w: 'crowds pedestrians npc' }), sl('Traffic', 'traffic', 0, 1.5, .1, pc, { w: 'cars busy' }) ] },
 ];
 const display = (): Group[] => [
@@ -104,7 +109,7 @@ const controls = (x: Win): Group[] => {
 };
 const game = (): Group[] => [
   { n: 'Time and weather', rows: [ck(`Real ${REGION.name} time and weather`, 'live', { if: () => !!REGION.live, d: 'Clock, sunrise, sunset and sky follow real life.', w: 'live clock day night sun' }), sl('Speed of time', 'timeScale', .25, 3, .25, v => `${v}×`, { d: REGION.live ? 'Only alone, with real time off.' : 'Only when you play alone.', w: 'day length clock' })] },
-  { n: 'Driving', rows: [ck('Slippery roads in rain and snow', 'slick', { d: 'Cars slide more and need longer to stop. Most of all in winter on the road to Hurricane Ridge.', w: 'weather grip ice wet handling car traction' })] },
+  { n: 'Driving', rows: [ck('Slippery roads in rain and snow, and on gravel', 'slick', { d: 'Cars slide more and need longer to stop. Most of all in winter on the road to Hurricane Ridge.', w: 'weather grip ice wet handling car traction' })] },
   { n: 'Skateboard', rows: [se('Stance', 'stance', [['regular', 'Left foot first'], ['goofy', 'Right foot first']], { w: 'regular goofy skate' })] },
 ];
 const S = () => G.set.skate, sk = (t: string, k: 'perfectBalance' | 'noBails' | 'instantRecovery' | 'alwaysSpecial' | 'realGrip', d = '', w = ''): Row => ({ t, d, w: 'skateboard skate assist mod ' + w, k: ['skate'], el: tick(() => S()[k], v => { S()[k] = v; }, true) });

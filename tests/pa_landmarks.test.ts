@@ -7,11 +7,16 @@ import { church, Y as QY } from '../src/regions/pa/landmarks/church';
 import { civic } from '../src/regions/pa/landmarks/civic';
 import { garage } from '../src/regions/pa/landmarks/garage';
 import { hall, students, Y as SY } from '../src/regions/pa/landmarks/college';
+import { fairstage, grandstand } from '../src/regions/pa/landmarks/fairground';
 import { federal, Y as FY } from '../src/regions/pa/landmarks/federal';
 import { carnegie, Y as CY } from '../src/regions/pa/landmarks/carnegie';
 import { firehouse, Y as HY } from '../src/regions/pa/landmarks/firehouse';
 import { harborhall, Y as EY } from '../src/regions/pa/landmarks/harborhall';
+import { hotel } from '../src/regions/pa/landmarks/hotel';
+import { shingles } from '../src/regions/pa/landmarks/shingles';
+import { hotelWing } from '../src/regions/pa/landmarks/hotelwing';
 import { over, pavilion, ROOF } from '../src/regions/pa/landmarks/pavilion';
+import { hobbyshop, winebar } from '../src/regions/pa/landmarks/quayshops';
 import { pumphouse, warehouse } from '../src/regions/pa/landmarks/yardworks';
 import { library, Y as LY } from '../src/regions/pa/landmarks/library';
 import { roofAt, sealife } from '../src/regions/pa/landmarks/sealife';
@@ -38,6 +43,13 @@ const ALL: [string, Lot, () => Site, [number, number, number, number][], number]
   ['Open shelter', LOTS.pavilion, () => pavilion(T), [[-5, -4, 4, 4]], 20000],
   ['Pump house', LOTS.pumphouse, () => pumphouse(T), [[-6, -8, 5, 6]], 30000],
   ['Metal warehouse', LOTS.warehouse, () => warehouse(T), [[-10, -8, 10, 8]], 30000],
+  ['Yellow craft shop', LOTS.hobbyshop, () => hobbyshop(T), [[-9, -3, 9, 3]], 30000],
+  ['Waterfront hotel', LOTS.hotel, () => hotel(T), [[-90, -10, 88, 10]], 95000],
+  ['Hotel wing by the bluff', LOTS.hotelWing, () => hotelWing(T), [[0, -9.5, 36, -4.5], [-38, -11.5, -10, -4.5]], 60000],
+  ['Shingled restaurant', LOTS.shingles, () => shingles(T), [[-12, -11, 11, 10], [-31, -12, -13, 6]], 30000],
+  ['Wine bar', LOTS.winebar, () => winebar(T), [[-3, -7.5, 3, 8]], 40000],
+  ['Fairgrounds grandstand', LOTS.grandstand, () => grandstand(T), [[-25, -15, 25, 0]], 60000],
+  ['Fairgrounds stage', LOTS.fairstage, () => fairstage(T), [[-4.5, -2, 4.5, 2]], 60000],
 ];
 /** Most of the model lies on the building it stands in for, and no other building, tree or street is in the way. */
 export function theirLotsAreClear() {

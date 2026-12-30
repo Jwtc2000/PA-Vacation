@@ -31,6 +31,7 @@ class Wall:
     def skirt(s, a, b, lo, hi, c, o, p, q): return s.put('M', a, b, lo, hi, c, o, s.x(p), s.x(q))
     def gable(s, a, b, lo, hi, c, ridge, depth, roof, edge=WHITE): return s.put('G', a, b, lo, hi, c, s.x(ridge), depth, roof, edge)
     def bay(s, a, b, lo, hi, c, o0, o1, cap, *mat): return s.put('F', a, b, lo, hi, c, o0, o1, cap, *mat)
+    def back(s, d): return s.put('N', s.t[0], s.t[0] + 99, 0, 1, WHITE, d)      # what follows is on a wall that stands this far behind, such as an upper storey's
     def flat(s): s.q.append(['-', 0, 0, 0, 0, WHITE]); return s
     def arch(s, a, b, lo, hi, c, fill, rise, o=.05, pointed=0): return s.put('A', a, b, lo, hi, c, fill, round(rise * abs(s.t[3]), 2), pointed, o)
     def sign(s, a, b, lo, hi, o): return s.put('S', a, b, lo, hi, WHITE, o)
@@ -1070,6 +1071,9 @@ def rebuild(C):
             b = at[437]; p = [b['p'][k:k + 2] for k in range(0, 12, 2)]; u, v = p[2], p[3]; e, f = p[5], p[0]; den = (v[0] - u[0]) * (f[1] - e[1]) - (v[1] - u[1]) * (f[0] - e[0]); t = ((e[0] - u[0]) * (f[1] - e[1]) - (e[1] - u[1]) * (f[0] - e[0])) / den; X = [round(u[k] + (v[k] - u[k]) * t, 2) for k in (0, 1)]
             q = [X, p[3], p[4], p[5]]; w, l = math.dist(p[4], p[5]), math.dist(p[3], p[4]); d = [(p[4][k] - p[3][k]) / l for k in (0, 1)]; g = b['g']
             B.append({'i': 90437, 'p': [v for u in q for v in u], 'g': g, 'gm': b['gm'], 'e': 3.8, 'tp': 6.4, 's': 'store', 'c': '#dcdcd6', 'rc': '#55585a', 'f': 1, 'mt': 'siding', 'r': roof(q, ang(d), w, l, 6.5)}); b['p'] = [v for u in p[:3] + [X] for v in u]; b.pop('en', None); b.pop('bk', None)
+        if 5002 in at and 95002 not in at:   # by the Truck Route: the two-storey house that the map left out
+            b = at[5002]; q = [[-1132.4, -279], [-1142.3, -285.8], [-1147.9, -277.6], [-1138, -270.8]]; d = (.826, .564)
+            B.append({'i': 95002, 'p': [v for u in q for v in u], 'g': b['g'], 'gm': b['gm'], 'e': 5.5, 'tp': 7.4, 's': 'house', 'c': '#8f9aa3', 'rc': '#57534c', 'f': 2, 'mt': 'siding', 'r': roof(q, ang(d), 9.9, 12, 7.5)})
         if 340 in at: at[340]['tp'] = at[340]['r']['r'][0][5] = 9.5     # its roof stays below the stepped front, as in the photo
         if 71 in at and 90071 not in at:     # the bank: a low part with the drive-through, two storeys on the corner; the line between them is the step at the back
             b = at[71]; p = [b['p'][k:k + 2] for k in range(0, 20, 2)]; L = math.dist(p[1], p[2]); u = [(p[2][k] - p[1][k]) / L for k in (0, 1)]; t = sum((p[6][k] - p[1][k]) * u[k] for k in (0, 1)); X = [round(p[1][k] + u[k] * t, 2) for k in (0, 1)]; flat = {'t': 'f', 'u': []}
@@ -1127,16 +1131,18 @@ def sheds():
     Wall(90437, 1).panel(0, 12.8, 0, 4, WH, 'siding').win(3, 4.2, 1, 2.2, 1, 2); Wall(90437, 3).panel(0, 12.8, 0, 4, WH, 'siding').win(5, 6.2, 1, 2.2, 1, 2)
 
 
+# buildings that are whole models by now (src/regions/pa/landmarks), so their drawn walls below stay out of the map
+MODELS = {49, 100, 224, 1235, 1236, 1984, 11520, 11521, 91235, 92235}
 # 86 and 11521: roofs that slope down over the end walls as well; colour of the roof where the aerial photo has it wrong
-ROOFS = {86: ('#8a6655', (0, 1)), 460: ('#5a5d48', ()), 505: ('#5c6349', ()), 99: ('#3d3f43', ()), 100: ('#4a4a4b', ()), 11521: (None, (0, 1, 2, 3))}
+ROOFS = {5441: ('#6d6252', ()), 86: ('#8a6655', (0, 1)), 460: ('#5a5d48', ()), 505: ('#5c6349', ()), 99: ('#3d3f43', ()), 100: ('#4a4a4b', ()), 11521: (None, (0, 1, 2, 3))}
 
 # Colours of the edge of the roof, where it is not the pale one of the building's style
 # houses that only need their real colour
 south.PARTS[1344] = ((-475, 598), (.4475, .8943), [(0, [(1.79, 4.52), (11.86, 3.92), (16.39, -5.31), (11.09, -13.5), (0.68, -13.5), (-3.51, -4.62)], {}), (101344, [0, 1, 2, 9, 10, 11], dict(s='canopy', e=3.8, c='#b9a27c', rc='#8f8d86', r={'t': 'f', 'u': []}))])      # the bank on Lincoln Street: a six-sided hall set back under its roof edge, and the drive-through canopy
 DOORS = {1344: [-475.34, 597.2, -.836, -.549, 1]}      # a door that goes to a wall of the new outline
 south.LOOK[1344] = dict(c='#b9a27c', mt='stucco', tr='#9c8a66', rc='#8f8d86', e=5.5, tp=6.5, flat=1, rest=1)
-PAINT = {1692: '#a8683c', 1693: '#a5c283'}
-TRIMS = {1692: '#8a3c35', 99: '#2b2f3a', 505: '#3a3d42', 100: '#56657c', 460: '#94321f', 400: '#4a3c32'}
+PAINT = {5441: '#beb492', 1692: '#a8683c', 1693: '#a5c283'}
+TRIMS = {5441: '#5a4a3c', 1692: '#8a3c35', 99: '#2b2f3a', 505: '#3a3d42', 100: '#56657c', 460: '#94321f', 400: '#4a3c32'}
 
 
 def harbor():
@@ -1402,10 +1408,50 @@ def seaside():
         for y in (.45, 3.5): w.win(b - 2.75, b - .75, y + .05, y + 2.15, 2, frame='#23262c', glass='#4d585f').rail(a, b, y, y + 1.05, '#1f2227', 1.5)
 
 
+def truck_route():
+    """The shops at the foot of the Tumwater Truck Route, from bicycle photos of April 2026: a white garage with a blue base, two roll doors and a row of windows under its canopy, and three blue houses and sheds across the road."""
+    PALE, BASE, DARK, TAN = '#d3d4ce', '#22345c', '#2b3236', '#bdb9a8'
+    w = Wall(1346, 2); w.panel(0, 16.5, .75, 4.85, '#c9cac5', 'siding').panel(0, 16.5, 0, .75, BASE, o=.05).box(1.3, 7.1, .7, 3.55, '#8e8f8a', 0, .05).box(9.7, 15.4, .2, 4.25, '#8e8f8a', 0, .05).box(1.5, 6.9, .7, 3.35, '#b4b5af', 0, .07).box(9.9, 15.2, .2, 4.05, '#b4b5af', 0, .07)
+    for a, b, lo, hi in ((1.5, 6.9, .7, 3.35), (9.9, 15.2, .2, 4.05)):
+        for k in range(1, 7): w.box(a, b, lo + (hi - lo) * k / 7 - .015, lo + (hi - lo) * k / 7 + .025, '#83847f', .07, .085)
+    w = Wall(1346, 3); w.panel(0, 12.4, .75, 4.85, '#a9aa9d', 'metal').panel(0, 12.4, 0, .75, BASE, o=.05).box(7.4, 12.2, 2.65, 2.95, '#2f7a45', 0, .08).box(5.9, 8.1, 3.15, 4.25, '#20493a', 0, .1).box(6.1, 7.9, 3.35, 3.6, PALE, .1, .11).door(6.7, 7.8, 0, 2.05, '#3a3f43', 1).box(10.7, 11.6, .1, 2.1, '#8fb4c0', 0, .5)
+    for k in range(4): w.box(.6, 3.1, 2.75 + k * .42, 3.08 + k * .42, DARK, 0, .08)
+    for a, b in ((.4, 1.5), (3.8, 4.8), (5.3, 6.2), (8.3, 9.2), (9.6, 10.4)): w.win(a, b, .95, 2.05, frame='#8b8d88', glass='#3f484b')
+    w = Wall(95002, 1); w.win(1.4, 3, 3.6, 4.7, 2, glass='#6d7f82').win(6.1, 8.1, 3.95, 5.15, glass='#6d8a86').win(1.3, 3.3, .95, 2.2, 2).box(5.5, 8.7, 0, 2.3, '#d9d7cf', 0, .07).box(0, .14, 0, 5.5, '#e3e2dc', 0, .05).box(9.8, 9.93, 0, 5.5, '#e3e2dc', 0, .05)
+    w = Wall(95002, 2); w.win(.8, 1.6, 3.8, 4.9).door(7.4, 8.5, 2.95, 5, TAN).box(0, .14, 0, 5.5, '#e3e2dc', 0, .05)
+    w = Wall(5002, 2); w.box(.2, 10.2, 2.35, 2.72, '#d9d9d2', 0, .05).door(1.6, 2.6, 0, 2.1, '#dcdad2', 1).win(5.1, 6.9, 1.3, 2.15, 2).box(0, .14, 0, 2.75, '#e3e2dc', 0, .05).box(10.25, 10.39, 0, 2.75, '#e3e2dc', 0, .05)
+    w = Wall(6255, 0); w.panel(0, 12.4, 0, 6.2, '#7f8d96', 'metal').box(9.2, 10.3, 0, 2.2, PALE, 0, .06).box(9.35, 10.15, 1, 2.05, '#5d6a70', .06, .07).box(0, 12.4, 5.95, 6.25, '#5f86a3', 0, .12)      # the metal hall in the yard of the power company
+    w = Wall(6255, 3); w.panel(0, 19.6, 0, 6.2, '#aeb1a7', 'metal').box(0, 19.6, 5.95, 6.25, '#5f86a3', 0, .12)
+    for a, b in ((2.6, 4.8), (7, 9.5)): w.box(a, b, 0, 2.5, '#22282a', 0, .05)
+    w = Wall(1353, 1); w.panel(0, 51.6, 0, 4.7, '#a89c8d').box(0, 51.6, 4.72, 5.9, '#b9c4b8', 0, .06).box(26, 42, .2, 4.05, '#cfccc3', 0, .06).box(0, 42.6, 4.2, 4.5, '#2f5a48', 0, 1.3).box(0, 51.6, 2.5, 2.62, '#c3b9ab', 0, .05).win(29, 40, .35, 1.3, 5, frame='#6d6f6b', glass='#23292b')      # the hall by the first big crossing: a band of pale sheets that let light in, a green roof over its docks
+    for x in range(1, 13): w.box(x * 4 - .03, x * 4 + .03, 4.72, 5.9, '#8b958c', .06, .08)
+    w = Wall(1353, 2); w.panel(0, 17, 0, 3.3, '#a89c8d').box(0, 17, 3.32, 5.9, '#c0cabf', 0, .06)
+    w = Wall(1354, 15); w.panel(0, 13.9, 0, 2.6, '#b9b07f', 'siding').win(1.2, 3.4, .95, 2.1, 2).win(5.6, 8.2, .95, 2.1, 2).win(10.2, 12.6, .95, 2.1, 2)      # the boat shop's white-framed windows
+    w = Wall(3459065, 5); w.win(.5, 1.5, .95, 1.95).win(1.8, 2.8, .95, 1.95); w = Wall(3459065, 2); w.win(.6, 2.7, .95, 1.95, 2)
+    w = Wall(4954, 1); w.win(4.7, 6, 3.35, 4.1).box(10.6, 10.75, 0, 3.1, '#e3e2dc', 0, .05)
+    w = Wall(4954, 2); w.box(1, 2.2, 0, 2.15, TAN, 0, .06).box(3, 7, 0, 2.4, '#c9c5b4', 0, .06)
+
+
+def angeles():
+    """The church beside Mount Angeles Road, from photos of autumn 2021: cream boards with battens under a long low roof of brown shakes, dark red frames round wide windows, an entrance of glass in the corner toward the woods."""
+    CREAM, FRAME, GLASS = '#beb492', '#46302a', '#2f373a'; b = next(b for f in glob.glob('public/data-pa/c/2_1[34].json') for b in json.load(open(f, encoding='utf8'))['b'] if b['i'] == 5441); p = list(zip(b['p'][::2], b['p'][1::2])); H = 2.8
+    for e in range(len(p)):
+        L = math.dist(p[e], p[(e + 1) % len(p)]); w = Wall(5441, e); w.panel(0, L, 0, H, CREAM)
+        for k in range(1, int(L / .61) + 1): w.box(k * .61 - .03, k * .61 + .03, 0, H, '#c9c0a0', 0, .05)
+        if e == 10: w.box(.25, 1.2, 1.25, 2, '#d9d6cc', .05, .09).box(.32, 1.13, 1.32, 1.93, '#8c8a86', .09, .1).win(1.6, 4.3, 1.05, 2.15, 2, frame='#cfccc0', glass=GLASS, o=.09).box(L - .24, L - .12, 0, 2.6, '#d8cfb2', .04, .16)
+        elif e == 11: w.win(1.1, 5.2, 1.2, 2.25, 3, frame=FRAME, glass=GLASS, o=.09).box(1.2, 1.95, 1.2, 1.7, '#a9aba6', .05, .5).box(1.27, 1.88, 1.26, 1.64, '#565a5b', .5, .51).box(1.2, 1.95, 1.7, 2.18, '#bdb492', .09, .1)
+        elif e == 12: w.win(1.1, 2.9, 1.15, 2.2, 1, frame=FRAME, glass=GLASS, o=.09).win(5.1, 7.4, 1.15, 2.2, 2, frame=FRAME, glass=GLASS, o=.09).box(.95, 1.65, 0, .62, '#8d8f8a', .1, .6).box(.35, .47, 0, 2.6, '#d8cfb2', .04, .16)
+        elif e == 14: w.win(.3, L - .3, .12, 2.35, 5, frame=FRAME, glass='#262c2e', o=.09)
+        elif e == 15: w.win(.5, 2.9, .9, 2.2, 2, frame=FRAME, glass=GLASS, o=.09).win(6, 8.4, 1.15, 2.2, 2, frame=FRAME, glass=GLASS, o=.09).win(10.6, 13, 1.15, 2.2, 2, frame=FRAME, glass=GLASS, o=.09)
+        elif L > 4: w.win(L / 2 - 1.1, L / 2 + 1.1, 1.15, 2.2, 2, frame=FRAME, glass=GLASS, o=.09)
+        if L > 1: w.box(0, L, H - .22, H, '#5a4a3c', .04, .12)
+
+
 def main():
-    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); south.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); seaside(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
+    C = {f: json.load(open(f, encoding='utf8')) for f in sorted(glob.glob('public/data-pa/c/*.json'))}; was = {f: json.dumps(c, separators=(',', ':'), ensure_ascii=False) for f, c in C.items()}; split(C); rebuild(C); churches.parts(C); south.parts(C); TRIMS.update({p[0]: p[11] for q in churches.PARTS.values() for p in q} | {1257: '#6e3a30'}); churches.walls(Wall); south.walls(Wall); inns(); sheds(); laurel(); corner(); between(); blocks(); downtown(); harbor(); exchange(); shops(); seaside(); truck_route(); angeles(); west_walls.draw(Wall, C); PAINT.update(west_walls.PAINT); TRIMS.update(west_walls.TRIMS); ROOFS.update(west_walls.ROOFS); n = 0; done = set()
     for f, c in C.items():
         for b in c.get('b', []):
+            if b['i'] == 5441: b['s'] = 'brickmod'; b['r']['r'] = [[*q[:5], h, 1, 2.74] for q, h in zip(b['r']['r'], (4.7, 4.3, 4.4, 4.7))]      # low hips of shakes over all of it
             west_walls.fix(b); b.pop('fa', None); b['c'] = TONES.get(b['i'], PAINT.get(b['i'], b['c']))
             if b['i'] == 279: b['r']['u'] = []     # what the lidar took for an upper storey is the lattice tower, a model of its own
             if b['i'] in (5000467, 9038): b['r']['u'] = []; b['tp'] = b['e']     # and here it was a big tree over the roof
@@ -1416,7 +1462,8 @@ def main():
                 for k in hip: b['r']['r'][k][6] = 1
             south.look(b, W)
             if b['i'] in DOORS: b['en'] = [DOORS[b['i']]]
-            if b['i'] not in W: continue
+            if b['i'] in MODELS: done.add(b['i'])
+            if b['i'] not in W or b['i'] in MODELS: continue
             p = list(zip(b['p'][::2], b['p'][1::2])); turned = sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(p, p[1:] + p[:1])) > 0; b['fa'] = {}; done.add(b['i'])
             for e, q in W[b['i']].items():
                 L = math.dist(p[e], p[(e + 1) % len(p)]); assert not turned, b['i']; out = []
@@ -1427,7 +1474,7 @@ def main():
             if b['i'] == 624: b['mo']['walls'] = []      # plain walls without a walk or posts, as the photos show
         s = json.dumps(c, separators=(',', ':'), ensure_ascii=False)
         if s != was[f]: open(f, 'w', encoding='utf8').write(s)
-    assert done == set(W), set(W) - done; P = 'public/data-pa/pois.json'; pois = json.load(open(P, encoding='utf8'))
+    assert done >= set(W), set(W) - done; P = 'public/data-pa/pois.json'; pois = json.load(open(P, encoding='utf8'))
     for q in pois:      # the inn's sign is by its own office door, not on the motel next to it
         if q['n'] == 'Gull Inn' and q['b'] in (174, 228, 90228):
             b = next(b for c in C.values() for b in c.get('b', []) if b['i'] == 90228); a, d = b['p'][6:8], b['p'][8:10]; L = math.dist(a, d); q.update(b=90228, x=round(a[0] + (d[0] - a[0]) * 1.7 / L, 3), z=round(a[1] + (d[1] - a[1]) * 1.7 / L, 3), nx=round((d[1] - a[1]) / L, 3), nz=round(-(d[0] - a[0]) / L, 3))
@@ -1479,7 +1526,7 @@ def main():
         if len(keep) != len(c.get('w', [])): c['w'] = keep; open(f, 'w', encoding='utf8').write(json.dumps(c, separators=(',', ':'), ensure_ascii=False))
     Q = 'public/data-pa/uses.json'; U = json.load(open(Q, encoding='utf8'))
     for v in U.values():      # its front is the same kind of building as the rest of the inn
-        for a, *new in ((228, 90228), (437, 90437), (11490, 91490, 91491), (71, 90071)):
+        for a, *new in ((228, 90228), (437, 90437), (11490, 91490, 91491), (71, 90071), (5002, 95002)):
             if a in v: v += [i for i in new if i not in v]
         for a, q in churches.PARTS.items():
             if a in v: v += [p[0] for p in q if p[0] not in v]

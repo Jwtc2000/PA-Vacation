@@ -20,12 +20,12 @@ function helmet() {
   return g.clone();
 }
 const on = new WeakMap<Person, { g: THREE.Group; b: THREE.Bone }>();
-/** Puts the helmet on, or takes it off. While it is on the legs and forearms are folded away inside the car. */
-export function helm(p: Person, want: boolean) {
+/** Puts the helmet on, or takes it off. While it is on the legs and forearms are folded away inside the car, unless inside is false: on a dirt bike they show. */
+export function helm(p: Person, want: boolean, inside = true) {
   const h = on.get(p), head = p.bones.Head, legs = (k: number) => { for (const n of ['thigh_l', 'thigh_r', 'lowerarm_l', 'lowerarm_r']) p.bones[n]?.scale.setScalar(k); };
   if (!want) { if (h) { h.g.removeFromParent(); on.delete(p); legs(1); } return; }
   if (h?.b === head && h.g.parent) return; h?.g.removeFromParent(); if (!head) return;
-  const g = new THREE.Group(); g.add(helmet()); head.add(g); on.set(p, { g, b: head }); legs(1e-3);
+  const g = new THREE.Group(); g.add(helmet()); head.add(g); on.set(p, { g, b: head }); if (inside) legs(1e-3);
   // the helmet looks where the body looks in the pose it is put on in, whatever axes the bone has
   p.root.updateMatrixWorld(true); const q = new THREE.Quaternion(), r = new THREE.Quaternion(), s = new THREE.Vector3(); head.getWorldQuaternion(q); p.root.getWorldQuaternion(r); head.getWorldScale(s); g.quaternion.copy(q.invert().multiply(r)); g.scale.setScalar(1 / s.x); g.position.set(0, .088, .022).applyQuaternion(g.quaternion).divideScalar(s.x);
 }

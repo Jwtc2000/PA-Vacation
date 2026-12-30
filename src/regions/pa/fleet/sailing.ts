@@ -10,8 +10,8 @@ const FOUR: Call[] = [[h(7, 40), h(8, 20)], [h(12), h(12, 45)], [h(16, 30), h(17
 /** Port calls on a date, given as month times 100 plus day. Published: 15 Aug to 3 Jan. The others are a guess at the same pattern. */
 export const calls = (md: number): Call[] => md >= 1013 || md < 313 ? TWO : md >= 910 || md < 615 ? THREE_ : FOUR;
 
-/** The ship's middle when it is tied up, and its heading (atan2(dx, dz), the game's yaw): from the aerial photograph, stern to the ramp. */
-export const BERTH = { x: 41.5, z: -453, yaw: Math.atan2(43.4, -86) };
+/** The ship's middle when it is tied up, and its heading (atan2(dx, dz), the game's yaw): from the aerial photograph, stern to the ramp (landmarks/ferryhall.ts). Our ship is squarer aft than the real one, so it lies 3 m farther out. */
+export const BERTH = { x: 37.7, z: -445.4, yaw: Math.atan2(43.4, -86) };
 const F = [Math.sin(BERTH.yaw), Math.cos(BERTH.yaw)];
 /** The way out: straight ahead off the berth, then OpenStreetMap's ferry line past the end of Ediz Hook and into the Strait. */
 const WAY: [number, number][] = [[BERTH.x, BERTH.z], [BERTH.x + F[0] * 90, BERTH.z + F[1] * 90], [BERTH.x + F[0] * 180, BERTH.z + F[1] * 180], [222.9, -716.5], [469.4, -955.1], [803.5, -1129.1], [1500, -1240], [2190.5, -1389.6], [2779.8, -1733.6], [3140.9, -2305.6], [3251.9, -2918.2], [3100, -5700]];

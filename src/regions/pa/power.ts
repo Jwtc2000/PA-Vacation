@@ -16,13 +16,13 @@ export const SPECS = {
   old: spec(92, 5.4, 50, 12.5, .04), suv: spec(110, 6.2, 66, 13, .035), pickup: spec(102, 6, 60, 12.5, .035), rough: spec(85, 5.4, 46, 12, .045),
   van: spec(95, 4.8, 46, 12, .03), ambulance: spec(90, 4.4, 40, 11, .03),
   truck: spec(72, 3.6, 25, 10, .022), fire: spec(70, 3.6, 22, 9.5, .02), bus: spec(65, 3.2, 18, 9.5, .02), garbage: spec(60, 3.2, 16, 9, .02), log: spec(65, 3, 13, 8, .014),
-  tub: spec(50, 5, 26, 12, .05), odd: spec(88, 6.5, 60, 13, .04),
+  dirt: spec(68, 8, 95, 12.5, .06), tub: spec(50, 5, 26, 12, .05), odd: spec(88, 6.5, 60, 13, .04),
 };
 const KIND: Record<string, keyof typeof SPECS> = {
   sedan: 'old', wagon: 'old', hatch: 'old', compact: 'old', car6: 'old', sedan2: 'quick', car1: 'sport', car7: 'sport', uwfm: 'sport', police: 'police',
   car8: 'suv', car5: 'pickup', pickup: 'pickup', lifted: 'pickup', doutrive: 'pickup', car4: 'rough', bokaroo: 'rough', van: 'van', car3: 'van', ambulance: 'ambulance',
   boxtruck: 'truck', delivery: 'truck', foodtruck: 'truck', pizzatruck: 'truck', servicetruck: 'truck', flatbed: 'truck', fireengine: 'fire', bus: 'bus', schoolbus: 'bus', garbagetruck: 'garbage', logtruck: 'log',
-  couch: 'tub', hotdog: 'odd', swan: 'odd',
+  dirtbike: 'dirt', couch: 'tub', hotdog: 'odd', swan: 'odd',
 };
 /** What a type of vehicle can do. One that is not in the list goes by its length. */
 export const specOf = (type: string, len = 4.5): Spec => SPECS[KIND[type] ?? (len > 6 ? 'truck' : 'car')];

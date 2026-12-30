@@ -44,9 +44,9 @@ export function noTreeStandsInABridge() {
 }
 /** One deck, as on the aerial photo, with sidewalks that the paths on both banks lead to. */
 export function lauridsenIsOneDeck() {
-  const [, c] = C.find(([k]) => k === '2_11')!; assert.equal(LAURIDSEN.w, 16); assert.deepEqual(LAURIDSEN.lm, [2, -3.7, 2, 3.7, 3, 0]); assert.equal(c.d!.length, 1, 'no footbridges beside it');
+  const [, c] = C.find(([k]) => k === '2_11')!; assert.equal(LAURIDSEN.w, 19); assert.deepEqual(LAURIDSEN.lm, [2, 6, 2, -5.3, 12, 1, 13, -2]); assert.equal(LAURIDSEN.nr, 1, 'its walls and railings are in the plan'); assert.equal(c.d!.length, 1, 'no footbridges beside it');
   const n = LAURIDSEN.p.length, ends = [[LAURIDSEN.p[0], LAURIDSEN.p[2]], [LAURIDSEN.p[n - 3], LAURIDSEN.p[n - 1]]], met = new Set<string>();
-  for (const [, q] of C) for (const r of q.r ?? []) if (r.c === 'foo') for (const i of [0, r.p.length - 2]) ends.forEach((e, k) => { if (Math.abs(Math.hypot(r.p[i] - e[0], r.p[i + 1] - e[1]) - 6.8) < .02) met.add(`${k} ${r.p[i]} ${r.p[i + 1]}`); });
+  for (const [, q] of C) for (const r of q.r ?? []) if (r.c === 'foo') for (const i of [0, r.p.length - 2]) ends.forEach((e, k) => { if (Math.abs(Math.hypot(r.p[i] - e[0], r.p[i + 1] - e[1]) - 8.3) < .02) met.add(`${k} ${r.p[i]} ${r.p[i + 1]}`); });
   assert.equal(met.size, 4, 'a sidewalk at each corner'); assert.deepEqual([kerbs(0, 14), kerbs(5, 14), kerbs(12, 14)], [[.03, .16], [.16, .16], [.16, .03]]);
 }
 /** 47 feet across: two lanes, two bicycle lanes and two sidewalks, with no step in the roadway. */

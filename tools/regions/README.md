@@ -132,6 +132,12 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_yard.py` (after make_carts.py, make_trailers.py and make_fences.py) stands what people keep in yards, on porches and beside shops: toys, garden furniture, pots, grills, flags, guard posts. Each part of town has its own list, `tools/regions/pa-yard-*.json`, read by eye from street photos; the script's head says what a line holds and `src/regions/pa/yard.ts` has the models.
 
+`python tools/pa/garden_walls.py` (after make_retaining.py, make_fences.py and make_garden_steps.py, before make_yard.py) stands the low walls of stone, concrete, blocks, brick or timbers that hold up a front lawn beside the sidewalk, from `tools/regions/pa-garden-walls-*.json`: each was seen in a street photo, and the 2017 lidar points gave its line, foot and top. They share `rw` in `world.json` with the high retaining walls, so make_retaining.py takes them away and this has to run again after it.
+
+`python tools/pa/photo_bushes.py` (after make_gardens.py and make_garden_steps.py; run it again after either) plants the bushes and clipped hedges of front yards (`bu`) from `tools/regions/pa-bushes-*.json`: place, size, shape and leaf colour of each, looked at one by one in street photos. The shrubs measured from the air (`garden.bin`) and small map trees that are the same plants are taken away. `src/regions/pa/plants/shrubs.ts` draws them.
+
+`python tools/pa/make_garden_steps.py` (after make_gardens.py and make_fences.py, before make_yard.py) puts the steps between a sidewalk and a front yard on the map (`gs`), from `tools/regions/pa-garden-steps.json`, read by eye from street photos. The ground says how long and how high each flight is; the front path then leads to its top.
+
 `python tools/pa/make_flags.py` (after make_shopsigns.py) hangs the lamp post banners and stands the feather flags listed in `tools/regions/pa-flags.json`, and writes `flags.json`. Run it again when lamp posts move.
 
 `python tools/pa/make_campaign.py` stands the parody campaign signs (yards, busy corners, main roads) and writes `campaign.json`. Where they stand is made up; the names are jokes and live in `src/regions/pa/campaign.ts`. Run it again when streets, buildings or trees move.
@@ -217,6 +223,14 @@ REGION=pa python tools/make_ridge.py data/cache
 ```
 
 The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts in the ground, and `src/regions/pa/ridgeroad.ts` closes the hill over them. `make_ridge.py` rounds the road's bends (`round_bends.py`) and levels the ground beside its parking lots (`level_lots.py`).
+
+Little River Road and the roads that lead to it (US 101 west of town, the start of Highway 112, Olympic Hot Springs Road and Black Diamond Road) are added after that, with the names, widths and places in `pa-back-roads.json`:
+
+```
+python tools/pa/back_roads.py data/cache
+```
+
+It fits each road to the bed that the 1 m lidar shows, levels the road, keeps the banks and drops beside it as surveyed, finds level pull-offs with a hillside behind them, marks where the aerial photographs show trees (`woods_back.json`) and widens `reach.ts`. At the end it prints how far the ground is off the survey. Run it on the files as they stand in the last commit (`git checkout public/data-pa src/regions/pa/reach.ts` when it has already run), and run it again after `make_ridge.py`, which writes `ridge.bin` and `roads_wide.json` anew without these roads. `make_gravel_sounds.py` makes the sounds.
 
 ## Airports and the districts round them
 

@@ -135,5 +135,3 @@ export function canopy(G: Gear, x: number, z: number, d: P2, L = 17, W = 6, H = 
   const a = Math.atan2(rise, W / 2), w = Math.hypot(rise, W / 2) + .35, yaw = Math.atan2(d[0], d[1]); for (const t of [-1, 1]) { EU.set(0, yaw, t * a, 'YXZ'); Q.setFromEuler(EU); EU.setFromQuaternion(Q, 'XYZ'); const c = p(0, t * (W / 4 + .13), H + rise / 2 + .1); const r: V3 = [EU.x, EU.y, EU.z]; G.k.box(w, .07, L, { c: '#77808a', g: .45, m: .4, p: G.l(c), r }); }
   for (const t of [-W / 2 + .3, W / 2 - .3]) G.bar(p(-L / 2, t, H), p(L / 2, t, H), .08, O, 6);
 }
-/** A concrete rim round a planted island. */
-export function rim(G: Gear, q: number[], h = .18) { for (let i = 0; i < q.length; i += 2) { const a: P2 = [q[i], q[i + 1]], j = (i + 2) % q.length, b: P2 = [q[j], q[j + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), m: P2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; G.slab(m[0], G.at(...m) - .1, m[1], .2, h + .1, L + .1, [(b[0] - a[0]) / L, (b[1] - a[1]) / L], { c: '#b1aea5', g: .9 }, true); } }

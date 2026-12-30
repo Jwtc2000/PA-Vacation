@@ -14,7 +14,7 @@ Porches: copy fronts/all.txt to data/cache/openings/west/porches.txt, add to eac
 takes away what the map had made up there. Metres from the wall's left end, * = its end (P *,0: the whole wall).      P from,to,style      D from,to,colour      H along,kind (numbers: see pa-porches.json)      ok  as the map has it
   brick  stucco  up   what the whole house is clad with (up: upright boards)
 Never note a face, a name, a number plate, a house number or anything else private. Photos: Mapillary contributors, CC BY-SA 4.0; only measurements are kept."""
-import collections, glob, json, math, multiprocessing as mp, os, re, sys
+import collections, glob, json, math, multiprocessing as mp, os, re, sys, types
 import numpy as np, cv2
 import read_openings as o, read_walls as r, aim_photos as aim
 
@@ -149,8 +149,8 @@ def front(k, w=484, h=232, side=1.0, under=1.3):
 
 def fronts(name, area, photos, moves):
     """Sheets of one or two walls of each house, for the porches, after `read`. Houses in pa-porches.json are left out."""
-    global B, T, I, MV, WW, Z
-    B, T, I, MV, WW = load(name, area, photos, moves); S.F = f'{o.D}/{name}'; S.R = {(x['b'], x['e'], x['r']): x for x in json.load(open(S.F + '/cuts.json'))}; Z = json.load(open(S.F + '/boxes.json')); seen = set(json.load(open('tools/regions/pa-porches.json'))['seen']); H = collections.defaultdict(dict)
+    global S, B, T, I, MV, WW, Z
+    B, T, I, MV, WW = load(name, area, photos, moves); S = types.SimpleNamespace(); S.F = f'{o.D}/{name}'; S.R = {(x['b'], x['e'], x['r']): x for x in json.load(open(S.F + '/cuts.json'))}; Z = json.load(open(S.F + '/boxes.json')); seen = set(json.load(open('tools/regions/pa-porches.json'))['seen']); H = collections.defaultdict(dict)
     for k, w in json.load(open(f'tools/regions/openings/{name}.json'))['walls'].items():
         b, e = map(int, k.split(':'))
         if (b, e) in WW and b not in seen and B[b]['s'] == 'house' and not B[b].get('fa') and not B[b].get('mo'): H[b][e] = w
@@ -203,14 +203,14 @@ def porches(path, W, WW, tints):
 
 def read(name, area, photos, moves):
     """All notes of an area as the two lists the map tools take."""
-    B, T, I, MV, WW = load(name, area, photos, moves); S = f'{o.D}/{name}'; Z = json.load(open(S + '/boxes.json')); R = {(x['b'], x['e'], x['r']): x for x in json.load(open(S + '/cuts.json'))}; tint = collections.defaultdict(lambda: dict(c=[], f=[])); walls, things, n = {}, [], collections.Counter()
+    B, T, I, MV, WW = load(name, area, photos, moves); S = f'{o.D}/{name}'; Z = json.load(open(S + '/boxes.json')); R = {(x['b'], x['e'], x['r']): x for x in json.load(open(S + '/cuts.json'))}; tint = collections.defaultdict(lambda: dict(c=[], f=[])); walls, things, n = {}, [], collections.Counter(); seen = collections.defaultdict(list)
     yard = open('src/regions/pa/yard.ts', encoding='utf8').read(); TINT = {m[1]: m[3] for m in re.finditer(r"^  (\w+): \{( (?:s: (?:\[[^\]]*\]|undefined), )?d: \d+, (t: 1, )?)", yard, re.M)}; bare = dict(bike='#5a6470', rowboat='#d8d6cd', statue='#b9b5aa', potflowers='#8a5a44', arbor='#e6e3da', gardentable='#6a5340', gardenbench='#7a5a3e', gnome='#a33a34', deckbox='#8d8578', trellis='#e6e3da', grillcover='#26282b', birdbath='#a9a59a', whirligig='#c0504a', parasol='#8c2f2c', raisedbed=None)
     for f in sorted(glob.glob(S + '/notes/*.txt')):
         for line in open(f, encoding='utf8'):
             if not line.strip(): continue
             key = line.split()[0]; b, e = map(int, key.split(':'))
             if (b, e) not in WW: n['walls that are gone'] += 1; continue
-            q = notes(line.strip()[len(key):], Z[key]['o'], tint[b]); a, u, nn, L, rev = WW[b, e]; x = R[b, e, Z[key]['r']]; i = I[x['im']]; c = aim.moved(i, MV.get(i['id'])); y = T(c[0], c[1]) + 2.3; d = np.array(c[:2]) - a; s, v = q['s'], q['h']; eye = [float(d @ u) - s, float(d @ nn), y - x['g'] - v]
+            had = len(tint[b]['c']); q = notes(line.strip()[len(key):], Z[key]['o'], tint[b]); a, u, nn, L, rev = WW[b, e]; x = R[b, e, Z[key]['r']]; seen[b] += [L * (1.1 - x['hid']) / math.sqrt(max(5, x['d']))] * (len(tint[b]['c']) - had); i = I[x['im']]; c = aim.moved(i, MV.get(i['id'])); y = T(c[0], c[1]) + 2.3; d = np.array(c[:2]) - a; s, v = q['s'], q['h']; eye = [float(d @ u) - s, float(d @ nn), y - x['g'] - v]
             for k, along, foot, col, size, up in q['yard']:       # down the ray from the camera until it meets the ground
                 p = a + u * (along - s); h = foot - v; E = a + u * eye[0] + nn * eye[1]; best = None; far = 1.0 if -.5 < along - s < L + .5 else 1.6
                 for t in np.arange(.15, far + .005, .01):
@@ -229,7 +229,9 @@ def read(name, area, photos, moves):
                 if k == 'K': things.append(['dish', *[round(float(v), 2) for v in a + u * ((L - (p0 + p1) / 2 if rev else (p0 + p1) / 2)) + nn * .12], round(math.degrees(math.atan2(nn[0], -nn[1])) % 360), None, None, round(lo - v, 2)]); n['things'] += 1; continue
                 O.append([k, round(max(0, p0), 2), round(min(L, p1), 2), round(lo - v, 2), round(hi - v, 2), col] + ([nw, nh] if nw else [])); n[k] += 1
             walls[key] = dict(hid=x['hid'], eye=[round(L - eye[0] if rev else eye[0], 1), round(eye[1], 1), round(eye[2], 1)], o=sorted(O, key=lambda p: p[1])); n['walls'] += 1
-    mid = lambda v: '#' + ''.join(f'{int(np.median([int(q[j:j + 2], 16) for q in v])):02x}' for j in (1, 3, 5)); tints = {str(b): {k: mid(q) if k == 'c' else q[0] for k, q in t.items() if q} for b, t in sorted(tint.items()) if t['c'] or t['f']}
+    def mid(v, by):      # the middle of nearly the same colours; of a dark and a light one, the wall that shows most of the house
+        V = np.array([[int(q[j:j + 2], 16) for j in (1, 3, 5)] for q in v]); far = np.abs(V[:, None] - V[None]).mean(2); return '#' + ''.join(f'{int(t):02x}' for t in (np.median(V, 0) if far.max() < 45 else V[np.argmin(far @ np.array(by))]))
+    tints = {str(b): {k: mid(q, seen[b]) if k == 'c' else q[0] for k, q in t.items() if q} for b, t in sorted(tint.items()) if t['c'] or t['f']}
     if os.path.exists(S + '/porches.txt'): porches(S + '/porches.txt', B, WW, tints); tints = dict(sorted(tints.items(), key=lambda t: int(t[0])))
     row = lambda v: json.dumps(v, ensure_ascii=False, separators=(',', ':')); os.makedirs('tools/regions/openings', exist_ok=True); order = sorted(walls, key=lambda k: tuple(map(int, k.split(':'))))
     open(f'tools/regions/openings/{name}.json', 'w', encoding='utf8').write('{"about":"Openings and colours of house and shed walls, read from street photos (Mapillary contributors, CC BY-SA 4.0) by tools/pa/read_openings.py and checked by eye. By building:edge: hid = how much of it plants and cars hide, eye = where the photo was taken (along the wall, out from it, up), o = [kind, from, to, foot, top, colour, panes across, panes up] in metres along the edge and above the ground there. Kinds: tools/pa/review_openings.py.",\n"colours":{\n' + ',\n'.join(f'"{b}":{row(t)}' for b, t in tints.items()) + '},\n"walls":{\n' + ',\n'.join(f'"{k}":{row(walls[k])}' for k in order) + '}}\n')

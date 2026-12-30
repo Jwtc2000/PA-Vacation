@@ -178,14 +178,14 @@ class Car:
                 for v in bm.verts: v.co.x *= -1
                 bmesh.ops.reverse_faces(bm, faces=bm.faces)
             self.add(bm, mat, smooth, node)
-    def words(self, view, at, h, text, fg, bg=None, up=.006, pad=.25, both=None, slant=0):
+    def words(self, view, at, h, text, fg, bg=None, up=.006, pad=.25, both=None, slant=0, reach=.40):
         """Lettering on the car: a small picture, laid like everything else. at: its middle; h: its height."""
         from PIL import Image, ImageDraw, ImageFont
         import tempfile, os
         px = 96; f = ImageFont.truetype(font(), int(px * .78)); f.set_variation_by_axes([800]); w = int(f.getlength(text) + px * pad * 2); im = Image.new('RGB', (w, px), bg or '#ffffff'); ImageDraw.Draw(im).text((w / 2, px * .5), text, font=f, fill=fg, anchor='mm'); W = h * w / px; n = f'words {text} {fg}'
         if n not in self.m:
             q = os.path.join(tempfile.mkdtemp(), 'w.png'); im.save(q); m = bpy.data.materials.new(n); m.use_nodes = True; t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(q); t.image.pack(); b = m.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .4; m.node_tree.links.new(t.outputs[0], b.inputs['Base Color']); self.m[n] = m; MATS.setdefault(n, None)
-        a, z = at; k = len(self.parts); self.lay(view, [(a - W / 2, z - h / 2), (a + W / 2, z - h / 2), (a + W / 2, z + h / 2), (a - W / 2, z + h / 2)], n, up, both=both); A, B = {'side': (1, 2), 'front': (0, 2), 'rear': (0, 2), 'top': (0, 1)}[view]
+        a, z = at; k = len(self.parts); self.lay(view, [(a - W / 2, z - h / 2), (a + W / 2, z - h / 2), (a + W / 2, z + h / 2), (a - W / 2, z + h / 2)], n, up, both=both, reach=reach); A, B = {'side': (1, 2), 'front': (0, 2), 'rear': (0, 2), 'top': (0, 1)}[view]
         for j, o in enumerate(self.parts[k:]):
             uv = o.data.uv_layers.new(name='UVMap'); left = view == 'front' or (view == 'side' and j == 1)  # which way the words run as seen from outside
             for l in o.data.loops: v = o.data.vertices[l.vertex_index].co; u = (v[A] - a) / W + .5; uv.data[l.index].uv = (min(.995, max(.005, 1 - u if left else u)), min(.995, max(.005, (v[B] - z) / h + .5)))

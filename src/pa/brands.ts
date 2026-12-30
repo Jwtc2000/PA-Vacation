@@ -4,7 +4,7 @@
 
 /** Names that menus, phone, buses and signs share. */
 export const OURS = {
-  transit: 'Clam Transit', dealer: 'Strait Deal Auto', shop: 'Strait Mart', insta: 'Instaclam', music: 'Shantify',
+  transit: 'Clam Transit', dealer: 'Strait Deal Auto', shop: 'Strait Mart', insta: 'Instaclam', music: 'Shantify', cab: 'Cab-ezon',
 };
 
 /** A shop with a look of its own. `n` is what the sign says, `c` its colour, `f` its lettering (FACES), `e` its picture (EMBLEMS). */

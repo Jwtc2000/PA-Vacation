@@ -31,4 +31,4 @@ export function longRoute(g: NavGraph, x0: number, z0: number, x1: number, z1: n
 }
 /** Where the edge of the map (src/game/edge.ts) puts back someone who left it from the mountain road: the nearest point of that road. Null in and around town, where walking
  *  straight back toward the middle is right; up here that line can cross the winding road again a mile further on. */
-export function home(g: NavGraph, x: number, z: number): P2 | null { const o = nearest(g, x, z, E => longs(g).has(E)); return o && o.d < NEAR + 50 && z > 2700 ? [o.x, o.z] : null; }
+export function home(g: NavGraph, x: number, z: number): P2 | null { const o = nearest(g, x, z, E => longs(g).has(E)); return o && o.d < NEAR + 50 && (z > 2700 || x < -3800) ? [o.x, o.z] : null; }

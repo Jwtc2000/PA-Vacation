@@ -1,7 +1,7 @@
 /** Port Angeles' shore: driftwood, rocks, shingle, gulls and orcas (src/regions/pa/shore). */
 import fs from 'node:fs';
 import { shipAt } from '../src/regions/pa/fleet/sailing';
-import { layout, piles, SHIPS } from '../src/regions/pa/fleet/berths';
+import { layout, piles, RED, SHIPS } from '../src/regions/pa/fleet/berths';
 import { beach, shingle } from '../src/regions/pa/shore/beach';
 import { beachBeds, floatBeds, HAULS } from '../src/regions/pa/shore/seals';
 import { CYCLE, PODS, whaleAt } from '../src/regions/pa/shore/orcas';
@@ -35,7 +35,7 @@ export function shingleMeetsTheSea() {
   const n = 64, N = 32, t1 = new Uint8Array(n * n * 4), t2 = new Uint8Array(N * N * 4); for (let j = 0; j < n; j++) for (let i = 0; i < 20; i++) t1[(j * n + i) * 4] = 255; beach(t1, t2, n, N, 0, 0, { at: (_x, z) => z / 32 }, 1); const g = (i: number, j: number) => t2[(j * N + i) * 4 + 1];
   ok(g(20, 2) === 255 && g(20, 30) === 0, `shingle ${g(20, 2)} by the sea and ${g(20, 30)} inland`); ok(g(4, 2) === 0, 'shingle on a street'); const c = t2.slice(); beach(t1, t2, n, N, 0, 0, { at: () => 30 }, 1); ok(t2.every((v, i) => v === c[i]), 'touched ground far from the sea');
 }
-export function gullsHavePilesToStandOn() { const P = piles(layout().floats); ok(P.length > 60 && P.some(p => Math.hypot(p[0] - 217, p[1] + 290) < 40), `${P.length} piles`); return `${P.length} piles`; }
+export function gullsHavePilesToStandOn() { const P = [...piles(layout().floats), ...RED]; ok(P.length > 60 && P.some(p => Math.hypot(p[0] - 217, p[1] + 290) < 40), `${P.length} piles`); return `${P.length} piles`; }
 /** Small enough to load at once, and credited both in the game and in the repository. */
 export function shoreModelsAreSmallAndCredited() {
   const docs: { use: string; license: string; source: string }[] = JSON.parse(fs.readFileSync('docs/assets.json', 'utf8')), shown = fs.readFileSync('public/assets/credits.json', 'utf8'); let kb = 0;

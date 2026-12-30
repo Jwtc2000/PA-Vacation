@@ -2,12 +2,14 @@
  *  In the street photos nearly every house has gutters, white more often than not, and the roofs are far darker than the summer aerial photos that BData.rc comes from: beside the street in
  *  the same picture about .8 times as bright, where the game had 2.3. */
 import type { BData } from '../../world/types';
-import type { Geo, V3 } from '../../world/geo';
+import { rgb, type Geo, type V3 } from '../../world/geo';
 import { REGION } from '../../core/region';
 import { layer, PLAIN } from '../../world/spec';
 import { hash } from '../../world/types';
 import { LOW_SIDING } from './stoop';
 import { eaveOf, roofAt } from './wings';
+import { frontFloor } from './fronts';
+import { ONE, pitch } from './oddroofs';
 
 const PLASTER = PLAIN + layer('plaster'), OUT = .45, STEP = .5;
 /** Shingles as they look from the street. */
@@ -23,8 +25,8 @@ export const FOOTING = REGION.uw ? '' : `if(sid==0){float fq=h21(vec2(vA.w*37.,1
 /** An edge of a wing's roof that water runs to: middle of the edge, the way along it, the way out, half its length. */
 export interface Edge { /** Which side of the ridge, 0 for the ends of a hip. */ s: number; x: number; z: number; tx: number; tz: number; nx: number; nz: number; h: number }
 export const edges = (r: number[]): Edge[] => {
-  const [cx, cz, w, l, a, , hip] = r, ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, e = hip ? OUT : OUT * .8, o: Edge[] = [];
-  for (const s of [1, -1]) { o.push({ s, x: cx + vx * s * l / 2, z: cz + vz * s * l / 2, tx: ux, tz: uz, nx: vx * s, nz: vz * s, h: w / 2 + e }); if (hip) o.push({ s: 0, x: cx + ux * s * w / 2, z: cz + uz * s * w / 2, tx: vx, tz: vz, nx: ux * s, nz: uz * s, h: l / 2 + OUT }); }
+  const [cx, cz, w, l, a, , kind] = r, hip = kind === 1, ux = Math.cos(a), uz = Math.sin(a), vx = -uz, vz = ux, e = hip ? OUT : OUT * .8, o: Edge[] = [];
+  for (const s of kind === ONE ? [1] : [1, -1]) { o.push({ s, x: cx + vx * s * l / 2, z: cz + vz * s * l / 2, tx: ux, tz: uz, nx: vx * s, nz: vz * s, h: w / 2 + e }); if (hip) o.push({ s: 0, x: cx + ux * s * w / 2, z: cz + uz * s * w / 2, tx: vx, tz: vz, nx: ux * s, nz: uz * s, h: l / 2 + OUT }); }
   return o;
 };
 /** Stretches of an edge that no other part of the roof covers, as distances from its middle. porch: stretches where a low gable reaches out over it. */
@@ -36,11 +38,17 @@ export function runs(b: BData, r: number[], q: Edge, ey: number, porch: [number,
   }
   return o;
 }
+/** Stretches of an edge that the roof of a porch in front takes over. */
+const before = (b: BData, q: Edge): [number, number][] => (b.pf ?? []).filter(f => f[5] < 3).flatMap(f => { const [x0, z0, x1, z1] = frontFloor(b, f), on = (x: number, z: number) => (x - q.x) * q.tx + (z - q.z) * q.tz, off = ((x0 + x1) / 2 - q.x) * q.nx + ((z0 + z1) / 2 - q.z) * q.nz, a = on(x0, z0), c = on(x1, z1); return Math.abs(off) < .8 && Math.abs(Math.abs(c - a) - Math.hypot(x1 - x0, z1 - z0)) < .1 ? [[Math.min(a, c) - .3, Math.max(a, c) + .3] as [number, number]] : []; });
+/** Houses whose eaves the street photos show in a colour of their own. */
+const EAVES: Record<number, V3> = { 6466: [84, 70, 58] };
+/** The colour of a house's bargeboards and gutters where a photo shows it: that of its trim. */
+export const edgeColour = (b: BData): V3 | undefined => EAVES[b.i] ?? (b.tr && b.s === 'house' ? rgb(b.tr) : undefined);
 /** ground: height of the ground at a place. */
 export function eaves(b: BData, i: number, g: Geo, ground: (x: number, z: number) => number) {
   if (b.r.t !== 'g') return; const r = b.r.r[i], hip = r[6]; if (hip === 2) return;
-  const k = hash(b.i, 137), trim: V3 = k < .62 ? [226, 222, 212] : k < .8 ? [92, 78, 64] : [58, 58, 58], bare = hash(b.i, 139) < .12, e = eaveOf(b, r), ey = e - OUT * (r[5] - e) / (r[3] / 2);
-  for (const q of edges(r)) for (const [t0, t1] of runs(b, r, q, ey, (b.dm ?? []).filter(d => d[0] === i && d[1] === q.s && d[4] > r[3] / 2 - .2).map(d => [d[2] - d[3] / 2 - .3, d[2] + d[3] / 2 + .3]))) {
+  const k = hash(b.i, 137), trim: V3 = edgeColour(b) ?? (k < .62 ? [226, 222, 212] : k < .8 ? [92, 78, 64] : [58, 58, 58]), bare = hash(b.i, 139) < .12, e = eaveOf(b, r), ey = e - OUT * pitch(r, e);
+  for (const q of edges(r)) for (const [t0, t1] of runs(b, r, q, ey, (b.dm ?? []).filter(d => d[0] === i && d[1] === q.s && d[4] > r[3] / 2 - .2).map((d): [number, number] => [d[2] - d[3] / 2 - .3, d[2] + d[3] / 2 + .3]).concat(before(b, q)))) {
     const at = (t: number, d: number, y: number): V3 => [q.x + q.tx * t + q.nx * d, b.g + y, q.z + q.tz * t + q.nz * d], L = t1 - t0, m = (t0 + t1) / 2; g.set(PLASTER, trim);
     const A = at(t0, OUT + .005, ey - .17), B = at(t1, OUT + .005, ey - .17); g.quad(A, B, [B[0], B[1] + .19, B[2]], [A[0], A[1] + .19, A[2]], [q.nx, 0, q.nz], [0, 0, L, 0, L, .19, 0, .19]);
     if (bare || b.jr && i === b.r.r.length - 1) /* the little roof over a front door that stands out */ continue; const c = at(m, OUT + .065, ey - .125); g.box(c[0], c[1], c[2], L, .115, .12, q.tx, q.tz, true);

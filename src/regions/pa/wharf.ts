@@ -76,7 +76,7 @@ export function structure(T: Ground) {
   // ---- the walkway along the shops' front, from the deck to the doors upstairs
   { const w = W.walk as [number, number][], y = deckY(0, WEST), f = w.flat(); g.set(P('concrete'), TOP); g.flat(f, undefined, y); col.flat(f, undefined, y); g.set(P('concrete'), [112, 111, 107]); g.flat(f, undefined, y - .3, -1);
     for (const [a, b] of [[w[2], w[3]], [w[3], w[4]], [w[4], w[0]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; g.set(P('concrete'), EDGE); side([a[0], y, a[1]], [b[0], y, b[1]], -.3, 0, nx, nz); }
-    rails.push([w[2], w[3], w[4], w[0]].map(([x, z], i): V3 => [x + (i > 1 ? .1 : 0), y, z - (i < 3 ? .1 : 0)])); post(12, -248.5, y - .28); post(21.6, -247.1, y - .28); }
+    rails.push([w[2], w[3], w[4]].map(([x, z], i): V3 => [x + (i > 1 ? .1 : 0), y, z - (i < 3 ? .1 : 0)])); }
 
   // ---- the stairs down to the lot at the north-east corner
   { const y = at(49, EAST)[1], [x0, x1] = W.stairs.x, [z0, z1] = W.stairs.z, x = (x0 + x1) / 2, foot = T.at(x, z1) + .02, n = 22, r = (y - foot) / n, d = (z1 - z0) / n; g.set(P('concrete'), EDGE); g.box((lx0 + lx1) / 2, y - .3, (lz0 + lz1) / 2, lx1 - lx0, .29, lz1 - lz0, 1, 0, true); col.box((lx0 + lx1) / 2, y - .3, (lz0 + lz1) / 2, lx1 - lx0, .29, lz1 - lz0);
@@ -96,8 +96,8 @@ function wire() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d')!; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); for (const [a, b, p, q] of [[-4, 28, 36, 68], [28, -4, 68, 36], [-4, 36, 36, -4], [28, 68, 68, 28]]) { g.moveTo(a, b); g.lineTo(p, q); } g.stroke();
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
-/** The red letters in the tower's gable. The name is made up. */
-const NAME = 'PILINGS';
+/** The red letters in the tower's gable. */
+const NAME = 'WHARF';
 function letters() {
   const c = document.createElement('canvas'); c.width = 512; c.height = 176; const g = c.getContext('2d')!; g.fillStyle = '#17090a'; g.fillRect(0, 0, 512, 176); g.font = '900 128px "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ff2f2a'; g.shadowColor = '#ff2f2a'; g.shadowBlur = 16; g.fillText(NAME, 256, 94, 476);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
