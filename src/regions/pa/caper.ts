@@ -19,7 +19,7 @@ const PROUD = { x: STAND.x + 1.6, z: STAND.z + .6 };
 export interface Clue { x: number; z: number; n: string; t: string[] }
 export const CLUES: Clue[] = [
   { x: 139, z: -166, n: 'Hollywood Beach', t: ['*|Gold flecks in the sand, still shiny. Boot prints next to them, heading west.', 'me|Somebody carried it this way. Somebody with big feet.'] },
-  { x: -89, z: -237, n: 'Ferry Landing', t: ['*|More gold flecks, and a crumpled receipt: one tin of metal polish, two soft cloths, one maple bar.', 'me|What kind of thief buys polish?'] },
+  { x: -96, z: -238, n: 'Ferry Landing', t: ['*|More gold flecks, and a crumpled receipt: one tin of metal polish, two soft cloths, one maple bar.', 'me|What kind of thief buys polish?'] },
   { x: -340, z: -362, n: 'Pebble Beach Park', t: ['*|A smear of gold on the curb, tire marks, and a smell of crab bait. A jogger stops to stretch.', 'them|An old blue pickup? Sure. It’s parked down by the marina. He takes it out on the Spit every day.', 'me|Then I’d better have some wheels.'] },
 ];
 /** The pickup's way: from the marina, past the mill and out the sand spit to Sail and Paddle Park. */
@@ -45,7 +45,7 @@ export const nettieSays = (at: At, end = 0) => at === At.Clues ? 'them|Anything 
 export const enum At { New, Clues, Follow, Walt, Home, Done }
 class Caper implements Thing {
   way: Way | null = null; run: { b: Driver; tail: Tail; t: number; warned: string } | null = null;
-  private v: number[] = []; private truck: { g: THREE.Group; free: () => void } | null = null; private spots: THREE.Group[] = []; private pot?: THREE.Group; private box?: HTMLElement; private seen = ''; private called = false; private talking = false; /** Just noticed or lost: it sets off again only once you have been away from it. */ private shy = false;
+  private v: number[] = []; private truck: { g: THREE.Group; free: () => void } | null = null; private spots: THREE.Group[] = []; private pot?: THREE.Group; private box?: HTMLElement; private seen = ''; private called = false; private talking = false; /** What this put in G.trials.run, so that a race's own is left alone. */ private road: typeof G.trials.run | null = null; /** Just noticed or lost: it sets off again only once you have been away from it. */ private shy = false;
   get at(): At { return G.s.stats.caper ?? At.New; }
   private get found() { return G.s.stats.caperSeen ?? 0; }
   /** The clues still out there. */
@@ -112,11 +112,12 @@ class Caper implements Thing {
     if (at === At.Clues) { for (const g of this.spots) if (g.visible) g.children[0].scale.setScalar(1 + Math.sin(G.t * 3) * .12); return; }
     if (at !== At.Follow || !this.truck) return;
     if (!this.run) { const [x, z] = this.way.at(0), d = Math.hypot(p.x - x, p.z - z); if (d > 70) this.shy = false; if (G.veh.cur && !this.shy && !work.run && !races.run && !G.trials.run && d < 45) this.start(); return; }
+    if (races.run) { this.shy = true; this.end(); this.stage(); return; } // a race with others began
     this.follow(this.run, dt);
   }
   private start() {
     this.run = { b: { g: this.truck!.g, s: 0, v: 0, side: 3.4, roll: 0 }, tail: new Tail(), t: 0, warned: '' }; this.seen = ''; this.box!.style.display = ''; if (G.s.waypoint) { G.s.waypoint = null; G.game.reroute(); }
-    const w = this.way!; G.trials.run = { c: { c: { pts: [], near: (x: number, z: number) => w.near(x, z) } }, bots: [] } as never; // keeps traffic off its road, as in a race, without drawing where it is going
+    const w = this.way!; this.road = G.trials.run = { c: { c: { pts: [], near: (x: number, z: number) => w.near(x, z) } }, bots: [] } as never; // keeps traffic off its road, as in a race, without drawing where it is going
     G.ui.toast('There it goes. Stay behind it, but not too close.', 'note', NAME); G.snd.ui('found');
   }
   private follow(R: NonNullable<Caper['run']>, dt: number) {
@@ -127,7 +128,9 @@ class Caper implements Thing {
     const k = R.t < 6 ? '' : d < NEAR ? 'hot' : d > FAR ? 'cold' : ''; if (k && k !== R.warned) G.ui.toast(k === 'hot' ? 'Too close. Drop back.' : 'You’re losing it. Speed up.', 'warn'); R.warned = k;
     const say = `${miles(d)}|${k === 'hot' ? 'Too close' : k === 'cold' ? 'Too far' : 'Not noticed'}`; if (say !== this.seen) { this.seen = say; const [a, c] = say.split('|'); this.box!.replaceChildren(h('small', '', 'Follow the pickup'), h('b', '', a), h('small', '', c)); }
   }
-  private end() { this.run = null; G.trials.run = null; this.box!.style.display = 'none'; }
+  private end() { this.run = null; if (G.trials.run === this.road) G.trials.run = null; this.road = null; this.box!.style.display = 'none'; }
+  /** Went online or came back: the other save has its own place in the story. */
+  swapped() { if (!this.way) return; if (this.run) this.end(); this.shy = this.called = false; this.stage(); }
   marks(): Mark[] {
     if (!this.way || this.at === At.Done) return []; if (this.at === At.Clues) return this.left.map(c => ({ x: c.x, z: c.z, n: `Clue: ${c.n}`, c: COLOR }));
     if (this.run) { const q = this.run.b.g.position; return [{ x: q.x, z: q.z, n: 'The blue pickup', c: COLOR }]; } const n = this.next()!; return [{ x: n.x, z: n.z, n: this.at === At.New ? NAME : n.n, c: COLOR }];

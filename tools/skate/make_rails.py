@@ -186,6 +186,7 @@ def stairs(c, G):
 
 def walls(c, G):
     for w in c.get('w', []):
+        if w['k'] == 'wall' and w['h'] > 3: continue      # the wall behind a yard dug into a hill: nobody gets up there
         if w['k'] == 'wall': top = w['h'] + .08
         elif w['k'] == 'fence' and .5 < w['h'] <= 1.3: top = w['h'] * .95 + .05
         else: continue
@@ -203,7 +204,7 @@ def walls(c, G):
         cut = [[]]
         for p in run:
             if p is None: cut.append([]); continue
-            if p[1] - G.at(p[0], p[2]) < .22: cut.append([]); continue      # the middle way can come down to the ground too
+            if (up := p[1] - G.at(p[0], p[2])) < .22 or up > 1.72 and not wet: cut.append([]); continue      # the middle way can come down to the ground too, and nobody jumps onto a wall as tall as a person
             if cut[-1] and abs(p[1] - cut[-1][-1][1]) > .4: cut.append([])
             cut[-1].append(p)
         for P in cut:
@@ -233,7 +234,10 @@ def benches(c, G):
 def piers(G):
     """The heavy timber along the edge of each pier, and the railing above it."""
     D = json.load(open('src/regions/pa/fleet/decks.json'))
+    for r in json.load(open('src/regions/pa/fleet/citypier.json', encoding='utf8'))['rails']:                     # City Pier's rails do not follow the edge of its decks
+        for up, kind in ((r['curb'] + .075, 'ledge'), (1.155, 'rail')): yield kind, [(x, r['y'] + up, z) for x, z in pts(r['p'])], 0
     for d in D:
+        if d.get('city'): continue
         o = pts(d['p']); top = d['top']
         for up, kind in ((.345, 'ledge'), (1.155, 'rail')):
             run = []

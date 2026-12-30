@@ -120,8 +120,8 @@ export function departures(d: TransitData, stop: number, ms: number, n = 4) {
 
 /** Loads the region's timetable. */
 export async function loadTransit(base: string): Promise<TransitData> { const r = await fetch(base + 'transit.json'); if (!r.ok) throw new Error('Missing game data: transit.json'); return r.json(); }
-/** Short codes in the feed, spelled out for signs. */
-const ALIAS: Record<string, string> = { GWTC: 'Gateway Transit Center', NOHN: 'North Olympic Healthcare Network' };
+/** Short codes in the feed, spelled out for signs, and stops the feed names after a business or a club. */
+const ALIAS: Record<string, string> = { GWTC: 'Gateway Transit Center', NOHN: 'Community Clinic', 'Boys & Girls Club': 'Youth Club', 'Front Street/Farmers': 'Front Street' };
 export const stopName = (n: string) => ALIAS[n] ?? n;
 /** Buses keep right of the route's centre line by LANE metres, so two going opposite ways pass side by side. */
 export const LANE = 1.7;

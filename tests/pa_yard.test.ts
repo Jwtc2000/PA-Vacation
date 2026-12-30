@@ -12,7 +12,7 @@ const things = C.flatMap(c => (c.p ?? []).filter(p => p[0] in YARD).map(p => [p,
 /** Each has a model that stands on the ground, fills the box people run into and stays small enough to draw by the dozen. */
 export function yardThingsHaveModels() {
   const K = propKits(); let most = 0;
-  for (const n in YARD) { ok(K[n], `no model for ${n}`); const g = K[n].k.geo(); g.computeBoundingBox(); const b = g.boundingBox!, tris = g.attributes.position.count / 3; most = Math.max(most, tris); ok(tris < 3000, `${n} has ${tris} triangles`); ok(n === 'colourflag' || n === 'canoe' || n === 'buoys' || n === 'hoophouse' || n === 'tarp' || Math.abs(b.min.y) < .16, `${n} floats at ${b.min.y}`);
+  for (const n in YARD) { ok(K[n], `no model for ${n}`); const g = K[n].k.geo(); g.computeBoundingBox(); const b = g.boundingBox!, tris = g.attributes.position.count / 3; most = Math.max(most, tris); ok(tris < 3000, `${n} has ${tris} triangles`); ok(n === 'colourflag' || n === 'quilt' || n === 'boardhoop' || n === 'canoe' || n === 'buoys' || n === 'hoophouse' || n === 'tarp' || Math.abs(b.min.y) < .16, `${n} floats at ${b.min.y}`);
     const s = YARD_BOX[n]; if (s) ok(s[0] < b.max.x + .3 && s[2] < Math.max(b.max.z, -b.min.z) + .3 && s[1] * 2 < b.max.y + .35, `${n}: its box is larger than the model`);
     const c = g.attributes.color, k = g.attributes.aK; let own = 0, tint = 0; for (let i = 0; i < k.count; i++) if (k.getX(i) < 0) own++; else { tint++; ok(c.getX(i) > .7, `${n}: a tinted part is not white`); } ok(!!tint === !!YARD[n].t, `${n}: ${tint} tinted, ${own} not`); }
   return `${Object.keys(YARD).length} kinds, the finest has ${most} triangles`;

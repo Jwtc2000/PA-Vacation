@@ -6,7 +6,7 @@ import { Bucket } from './validate.js';
 /** Modes, in the order of MODES in src/net/proto.ts. h: top horizontal speed in m/s, up: top climbing speed, air: may stay up without limit. */
 export const CAPS = [
   { n: 'foot', h: 20, up: 30 }, { n: 'board', h: 24, up: 30 }, { n: 'scooter', h: 26, up: 30 }, { n: 'bike', h: 26, up: 30 },
-  { n: 'sit', h: 20, up: 30 }, { n: 'fly', h: 450, up: 450, air: true }, { n: 'glide', h: 90, up: 450, air: true }, { n: 'bus', h: 160, up: 450, air: true },
+  /* also standing or sitting on a train of the Loop, 25 m/s */ { n: 'sit', h: 30, up: 30 }, { n: 'fly', h: 450, up: 450, air: true }, { n: 'glide', h: 90, up: 450, air: true }, { n: 'bus', h: 160, up: 450, air: true },
   { n: 'car', h: 40, up: 30 }, { n: 'transit', h: 40, up: 30 },
   /* PA-Vacation: small planes, 95 m/s in a dive (FASTEST in src/regions/pa/planes/flight.ts) */ { n: 'plane', h: 105, up: 60, air: true },
 ];
@@ -27,9 +27,9 @@ export const SECRET = 35;
 export const FAST = { h: 90, up: 85 };
 
 /** PA-Vacation: the limits on our own maps. Nobody there has ODM gear, the Royale bus or the secret car, so claiming one gives nothing. S.S. does fly people there, at up to 130 m/s
- *  (src/hero/ss.ts). 'glide' is a parachute (src/regions/pa/planes/jumping.ts), which only comes down. 'bus' is what a player hidden by a chess or mog battle sends. */
+ *  (src/hero/ss.ts). 'glide' is a parachute (src/regions/pa/planes/jumping.ts), which only comes down. The quickest car does 67 m/s (150 mph) (src/regions/pa/power.ts). 'bus' is what a player hidden by a chess or mog battle sends. */
 export const TOWN = {
-  caps: CAPS.map(c => c.n === 'fly' ? { ...c, h: 145, up: 75 } : c.n === 'glide' ? { ...c, h: 30, up: 5 } : c.n === 'bus' ? { n: c.n, h: 20, up: 30, still: true } : c),
+  caps: CAPS.map(c => c.n === 'fly' ? { ...c, h: 145, up: 75 } : c.n === 'car' ? { ...c, h: 69 } : c.n === 'glide' ? { ...c, h: 30, up: 5 } : c.n === 'bus' ? { n: c.n, h: 20, up: 30, still: true } : c),
   /** On foot, m/s that can be kept up, and the metres that may be ahead of it: a sled run or a tumble is quicker than any runner, but short. */ pace: 11, ahead: 300,
   /** Fast travel (the car service, "Unstick", coming back from the edge of the map) further than this many metres is a trip. */ trip: 120,
   /** Trips that may follow each other at once, and seconds until one more. */ trips: 4, every: 15,

@@ -11,7 +11,7 @@ import { KINDS, PANEL, yardFence } from './fences';
 import { inside } from './posts';
 
 /** Slowest hit that breaks each kind (m/s), the share of its speed a car keeps for each length broken, and how many pieces that makes. Chain link holds longest. */
-export const GIVE = { board: { v: 4.5, keep: .93, n: 3 }, link: { v: 8, keep: .85, n: 1 }, picket: { v: 3.5, keep: .97, n: 2 } };
+export const GIVE = { board: { v: 4.5, keep: .93, n: 3 }, link: { v: 8, keep: .85, n: 1 }, picket: { v: 3.5, keep: .97, n: 2 }, slat: { v: 4.5, keep: .93, n: 3 }, rail: { v: 4, keep: .95, n: 2 }, lattice: { v: 3, keep: .98, n: 2 }, metal: { v: 6, keep: .9, n: 2 }, topped: { v: 4.5, keep: .93, n: 3 } };
 /** Once a car is breaking through, the rest of what it touches in the next moment gives way far more easily, so that it is not caught halfway by the length beside the gap: slowest speed (m/s) and for how long (s). */
 export const THROUGH = { v: 1.5, t: .8 };
 /** Whether a length gives way to a car at this speed; since: seconds from the last length it broke. */

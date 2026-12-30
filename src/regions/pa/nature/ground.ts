@@ -33,6 +33,8 @@ export function nearTrail(x: number, z: number, r: number) {
 export function along(p: number[], s: number) {
   for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz); if (s <= l || i + 5 >= p.length) { const t = Math.min(1, s / (l || 1)); return { x: p[i] + dx * t, z: p[i + 1] + dz * t, ux: dx / (l || 1), uz: dz / (l || 1) }; } s -= l; } return { x: p[0], z: p[1], ux: 0, uz: 1 };
 }
+/** Places along a hike, evenly spaced from the trailhead to the far end, where friends who walk it together wait for each other. */
+export const rests = (id: string, n: number) => { const h = HIKES.find(q => q.id === id)!; return Array.from({ length: n }, (_, i) => { const q = along(h.p, h.len * i / (n - 1)); return { x: q.x, z: q.z }; }); };
 /** The trails of one square of open country, to be painted on its ground. In town the map has them already. */
 export function paths(cx: number, cz: number, CH = 128): RData[] {
   const x0 = cx * CH - 3, z0 = cz * CH - 3, x1 = x0 + CH + 6, z1 = z0 + CH + 6, out: RData[] = [];

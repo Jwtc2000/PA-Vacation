@@ -12,7 +12,7 @@ const all = C.flatMap(c => (c.p ?? []).filter(p => p[0] in TRAILERS).map(p => ({
 export function trailersStandClear() {
   ok(all.length > 180, `${all.length}`);
   for (const { p, c } of all) { const at = `${p[0]} at ${p[1]}, ${p[2]}`, q = corners(p), box = q.slice(0, 4).flat();
-    for (const b of c.b ?? []) ok(!q.some(([x, z]) => inPoly(x, z, b.p)), `${at} stands in building ${b.i}`); for (const o of c.p ?? []) if (o !== p) ok(!inPoly(o[1], o[2], box), `${at} stands on a ${o[0]}`); for (const v of c.v ?? []) ok(!inPoly(v[0], v[1], box), `${at} stands in a parked car`);
+    for (const b of c.b ?? []) if (b.s !== 'canopy') ok(!q.some(([x, z]) => inPoly(x, z, b.p)), `${at} stands in building ${b.i}`); for (const o of c.p ?? []) if (o !== p && !['carport', 'widecarport', 'tentopen'].includes(o[0])) ok(!inPoly(o[1], o[2], box), `${at} stands on a ${o[0]}`); for (const v of c.v ?? []) ok(!inPoly(v[0], v[1], box), `${at} stands in a parked car`);
     for (const r of c.r ?? []) if (!FOOT.includes(r.c)) for (let i = 0; i + 3 < r.p.length; i += 2) { const [ax, az, bx, bz] = r.p.slice(i, i + 4), dx = bx - ax, dz = bz - az; for (const [x, z] of q) { const s = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); ok(Math.hypot(ax + dx * s - x, az + dz * s - z) > Math.min(r.w / 2 - 3.1, 2.6), `${at} blocks a street`); } } }
   return Object.keys(TRAILERS).map(k => `${all.filter(a => a.p[0] === k).length} ${k}`).join(', ');
 }

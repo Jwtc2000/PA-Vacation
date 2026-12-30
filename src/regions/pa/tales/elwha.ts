@@ -66,6 +66,7 @@ export class Elwha extends Tale {
     if (!this.way.length) { try { this.way = reach((await (await fetch(REGION.data + 'streams.json')).json() as { s: Stream[] }).s); } catch { /* offline: no creek, so nothing to count yet */ } if (this.way.length < 2) { G.ui.toast('The water is too murky just now. Try again in a moment.', 'warn'); return; } }
     const n = 7 + Math.floor(Math.random() * 6), fish = Array.from({ length: n }, (_, i): Fish => { const m = salmon(i); m.visible = false; G.scene.add(m); return { m, at: 3 + (i + Math.random() * .8) / n * SPREAD, side: (Math.random() - .5) * 2.4 }; }); this.count = { t: 0, n, fish }; G.ui.banner('Count the salmon', 'Watch the creek. They swim upstream, away from the harbor.', true);
   }
+  swapped() { if (this.count) this.stop(); super.swapped(); }
   private stop() { for (const f of this.count?.fish ?? []) { f.m.removeFromParent(); } this.count = null; this.hud(); }
   update(dt: number) {
     if (this.at === 2) for (const f of this.flags) if (f.visible) f.children[1].rotation.y = Math.sin(G.t * 2 + f.position.z) * .4; const C = this.count; if (!C || G.game.scene) return;

@@ -7,10 +7,13 @@ import { REGION } from '../../core/region';
 import { dull, fall, Gate, Now, side } from '../../audio/variety';
 import { CARS } from '../../vehicles/models';
 import { U } from '../../world/materials';
+import { from } from '../../settings/captions';
 import type { Stream } from '../../world/streams';
 import { localClock } from './transit';
 import { eagle } from './eagle';
 import { air } from './planes/jump';
+import { onGravel } from './backroads/roads';
+import { dirtRiders } from './backroads/riders';
 import { calls, shipAt, type Ship } from './fleet/sailing';
 import { Auto, Motor, stretches, type Kind, type Marks, type Stretch } from './motor';
 
@@ -34,7 +37,7 @@ export const cruise = (t: number) => 1 - .45 * clamp((t - 2) / 5, 0, 1);
 export const hush = (lying: number, falling: number) => 1 - .55 * clamp(Math.max(lying, falling), 0, 1);
 
 /** Which engine a car has: V8s in the pickups, off-roaders and big old cars, a rattly small one in the old cars, a sporty one, trucks' diesels, and an ordinary one in the rest. */
-const KIND: Record<string, Kind> = { pickup: 'v8', car5: 'v8', lifted: 'v8', car4: 'v8', bokaroo: 'v8', doutrive: 'v8', sedan2: 'v8', van: 'v8', police: 'v8', uwfm: 'v8', sedan: 'old', wagon: 'old', hatch: 'old', compact: 'old', car6: 'old', car1: 'sport', car7: 'sport' };
+const KIND: Record<string, Kind> = { pickup: 'v8', car5: 'v8', lifted: 'v8', car4: 'v8', bokaroo: 'v8', doutrive: 'v8', sedan2: 'v8', van: 'v8', police: 'v8', uwfm: 'v8', sedan: 'old', wagon: 'old', hatch: 'old', compact: 'old', car6: 'old', car1: 'sport', car7: 'sport', dirtbike: 'sport' };
 export const kindOf = (type: string, len: number): Kind => len > 6 || /truck|bus$|ambulance|fireengine|flatbed|delivery/.test(type) ? 'truck' : KIND[type] ?? 'car';
 /** How fast each engine turns where an ordinary one turns at rpm. */
 export const turns: Record<Kind, (rpm: number) => number> = { car: r => r, old: r => 1090 + (r - 800) * .78, sport: r => 1000 + (r - 800) * 1.2, v8: r => 760 + (r - 800) * .55, truck: r => 720 + (r - 800) * .42 };
@@ -59,7 +62,7 @@ export class PaSounds {
   /** Plays one take somewhere in the world: quieter, duller and to one side as it should be from here. ref is how far it carries at full loudness. */
   at(n: string, x: number, z: number, v = 1, ref = 12, far = 160, rate = 1, vary = .06, bus = 'sfx') {
     const p = G.player.p, D = Math.hypot(x - p.x, z - p.z), k = v * fall(D, ref, far) * (bus === 'amb' ? CALL : 1); if (k < .004) return false; const c = this.d.ctx, f = c.createBiquadFilter(), o = c.createStereoPanner(); f.type = 'lowpass'; f.frequency.value = dull(D); o.pan.value = side(x - p.x, z - p.z, this.facing());
-    f.connect(o); o.connect(this.d.bus(bus)); const s = this.d.smp(n, k * (.85 + Math.random() * .3), f, rate, vary); if (!s) { o.disconnect(); return false; } s.addEventListener('ended', () => { f.disconnect(); o.disconnect(); }); return true;
+    f.connect(o); o.connect(this.d.bus(bus)); const s = from(x, z, () => this.d.smp(n, k * (.85 + Math.random() * .3), f, rate, vary)); if (!s) { o.disconnect(); return false; } s.addEventListener('ended', () => { f.disconnect(); o.disconnect(); }); return true;
   }
   private facing() { const e = G.cam.matrixWorld.elements; return Math.atan2(-e[8], -e[10]); }
   /** Somewhere d0 to d1 metres off, any direction. */
@@ -67,7 +70,7 @@ export class PaSounds {
 
   /** A footfall: the ground decides the takes, left and right differ a little, and walking is much quieter than running. */
   foot(s: string, v: number) {
-    if (s === 'land' || s === 'jump') return false; const p = G.player.p, over = G.world.T.at(p.x, p.z) < G.world.meta.lake && p.y > G.world.meta.lake + .2, n = over ? 'dock' : s === 'hard' ? 'concrete' : s === 'grass' || s === 'dirt' ? s : 'concrete';
+    if (s === 'land' || s === 'jump') return false; const p = G.player.p, over = G.world.T.at(p.x, p.z) < G.world.meta.lake && p.y > G.world.meta.lake + .2, n = over ? 'dock' : onGravel(p.x, p.z) ? 'gravel' : s === 'hard' ? 'concrete' : s === 'grass' || s === 'dirt' ? s : 'concrete';
     const snow = U.uSnow.value > .3 && n !== 'dock' && (s === 'grass' || s === 'dirt' || s === 'hard') /* what sound.ts does in snow, snow.ts */;
     this.foot0 = -this.foot0; const k = v * (.5 + Math.random() * .28), lr = 1 + this.foot0 * .025; if (snow) this.d.smp('step_snow', k * (n === 'concrete' ? .6 : 1), undefined, lr, .07); if (!snow || n === 'concrete') this.d.smp('step_' + n, k * (snow ? .5 : 1), undefined, lr, .07); if (this.sky.cur.wet > .4 && !snow) this.d.smp('step_wet', k * .7 * this.sky.cur.wet, undefined, 1, .1); return true;
   }
@@ -82,7 +85,7 @@ export class PaSounds {
   /** An engine out of the recorded drive, once it is here. */
   private motor(k: Kind, out: AudioNode, tone: number) { const b = this.d.takes('drive_' + k)[0], m = this.marks?.[k]; if (!b || !m) return undefined; return new Motor(this.d.ctx, b, this.runs[k] ??= stretches(m), out, tone); }
   /** Each model runs a little higher or lower than the next. */
-  private pitch(type: string) { let h = 0; for (const c of type) h = (h * 33 + c.charCodeAt(0)) >>> 0; return .93 + h % 7 * .025; }
+  private pitch(type: string) { if (type === 'dirtbike') return 1.7; /* one small cylinder, high and busy */ let h = 0; for (const c of type) h = (h * 33 + c.charCodeAt(0)) >>> 0; return .93 + h % 7 * .025; }
   /** The player's engine: silent until the door has shut and the starter has turned, then quieter the longer it runs at one speed. */
   engine(load: number, loud: number) {
     const type = this.in?.type ?? '', k = kindOf(type, CARS[type]?.len ?? 4.5); if (this.mine && this.mineOf !== type) { this.mine.stop(); this.mine = undefined; } if (!this.mine) { this.mine = this.motor(k, this.d.bus('sfx'), this.pitch(type)); this.mineOf = type; this.box = new Auto(); }
@@ -97,6 +100,7 @@ export class PaSounds {
     const p = G.player.p, cur = this.sky.cur, night = this.sky.night, hr = G.s.hour, ride = G.veh.cur, car = ride?.kind === 'car', cab = car ? .45 : 1, L = (n: string, v: number, rate = 0, ease = .8) => this.d.level(n, v * LAYER, rate, ease), town = townAt(p.x, p.z), wild = 1 - town, soft = hush(U.uSnow.value, cur.snow), dry = cur.rain < .25 && cur.snow < .4 /* birds, owls and crickets sit out snow as they do rain */, day = night < .5, high = clamp((p.y - 200) / 900, 0, 1);
     this.look(dt); const S = this.shore, sea = clamp(1 - S.d / 110, 0, 1) ** 1.4 * clamp(1 - (p.y - 8) / 30, .15, 1), open = S.open; this.gust = clamp(this.gust + (Math.random() - .5) * dt * 1.1 + (.5 - this.gust) * dt * .12, 0, 1); const wind = (.1 + cur.cloud * .22 + sea * .15 + high * .35) * (.45 + this.gust * .9);
     // steady layers
+    { const r = Math.min(1, Math.abs(ride?.speed ?? 0) / 16), on = car && r > .03 && G.player.ground && onGravel(p.x, p.z); this.d.level('gravel', on ? (.18 + r * .82) * (1 - U.uSnow.value * .7) : 0, on ? .72 + r * .5 : 0, .08); }
     L('wind', Math.max(wind * cab, air.rush * 1.3), air.rush ? 1 + air.rush * .35 : 0, air.rush ? .25 : .8); const hard = clamp((cur.rain - .4) / .6, 0, 1); L('rain', hard * .55 * (car ? .8 : 1)); L('drizzle', Math.min(1, cur.rain / .35) * .6 * (1 - hard * .4) * cab); L('puddles', hard * .45 * town * cab);
     L('surf', sea * (open ? .7 : .13) * cab, .94 + this.gust * .1); L('harbour', sea * (open ? .08 : .36) * cab); const busy = hr > 6 && hr < 20 ? 1 : hr > 5 && hr < 23 ? .5 : .15; L('town', town * busy * (.36 - sea * .2) * soft * cab); L('birds', day && dry ? (this.winter ? .1 : .4) * (1 - town * .5) * (1 - high * .5) * cab : 0); L('night', !day && dry && !this.winter ? .25 * cab : 0);
     const n = G.crowd.list.reduce((a, q) => a + (q.on && q.dist < 16 ? 1 : 0), 0); L('crowd', Math.min(.45, Math.max(0, n - 2) * .05) * cab); for (const q of ['city', 'lake', 'fountain']) L(q, 0); L('creek', this.creek() * cab);
@@ -123,12 +127,12 @@ export class PaSounds {
   }
   /** Getting in and out: the latch, the door, then the starter. A car taken out of moving traffic is already running. */
   private door(r: { type: string; speed: number; pos: { x: number; z: number } } | null) {
-    if (r === this.in) return; const was = this.in, big = (CARS[(r ?? was!).type]?.len ?? 0) > 8, bus = (r ?? was!).type === 'bus'; this.in = r; if (r && was && r.type === was.type) return; const o = big ? .85 : 1; if (bus) { this.d.smp('busdoor', .8); if (r) this.inAt = this.t; return; }
+    if (r === this.in) return; const was = this.in, big = (CARS[(r ?? was!).type]?.len ?? 0) > 8, bus = (r ?? was!).type === 'bus'; this.in = r; if (r && was && r.type === was.type) return; if ((r ?? was!).type === 'dirtbike') { if (r) { this.inAt = Math.abs(r.speed) > 1 ? -9 : this.t - .3; this.d.smp('starter', .4, undefined, 1.7, .05); } return; } const o = big ? .85 : 1; if (bus) { this.d.smp('busdoor', .8); if (r) this.inAt = this.t; return; }
     if (r) { const on = Math.abs(r.speed) > 1; this.inAt = on ? -9 : this.t; this.d.smp('cardoor', .8, undefined, o, .05, .05); if (!on) this.d.smp('starter', .7, undefined, big ? .75 : 1, .05, .35); } else { this.d.smp('caropen', .7, undefined, o, .05); this.d.smp('cardoor', .75, undefined, o, .05, .5); }
   }
   /** The nearest cars, trucks and buses, each with its own tires and engine note; and the road under the player's own car. */
   private traffic(dt: number, own: number, cab: number) {
-    if (dt <= 0) return; const p = G.player.p, L: Mover[] = []; for (const c of G.veh.traffic) L.push({ key: c, type: c.type, x: c.p.x, z: c.p.z, heavy: c.type === 'bus' || (CARS[c.type]?.len ?? 0) > 6 }); const B = G.transit.near; for (const b of B) L.push({ key: b.key, type: 'bus', x: b.x, z: b.z, heavy: true });
+    if (dt <= 0) return; const p = G.player.p, L: Mover[] = []; for (const c of G.veh.traffic) L.push({ key: c, type: c.type, x: c.p.x, z: c.p.z, heavy: c.type === 'bus' || (CARS[c.type]?.len ?? 0) > 6 }); const B = G.transit.near; for (const b of B) L.push({ key: b.key, type: 'bus', x: b.x, z: b.z, heavy: true }); for (const r of dirtRiders.list) L.push({ key: r, type: 'dirtbike', x: r.x, z: r.z, heavy: false });
     for (const b of B) { const w = this.doors.get(b.key); if (w !== undefined && w !== b.open && this.gate.ok('doors', this.t, 1.5)) { this.at('busdoor', b.x, b.z, .6, 9, 60); if (!b.open) this.at('airbrake', b.x, b.z, .35, 9, 60); } this.doors.set(b.key, b.open); } if (this.doors.size > 60) this.doors.clear();
     const D = (m: Mover) => Math.hypot(m.x - p.x, m.z - p.z), near = L.filter(m => D(m) < FAR).sort((a, b) => D(a) - D(b)).slice(0, VOICES), yaw = this.facing(), t = this.t;
     if (!this.voices.length) this.voices = Array.from({ length: VOICES }, () => { const c = this.d.ctx, f = c.createBiquadFilter(), g = c.createGain(), o = c.createStereoPanner(); f.type = 'lowpass'; g.gain.value = 0; f.connect(g); g.connect(o); o.connect(this.d.bus('sfx')); return { key: null, x: 0, z: 0, v: 0, seen: 0, f, g, p: o, rate: 1, heavy: false, box: new Auto(), pull: 0 }; });

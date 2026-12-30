@@ -2,7 +2,7 @@
 # Puts a backup back. Run it on your own computer, where the key is, never on the server.
 #   PGHOST=... PGUSER=... PGPASSWORD=... bash restore.sh key.txt 2026-12-24T103000Z-game.sql.gz.age
 # game:   replaces all progress, friends, blocks, reports and closures with the ones in the backup. People who deleted their account since then stay deleted.
-# signin: only for a new, empty Supabase project, and before game: brings back who is who, so a Google or Discord sign-in finds its old account.
+# signin: only for a new, empty Supabase project, and before game: brings back who is who, so a sign-in finds its old account.
 # Everything happens in one step: if anything goes wrong the database is left as it was.
 set -euo pipefail; key=${1:?key file}; file=${2:?backup file}
 export PGPORT="${PGPORT:-5432}" PGDATABASE="${PGDATABASE:-postgres}" PGSSLMODE="${PGSSLMODE:-require}"; : "${PGHOST:?set PGHOST}"

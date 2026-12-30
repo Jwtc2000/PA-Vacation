@@ -10,7 +10,11 @@
 import * as R from './rules.gen.js';
 import { ground } from './ground.js';
 import { EACH, ELSEWHERE, FIRST, GOODS, HERE, LAST, LOOKS, STANDS, TABLES, cleanHome } from './market.js';
+import { SOLO, done, flown, follow, raced } from './trail.js';
 import { Bucket, cut, isObj } from './validate.js';
+import { FIELD as PAINT } from './paint.js';
+import { LOT as BASH } from './bash.js';
+import { BOUNTY, TICKET, TICKETS } from './fares.js';
 
 /** What a browser is sent. `_`, the server's own notes on what was paid when, stays here. */
 const SHOWN = ['money', 'xp', 'wallet', 'firsts', 'owned', 'worn', 'carPaint', 'kennel', 'pet', 'bag', 'found', 'trade', 'stats'];
@@ -26,13 +30,17 @@ const NEAR = 8, MAX = 1e9, SAVE_MS = 10000, DAY_CASH = 'cash';
 const FOLK = ['hazel', 'bram', 'mabel', 'desmond', 'ines', 'winslow', 'greta', 'rufus', 'yolanda', 'clement', 'bea', 'otto', 'priscilla', 'hollis', 'vera', 'teo', 'simone', 'percy', 'noreen', 'jasper'];
 /** The odd things hidden around town (src/regions/pa/eggs/list.ts). */
 const ODD = ['duck', 'knock', 'troll', 'phone', 'gnome', 'serpent', 'tall', 'mail', 'chair', 'bell', 'gull', 'snowman'];
-/** The most that one report of something only the browser saw may bring. cash, xp: each time. day: times a day. cashDay: the same for money alone. gap: seconds between two. once: only ever once. in: the source has a name after the colon, one of these. at: the player has to be there. */
+/** Where the ice rink and the New Year's dip are (src/regions/pa/events/), and how near someone has to be to be paid for them. */
+export const COLD = { ice: [-191.3, -247.5, 60], dip: [151, -173, 60] };
+/** The most that one report of something only the browser saw may bring. cash, xp: each time. day: times a day. cashDay: the same for money alone. allDay: money a day from all its names together. gap: seconds between two. once: only ever once. in: the source has a name after the colon, one of these. at: the player has to be there. */
 export const EARN = {
   caper: { cash: 250, once: true }, dot: { cash: 50, once: true }, hush: { cash: 60, once: true }, light: { cash: 500, once: true }, tale: { cash: 220, once: true, in: ['hogback', 'strongbox', 'elwha'] }, tales: { cash: 400, once: true, if: b => EARN.tale.in.every(t => b._.once['tale:' + t]) },
   egg: { cash: 40, once: true, in: ODD, at: (m, id) => id === 'gull' ? byWater(m) : R.EGG_AT[id].some(q => near(m, ...q)) }, eggs: { cash: 600, once: true, if: b => ODD.every(id => b._.once['egg:' + id]) },
   whole: { cash: 600, once: true, in: ['hikes', 'animals', 'views', 'orcas', 'pools', 'birds', 'fish'], if: (b, id) => id === 'fish' ? R.ALL_FISH.every(f => b.trade.best[f.id]) : id !== 'birds' || Object.keys(R.ROOSTS).every(k => b._.once['bird:' + k]) },
-  bird: { cash: 60, once: true, in: Object.keys(R.ROOSTS), at: (m, id) => R.ROOSTS[id].some(q => near(m, q[0], q[1], 170)) }, ev: { cash: 150, xp: 90, day: 8, cashDay: 4, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow'] }, crow: { cash: 1, day: 60, gap: 40 },
+  bird: { cash: 60, once: true, in: Object.keys(R.ROOSTS), at: (m, id) => R.ROOSTS[id].some(q => near(m, q[0], q[1], 170)) }, ev: { cash: 150, xp: 90, day: 8, cashDay: 7, allDay: 16, gap: 5, in: ['crab', 'fourth', 'salmon', 'snow', 'fair'] }, cold: { cash: 60, xp: 75, day: 6, cashDay: 3, gap: 5, in: Object.keys(COLD), at: (m, id) => near(m, ...COLD[id]) }, crow: { cash: 1, day: 60, gap: 40 }, paint: { cash: 60, xp: 60, day: 12, gap: 100, at: m => near(m, PAINT.x, PAINT.z, 90) },
   guide: { cash: 75, xp: 35, day: 60 }, gull: { xp: 15, day: 12, gap: 60 }, folk: { xp: 10, day: 1, in: FOLK }, present: { cash: 60, once: true, in: FOLK, if: (b, id) => (b._.folk?.[id] ?? 0) >= 4 }, other: { cash: 40, xp: 40, day: 10, gap: 5 },
+  bash: { xp: 60, day: 24, gap: 5, at: m => near(m, BASH.x, BASH.z, 60) }, // the van bash (src/regions/pa/bash/): it costs money and pays none
+  getaway: { xp: 30, day: 10, gap: 60 }, // shaking off the police (src/regions/pa/police/papd.ts)
 };
 /** The same for things paid from the tables of first and later times (XP and PAY in econ.data.ts). What is not here belongs to the campus and pays nothing. */
 const REWARD = { place: { day: 80 }, trick: { day: 400 }, race: { day: 30, gap: 40 }, raceWin: { day: 30, gap: 40 }, job: { day: 60, gap: 15 }, chessWin: { day: 8, gap: 60 }, chessDraw: { day: 8, gap: 60 }, chessLoss: { day: 8, gap: 30 }, mogWin: { day: 8, gap: 60 }, mogLoss: { day: 8, gap: 30 }, help: { day: 10, gap: 20 } };
@@ -83,7 +91,7 @@ const byWater = m => { const p = at(m), g = ground('pa'); return !!p && [12, 28,
 const DRIVING = 8, HOW = { 0: 'foot', 1: 'ride', 2: 'ride', 3: 'ride', 8: 'drive' }, went = m => m.went ??= { foot: 0, ride: 0, drive: 0, all: 0, from: {} };
 /** Counts the metres of an accepted movement. Called before m.state becomes q. */
 /** The mode of somebody under a parachute. */ const GLIDE = 6;
-export function moved(m, q) { if (q[16] === GLIDE) m.glided = Date.now(); const p = at(m); if (!p) return; const d = Math.hypot(q.readFloatLE(0) - p[0], q.readFloatLE(8) - p[1]), w = went(m), k = HOW[q[16]]; if (d > 60) return; w.all += d; if (k) w[k] += d; }
+export function moved(m, q) { follow(m, q); if (q[16] === GLIDE) m.glided = Date.now(); const p = at(m); if (!p) return; const d = Math.hypot(q.readFloatLE(0) - p[0], q.readFloatLE(8) - p[1]), w = went(m), k = HOW[q[16]]; if (d > 60) return; w.all += d; if (k) w[k] += d; }
 /** Metres since this was last asked for k. */
 const since = (m, k) => { const w = went(m), d = w.all - (w.from[k] ?? 0); w.from[k] = w.all; return d; };
 /** Named places of a map, from its own data: name to spots. Null when the data is not there. */
@@ -185,22 +193,26 @@ const ANY = {
     const k = d.k, id = text(d.id), q = typeof k === 'string' && Object.hasOwn(REWARD, k) && REWARD[k]; if (!q || id !== d.id) return no('no'); const key = `${k}:${id}`, one = !b.firsts.includes(key);
     if (k === 'place') { if (!one) return; if (!id.startsWith('store-')) { const P = spots(c.region); if (P && !P.get(id)?.some(p => near(m, p.x, p.z, 60))) return no('far'); } else if (b.firsts.filter(f => f.startsWith('place:store-')).length > 40) return no('no'); }
     if (k === 'trick' && one && b.firsts.filter(f => f.startsWith('trick:')).length >= 120) return no('no');
-    if (k === 'race' || k === 'raceWin') { const r = R.RACES.find(e => 'trial:' + e.id === id), p = r?.via.at(-1); if (!r || !near(m, p[0], p[1], r.cut[1] + 80) || since(m, 'race') < 1200) return no('far'); }
+    if (k === 'race' || k === 'raceWin') { const r = R.RACES.find(e => 'trial:' + e.id === id), p = r?.via.at(-1); if (!r || !near(m, p[0], p[1], r.cut[1] + 80) || !raced(m, r.id)) return no('far'); }
     if (k === 'job') { const g = id.replace(/^pa:/, ''); if (b._.job === g) b._.job = ''; else if (!one || g !== 'caper' && g !== 'light' && g !== 'guide' /* the tour with Dot */ && !EARN.tale.in.some(t => g === 'tale:' + t)) return no('no'); }
-    if (!may(b, k === 'raceWin' ? 'race' : k, q, now)) return no('slow'); if (k === 'raceWin') b._.won = id.slice(6); first(b, key); const i = one ? 0 : 1; cash(b, R.PAY[k]?.[i] ?? 0, d.w || k, now); xp(b, R.XP[k][i]);
+    if (!may(b, k === 'raceWin' ? 'race' : k, q, now)) return no('slow'); if (k === 'race' || k === 'raceWin') raced(m, id.slice(6), true); if (k === 'raceWin') b._.won = id.slice(6); first(b, key); const i = one ? 0 : 1; cash(b, R.PAY[k]?.[i] ?? 0, d.w || k, now); xp(b, R.XP[k][i]);
   },
   earn(b, m, d, now, c) {
     const s = text(d.s, 80), i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), id = i < 0 ? '' : s.slice(i + 1), money = d.d !== undefined; if (money ? !int(d.d, 1, MAX) : !int(d.x, 1, MAX)) return no('bad'); const take = n => { if (money) cash(b, Math.min(d.d, n), d.w, now); else xp(b, Math.min(d.x, n)); };
     if (k === 'gull' && money) { const n = b._.gull ?? 0; b._.gull = 0; return n ? take(n) : no('no'); }
-    if (k === 'gig') { const g = R.GIGS.find(q => q.id === (id === 'first' ? 'pizza' : id)) /* the first delivery is a pizza too */, km = since(m, 'gig') / 1000; if (!g || !money) return no('no'); const due = c.crews?.wage(m.pid, id) ?? 0; /* done with others: the server kept count itself */ if (!due && km < .05 || !may(b, 'gig', { day: 60, gap: 20 }, now)) return no('far'); b._.job = id; if (due) return take(due); return take(Math.round(1.6 * (g.each * (id === 'beach' ? 10 : 6) + g.km * Math.min(km * 1.3 + .3, 14)))); }
-    if (k === 'air') { /* a flying job: paid at its last stop, to somebody who covered most of the way */ const g = R.AIR.find(q => q.id === id), end = g?.legs.at(-1), km = since(m, 'air'), due = g && money ? c.crews?.wage(m.pid, id) ?? 0 : 0; /* done with others: the server kept count itself */ if (due) { if (!may(b, 'air', { day: 20 }, now)) return no('slow'); b._.job = s; return take(due); } if (!g || !money || !near(m, end.x, end.z, 1500) || km < R.airKm(g) * 700 || !may(b, 'air', { day: 20, gap: 90 }, now)) return no('far'); b._.job = s; return take(Math.round(g.pay * 1.6)); }
+    if (k === 'gig') { /* an odd job: with others the server kept count itself, and alone it saw the stops being made (trail.js) */
+      const g = Object.hasOwn(SOLO, id) && SOLO[id]; if (!g || !money) return no('no'); const due = c.crews?.wage(m.pid, id) ?? 0, km = done(m, id) / 1000; if (!due && !km) return no('far'); if (!may(b, 'gig', { day: 60, gap: due ? 0 : 20 }, now)) return no('slow'); done(m, id, true);
+      b._.job = id; return take(due || Math.round(1.6 * (g.job.each * g.n + g.job.km * Math.min(km * 1.3 + .3, 14))));
+    }
+    if (k === 'hike') { /* a hike with friends: the server saw everyone walk it */ const due = money ? c.crews?.wage(m.pid, id) ?? 0 : 0; if (!due || !may(b, 'hike', { day: 8 }, now)) return no('far'); return take(due); }
+    if (k === 'air') { /* a flying job: paid at its last stop, to somebody who covered most of the way */ const g = R.AIR.find(q => q.id === id), end = g?.legs.at(-1), km = since(m, 'air'), due = g && money ? c.crews?.wage(m.pid, id) ?? 0 : 0; /* done with others: the server kept count itself */ if (due) { flown(m, id, true); if (!may(b, 'air', { day: 20 }, now)) return no('slow'); b._.job = s; return take(due); } if (!g || !money || !near(m, end.x, end.z, 1500) || km < R.airKm(g) * 700 || !flown(m, id) || !may(b, 'air', { day: 20, gap: 90 }, now)) return no('far'); flown(m, id, true); b._.job = s; return take(Math.round(g.pay * 1.6)); }
     if (k === 'jump') { /* a parachute jump that ended on a target, by somebody who was under a canopy just before */ const t = R.JUMPS.find(q => q.id === id); if (!t || !near(m, t.x, t.z, R.JUMP_RINGS.at(-1).r + 15) || !(now - m.glided < 30000)) return no('far'); if (!may(b, money ? 'jump$' : 'jump', { day: 12, gap: 40 }, now)) return no('slow'); return take(R.JUMP_RINGS[0][money ? 'cash' : 'xp']); }
     if (k === 'race') { if (!money || b._.won !== id) return no('no'); b._.won = ''; return take(120); }
     if (k === 'guide') {
       const h = R.HIKES.find(q => q.n === id), f = money ? 'guide$' : 'guide'; if (h) { let n = Infinity; const p = at(m); if (p) for (let j = 0; j < h.p.length; j += 2) n = Math.min(n, Math.hypot(h.p[j] - p[0], h.p[j + 1] - p[1])); if (n > 80) return no('far'); const one = may(b, `${f}:${id}`, { once: true }, now); if (!one && !may(b, `${f}:${id}`, { day: 1 }, now)) return no('slow'); take(money ? one ? R.hikePay(h) : Math.round(R.hikePay(h) / 4) : one ? 40 : 10); }
       else { const left = 900 - (b._.n[DAY_CASH] ?? 0); if (money && left <= 0 || !may(b, f, EARN.guide, now)) return no('slow'); const n = money ? Math.min(EARN.guide.cash, left) : EARN.guide.xp; if (money) b._.n[DAY_CASH] = (b._.n[DAY_CASH] ?? 0) + Math.min(d.d, n); take(n); } if (!money) did(b, 'wild', 1, now); return;
     }
-    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b, id)) return no('no'); if (q.at && !q.at(m, id)) return no('far'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now)) return no('slow'); take(max); if (k === 'folk') give(b._.folk ??= {}, id, 1); // a present comes only after talks on four days
+    const q = Object.hasOwn(EARN, k) && k !== 'guide' ? EARN[k] : EARN.other, max = money ? q.cash : q.xp, key = `${q === EARN.other ? 'other' : s}${money ? '$' : ''}`; if (!max || q.in && !q.in.includes(id) || q.if && !q.if(b, id)) return no('no'); if (q.at && !q.at(m, id)) return no('far'); if (!may(b, q.once ? s : key, money && q.cashDay ? { ...q, day: q.cashDay } : q, now) || money && q.allDay && !may(b, `${k}:all$`, { day: q.allDay }, now)) return no('slow'); take(max); if (k === 'folk') give(b._.folk ??= {}, id, 1); // a present comes only after talks on four days
   },
   /** Things worth nothing by themselves. */
   note(b, m, d) {
@@ -238,12 +250,23 @@ export class Books {
   act(m, c, d) {
     const r = m.book, b = r?.d; if (!b || !isObj(d) || typeof d.t !== 'string') return no(b ? 'bad' : 'off'); const f = Object.hasOwn(ANY, d.t) ? ANY[d.t] : c.region === 'pa' && Object.hasOwn(PA, d.t) ? PA[d.t] : null; if (!f) return no('no'); const now = Date.now(); m.activeAt = now;
     turn(b, now); const S = b.trade.shop, was = !!S.open, slot = S.open && c.market?.tables.get(m.pid)?.slot; const got = sold(b, now, slot && near(m, ...TABLES[slot], 7) ? R.TEND : 1); const a = f(b, m, d, now, c) ?? { ok: true }; if (a.ok && SOON.has(d.t)) r.soon = true; if (d.t === 'tick') a.r = { ...got, over: was && !S.open };
-    if (c.region === 'pa') { const h = b.trade.home; let ch = this.table(m, c, b); if (a.ok && (d.t === 'home' || d.t === 'rent') && h) ch = c.market.home(m.pid, h) || ch; if (ch) c.sendMarket(); } this.tell(r); return a;
+    if (c.region === 'pa') { const h = b.trade.home; let ch = this.table(m, c, b); if (a.ok && (d.t === 'home' || d.t === 'rent' || d.t === 'own') && h) ch = c.market.home(m.pid, h) || ch; if (ch) c.sendMarket(); } this.tell(r); return a;
+  }
+  /** An officer caught a speeder (server/duty.js). The speeder pays the ticket, or what they have, for the first few of a day; after that it is a warning. The money goes to nobody. The town pays the officer the same for every stop, a warning too, up to 40 a day, so nothing is gained by ticketing a friend. */
+  fine(o, p) {
+    const x = o?.book, y = p?.book, a = x?.d, b = y?.d, now = Date.now(); let paid = 0, got = 0; if (!b || x === y) return { paid, got }; turn(b, now); if (may(b, 'ticket', { day: TICKETS }, now)) { paid = Math.min(b.money, TICKET); if (paid) { cash(b, -paid, 'Speeding ticket', now); y.soon = true; this.tell(y); } }
+    if (a) { turn(a, now); if (may(a, 'police', { day: 40 }, now)) { got = BOUNTY; cash(a, got, 'PAPD pay', now); xp(a, 20); x.soon = true; this.tell(x); } } return { paid, got };
   }
   /** m buys one piece from o's table: the money and the thing change hands together or not at all. */
   deal(m, o, k, p) {
     const x = m.book, y = o.book, a = x?.d, b = y?.d, now = Date.now(); if (!a || !b || x === y) return no('gone'); const S = b.trade.shop, q = S.open && S.items.find(i => i.k === k); if (!q || q.n < 1) return no('out'); if (q.p !== p) return no('price'); const day = dayOf(now), mine = `${x.key}>${y.key}:${k}`; if (this.boughtOn !== day) { this.boughtOn = day; this.bought.clear(); } const had = this.bought.get(mine) ?? 0; if (had >= EACH) return no('many'); if (!pay(a, p, `${GOODS[k].n} from The ${FIRST[S.name[0]]} ${LAST[S.name[1]]}`, now)) return no('poor');
     this.bought.set(mine, had + 1); x.soon = y.soon = true; q.n--; S.sold++; S.all++; S.took += p; S.sum += p; R.line(S, now, k, 1, p, 1); cash(b, p, `${GOODS[k].n}, sold to another player`, now); give(GOODS[k].home ? a.trade.have : a.trade.store, k, 1); this.tell(x); this.tell(y); return { ok: true, k, p };
+  }
+
+  /** A taxi ride ended (server/duty.js). The passenger pays as much of the fare as they have, the town the rest and the tip; past 60 rides a day, the town adds nothing. Nobody pays a driver who has left. d: the driver, p: the passenger, or undefined for somebody from town. */
+  fare(d, p, sum, tip) {
+    const x = d?.book, y = p?.book, a = x?.d, b = y?.d, now = Date.now(); if (sum <= 0 || !a || x === y) return { paid: 0, got: 0 }; const paid = b ? Math.min(b.money, sum) : 0; if (paid) { cash(b, -paid, 'Taxi ride', now); y.soon = true; this.tell(y); }
+    turn(a, now); const town = may(a, 'taxi', { day: 60 }, now), got = paid + (town ? sum - paid + tip : 0); cash(a, got, 'Taxi fare', now); if (town) xp(a, 20); x.soon = true; this.tell(x); return { paid, got };
   }
 
   /** Once a second: time at a get-together, players who have gone, saving, and records that could not be read. */

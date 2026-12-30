@@ -14,3 +14,5 @@ export function coloursArePaint() {
 }
 /** The photos are credited where the game shows its credits. */
 export function photosAreCredited() { for (const f of ['NOTICE.md', 'docs/assets.json', 'public/assets/credits.json']) { const s = fs.readFileSync(f, 'utf8'); ok(s.includes('mapillary.com') && s.includes('CC BY-SA 4.0'), f); } }
+/** Mapillary's terms (section 11) ask for its logo with a link home: on the full map and on the credits page. */
+export function mapillaryLogoIsShown() { const r = (f: string) => fs.readFileSync(f, 'utf8'), s = r('src/pa/mapcredit.ts'); ok(r('public/assets/pa/mapillary.svg').startsWith('<svg'), 'no logo'); ok(s.includes("'https://www.mapillary.com/'") && s.includes("'assets/pa/mapillary.svg'"), 'no link or logo'); ok(r('src/ui/map.ts').includes("onMap(h('div', 'credit'"), 'not on the map'); ok(r('src/ui/menu.ts').includes('rows.push(...creditRow())'), 'not on the credits page'); }

@@ -41,7 +41,7 @@ export function pavement(g: NavGraph, x: number, z: number) {
 export function spots(c: { x: number; z: number; rot: number }, len: number) { const e = Math.max(0, len / 2 - 2.4), n = Math.ceil(e / 2), o: { x: number; z: number }[] = []; for (let i = -n; i <= n; i++) { const m = n ? e * i / n : 0; o.push({ x: c.x + Math.sin(c.rot) * m, z: c.z + Math.cos(c.rot) * m }); } return o; }
 
 const SAYS = ['Hey! That is my car!', 'I just had it washed!', 'My groceries are in there!', 'Fine. It pulls to the left.', 'Not again.', 'I had four payments left!', 'You could have asked!', 'Watch the clutch!', 'Hey! I have a ferry to catch!', 'The heater is stuck on. Good luck.'];
-const SAY: Record<string, string[]> = { police: ['That is a police car!', 'Dispatch? You will not believe this.', 'You are in so much trouble.'], ambulance: ['We need that!', 'Bring it back with gas in it!'], foodtruck: ['The ice cream will melt!'], pizzatruck: ['Those pizzas are for table nine!'], logtruck: ['That load is going to the port!', 'It does not stop like a car!'], schoolbus: ['No standing while the bus is moving!'], garbagetruck: ['It is only Tuesday\'s trash!'], flatbed: ['Who is going to tow the tow truck?'], fireengine: ['That is for fires!'], bus: ['This is not your stop!', 'I have a schedule to keep!'] };
+const SAY: Record<string, string[]> = { police: ['That is a police car!', 'Dispatch? You will not believe this.', 'You are in so much trouble.'], ambulance: ['We need that!', 'Bring it back with gas in it!'], foodtruck: ['The ice cream will melt!'], pizzatruck: ['Those pizzas are for table nine!'], logtruck: ['That load is going to the port!', 'It does not stop like a car!'], schoolbus: ['No standing while the bus is moving!'], garbagetruck: ['It is only Tuesday\'s trash!'], taxi: ['The meter is still running!', 'Dispatch, I am walking home.', 'Tell the radio I quit!', 'Five stars? Not for you.'], flatbed: ['Who is going to tow the tow truck?'], fireengine: ['That is for fires!'], bus: ['This is not your stop!', 'I have a schedule to keep!'] };
 const keyOf = (x: number, z: number) => Math.floor(x / 128) + '_' + Math.floor(z / 128);
 const pick = <T>(l: T[]) => l[(Math.random() * l.length) | 0];
 
@@ -58,6 +58,8 @@ export class Commandeer {
     for (const q of this.h.traffic) { if (q.v > ROLLING || Math.abs(q.p.y - p.y) > 2.2 || q.loose && Math.hypot(q.loose.vx, q.loose.vz) > ROLLING) continue; const s = CARS[q.type], d = gap(p.x, p.z, { x: q.p.x, z: q.p.z, yaw: q.yaw }, s.len, s.w); if (d < best) { best = d; c = q; } }
     if (!c) return has; const q = c; return { label: `Commandeer the ${CARS[q.type].name}`, go: () => this.take(q) };
   }
+  /** Takes a car off the road, for a patrol car that joins a chase (police/papd.ts). */
+  off(c: Moving) { this.h.remove(c); }
   private wary = new WeakMap<Moving, number>();
   /** Should this car stay put? True for a while after it stopped for the player on foot, as long as they stay close to it. */
   waits(c: Moving, dt: number) {

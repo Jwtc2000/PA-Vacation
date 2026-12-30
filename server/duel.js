@@ -23,7 +23,7 @@ export class Duels {
   }
   ask(m, d) {
     const to = typeof d.to === 'string' ? this.c.members.get(d.to) : null, now = Date.now();
-    if (this.c.mode !== 'hang' || !GAMES.includes(d.game)) return { ok: false, err: 'mode' };
+    if (this.c.mode === 'royale' || !GAMES.includes(d.game)) return { ok: false, err: 'mode' };
     if (!to || !to.socket || to === m) return { ok: false, err: 'none' };
     if (!this.free(m.pid) || !this.free(to.pid)) return { ok: false, err: 'busy' };
     if (now - (this.last.get(m.pid) ?? 0) < 2500) return { ok: false, err: 'slow' };

@@ -10,6 +10,7 @@ from shapely.strtree import STRtree
 sys.path.insert(0, 'tools')
 hsh = lambda i: int(hashlib.md5(str(i).encode()).hexdigest()[:8], 16); g = types.ModuleType('geo'); g.hsh = hsh; sys.modules['geo'] = g   # the real one opens the lidar, which is not needed here
 from trades import CIVIC, LAST, name, trade
+from shared_lists import save
 
 O, RAW, ROOM = 'public/data-pa', 'data/raw-pa/', 836      # signs the sheet holds (materials.ts), less a few
 HOUSE = ['#8fa0a6', '#c9c3b2', '#6d7f72', '#b9a488', '#7a5f52', '#dcd8cc', '#556573', '#a77b5d', '#8a8f7d', '#e3dccb', '#4d5a55', '#b0b7b5', '#7d8ea3', '#c2b280']   # as in refine_buildings.py
@@ -21,6 +22,7 @@ LAND = {15: 'mobile home', 16: 'motel', 17: 'group home', 43: 'airport', 46: 'pa
         61: 'office', 62: 'personal services', 63: 'business services', 64: 'repair shop', 65: 'professional office', 66: 'contractor', 67: 'public building', 68: 'school', 69: 'services', 71: 'museum', 72: 'hall', 73: 'amusements', 74: 'recreation', 75: 'camp', 76: 'park building', 86: 'farm building'}
 CITY = {'Garage': 'garage', 'Carport': 'garage', 'Storage': 'shed', 'Residence': 'home', 'Mobile': 'mobile home', '2plex': 'duplex', '3plex': 'apartments', '4plex': 'apartments', 'Mplex': 'apartments', 'Condo': 'apartments', 'Church': 'church', 'Commercial': 'commercial'}
 SCHOOL = {'elementary_school': 'school', 'middle_school': 'school', 'high_school': 'school', 'college_university': 'college', 'campus_building': 'college'}; CARE = {'hospital': 'hospital'}
+PLAIN = (2648, 3130, 3132, 4314)      # a business is listed here, but the street photos show a plain house without a sign
 AT_HOME = {'home_service', 'building_or_construction_service', 'design_service', 'private_lodging', 'bed_and_breakfast', 'family_service', 'event_or_party_service', 'farm', 'technical_service', 'media_service', 'b2b_service'}
 OUT = {'cafe', 'coffee_shop', 'restaurant', 'casual_eatery', 'fast_food_restaurant', 'bar', 'brewery', 'automotive_service', 'vehicle_service', 'museum', 'christian_place_of_worship', 'gym', *CIVIC}     # businesses that are more than somebody's front room
 ring = lambda p: list(zip(p[::2], p[1::2]))
@@ -78,7 +80,7 @@ def main():
     for k, b in enumerate(B):
         A, u, t, s, pit = P[k].area, use[k], town.get(k), b['s'], b['r']['t'] == 'g'; homely = u in HOME | FEW | MANY | {15}
         shops = [q for q in who[k] if trade(q) and q['c'] not in AT_HOME]
-        if u in HOME | FEW and s not in ('stone', 'canopy', 'firehall') and not any(q['c'] in OUT for q in who[k]) and (t in ('home', 'mobile home', 'duplex') or s in ('house', 'shed')):
+        if b['i'] in PLAIN or u in HOME | FEW and s not in ('stone', 'canopy', 'firehall') and not any(q['c'] in OUT for q in who[k]) and (t in ('home', 'mobile home', 'duplex') or s in ('house', 'shed')):
             if signed[k]: quiet.add(b['i']); n['sign taken off a home'] += 1
             shops = []
         kinds = set()
@@ -147,8 +149,8 @@ def main():
         if not w: n['no wall for sign'] += 1; continue
         p = dict(n=name(q, seen, real), k='trade', b=B[k]['i'], x=w[0], z=w[1], nx=w[2], nz=w[3], uw=0, lu=1); pois.append(p); have[k].append(p); n['new signs'] += 1
     for f, c in C.items(): json.dump(c, open(f, 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    json.dump(pois, open(O + '/pois.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
-    json.dump({k: sorted(v) for k, v in sorted(use_of.items())}, open(O + '/uses.json', 'w', encoding='utf8'), separators=(',', ':'), ensure_ascii=False)
+    save(O + '/pois.json', pois)
+    save(O + '/uses.json', {k: sorted(v) for k, v in sorted(use_of.items())})
     print('styles', dict(before), '->', dict(collections.Counter(b['s'] for b in B))); print('signs', len(old), '->', len(pois)); print('types', len(use_of), {k: len(v) for k, v in sorted(use_of.items(), key=lambda t: -len(t[1]))})
     for k, v in sorted(n.items()): print('  ', k, v)
 

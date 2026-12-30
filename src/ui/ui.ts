@@ -1,5 +1,8 @@
 /** Everything drawn over the world: HUD, dialogue, windows and the photo frame. */
+import { captions } from '../settings/captions';
 import { planes } from '../regions/pa/planes/flying';
+import { riders } from '../regions/pa/planes/riders';
+import { lesson } from '../regions/pa/skate/lesson';
 import { REGION } from '../core/region';
 import { usd } from '../game/econ';
 import * as THREE from 'three';
@@ -25,7 +28,7 @@ interface Modal { kind: string; el: HTMLElement; onClose?: () => void; esc?: () 
 const PAUSES = new Set(['pause', 'map', 'settings', 'wardrobe', 'title', 'people', 'wait']);
 
 /** Bottom middle texts, lowest first: the action prompt, then captions, tips, banners and big words. */
-const DOCK: Record<string, number> = { prm: 1, ttncap: 2, ttntip: 3, low: 4, roybig: 5, roywin: 6 };
+const DOCK: Record<string, number> = { prm: 1, ttncap: 2, ttntip: 3, heard: 3, low: 4, roybig: 5, roywin: 6 };
 export class UI {
   get window() { return this.stack.at(-1); } onPad(f: (dt: number) => void) { const m = this.stack.at(-1); if (m) m.pad = f; }
   root = document.querySelector<HTMLElement>('#ui')!; private bot = h('div', 'bstack');
@@ -57,7 +60,9 @@ export class UI {
   dropTop() { const m = this.stack.at(-1); if (m) this.drop(m); }
   closeAll() { while (this.stack.length) this.drop(this.stack.at(-1)!); }
   show(on: boolean) { this.hud.classList.toggle('off', !on); if (on) { this.soc.head(); this.ht = 0; } }
-  paper(kind: string, title: string, small = false, onClose?: () => void) { const m = this.modal(kind, onClose), p = h('div', 'paper' + (small ? ' s' : '')), hd = h('header'), b = h('div', 'bd'), x = h('button', 'x', 'Close'); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', title); x.onclick = () => this.escape(); hd.append(h('h2', '', title), x); p.append(hd, b); m.append(p); G.snd.ui('open'); return { m, p, hd, b }; }
+  /** The home screen hides the world completely, so there is no need to draw it. */
+  covered = false;
+  paper(kind: string, title: string, small = false, onClose?: () => void) { const m = this.modal(kind, onClose), p = h('div', 'paper' + (small ? ' s' : '')), hd = h('header'), b = h('div', 'bd'), x = h('button', 'x', 'Back '); x.append(h('kbd', '', 'Esc')); p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', title); x.onclick = () => this.escape(); hd.append(h('h2', '', title)); if (G.playing) { const w = h('div', 'whoami'); w.append(h('b', '', G.s.name), h('span', '', `${DAYS[G.s.day % 7]} ${this.clock()}`), h('span', '', usd(G.s.money))); hd.append(w); } hd.append(x); p.append(hd, b); m.append(p); G.snd.ui('open'); return { m, p, hd, b }; }
   /** Shrinks the open window when a small screen cannot hold it, because nothing here scrolls. */
   private fit() { const p = this.stack.at(-1)?.el.querySelector<HTMLElement>('.paper'), b = p?.querySelector<HTMLElement>('.bd'); if (!p || !b) return; const z = +(p.style.zoom || 1), over = b.scrollHeight - b.clientHeight; const least = G.input.mode === 'touch' ? .8 : .45; /* a finger can scroll the rest (src/controls/controls.css), and needs buttons big enough to hit */ if (over > 2 && z > least) { const n = Math.max(least, z * Math.min(.97, p.clientHeight / (p.clientHeight + over))); p.style.zoom = String(n); p.style.maxHeight = `${90 / n}vh`; /* zoom shrinks this too, and then the window would never fit */ } }
 
@@ -119,19 +124,19 @@ export class UI {
     const I = G.input, s = G.s, P = G.player; if (G.playing) {
       const m = this.stack.at(-1); if (m) { /* the controller moves through windows in src/controls/pad.ts */ }
       else if (this.photoMode) { this.zoom = clamp(this.zoom + I.wheel * 5 + (I.pad.lt - I.pad.rt) * dt * 40, 14, 75); if (I.click || I.consume('use') || I.consume('jump')) this.shoot(); if (I.consume('photo') || I.consume('cancel')) this.photo(false); }
-      else if (!G.game.scene) { if (I.consume('phone')) this.phone(); else if (I.consume('map')) this.map(); else if (I.consume('photo')) this.photo(true); else if (I.consume('cancel')) this.pause(); else if (I.consume('people')) this.soc.people(); else if (I.consume('chat')) this.soc.write(); else if (I.consume('emote')) this.soc.wheel(); }
-      if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast(`Voice chat works once you share a ${WORDS.one} with someone.`); } this.soc.tick(dt);
+      else if (!G.game.scene) { if (I.consume('phone')) this.phone(); else if (I.consume('map')) this.map(); else if (I.consume('photo')) this.photo(true); else if (I.consume('cancel')) this.pause(); else if (I.consume('people')) this.soc.people(); else if (I.consume('chat')) this.soc.write(); else if (I.consume('emote')) { if (!lesson.ask()) this.soc.wheel(); } }
+      if (I.consume('mic') && !(document.activeElement instanceof HTMLInputElement)) { if (G.net.on) void G.voice.key(); else this.toast(`Voice chat works once you share a ${WORDS.one} with someone.`); } this.soc.tick(dt); captions(dt, this.blocking || !!G.game.scene && this.hidden);
     }
     // banners one at a time
     this.banT -= dt; if (this.banT < 0) { this.ban?.remove(); this.ban = undefined; if (this.banQ.length && !this.stack.length) { const [t, u, low] = this.banQ.shift()!; this.ban = h('div', low ? 'ban sh low' : 'ban sh'); this.ban.append(h('h2', '', t), h('p', '', u)); this.root.insertBefore(this.ban, this.fadeEl); this.banT = Math.max(2.9, 1.6 + u.length * .045) * G.set.linger; } }
     for (const b of [...this.barks]) { b.t -= dt; if (b.t < 0 || !b.o.visible || !b.o.parent) { b.el.remove(); this.barks.splice(this.barks.indexOf(b), 1); continue; } const p = this.proj(b.o.position.x, b.o.position.y + 1.98, b.o.position.z), d = b.o.position.distanceTo(G.cam.position); b.el.style.display = p && d < 24 && G.set.subtitles ? '' : 'none'; if (p) b.el.style.transform = `translate(${p[0].toFixed(0)}px,${p[1].toFixed(0)}px) translate(-50%,-100%)`; }
     if (!G.playing || this.photoMode || this.paused || this.film) return; const E = this.e, t = G.game.target, wy = t ? this.proj(t.x, Math.max(G.world.T.at(t.x, t.z), P.p.y - 8) + 3.4, t.z) : null; E.way.style.display = wy ? '' : 'none'; if (wy && t) { const d = Math.hypot(t.x - P.p.x, t.z - P.p.z); E.way.style.transform = `translate(${wy[0].toFixed(0)}px,${wy[1].toFixed(0)}px) translate(-50%,-50%)`; const q = miles(d); if (E.way.textContent !== q) E.way.textContent = q; }
-    this.mt -= dt; if (this.mt < 0) { this.mt = .05; minimap(this.mc); } this.ht -= dt; if (this.ht > 0) return; this.ht = .12; const put = (e: HTMLElement, x: string) => { if (e.textContent !== x) e.textContent = x; };
+    this.mt -= dt; if (this.mt < 0) { this.mt = .05; const away = !!G.mission?.away; const mv = away ? 'hidden' : ''; if (this.mc.style.visibility !== mv) this.mc.style.visibility = mv; if (!away) minimap(this.mc); } this.ht -= dt; if (this.ht > 0) return; this.ht = .12; const put = (e: HTMLElement, x: string) => { if (e.textContent !== x) e.textContent = x; };
     put(E.clk, this.clock()); put(E.day, DAYS[s.day % 7]); put(E.cash.children[0] as HTMLElement, usd(s.money)); { const q = G.econ.progress(), t = `Level ${q.lvl}`; if (E.lvl.dataset.k !== t + q.into) { E.lvl.dataset.k = t + q.into; (E.lvl.children[0] as HTMLElement).textContent = t; (E.lvl.children[1] as HTMLElement).style.width = `${q.need ? Math.min(100, q.into / q.need * 100) : 100}%`; E.lvl.title = q.next.length ? `${q.need - q.into} XP to level ${q.lvl + 1}: ${q.next.join(', ')}` : ''; } } put(E.place, this.area()); const v = G.veh.cur, sp = v ? `<b>${Math.round(Math.abs(v.speed) * (G.set.units === 'mph' ? 2.237 : 3.6))}</b> ${G.set.units === 'mph' ? 'mph' : 'km/h'}${planes.dial(G.set.units === 'mph')}` : ''; if (E.spd.dataset.k !== sp) { E.spd.dataset.k = sp; E.spd.innerHTML = sp; } E.dot.style.display = P.first ? '' : 'none';
     const pr = G.game.prompts, a = pr.find(e => e.key !== 'ride'), r = pr.find(e => e.key === 'ride'), c = G.carry.prompt(), sig = I.mode + (a?.label ?? '') + '|' + (r?.label ?? '') + '|' + c; if (E.prm.dataset.k !== sig) { E.prm.dataset.k = sig; E.prm.replaceChildren(...[G.carry.held ? null : a ? ['use', a.label] : null, r ? ['ride', r.label] : null, c ? ['sab', c] : null, G.carry.held ? ['flip', 'Set down'] : null].filter(Boolean).map(e => { const d = h('div'); d.dataset.a = e![0] as string; d.append(h('kbd', '', I.label(e![0] as 'use')), e![1]); return d; })); }
   }
   private areaT = 0; private areaN = '';
-  private area() { if (G.t - this.areaT < 1 && this.areaN) return this.areaN; this.areaT = G.t; const { x, z } = G.player.p; let n = '', bd = 46; for (const p of G.world.meta.places) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; n = p.n; } }
+  private area() { if (G.mission?.away) return 'Mount Pilchuck'; if (G.loop?.label) return G.loop.label; if (G.t - this.areaT < 1 && this.areaN) return this.areaN; this.areaT = G.t; const { x, z } = G.player.p; let n = '', bd = 46; for (const p of G.world.meta.places) { const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; n = p.n; } }
     // finding a named place for the first time gives XP (places only, not streets)
-    if (n && bd < 30 && G.playing && !planes.aloft && !G.player.frozen && !G.s.found.includes('p:' + n)) { G.s.found.push('p:' + n); const r = G.econ.reward('place', n); if (r.xp) this.toast(`New place: ${n}`, 'note', 'Found'); } if (!n) { let b = 13; for (const e of G.veh.car.e) { if (!e.n) continue; for (let j = 0; j + 3 < e.p.length; j += 2) { const dx = e.p[j + 2] - e.p[j], dz = e.p[j + 3] - e.p[j + 1], l = dx * dx + dz * dz || 1, t = clamp(((x - e.p[j]) * dx + (z - e.p[j + 1]) * dz) / l, 0, 1), d = Math.hypot(x - e.p[j] - dx * t, z - e.p[j + 1] - dz * t); if (d < b) { b = d; n = e.n; } } } } return this.areaN = n || (!REGION.uw ? REGION.name : z < -120 ? 'North campus' : 'Central campus'); }
+    if (n && bd < 30 && G.playing && !planes.aloft && !riders.inside && !G.player.frozen && !G.s.found.includes('p:' + n)) { G.s.found.push('p:' + n); const r = G.econ.reward('place', n); if (r.xp) this.toast(`New place: ${n}`, 'note', 'Found'); } if (!n) { let b = 13; for (const e of G.veh.car.e) { if (!e.n) continue; for (let j = 0; j + 3 < e.p.length; j += 2) { const dx = e.p[j + 2] - e.p[j], dz = e.p[j + 3] - e.p[j + 1], l = dx * dx + dz * dz || 1, t = clamp(((x - e.p[j]) * dx + (z - e.p[j + 1]) * dz) / l, 0, 1), d = Math.hypot(x - e.p[j] - dx * t, z - e.p[j + 1] - dz * t); if (d < b) { b = d; n = e.n; } } } } return this.areaN = n || (!REGION.uw ? REGION.name : z < -120 ? 'North campus' : 'Central campus'); }
 }

@@ -9,8 +9,10 @@ import type { Terrain } from '../../world/types';
 /** Each tunnel's two ends on the road's centre line: x, z, x, z. 163, 72 and 108 m long. */
 export const TUNNELS: [number, number, number, number][] = [[4003.2, 12295.9, 4098, 12163.8], [4164, 12094.4, 4219.1, 12048.4], [4259.8, 11985, 4300.2, 11885]];
 export const HALF = 4.2, /** The rail's distance from the centre line. The graded ground is level to 5.4 m. */ RAIL = 5.05, STEP = 4;
-export interface Stop { x: number; z: number; /** Unit vector along the road, and how far along it is. */ ux: number; uz: number; s: number; /** Guardrail on the left (0) and right (1) of that direction. */ rail: [boolean, boolean]; tunnel: boolean }
+export interface Stop { x: number; z: number; /** Unit vector along the road, and how far along it is. */ ux: number; uz: number; s: number; /** Guardrail on the left (0) and right (1) of that direction. */ rail: [boolean, boolean]; tunnel: boolean; /** Half the road's width, where it is not the mountain road's. */ h?: number }
 export type Line = Stop[];
+/** Where the guardrail of a stop stands, meters from the centre line. */
+const railAt = (q: Stop) => q.h ? q.h + RAIL - HALF : RAIL;
 export interface Plan { lines: Line[]; /** The same roads in steps of 2 m, for the painted edge lines. */ fine: Line[]; /** Stretches of each line that are tunnels, as stop indexes. */ bores: { l: Line; a: number; b: number }[] }
 
 /** A road's centre line as evenly spaced stops. */
@@ -26,19 +28,19 @@ export function tidy(a: boolean[], gap: number, run: number): boolean[] {
   const r = a.slice(), runs = (v: boolean, n: number, ends: boolean) => { for (let i = 0; i < r.length;) { let j = i; while (j < r.length && r[j] === r[i]) j++; if (r[i] === v && j - i < n && (ends || (i > 0 && j < r.length))) r.fill(!v, i, j); i = j; } };
   runs(false, gap, false); runs(true, run, true); return r;
 }
-/** Where rails and tunnels go along the given roads. `lots` are parking lots, which stay open to the road. */
-export function plan(at: (x: number, z: number) => number, roads: number[][], lots: number[][]): Plan {
-  const lines = roads.map(p => walk(p)).filter(l => l.length > 12), bores: Plan['bores'] = [], all = roads.map(p => walk(p, 8));
+/** Where rails and tunnels go along the given roads. `lots` are parking lots, which stay open to the road. `wide` gives each road's width, and 0 for a gravel one: that gets no rails and no paint. */
+export function plan(at: (x: number, z: number) => number, roads: number[][], lots: number[][], wide?: number[]): Plan {
+  const own = (k: number, l: Line) => { const w = wide?.[k]; if (w) for (const q of l) q.h = w / 2; return l; }, lines = roads.flatMap((p, k) => wide?.[k] === 0 ? [] : [own(k, walk(p))]).filter(l => l.length > 12), bores: Plan['bores'] = [], all = roads.map(p => walk(p, 8));
   const open = (x: number, z: number, own: Line) => all.some((l, k) => roads[k].length && l.length && !(Math.abs(l[0].x - own[0].x) < .1 && Math.abs(l[0].z - own[0].z) < .1) && l.some(q => Math.abs(q.x - x) < 11 && Math.abs(q.z - z) < 11)) || lots.some(p => { for (let i = 0; i < p.length; i += 2) { const j = (i + 2) % p.length, dx = p[j] - p[i], dz = p[j + 1] - p[i + 1], t = Math.max(0, Math.min(1, ((x - p[i]) * dx + (z - p[i + 1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - p[i] - dx * t, z - p[i + 1] - dz * t) < 9) return true; } return false; });
   for (const l of lines) {
     const near = (x: number, z: number) => { let b = 0, bd = 1e9; l.forEach((q, i) => { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = i; } }); return bd < 8 ? b : -1; };
     for (const [ax, az, bx, bz] of TUNNELS) { const i = near(ax, az), j = near(bx, bz); if (i < 0 || j < 0) continue; const a = Math.min(i, j), b = Math.max(i, j); bores.push({ l, a, b }); for (let k = a; k <= b; k++) l[k].tunnel = true; }
     for (const side of [0, 1] as const) {
       const sg = side ? 1 : -1, need = l.map(q => { const y = at(q.x, q.z), drop = Math.max(y - at(...beside(q, sg * 10)), (y - at(...beside(q, sg * 16))) * .7); return drop > 2.4; });
-      const rail = tidy(need, 9, 7); l.forEach((q, i) => { q.rail[side] = rail[i] && !q.tunnel && !(l[i - 1]?.tunnel || l[i + 1]?.tunnel) && !open(...beside(q, sg * RAIL), l); });
+      const rail = tidy(need, 9, 7); l.forEach((q, i) => { q.rail[side] = rail[i] && !q.tunnel && !(l[i - 1]?.tunnel || l[i + 1]?.tunnel) && !open(...beside(q, sg * railAt(q)), l); });
     }
   }
-  return { lines, fine: roads.map(p => walk(p, 2)), bores };
+  return { lines, fine: roads.map((p, k) => own(k, walk(p, wide?.[k] === 0 ? 1e9 : 2))), bores };
 }
 
 const P = (l: Parameters<typeof layer>[0]) => PLAIN + layer(l), CH = 128;
@@ -56,21 +58,21 @@ export function ridgeRoad(pl: Plan, T: Terrain, g: Geo, col: Col | null, cx: num
     for (const side of [0, 1] as const) if (a.rail[side] && b.rail[side]) rail(T, g, col, l, i, side, near);
   }
   if (near) { // edge lines: the ground texture has 6 dots a meter, too few for a line 12 cm wide
-    g.set(P('plaster'), [205, 204, 198]); const e = (q: Stop, o: number): V3 => { const [x, z] = beside(q, o); return [x, T.at(x, z) + .025, z]; }, O = HALF - .4;
-    pl.fine.forEach((l, k) => { for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1]; if (!mine((a.x + b.x) / 2, (a.z + b.z) / 2)) continue; for (const s of [-1, 1]) { const x = a.x - a.uz * s * O, z = a.z + a.ux * s * O; if (pl.fine.some((m, j) => j !== k && m.length > 1 && [m[0], m[m.length - 1]].some(q => Math.hypot(q.x - x, q.z - z) < 14))) continue; /* open at a junction */ g.quad(e(a, s * (O - .06)), e(b, s * (O - .06)), e(b, s * (O + .06)), e(a, s * (O + .06)), [0, 1, 0], [0, 0, 2, 0, 2, .12, 0, .12]); } } });
+    g.set(P('plaster'), [205, 204, 198]); const e = (q: Stop, o: number): V3 => { const [x, z] = beside(q, o); return [x, T.at(x, z) + .025, z]; };
+    pl.fine.forEach((l, k) => { for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1]; if (!mine((a.x + b.x) / 2, (a.z + b.z) / 2)) continue; const O = (a.h ?? HALF) - .4; for (const s of [-1, 1]) { const x = a.x - a.uz * s * O, z = a.z + a.ux * s * O; if (pl.fine.some((m, j) => j !== k && m.length > 1 && [m[0], m[m.length - 1]].some(q => Math.hypot(q.x - x, q.z - z) < 14))) continue; /* open at a junction */ g.quad(e(a, s * (O - .06)), e(b, s * (O - .06)), e(b, s * (O + .06)), e(a, s * (O + .06)), [0, 1, 0], [0, 0, 2, 0, 2, .12, 0, .12]); } } });
   }
   for (const b of pl.bores) bore(T, g, col, b.l, b.a, b.b, mine);
 }
 /** One 4 m length of guardrail: a W of steel on wooden posts, sloping into the ground where a run ends. */
 function rail(T: Terrain, g: Geo, col: Col | null, l: Line, i: number, side: 0 | 1, near: boolean) {
-  const sg = side ? 1 : -1, a = l[i], b = l[i + 1], first = !l[i - 1]?.rail[side], last = !l[i + 2]?.rail[side], pt = (q: Stop, out: number, h: number, end: boolean): V3 => { const [x, z] = beside(q, sg * (RAIL + out)), [bx, bz] = beside(q, sg * RAIL); return [x, T.at(bx, bz) + (end ? h - .62 : h), z]; };
+  const sg = side ? 1 : -1, a = l[i], b = l[i + 1], first = !l[i - 1]?.rail[side], last = !l[i + 2]?.rail[side], pt = (q: Stop, out: number, h: number, end: boolean): V3 => { const [x, z] = beside(q, sg * (railAt(q) + out)), [bx, bz] = beside(q, sg * railAt(q)); return [x, T.at(bx, bz) + (end ? h - .62 : h), z]; };
   const L = Math.hypot(b.x - a.x, b.z - a.z), n: V3 = [a.uz * sg, 0, -a.ux * sg], back: V3 = [-n[0], 0, -n[2]], A = (o: number, h: number) => pt(a, o, h, first), B = (o: number, h: number) => pt(b, o, h, last);
   g.set(P('plaster'), STEEL); const W = near ? [[0, .43], [-.07, .5], [0, .58], [0, .62], [-.07, .69], [0, .76]] : [[0, .43], [0, .76]];
   for (let k = 0; k + 1 < W.length; k++) { const [o0, h0] = W[k], [o1, h1] = W[k + 1], up = (o1 - o0) * 3; g.quad(A(o0, h0), B(o0, h0), B(o1, h1), A(o1, h1), [n[0] * .97, up, n[2] * .97], [0, h0, L, h0, L, h1, 0, h1]); }
   g.quad(A(.03, .43), B(.03, .43), B(.03, .76), A(.03, .76), back, [0, 0, L, 0, L, .33, 0, .33]);
   col?.quad(A(0, -.3), B(0, -.3), B(0, first || last ? .8 : 1), A(0, first || last ? .8 : 1));
   if (!near) return; g.set(P('planks'), WOOD);
-  for (const t of last ? [0, .5] : [0, .5]) { if (first && !t) continue; const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, q = { ...a, x, z }, [px, pz] = beside(q, sg * (RAIL + .14)), y = T.at(...beside(q, sg * RAIL)), low = (first ? (1 - t) : last ? t : 0) * .62; g.box(px, y - .5, pz, .16, 1.28 - low, .2, a.ux, a.uz); }
+  for (const t of last ? [0, .5] : [0, .5]) { if (first && !t) continue; const x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t, q = { ...a, x, z }, [px, pz] = beside(q, sg * (railAt(q) + .14)), y = T.at(...beside(q, sg * railAt(q))), low = (first ? (1 - t) : last ? t : 0) * .62; g.box(px, y - .5, pz, .16, 1.28 - low, .2, a.ux, a.uz); }
 }
 /** One tunnel: rock lining, the hillside over it, and a stone wall round each mouth. */
 function bore(T: Terrain, g: Geo, col: Col | null, l: Line, a: number, b: number, mine: (x: number, z: number) => boolean) {

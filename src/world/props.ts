@@ -4,20 +4,23 @@ import { Kit } from './kit'; import { ownProps } from '../pa/props';
 import { trailers } from '../regions/pa/trailers';
 import { YARD } from '../regions/pa/yard';
 import { SAURUS } from '../regions/pa/saurus'; import { LAMPS } from '../regions/pa/lotlamps';
+import { STREET } from '../regions/pa/roadside/street';
 import { AIRFIELD } from '../regions/pa/airfield'; import { PLANES } from '../regions/pa/planes';
+import { mound, uvProps } from './uv/props';
+import { udProps } from './ud/props';
 const DK = '#24292b', PU = REGION.uw ? '#4b2e83' : '#1f4e5f' /* PA-Vacation: no campus purple on bins, bus shelters and vending machines */, STEEL = { c: '#9ba0a3', m: .85, g: .35 }, BLK = { c: DK, m: .5, g: .45 };
 export function propKits(): Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> {
   const o: Record<string, { k: Kit; dist: number; max: number; tint?: boolean }> = {}, add = (n: string, dist: number, max: number, f: (k: Kit) => void) => { const k = new Kit(); f(k); o[n] = { k, dist, max }; };
   add('streetlamp', 420, 260, k => { k.cyl(.11, .17, .5, { p: [0, .25, 0], c: '#767c7f', m: .6, g: .5 }); k.cyl(.07, .11, 8.2, { p: [0, 4.4, 0], c: '#8b9194', m: .6, g: .45 }); k.cyl(.045, .06, 2.2, { p: [0, 8.6, 1], r: [1.25, 0, 0], c: '#8b9194', m: .6, g: .45 }); k.rbox(.32, .12, .75, .05, { p: [0, 8.95, 2.25], c: '#5c6265', m: .5 }); k.box(.24, .02, .55, { p: [0, 8.88, 2.25], c: '#ffd9a3', e: 7 }); });
-  const pole = (k: Kit) => { const WD = { c: '#6b5a48', g: .95 }; k.cyl(.12, .17, 11, { p: [0, 5.5, 0], ...WD }); };
+  const pole = (k: Kit) => { const WD = { c: REGION.uw ? '#6b5a48' : '#4c4843', g: .95 }; k.cyl(.12, .17, 11, { p: [0, 5.5, 0], ...WD }); };
   add('pole', 420, 420, pole); // a wooden utility pole, whose crossarms and wires are in src/regions/pa/wires.ts; polelamp carries a street light on an arm
   add('polelamp', 420, 200, k => { pole(k); k.cyl(.035, .045, 2.2, { p: [0, 8.2, 1.1], r: [1.4, 0, 0], c: '#8b9194', m: .6, g: .45 }); k.rbox(.3, .12, .7, .05, { p: [0, 8.4, 2.25], c: '#5c6265', m: .5 }); k.box(.22, .02, .5, { p: [0, 8.33, 2.25], c: '#ffd9a3', e: 7 }); });
-  if (!REGION.uw) for (const [n, f] of Object.entries(LAMPS)) add(n, 420, 60, f); if (!REGION.uw) for (const [n, [d, f]] of Object.entries({ ...AIRFIELD, ...PLANES })) add(n, d, 80, f);
+  if (!REGION.uw) for (const [n, f] of Object.entries(LAMPS)) add(n, 420, 60, f); if (!REGION.uw) for (const [n, [d, m, f]] of Object.entries(STREET)) add(n, d, m, f); if (!REGION.uw) for (const [n, [d, f]] of Object.entries({ ...AIRFIELD, ...PLANES })) add(n, d, 80, f);
   if (!REGION.uw) add('saurus', 260, 4, SAURUS);
   add('lamp', 260, 220, k => { k.lathe([[.2, 0], [.2, .15], [.12, .35], [.07, .6], [.055, 3.4], [.1, 3.5], [.05, 3.58]], { ...BLK }); k.sph(.23, { p: [0, 3.82, 0], s: [1, 1.12, 1], c: '#ffe2b0', g: .3, e: 4.5 }); k.lathe([[.24, 4.02], [.12, 4.14], [.03, 4.28]], { ...BLK }); });
   add('avelamp', 260, 120, k => { // the Ave's dark green acorn lamps, each with a purple banner on the pavement side
     const G = { c: '#24453f', m: .35, g: .5 }; k.lathe([[.26, 0], [.26, .12], [.2, .2], [.2, .55], [.13, .68], [.085, .85], [.07, 3.7], [.12, 3.78], [.12, 3.86], [.06, 3.92]], G); k.lathe([[.1, 3.92], [.2, 4.05], [.24, 4.3], [.2, 4.5]], { c: '#fff0cf', g: .3, e: 4.5 }); k.lathe([[.22, 4.48], [.17, 4.6], [.05, 4.7], [.02, 4.84], [0, 4.85]], G);
-    for (const y of [3.55, 2.2]) k.box(.04, .04, .78, { p: [0, y, .42], ...G }); k.box(.02, 1.3, .62, { p: [0, 2.88, .46], c: PU, g: .85 }); k.box(.024, .34, .34, { p: [0, 3.05, .46], r: [.785, 0, 0], c: '#e8c547', g: .85 }); k.box(.026, .1, .5, { p: [0, 2.5, .46], c: '#e8e3f2', g: .85 }); });
+    for (const y of [3.55, 2.2]) k.box(.04, .04, .78, { p: [0, y, .42], ...G }); k.box(.02, 1.3, .62, { p: [0, 2.88, .46], c: PU, g: .85 }); k.box(.024, .34, .34, { p: [0, 3.05, .46], r: [.785, 0, 0], c: '#e8c547', g: .85 }); k.box(.026, .1, .5, { p: [0, 2.5, .46], c: '#e8e3f2', g: .85 }); k.box(.03, .03, .5, { p: [0, 3.25, -.28], ...G }); k.cyl(.012, .012, .4, { p: [0, 3.05, -.5], ...G }, 5); mound(k, 0, 2.68, -.5, .27, 70, 5, .55, -.85); });
   for (const [n, a, b] of [['aframe', '#f2eee2', '#23262a'], ['aframe2', '#23282c', '#d8553a']] as const) add(n, 70, 40, k => { for (const e of [-1, 1]) { k.box(.62, 1.02, .03, { p: [0, .52, e * .17], r: [e * -.32, 0, 0], c: a, g: .8 }); k.box(.5, .2, .034, { p: [0, .78, e * .09], r: [e * -.32, 0, 0], c: b, g: .8 }); for (let i = 0; i < 3; i++) k.box(.42 - i * .07, .05, .034, { p: [0, .55 - i * .12, e * (.165 + i * .04)], r: [e * -.32, 0, 0], c: i ? b : '#e8c547', g: .8 }); } });
   add('redtable', 160, 12, k => { // cafe table, two stools and an umbrella on a low deck
     const R = { c: '#b3141f', m: .3, g: .45 }, n = 8; k.box(2, .12, 3.3, { p: [0, .06, 0], c: '#5c4a3a', g: .9 }); for (const z of [-1.6, 1.6]) k.box(.05, .85, .05, { p: [-.95, .5, z], ...R }); k.box(.05, .06, 3.25, { p: [-.95, .92, 0], ...R }); k.box(.04, .04, 3.25, { p: [-.95, .55, 0], ...R });
@@ -76,5 +79,6 @@ export function propKits(): Record<string, { k: Kit; dist: number; max: number; 
   add('plaque', 70, 15, k => { k.box(.08, .9, .08, { p: [0, .45, 0], ...BLK }); k.box(.7, .03, .45, { p: [0, .95, 0], r: [.5, 0, 0], c: '#5c4a2c', m: .7, g: .4 }); });
   add('bookcase', 90, 15, k => { k.box(.1, 1, .1, { p: [0, .5, 0], c: '#6c4a30' }); k.rbox(.6, .6, .36, .02, { p: [0, 1.3, 0], c: '#3e7c74' }); k.box(.46, .44, .02, { p: [0, 1.3, .18], c: '#a8c4c9', g: .1 }); for (let i = 0; i < 7; i++) k.box(.05, .28 + (i % 3) * .04, .02, { p: [-.18 + i * .06, 1.26, .193], c: ['#b33', '#c90', '#369', '#573', '#849', '#ddd', '#a52'][i] }); k.box(.72, .04, .5, { p: [0, 1.64, 0], r: [.12, 0, 0], c: '#4a3626' }); });
   if (!REGION.uw) ownProps((n, f) => { const k = new Kit(); f(k); o[n].k = k; }); // PA-Vacation: our own shapes for the original's things
+  if (REGION.uw) { uvProps(add); udProps(add); }
   return o;
 }

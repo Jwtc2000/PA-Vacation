@@ -22,5 +22,9 @@ export const SLACK = 25, TIP = .6, TEAM = .25;
 export function pay(each, n, perKm, km, t, T, bumps) { const base = Math.round(each * n + perKm * km), late = Math.max(0, t - T) / T; return { base, tip: Math.round(base * TIP * Math.max(0, 1 - late * 4) * .75 ** bumps) }; }
 /** Metres between a race's checkpoints, and most people in one race. */
 export const GATE = 120, FIELD = 8;
+/** Races on foot; all the others are on wheels. */
+export const AFOOT = ['pa-dash'];
+/** A hike with friends: places to gather along the trail with the trailhead first, metres from one that count as there, seconds the rest wait there for somebody far behind, the longest it can last, the most people, and dollars for coming along and for each kilometre. */
+export const HIKE = { rests: 6, near: 22, wait: 90, ms: 60 * 60000, most: 8, base: 25, km: 30 };
 /** How long others can join before a race or job begins, and the count at the line. */
 export const OPEN_MS = 60000, COUNT_MS = 5000;

@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { Person, addClip, clip } from './chars';
 import { makeCrouch } from '../player/crouch';
+import { REGION } from '../core/region'; import { makeOwnMoves, ownMoves } from '../pa/dances';
 import { SPECS, solve, type Spec, type V3 } from '../hero/poses';
 /** t: how long it lasts, 0 until the player moves. i: path of its icon on a 24 by 24 grid. */
-export const EMOTES: { n: string; clip: string; t: number; i: string }[] = [
+const CAMPUS: { n: string; clip: string; t: number; i: string }[] = [
   { n: 'Wave', clip: 'Emote_Wave', t: 2.4, i: 'M8 13V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5a1.5 1.5 0 0 1 3 0V11m0-4a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6c-3 0-4.5-1.5-5.700-4l-1.800-3.500a1.500 1.500 0 0 1 2.500-1.500L8 13' },
   { n: 'Dance', clip: 'Dance_Loop', t: 0, i: 'M12 5.500a1.800 1.800 0 1 0 0-.1M6 9l4 1.500h4l4-3M10 10.500 9.500 15l-3 5M14 10.500l.5 4.500 3.500 2.500-1 3M9.500 15h5' },
   { n: 'Hype', clip: 'Emote_Hype', t: 3.2, i: 'M12 6a1.800 1.800 0 1 0 0-.1M5 3l3.500 6h7L19 3M8.500 9v6L7 21M15.500 9v6l1.500 6M8.500 15h7' },
@@ -20,6 +21,7 @@ export const EMOTES: { n: string; clip: string; t: number; i: string }[] = [
   { n: 'Lasso', clip: 'Dance_Lasso', t: 0, i: 'M11 8a1.8 1.8 0 1 0 0-.1M11 11v5l-2.500 5M11 16l2.500 5M11 12l5-1V7M11 12l-4 1 1.500 2.500M12 4.500a4 1.800 0 1 0 8 0a4 1.800 0 1 0-8 0' },
   { n: 'Sway', clip: 'Dance_Sway', t: 0, i: 'M9 5a1.8 1.8 0 1 0 0-.1M9.500 8 12 14.500 8 21M12 14.500l5 6M10 9.500l5-.500 3 3M10 9.500l3 3 4 1.500' },
 ];
+export const EMOTES = REGION.uw ? CAMPUS : ownMoves(CAMPUS); // PA-Vacation: src/pa/dances.ts
 const b = SPECS.salute, up = (s: 1 | -1, p: V3, d: V3): Spec['lh'] => ({ p, e: [s, -.5, -.2], d, n: [0, 0, 1], c: .05 }), base = { pel: b.pel, s1: [-.02, 0, 0] as V3, s2: [-.02, 0, 0] as V3, nk: [.04, 0, 0] as V3, hd: [.04, 0, 0] as V3, lf: b.lf, rf: b.rf };
 const rest: Spec['lh'] = { p: [.3, .88, .04], e: [.6, 0, -1], d: [.05, -1, .15], n: [-1, 0, .1], c: .3 }, wave = (a: number): Spec => ({ ...base, s3: [0, 0, a * .03], lh: rest, rh: up(-1, [-.37 + a * .06, 1.64, .12], [a * .55, 1, 0]) }), T: Spec = { ...base, s3: [0, 0, 0], lh: { p: [.71, 1.43, -.02], e: [0, -.2, -1], d: [1, 0, 0], n: [0, -1, 0], c: 0 }, rh: { p: [-.71, 1.43, -.02], e: [0, -.2, -1], d: [-1, 0, 0], n: [0, -1, 0], c: 0 } };
 const hype = (h: number): Spec => ({ ...base, pel: [0, .905 + h * .03, 0], s3: [-.06 * h, 0, 0], hd: [-.12 * h, 0, 0], cl: .25 * h, cr: .25 * h, lh: { p: [.36, 1.6 + h * .26, .1], e: [1, -.3, 0], d: [0, 1, 0], n: [0, 0, 1], c: 1 }, rh: { p: [-.36, 1.6 + h * .26, .1], e: [-1, -.3, 0], d: [0, 1, 0], n: [0, 0, 1], c: 1 } });
@@ -35,8 +37,9 @@ const hang = air([0, .95, 0], [[.34, 1.84, .06], [1, -.6, -.1], [-1, 0, 0], 1], 
 const MADE: Record<string, [number, Spec[]]> = { Emote_Skydive: [1.4, [dive, breathe(dive)]], Emote_Glide: [3, [hang, breathe(hang)]], Emote_Wave: [.56, [wave(-1), wave(1)]], Emote_Hype: [.5, [hype(0), hype(1)]], Emote_Arms: [3, [SPECS.arms, breathe(SPECS.arms)]], Emote_T: [3, [T, breathe(T)]], Fly_Loop: [2, [SPECS.fly, breathe(SPECS.fly)]] };
 /** Builds the clips once. Each swings smoothly between its poses and back. */
 export async function makeEmotes() {
-  if (clip('Emote_Wave')) return; const p = await Person.make({ shape: 'm0', outfit: 0, hair: 0, skin: 0, h: 1 }), N = 12;
+  if (clip('Emote_Wave')) return; const p = await Person.make({ shape: 'm0', outfit: 0, hair: 0, skin: 0, h: 1 }), N = 12; if (!REGION.uw) makeOwnMoves(p.bones);
   for (const name in MADE) {
+    if (clip(name)) continue;
     const [D, S] = MADE[name], [a, c] = S.map(s => solve(p.bones, s)), t = Array.from({ length: N + 1 }, (_, i) => i / N * D), k = t.map((_, i) => .5 - .5 * Math.cos(i / N * Math.PI * 2)), q = new THREE.Quaternion(), v = new THREE.Vector3();
     addClip(new THREE.AnimationClip(name, D, [...Object.keys(a.q).map(n => new THREE.QuaternionKeyframeTrack(n + '.quaternion', t, k.flatMap(w => q.slerpQuaternions(a.q[n], c.q[n], w).toArray()))), new THREE.VectorKeyframeTrack('pelvis.position', t, k.flatMap(w => v.lerpVectors(a.pel, c.pel, w).toArray()))]));
   }

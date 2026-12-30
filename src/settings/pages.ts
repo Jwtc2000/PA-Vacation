@@ -1,4 +1,5 @@
 /** Every setting: its page, its heading, its words and what it changes. window.ts draws them; a new setting is one entry here. */
+import { counting, declined, setCounting } from '../net/counts';
 import { G } from '../core/ctx';
 import { ACTIONS, type Action, type Mode } from '../core/input';
 import { REGION } from '../core/region';
@@ -17,6 +18,8 @@ import { pick, way, type Song } from './songs';
 import { touchEditor } from './touch';
 import { FIXED } from './bind';
 import { COOL } from './heat';
+import { VIEW, type Quality } from './detail';
+import { findBest } from './best';
 
 /** What a row can ask of the window it is in. */
 export interface Win { ui: UI; /** Puts the settings into effect. */ apply(): void; /** Draws the page again, after a change that shows elsewhere on it. */ again(): void; device: Mode; setDevice(m: Mode): void; /** Waits for a key or controller button for an action. */ rebind(a: Action, b: HTMLButtonElement): void }
@@ -42,16 +45,19 @@ const se = (t: string, k: keyof Settings, O: [string, string][], m: More = {}, t
 const go = (t: string, b: string | (() => string), f: (x: Win) => void, m: More = {}): Row => ({ t, ...m, el: x => btn(typeof b === 'string' ? b : b(), () => f(x), 'btn alt') });
 const say = (t: string, d = '', m: More = {}): Row => ({ t, d, ...m });
 
-const VIEW = { low: 560, medium: 900, high: 1300 } as Record<string, number>;
 const graphics = (): Group[] => [
   { n: 'Heat and battery', rows: [
     ck('Cool mode', 'cool', { d: `Keeps a phone or laptop cooler and its battery going longer: ${COOL.fps} frames a second and a slightly softer picture.`, w: 'heat hot warm phone battery saver low power performance fan' }, () => { }) ] },
   { n: 'Picture quality', rows: [
-    se('Quality', 'quality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], { d: 'Low is for phones and older computers. The sharpest textures load the next time the game starts.', w: 'preset performance speed fps lag slow graphics' }, v => { G.set.view = VIEW[v]; }),
+    se('Quality', 'quality', [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], { d: 'Low is for phones and older computers, Ultra for strong graphics cards. The sharpest textures load the next time the game starts.', w: 'preset performance speed fps lag slow graphics' }, v => { G.set.view = VIEW[v as Quality]; }),
+    go('Find the best quality', 'Test', x => { void findBest().then(m => { x.apply(); x.again(); G.ui.toast(m, 'note', 'Graphics'); }); }, { d: 'Draws the place you are standing in at each level for a moment and keeps the best one that runs smoothly.', w: 'benchmark auto detect recommended optimal', off: () => G.playing ? '' : 'Start playing first.' }),
     ck('Automatic resolution', 'auto', { d: 'Softens the picture for a moment when the game slows down.', w: 'dynamic scaling performance' }), sl('Resolution', 'scale', .5, 1.5, .05, pc, { w: 'sharpness render scale blurry' }),
     se('Frame limit', 'fpsCap', [['0', 'None'], ['60', '60'], ['30', '30']], { d: 'A limit saves battery and keeps fans quiet.', w: 'fps cap framerate battery heat', off: () => G.set.cool ? `Cool mode holds it at ${COOL.fps}.` : '' }) ] },
   { n: 'Detail', rows: [
-    sl('View distance', 'view', 400, 1600, 50, v => G.set.units === 'kmh' ? `${v} m` : `${Math.round(v * .3281) * 10} ft`, { w: 'draw distance fog far' }), ck('Shadows', 'shadows'), ck('Soft contact shading', 'ao', { d: 'The faint shade in corners and under cars.', w: 'ambient occlusion ssao', off: () => G.set.quality === 'low' ? 'Not used on low quality.' : '' }),
+    sl('View distance', 'view', 400, 1600, 50, v => G.set.units === 'kmh' ? `${v} m` : `${Math.round(v * .3281) * 10} ft`, { w: 'draw distance fog far' }), se('Shadows', 'shadowQ', [['auto', 'Auto'], ['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']], { d: 'Auto follows the quality above. On High and Ultra, buildings and trees far down the street have shadows too.', w: 'shadow sun distance' }),
+    ck('Soft contact shading', 'ao', { d: 'The faint shade in corners and under cars.', w: 'ambient occlusion ssao', off: () => G.set.quality === 'low' ? 'Not used on low quality.' : '' }),
+    sl('Trees and grass', 'green', .3, 1.5, .1, pc, { d: 'How far off trees are drawn in full, and how thick the grass is.', w: 'foliage vegetation plants lod' }), se('Textures', 'tex', [['auto', 'Auto'], ['low', 'Smaller'], ['high', 'Full size']], { d: 'Auto follows the quality above. Changes the next time the game starts.', w: 'texture memory sharp blurry' }),
+    ck('Glow and sun rays', 'glow', { w: 'bloom god rays light shafts', off: () => G.set.quality === 'low' ? 'Not used on low quality.' : '' }),
     sl('People on the streets', 'crowd', 0, 1.5, .1, pc, { w: 'crowds pedestrians npc' }), sl('Traffic', 'traffic', 0, 1.5, .1, pc, { w: 'cars busy' }) ] },
 ];
 const display = (): Group[] => [
@@ -103,15 +109,17 @@ const controls = (x: Win): Group[] => {
 };
 const game = (): Group[] => [
   { n: 'Time and weather', rows: [ck(`Real ${REGION.name} time and weather`, 'live', { if: () => !!REGION.live, d: 'Clock, sunrise, sunset and sky follow real life.', w: 'live clock day night sun' }), sl('Speed of time', 'timeScale', .25, 3, .25, v => `${v}×`, { d: REGION.live ? 'Only alone, with real time off.' : 'Only when you play alone.', w: 'day length clock' })] },
-  { n: 'Driving', rows: [ck('Slippery roads in rain and snow', 'slick', { d: 'Cars slide more and need longer to stop. Most of all in winter on the road to Hurricane Ridge.', w: 'weather grip ice wet handling car traction' })] },
+  { n: 'Driving', rows: [ck('Slippery roads in rain and snow, and on gravel', 'slick', { d: 'Cars slide more and need longer to stop. Most of all in winter on the road to Hurricane Ridge.', w: 'weather grip ice wet handling car traction' })] },
   { n: 'Skateboard', rows: [se('Stance', 'stance', [['regular', 'Left foot first'], ['goofy', 'Right foot first']], { w: 'regular goofy skate' })] },
 ];
 const S = () => G.set.skate, sk = (t: string, k: 'perfectBalance' | 'noBails' | 'instantRecovery' | 'alwaysSpecial' | 'realGrip', d = '', w = ''): Row => ({ t, d, w: 'skateboard skate assist mod ' + w, k: ['skate'], el: tick(() => S()[k], v => { S()[k] = v; }, true) });
 const skh = (t: string, k: keyof AccessibilityConfig['hud']): Row => ({ t, w: 'skateboard skate hud', k: ['skate'], el: tick(() => S().hud[k], v => { S().hud[k] = v; }) });
 const access = (): Group[] => [
   { n: 'Reading', rows: [sl('Text size', 'textScale', .85, 1.4, .05, pc, { w: 'font bigger larger' }), ck('Solid boxes behind text', 'solid', { d: 'Easier to read over bright streets and snow.', w: 'contrast background hud' }), sl('Messages stay for', 'linger', 1, 3, .25, v => v === 1 ? 'Usual' : `${v}×`, { d: 'Notices, headlines and speech bubbles.', w: 'subtitles captions slow reading time' })] },
+  { n: 'Seeing', rows: [se('Color help', 'tones', [['off', 'Off'], ['red', 'Red'], ['green', 'Green'], ['blue', 'Blue']], { d: 'For color blindness. Moves colors that look alike further apart: Red for protanopia, Green for deuteranopia, Blue for tritanopia.', w: 'colorblind colourblind color blind colour deuteranopia protanopia tritanopia vision filter' }), ck('Shapes on the maps', 'shapes', { d: 'Your goal is a diamond, other players are squares, people from town are circles, and places are triangles.', w: 'colorblind colourblind markers icons dots minimap' })] },
+  { n: 'Hearing', rows: [ck('Sounds as text', 'soundText', { d: 'Writes horns, crashes, animals and cars coming up behind you, and which way they are.', w: 'captions subtitles closed caption deaf hard of hearing' })] },
   { n: 'Motion', rows: [ck('Less motion', 'calm', { d: 'No swaying, shaking or stretching of the view, a still title screen, and menus that do not slide.', w: 'reduce motion sickness nausea animation' }, v => { G.set.shake = !v; }), ck('Camera shake', 'shake', { w: 'motion', off: () => G.set.calm ? 'Off while Less motion is on.' : '' })] },
-  { n: 'Skateboard help', d: 'For the new skateboard, which is still being tried out. The older one ignores these.', rows: [
+  { n: 'Skateboard help', rows: [
     sk('Never lose balance', 'perfectBalance', '', 'manual grind'), sk('Never fall', 'noBails', '', 'bail'), sk('Get up at once', 'instantRecovery', '', 'recovery'), sk('Special always ready', 'alwaysSpecial', '', 'meter'), sk('Weather changes grip', 'realGrip', 'Rain and snow make wheels slide. Not in use yet.', 'wet'),
     { t: 'Length of a timed run', d: 'Not in use yet.', w: 'skateboard minutes', k: ['skate'], el: some(() => String(S().runMinutes), v => { S().runMinutes = +v as 2; }, [['2', '2 min'], ['5', '5'], ['10', '10'], ['60', '60']], true) }, { t: 'Speed of skating', d: 'Only when you play alone.', w: 'skateboard slow game speed', k: ['skate'], el: range(() => S().pace, v => { S().pace = v; }, PACE[0], PACE[1], .1, v => `${+v.toFixed(1)}×`) },
     say('', ranked(S()) ? 'With these settings your runs count on shared boards.' : 'Runs with help or another length do not count on shared boards. Stories, goals and unlocks always count.', { w: 'skateboard ranked leaderboard' }) ] },
@@ -129,6 +137,7 @@ const online = (): Group[] => [
     say('Your age and state', open() === 'yes' ? 'You answered the questions about your age and your state. Online play and voice chat are open to you.' : open() === 'no' ? 'Online play is not open on this device. Playing alone is.' : 'Before you play online you are asked for your date of birth and your state, and to agree to the player rules. The state is asked again every three months.', { w: 'age birthday 18 adult state place' }),
     leaf('Player rules and terms', 'terms.html', 'rules terms conduct ban mute appeal'),
     say('Your voice', 'Goes through the game server and is not recorded there. Other players never see your internet address. Voice chat is under Audio.', { w: 'voice privacy ip microphone' }),
+    { t: 'Count my first steps', d: declined() ? 'Off, because your browser asks sites not to track.' : 'Tells our server, once and without anything about you, that a new player got this far, so that we see where people get stuck.', w: 'analytics statistics tracking telemetry privacy', el: tick(counting, setCounting) },
     leaf('Privacy notice', 'privacy.html', 'privacy policy data') ] },
 ];
 const acct = (): Group[] => [

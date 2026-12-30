@@ -4,14 +4,14 @@ export interface Place {
   /** Benches: one person each. Whoever finds theirs taken stands in front of it. */ seat?: [number, number][]; /** The way in for those who go inside. */ door?: [number, number]; /** Open ground to cross between the mapped paths and here. */ via?: [number, number][];
 }
 export const PLACES = {
-  pier: { n: 'City Pier', look: [190, -330], at: [[176, -246], [179, -250.5], [172, -249]], seat: [[193.1, -250.1], [195, -239.6], [190.8, -232.1]], via: [[130, -232.5], [147, -231], [160, -236]] },
+  pier: { n: 'City Pier', look: [190, -330], at: [[176, -246], [179, -250.5], [172, -249]], seat: [[193.4, -249.6], [195.2, -239.4], [191.2, -231.6]], via: [[130, -232.5], [147, -231], [160, -236]] },
   plaza: { n: 'the plaza by the marine life center', look: [128, -215], at: [[118, -196], [120.5, -196], [116, -194.5]], door: [141.4, -225.1] },
-  beach: { n: 'Hollywood Beach', look: [120, -190], at: [[128, -143], [130.5, -143], [126, -141.5]], seat: [[124, -140.8], [128.7, -137.9]] },
-  picnic: { n: 'the tables by Hollywood Beach', look: [110, -175], at: [[100, -158], [98, -156.5]], seat: [[105.9, -154.8], [88.8, -166.7]] },
-  landing: { n: 'the ferry landing', look: [-60, -300], at: [[-90, -240], [-87.5, -240], [-89.2, -237.6]] },
-  trail: { n: 'the waterfront trail', look: [-180, -400], at: [[-190, -343], [-187.5, -343]], seat: [[-187.6, -346.3], [-156.2, -327.6], [-203.2, -356.4]] },
+  beach: { n: 'Hollywood Beach', look: [120, -190], at: [[128, -143], [130.5, -143], [126, -141.5]], seat: [[121.1, -144], [127.47, -139.14]] },
+  picnic: { n: 'the tables by Hollywood Beach', look: [110, -175], at: [[100, -158], [98, -156.5]], seat: [[107.2, -169.6], [90.2, -166]] },
+  landing: { n: 'the ferry landing', look: [-60, -300], at: [[-93.2, -242.1], [-91.9, -244.2], [-94.7, -240.1]] },
+  trail: { n: 'the waterfront trail', look: [-180, -400], at: [[-190, -343], [-187.5, -343]], seat: [[-187.42, -347.66], [-156.46, -328.49], [-202.9, -357.25]] },
   pebble: { n: 'Pebble Beach Park', look: [-335, -400], at: [[-337, -368], [-334.5, -368], [-336.2, -365.6]] },
-  estuary: { n: 'the benches by Pebble Beach Park', look: [-425, -410], at: [[-420, -376], [-417.5, -376]], seat: [[-418.7, -369.4], [-410.4, -373.8]] },
+  estuary: { n: 'the benches by Pebble Beach Park', look: [-425, -410], at: [[-420, -376], [-417.5, -376]], seat: [[-417, -371], [-409, -375.5]] },
   fountain: { n: 'the fountain at the foot of the big stairs', look: [-217, -66], at: [[-211.5, -54], [-213.2, -51.6], [-216, -52.5]], seat: [[-217.1, -56.4]] },
   stairs: { n: 'the top of the big stairs', look: [-200, -90], at: [[-233, -33]], seat: [[-224.7, -30.2], [-230.7, -33]] },
   cafe: { n: 'the coffee shop on First Street', look: [-272, -130], at: [[-282, -116], [-284.9, -117.3]], seat: [[-279.4, -115.9]] },

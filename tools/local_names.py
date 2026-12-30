@@ -7,8 +7,9 @@ import json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def table(region):
-    p = os.path.join(HERE, 'regions', region + '.names.json')
+def table(region, kind='names'):
+    """kind 'places': the names of businesses that the public map gives to grounds, yards and car parks, and what the game calls them instead (whole names only)."""
+    p = os.path.join(HERE, 'regions', f'{region}.{kind}.json')
     return json.load(open(p, encoding='utf8')) if os.path.exists(p) else {}
 
 
@@ -26,5 +27,5 @@ if __name__ == '__main__':
     for p in P:
         new = f(p['n'])
         if new != p['n']: n += 1; p['n'] = new
-    json.dump(P, open(path, 'w', encoding='utf8'), ensure_ascii=False, separators=(',', ':'))
+    sys.path.insert(0, os.path.join(HERE, 'pa')); from shared_lists import save; save(path, P)      # one sign on each line
     print(f'{n} of {len(P)} names changed in {path}')

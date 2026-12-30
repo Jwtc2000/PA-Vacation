@@ -167,16 +167,18 @@ class Light implements Thing {
   }
   private above(on: boolean) { const m = this.beam?.material as THREE.ShaderMaterial | undefined; if (m) { m.uniforms.high.value = on ? 1 : 0; m.side = on ? THREE.FrontSide : THREE.DoubleSide; m.needsUpdate = true; } }
   private steer(R: Scene, dt: number) {
-    if (G.player.mode !== 'busy') { this.clear(); return; } R.t += dt; const want = this.facing(), d = clampAngle(want - this.swing); this.aim(this.swing + clamp(d, -1.6 * dt, 1.6 * dt)); /* it is a heavy old thing */ G.player.yaw = this.swing;
+    if (G.player.mode !== 'busy' || away(HANDS) > 30 /* a taxi from the phone */) { this.clear(); return; } R.t += dt; const want = this.facing(), d = clampAngle(want - this.swing); this.aim(this.swing + clamp(d, -1.6 * dt, 1.6 * dt)); /* it is a heavy old thing */ G.player.yaw = this.swing;
     const T = R.tug, e = T.step(this.swing, dt), lit = (q: Spot) => clamp(1.25 - Math.abs(clampAngle(this.swing - bearing(LAMP, q))) * DEG / 6, 0, 1); this.sail(T); this.boat!.lit(lit(T) * .5); RAFTS.forEach((q, i) => { const r = this.rafts[i]; r.lit(lit(q) * .7); r.g.position.y = G.world.meta.lake + Math.sin(G.t * .7 + i) * .08; r.g.children[1].visible = (G.t * .8 + i * .37) % 1 < .55; });
     this.hud('Bring Josie in', miles(Math.hypot(T.x - MOOR.x, T.z - MOOR.z)), `${T.sees ? 'She sees the light' : 'She can’t see the light'}${T.hits ? ` · ${T.hits} of ${HITS} knocks` : ''}`); if (!T.sees && R.t > 4 && G.t - R.warned > 9) { R.warned = G.t; G.ui.toast('Put the light back on her.', 'warn', 'Walt Pruitt'); }
     if (e === 'hit' || e === 'lost') { G.snd.crash(.5); if (e === 'hit') G.ui.toast(T.hits === 1 ? 'Logs! Lead her around them.' : 'She can’t take another like that!', 'warn', 'Walt Pruitt'); } if (e === 'lost') void this.talk(() => this.leave('lost')); else if (e === 'home') void this.talk(() => this.home());
   }
   /** Takes the scene down. The fog stays while keep is set. */
   private clear(keep = false) { this.run = null; past.view = null; this.above(false); this.hud(); for (const r of this.rafts) r.free(); this.rafts = []; if (!keep) past.evening = null; if (G.player.mode === 'busy') G.player.mode = 'foot'; this.stage(); }
+  /** Went online or came back: the other save has its own place in the story. */
+  swapped() { if (!this.lamp) return; this.ear = this.cheer = -1; this.party = this.called = false; if (this.run) this.clear(); past.evening = null; this.hud(); this.stage(); }
   private async leave(why: '' | 'lost') { if (!this.run) return; await G.ui.fade(true); this.clear(); await G.ui.fade(false); if (why) await G.ui.dialogue(SAY.lost, 'Walt Pruitt'); else G.ui.toast('Talk to Walt to light it again.', 'note', NAME); }
   private async home() {
-    if (!this.run) return; G.snd.horn(); await G.ui.fade(true); this.party = true; this.clear(true); this.go(At.Shore); const P = G.player, q = { x: 177.6, z: -2576.4 }; P.teleport(q.x, ground(q) + .05, q.z, bearing(q, JOSIE_HERE)); P.cy = bearing(q, MOOR) + Math.PI; this.aim(bearing(LAMP, MOOR)); await G.ui.fade(false); this.cheer = 0; this.beat = 1.5; G.ui.banner('She’s home', 'Go and meet Josie.', true);
+    if (!this.run) return; G.snd.horn(); await G.ui.fade(true); if (!this.run) { await G.ui.fade(false); return; } this.party = true; this.clear(true); this.go(At.Shore); const P = G.player, q = { x: 177.6, z: -2576.4 }; P.teleport(q.x, ground(q) + .05, q.z, bearing(q, JOSIE_HERE)); P.cy = bearing(q, MOOR) + Math.PI; this.aim(bearing(LAMP, MOOR)); await G.ui.fade(false); this.cheer = 0; this.beat = 1.5; G.ui.banner('She’s home', 'Go and meet Josie.', true);
   }
   private async shore() {
     const n = await G.ui.dialogue(SAY.shore, 'Josie Pruitt', SAY.shoreAsks); if (n < 0) return; await G.ui.dialogue([...n === 0 ? SAY.nudge : SAY.minute, ...SAY.after], 'Josie Pruitt'); this.keep('end', n + 1); this.go(At.Done);

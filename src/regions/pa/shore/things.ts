@@ -1,4 +1,5 @@
-/** Driftwood and rocks along the Port Angeles waterfront and Ediz Hook. Where they lie is in shore.bin (tools/pa/place_shore.py), the same for every
+/** Driftwood and rocks along the Port Angeles waterfront and Ediz Hook. Where they lie is in shore.bin (tools/pa/place_shore.py) and riprap.bin (the rocks along
+ *  roads and trails that street photos show, tools/pa/make_roadside.py), the same for every
  *  player; the models are made by tools/pa/make_shore.mjs. Close to the camera they are drawn in full, further off as plain shapes, and the ones a
  *  player could reach are solid. Nothing is loaded until someone comes near the water. */
 import * as THREE from 'three';
@@ -34,8 +35,8 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0
 class Shore {
   private cells = new Map<string, Cell>(); private shapes: { near: THREE.InstancedMesh; far: THREE.InstancedMesh; /** Its plain shape. */ g: THREE.BufferGeometry; span: number; r: number }[] = []; private asked = false; private ready = false; private tick = 0; private solid = new Map<Thing, RAPIER.Collider>(); private mats: THREE.MeshStandardMaterial[] = [];
   private async load() {
-    const [b, L] = await Promise.all([fetch(REGION.data + 'shore.bin').then(r => { if (!r.ok) throw new Error('shore.bin ' + r.status); return r.arrayBuffer(); }), parts('shore')]);
-    for (const t of readShore(b)) { const i = Math.floor(t.x / CELL), j = Math.floor(t.z / CELL), k = i + ',' + j; let c = this.cells.get(k); if (!c) this.cells.set(k, c = { x: (i + .5) * CELL, z: (j + .5) * CELL, list: [] }); c.list.push(t); }
+    const get = (f: string) => fetch(REGION.data + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }), [b, wall, L] = await Promise.all([get('shore.bin'), get('riprap.bin'), parts('shore')]);
+    for (const t of [...readShore(b), ...readShore(wall)]) { const i = Math.floor(t.x / CELL), j = Math.floor(t.z / CELL), k = i + ',' + j; let c = this.cells.get(k); if (!c) this.cells.set(k, c = { x: (i + .5) * CELL, z: (j + .5) * CELL, list: [] }); c.list.push(t); }
     for (let k = 0; k < KINDS; k++) {
       const n = k < LOGS ? 'log' + k : 'rock' + (k - LOGS), a = L.get(n)!, f = L.get(n + '_far')!, make = (q: typeof a, max: number, near: boolean) => { const i = new THREE.InstancedMesh(q.g, q.m, max); i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = near; i.receiveShadow = true; G.scene.add(i); if (!this.mats.includes(q.m)) { this.mats.push(q.m); q.m.onBeforeCompile = s => dust(s, U.uSnow, .95, .3, .75); } return i; };
       a.g.computeBoundingBox(); const s = a.g.boundingBox!.getSize(new THREE.Vector3()); f.g.computeBoundingBox(); this.shapes.push({ near: make(a, MAX[0], true), far: make(f, MAX[1], false), g: f.g, span: k < LOGS ? s.z : 1, r: k < LOGS ? .13 * (k === 1 ? 2 : 1) : s.y / 2 });
@@ -49,7 +50,7 @@ class Shore {
     else { P.set(t.x, T.at(t.x, t.z) + H.r * s * .35, t.z); E.set((h - .5) * 1.1, t.yaw, (hash(Math.round(t.z * 8), Math.round(t.x * 8)) - .5) * 1.1); }
     return M.compose(P, Q.setFromEuler(E), S.setScalar(s));
   }
-  private fill(c: Cell) { const lake = G.world.meta.lake, a = c.m = new Float32Array(c.list.length * STRIDE); c.list.forEach((t, i) => { this.pose(t).toArray(a, i * STRIDE); const y = a[i * STRIDE + 13] - lake, wet = t.k < LOGS ? 1 : .5 + .5 * THREE.MathUtils.smoothstep(y, .1, .8); /* the sea keeps the lowest rocks dark */ a[i * STRIDE + 16] = (.72 + .4 * hash(Math.round(t.z * 8), t.k)) * wet; }); }
+  private fill(c: Cell) { const lake = G.world.meta.lake, a = c.m = new Float32Array(c.list.length * STRIDE); c.list.forEach((t, i) => { this.pose(t).toArray(a, i * STRIDE); const y = a[i * STRIDE + 13] - lake, wet = t.k < LOGS ? 1 : .5 + .5 * THREE.MathUtils.smoothstep(y, .1, .8); /* the sea keeps the lowest rocks dark */ a[i * STRIDE + 16] = (t.k < LOGS ? .72 + .4 * hash(Math.round(t.z * 8), t.k) : .6 + .34 * hash(Math.round(t.z * 8), t.k)) * (t.k >= LOGS && t.z < -1800 ? .66 : 1) /* the wall along Ediz Hook is a darker, browner rock */ * wet; }); }
   /** Driftwood tops within r metres: somewhere for a gull to stand. */
   logs(x: number, z: number, r: number) { const o: [number, number, number][] = []; if (this.ready) for (const c of this.around(x, z, r)) for (const t of c.list) if (t.k < LOGS && t.size > 2.4 && Math.hypot(t.x - x, t.z - z) < r) o.push(this.tops.get(t) ?? this.top(t)); return o; }
   private tops = new Map<Thing, [number, number, number]>();
@@ -64,7 +65,7 @@ class Shore {
     const c = G.cam.position; G.cam.getWorldDirection(F); const l = Math.hypot(F.x, F.z) || 1, fx = F.x / l, fz = F.z / l; let filled = 0; for (const s of this.shapes) s.near.count = s.far.count = 0;
     for (const q of this.around(c.x, c.z, FAR)) {
       const dx = q.x - c.x, dz = q.z - c.z, d = Math.hypot(dx, dz); if (d > FAR + CELL * .7 || d > CELL && hidden(dx, dz, d, fx, fz, CELL)) continue; if (!q.m) { if (filled++ > 5) continue; /* a few squares at a time */ this.fill(q); }
-      const m = q.m!; for (let i = 0; i < q.list.length; i++) { const t = q.list[i], e = Math.hypot(t.x - c.x, t.z - c.z); if (e > (t.size > 1.35 ? FAR : t.size > .8 ? SMALL : 80)) continue; const H = this.shapes[t.k], g = e < FULL && H.near.count < MAX[0] ? H.near : H.far, n = g.count, o = i * STRIDE; if (n >= g.instanceMatrix.count) continue; const a = g.instanceMatrix.array as Float32Array, b = g.instanceColor!.array as Float32Array; for (let k = 0; k < 16; k++) a[n * 16 + k] = m[o + k]; b[n * 3] = b[n * 3 + 1] = b[n * 3 + 2] = m[o + 16]; g.count = n + 1; }
+      const m = q.m!; for (let i = 0; i < q.list.length; i++) { const t = q.list[i], e = Math.hypot(t.x - c.x, t.z - c.z); if (e > (t.size > 1.35 ? FAR : t.size > .8 ? SMALL : 80)) continue; const H = this.shapes[t.k], g = e < FULL && H.near.count < MAX[0] ? H.near : H.far, n = g.count, o = i * STRIDE; if (n >= g.instanceMatrix.count) continue; const a = g.instanceMatrix.array as Float32Array, b = g.instanceColor!.array as Float32Array; for (let k = 0; k < 16; k++) a[n * 16 + k] = m[o + k]; b[n * 3] = b[n * 3 + 1] = b[n * 3 + 2] = m[o + 16]; if (t.z < -1800 && t.k >= LOGS) { b[n * 3 + 1] *= .95; b[n * 3 + 2] *= .9; } g.count = n + 1; }
     }
     for (const s of this.shapes) for (const g of [s.near, s.far]) { g.visible = g.count > 0; if (!g.count) continue; for (const [a, n] of [[g.instanceMatrix, 16], [g.instanceColor!, 3]] as const) { a.clearUpdateRanges(); a.addUpdateRange(0, g.count * n); a.needsUpdate = true; } }
   }

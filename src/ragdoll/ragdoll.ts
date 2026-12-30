@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, clamp } from '../core/ctx';
+import { REGION } from '../core/region';
+import { FALL } from './falls';
 import { overboard } from '../regions/overboard';
 import { landing } from '../regions/stand';
 import { CG, grp } from '../world/world';
@@ -11,7 +13,7 @@ import { Slip } from './slip';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, UP = new V(0, 1, 0);
 /** Ragdoll pieces touch the ground, walls, props and cars. They ignore each other and the player's own capsule. */
-const RAG = 64, TOUCH = CG.TERRAIN | CG.BUILD | CG.PROP | CG.CAR;
+const TOUCH = CG.TERRAIN | CG.BUILD | CG.PROP | CG.CAR;
 /** One rigid piece: the bone it drives, the bone where it hangs from its parent, and its size. hinge 1 is a knee and -1 an elbow. */
 interface Seg { id: string; bone: string; a: string; b: string; ext: number; r: number; up?: string; hinge?: 1 | -1 }
 const SEGS: Seg[] = [
@@ -37,7 +39,7 @@ export class Doll {
       const A = p.bones[s.a].getWorldPosition(new V()), B = p.bones[s.b].getWorldPosition(new V()), d = B.clone().sub(A); if (d.lengthSq() < 1e-6) d.set(0, -1, 0); d.normalize();
       const E = B.clone().addScaledVector(d, s.ext), len = A.distanceTo(E), C = A.clone().add(E).multiplyScalar(.5), q = new Q().setFromUnitVectors(UP, d), bone = p.bones[s.bone], off = q.clone().invert().multiply(bone.getWorldQuaternion(new Q())), bp = bone.getWorldPosition(new V()).sub(C).applyQuaternion(q.clone().invert());
       const rb = G.phys.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(C.x, C.y, C.z).setRotation(q).setLinvel(v.x, v.y, v.z).setAngvel({ x: w.x + (Math.random() - .5) * 2, y: w.y + (Math.random() - .5) * 2, z: w.z + (Math.random() - .5) * 2 }).setLinearDamping(.25).setAngularDamping(1.1).setCcdEnabled(true));
-      G.phys.createCollider(R.ColliderDesc.capsule(Math.max(.01, len / 2 - s.r), s.r).setDensity(700).setFriction(1).setRestitution(.08).setCollisionGroups(grp(RAG, TOUCH)), rb);
+      G.phys.createCollider(R.ColliderDesc.capsule(Math.max(.01, len / 2 - s.r), s.r).setDensity(700).setFriction(1).setRestitution(.08).setCollisionGroups(grp(CG.RAG, npc || G.player.solid !== CG.ROOM ? TOUCH : CG.ROOM)), rb);
       const part: Part = { s, rb, q0: q, off, C0: C, bp, bone, up: s.up ? by.get(s.up) : undefined }; by.set(s.id, part); this.parts.push(part);
       if (part.up) { const u = part.up, inv = (o: Part) => o.q0.clone().invert(); G.phys.createImpulseJoint(R.JointData.spherical(A.clone().sub(u.C0).applyQuaternion(inv(u)), A.clone().sub(C).applyQuaternion(inv(part))), u.rb, rb, true); }
     }
@@ -74,7 +76,7 @@ export class Doll {
 }
 
 export class Rags {
-  docs: Doll[] = []; private mine?: Doll; private first = false; /** Seconds before the player can tumble again. */ private cool = 0;
+  docs: Doll[] = []; private mine?: Doll; private first = false; /** Seconds before the player can tumble again. */ private cool = 0; /** Seconds before running into a wall is felt again. */ private hush = 0;
   /** The wet-brick disaster in Red Square. */
   slip = new Slip(this);
   /** True while the player is loose or getting up. */
@@ -106,6 +108,9 @@ export class Rags {
     void d;
   }
 
+  /** Back on their feet at once, before something takes the player elsewhere: a loose body would pull them back to where it lies. */
+  up() { const P = G.player, d = this.mine; if (!d) return; d.free(); d.phase = 'done'; this.mine = undefined; this.cool = Math.max(FALL.again, this.cool); P.rag = false; P.first = this.first; P.bump = false; if (P.mode === 'busy') { P.mode = 'foot'; P.col.setEnabled(true); } P.person.play('Idle_Loop', 0); }
+
   /** Thrown high, off a ride too. Returns false when the player cannot be knocked over now. */
   launch(v: THREE.Vector3) { if (this.racing || this.down || this.cool > 0 || G.player.frozen || !this.ok()) return false; this.tumble(v, 30); return !!this.mine; }
   /** True when a passing rider may knock the player down: on foot, and not just up from the last time. */
@@ -116,29 +121,29 @@ export class Rags {
       const dx = p.x - x, dz = p.z - z, fx = Math.sin(yaw), fz = Math.cos(yaw), on = dx * fx + dz * fz; if (dx * dx + dz * dz > reach * reach || Math.abs(p.y - y) > 1.4 || on < -.1) return false;
       G.snd.crash(.5); G.player.shake = .5; this.tumble(new V(fx * speed * 1.1 + dx, 3.2 + speed * .15, fz * speed * 1.1 + dz)); return true;
     };
-    for (const a of G.crowd.mass.list) if (a.on && a.ride && a.far < 2 && at(a.x, a.y, a.z, a.yaw, a.vel, 1.1)) { this.cool = 10; return; }
-    for (const o of G.others.map.values()) { const m = o.s?.mode, w = m === 'scooter' || m === 'bike' || m === 'board'; if (o.pace > (w ? 3.5 : 5.4) && (w || m === 'foot') && at(o.x, o.y, o.z, o.yaw, o.pace, w ? 1.15 : .85)) return; }
+    for (const a of G.crowd.mass.list) if (a.on && a.ride && a.far < 2 && a.vel > FALL.rider && at(a.x, a.y, a.z, a.yaw, a.vel, 1.1)) { this.cool = 10; return; }
+    for (const o of G.others.map.values()) { const m = o.s?.mode, w = m === 'scooter' || m === 'bike' || m === 'board'; if (o.pace > (w ? FALL.player : 5.4) && (w || m === 'foot' && REGION.uw) && at(o.x, o.y, o.z, o.yaw, o.pace, w ? 1.15 : .85)) return; }
   }
   update(dt: number) {
-    this.cool -= dt; const P = G.player; this.slip.update(dt);
+    this.cool -= dt; this.hush -= dt; const P = G.player; this.slip.update(dt);
     // the player's own triggers: a long drop, or a sprint into a wall
     if (!this.mine && this.cool <= 0 && P.mode === 'foot' && !P.rag && this.ok()) {
-      if (!P.ground && P.v.y < -11 && !P.flip.on && P.wr.k < .1) this.tumble(new V(P.v.x * .8, P.v.y * .5, P.v.z * .8)); else if (P.bump) this.tumble(new V(-Math.sin(P.yaw) * 3.4, 3, -Math.cos(P.yaw) * 3.4));
+      if (!P.ground && P.v.y < -FALL.drop && !P.flip.on && P.wr.k < .1) this.tumble(new V(P.v.x * .8, P.v.y * .5, P.v.z * .8)); else if (P.bump) { if (REGION.uw) this.tumble(new V(-Math.sin(P.yaw) * 3.4, 3, -Math.cos(P.yaw) * 3.4)); else if (this.hush <= 0) { /* a sprint into a wall only stops you */ this.hush = 1; G.snd.crash(.2); P.shake = Math.max(P.shake, .3); P.v.x *= .2; P.v.z *= .2; } }
     }
     if (this.open) { this.struck(); if (P.ground && P.speed > 5.4 && !this.mine && this.ram(P.p, new V(Math.sin(P.yaw), 0, Math.cos(P.yaw)), P.speed, .9)) { P.v.x *= .6; P.v.z *= .6; P.shake = Math.max(P.shake, .25); } }
     for (let i = this.docs.length - 1; i >= 0; i--) { const d = this.docs[i], n = d.npc!; if (!n.on || this.step(d, dt, n)) { d.free(); d.phase = 'done'; this.docs.splice(i, 1); } }
-    if (this.mine && this.step(this.mine, dt)) { this.mine = undefined; this.cool = Math.max(4, this.cool); P.rag = false; P.first = this.first; P.bump = false; }
+    if (this.mine && this.step(this.mine, dt)) { this.mine = undefined; this.cool = Math.max(FALL.again, this.cool); P.rag = false; P.first = this.first; P.bump = false; }
   }
   /** Moves one ragdoll along. Returns true when it is over. */
   private step(d: Doll, dt: number, n?: Npc) {
     const P = G.player, T = G.world.T; d.t += dt;
     if (d.phase === 'fall') {
-      d.limits(); d.apply(); const c = d.at(), ty = T.at(c.x, c.z);
+      d.limits(); d.apply(); const c = d.at(), room = !n && P.solid === CG.ROOM, ty = room ? P.floor(c.x, c.y + .3, c.z, 3) : T.at(c.x, c.z);
       if (n) { n.x = c.x; n.z = c.z; n.y = ty; n.act = 'idle'; n.until = G.t + 1e3; n.p.stands(false); } else { P.carry(c.x, Math.max(ty, c.y - .55), c.z); P.v.set(0, 0, 0); }
       if (c.y < ty - 4 || (!n && ty < G.world.meta.lake - 1.2 && c.y < G.world.meta.lake - 1) /* in deep water: no need to sink to the bottom */ || d.t > (n ? 4.5 : 7) || (d.t > (n ? 1.1 : 1.5) && d.settled(dt))) {
         const x = c.x, z = c.z, ground = n ? ty : P.floor(x, c.y + .6, z, 3), yaw = n ? n.yaw : P.yaw; d.rise();
         if (n) { n.y = ground; n.p.play('Idle_Loop', 0); n.until = G.t + 2 + Math.random() * 3; }
-        else { let gx = x, gz = z, gy = Math.max(ground, ty); if (ty < G.world.meta.lake - .3 && ground < G.world.meta.lake) { /* in the water, not on a dock or a boat */ const b = overboard.back(); gx = b?.x ?? G.s.x; gz = b?.z ?? G.s.z; gy = b?.y ?? landing(gx, gz, G.s.y); if (b) G.ui.toast(b.say); } P.mode = 'foot'; P.col.setEnabled(true); P.teleport(gx, gy, gz, yaw); P.person.play('Idle_Loop', 0); }
+        else { let gx = x, gz = z, gy = Math.max(ground, ty); if (!room && ty < G.world.meta.lake - .3 && ground < G.world.meta.lake) { /* in the water, not on a dock or a boat */ const b = overboard.back(); gx = b?.x ?? G.s.x; gz = b?.z ?? G.s.z; gy = b?.y ?? landing(gx, gz, G.s.y); if (b) G.ui.toast(b.say); } P.mode = 'foot'; P.col.setEnabled(true); P.teleport(gx, gy, gz, yaw); P.person.play('Idle_Loop', 0); }
       }
       return false;
     }

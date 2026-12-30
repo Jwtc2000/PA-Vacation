@@ -19,6 +19,8 @@ const browser = await chromium.launch({ ...(exe ? { executablePath: exe } : { ch
 /** Runs in the page before the game does. The game shows its insides (G, D) to an address with ?debug; trips between maps drop that, so the page is told it is always there. */
 function inside() {
   const has = URLSearchParams.prototype.has; URLSearchParams.prototype.has = function (k, ...a) { return k === 'debug' || has.call(this, k, ...a); };
+  // the sky's clouds are marched a tile a frame whether or not the picture is drawn, which without a graphics card piles up minutes of work; they wait for a picture too, and then the whole sky is drawn at once
+  const sky = setInterval(() => { const c = window.G?.world?.sky?.clouds; if (!c) return; clearInterval(sky); const draw = c.draw.bind(c); let first = true; c.draw = t => { if (first || window.drawOne) { first = false; draw(t); } }; window.skyNow = () => { c.c = -1; }; }, 20);
   let D; Object.defineProperty(window, 'D', { configurable: true, get: () => D, set: v => { D = v; const P = v.post, draw = P.render; P.render = (...a) => { if (!window.drawOne) return; window.drawOne = false; draw.apply(P, a); window.drawn = true; }; } });
   /** The ways from here to a place ahead, to either side and behind (turns, in radians). For a car they start with the one that needs the least steering. */
   window.waysOut = (p, yaw, roads, enough, turns) => {
@@ -75,7 +77,7 @@ async function player(name, f) {
     /** Waits for an action to be offered and presses its key. */
     async offered(label, key) { await page.waitForFunction(l => G.game.prompts.some(p => p.label.startsWith(l)), label, { timeout: 0, polling: 100 }); await page.keyboard.press(key); },
     /** One real picture, which must have something in it. */
-    async picture(n) { await page.evaluate(() => { window.drawn = false; window.drawOne = true; }); await page.waitForFunction(() => window.drawn, null, { timeout: 0 }); const b = await page.locator('#c').screenshot({ path: path.join(OUT, `${name}-${n}.png`), timeout: 60000 }), { channels } = await sharp(b).stats(); if (Math.max(...channels.map(c => c.stdev)) < 12) throw new Error('the picture is blank'); },
+    async picture(n) { await page.evaluate(() => { window.drawn = false; window.skyNow?.(); window.drawOne = true; }); await page.waitForFunction(() => window.drawn, null, { timeout: 0 }); const b = await page.locator('#c').screenshot({ path: path.join(OUT, `${name}-${n}.png`), timeout: 60000 }), { channels } = await sharp(b).stats(); if (Math.max(...channels.map(c => c.stdev)) < 12) throw new Error('the picture is blank'); },
   };
   try { await f(it); console.log(`${clock()} ok     ${name}`); return true; }
   catch (e) {
@@ -90,7 +92,7 @@ const ABOARD = [[HALL.s1 + 3, 60], [HALL.s0 + 2, 60], ...WALK.slice(1, -1).rever
 async function crossing(it, choice, online) {
   const { page, step } = it;
   await step('open the game', 60, async () => { await page.goto(SITE); await page.locator('#ui button.open').waitFor(); });
-  await step(`press "${choice}"`, 30, async () => { await it.enter(choice); if (online) { await page.getByLabel('Month').selectOption('5'); await page.getByLabel('Day').fill('4'); await page.getByLabel('Year').fill('1990'); await page.getByLabel('State').selectOption('Washington'); await page.getByRole('button', { name: 'Continue' }).click(); await page.getByRole('button', { name: 'I agree' }).click(); } });
+  await step(`press "${choice}"`, 60 /* the title screen alone keeps a slow machine without a graphics card busy for up to 29 s */, async () => { await it.enter(choice); if (online) { await page.getByLabel('Month').selectOption('5'); await page.getByLabel('Day').fill('4'); await page.getByLabel('Year').fill('1990'); await page.getByLabel('State').selectOption('Washington'); await page.getByRole('button', { name: 'Continue' }).click(); await page.getByRole('button', { name: 'I agree' }).click(); } });
   await step('Edmonds loads', 90, () => it.playing('')); if (online !== await page.evaluate(() => G.net.on)) throw new Error(online ? 'not online' : 'online, though playing alone');
   await step('walk onto the ferry', 120, () => it.go(ABOARD, 1.2));
   await step('sail', 40, async () => { await it.offered('Sail to', 'e'); const x = await page.evaluate(() => G.player.p.x); await page.waitForFunction(x => G.player.p.x < x - 3, x, { timeout: 0 }); /* out to sea, standing still on the deck */ });

@@ -19,6 +19,8 @@
 
 /* what the settings turn off, over the world */
 #ui.noMap .mini,#ui.noStats .stat,#ui.noHints .prm{display:none}
+#ui.toned :is(.mini canvas,.map>canvas){filter:url(#tonesf)}
+.heard{display:flex;flex-direction:column;gap:4px;align-items:center}.heard:empty{display:none}.heard p{margin:0;background:var(--ink);color:#fff;border-radius:6px;padding:3px 12px;font-size:calc(16px*var(--k));font-weight:600}.heard p::before{content:'♪ ';opacity:.75}
 #ui.calm *{animation-duration:.01s!important;transition-duration:.01s!important}
 #ui.solid :is(.stat,.place,.cid,.spd,.way,.log p,.ban){background:var(--ink);border-radius:8px;padding:6px 10px;text-shadow:none}#ui.solid :is(.prm div,.toast,.dlg,.micb,.tag .nm){background:var(--ink)}#ui.solid .spd:empty{padding:0}
 .fps{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:6px;padding:2px 8px;font-weight:700;font-variant-numeric:tabular-nums;z-index:45}
@@ -28,3 +30,8 @@
 .tedit{background:var(--ink)}
 #ui:has(.sset) .tturn{display:none}#ui .tedit .tb{cursor:grab;touch-action:none;opacity:1}#ui .tedit .tb:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .tebar{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:94vw;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 10px;background:var(--paper);color:var(--ink);border-radius:10px;padding:10px 14px;pointer-events:auto}.tebar p{flex-basis:100%;margin:0;text-align:center;font-weight:650}
+/* the details in "Report a problem" (src/ui/problem.ts) */
+#ui .probd{white-space:pre-wrap;overflow-wrap:anywhere;font:500 calc(13px*var(--k))/1.45 ui-monospace,monospace;background:var(--paper2);color:var(--ink);border-radius:8px;padding:10px 12px;margin:10px 0 14px;user-select:text;max-height:34vh;overflow:auto}#ui .probr>.btn{text-decoration:none;text-align:center;pointer-events:auto}
+
+/* Six choices do not fit beside each other on a narrow phone. */
+@media (max-width: 480px) { #ui .spane .seg { flex: 0 1 auto; flex-wrap: wrap; max-width: 100%; border-radius: 18px; } }

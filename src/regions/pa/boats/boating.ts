@@ -1,4 +1,4 @@
-/** Boats to steer: skiffs with an outboard and kayaks, lying at the marina, at City Pier (down ladder.ts) and at three beaches, free to borrow. This moves the one the player is in, keeps it off
+/** Boats to steer: skiffs with an outboard and kayaks, lying at the marina, at City Pier and at three beaches, free to borrow. This moves the one the player is in, keeps it off
  *  the bottom and the docks, and puts them ashore again. Crab pots from a boat are pots.ts; keeping the orcas company is company.ts. Movement itself is float.ts.
  *  Each player borrows their own: a boat somebody takes is still at the dock for everybody else. */
 import * as THREE from 'three';
@@ -15,7 +15,6 @@ import { company } from './company';
 import { sitIn, stepOut } from './crew';
 import { BOATS, ahead, berths, floats, inStrait, isBoat, lie, sail, type Berth, type BoatId, type Lying, type Way } from './float';
 import { moored } from './hulls';
-import { ladder } from './ladder';
 import { pots } from './pots';
 
 /** Metres: how near to a boat you can board it, how far out one is drawn, and how far off a boat left somewhere has gone back by itself. */
@@ -113,12 +112,10 @@ class Boating {
   }
 
   // ---------------- every frame
-  /** On foot: the ladder at City Pier. */
-  prompts(L: Prompt[]) { if (REGION.id === 'pa') ladder.prompts(L); }
   /** Prompts while aboard. */
   aboard(L: Prompt[]) { pots.prompts(L); if (this.shore) L.push({ label: 'Step ashore', go: () => G.veh.leave(), d: 9, key: 'ride' }); }
   update(dt: number) {
-    if (REGION.id !== 'pa') return; const c = G.cam.position, p = G.player.p; pots.draw(dt); company.update(dt); ladder.update();
+    if (REGION.id !== 'pa') return; const c = G.cam.position, p = G.player.p; pots.draw(dt); company.update(dt);
     for (const m of this.list) {
       if (!m.out && (m.at.x !== m.home.x || m.at.z !== m.home.z) && Math.hypot(p.x - m.at.x, p.z - m.at.z) > GONE) m.at = { ...m.home };
       const near = !m.out && Math.hypot(c.x - m.at.x, c.z - m.at.z) < SEEN; if (!near) { if (m.g) m.g.visible = false; continue; } if (!m.g) { m.g = moored(m.b.type); m.g.name = 'boat:' + m.b.id; G.scene.add(m.g); }

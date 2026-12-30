@@ -10,7 +10,7 @@ type Answer = { ok: boolean; err?: string; k?: GoodId; p?: number; home?: HomeVi
 class Online {
   st: MarketState = { tables: [], taken: [], homes: [], in: [] }; private sock?: Socket; private seat = ''; private t = 0; private dirty = false; private late = 0; onSold?: (s: Sold) => void; onState?: () => void;
   constructor() { book.busy.push(() => this.dirty); }
-  get on() { return G.net.on && !G.net.lost && G.net.mode === 'hang'; }
+  get on() { return G.net.on && !G.net.lost && G.net.mode !== 'royale'; }
   /** Which table the player has. 0: none was free. */
   get slot() { return this.st.tables.find(t => t.pid === G.net.pid)?.slot ?? 0; }
   ask(d: Record<string, unknown>): Promise<Answer> { return new Promise(ok => { if (!this.on || !G.net.sock) return ok({ ok: false, err: 'off' }); G.net.sock.timeout(6000).emit('market', d, (e: unknown, r: Answer) => ok(e ? { ok: false, err: 'off' } : r)); }); }

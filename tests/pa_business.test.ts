@@ -3,7 +3,7 @@ import fs from 'fs';
 import { inPoly, type ChunkData, type Poi } from '../src/world/types';
 const ok = (c: boolean, m: string) => { if (!c) throw new Error(m); };
 const D = 'public/data-pa/', C = fs.readdirSync(D + 'c').map(f => JSON.parse(fs.readFileSync(D + 'c/' + f, 'utf8')) as ChunkData), B = C.flatMap(c => c.b ?? []), S = JSON.parse(fs.readFileSync(D + 'pois.json', 'utf8')) as Poi[];
-const FUEL = ['Shevron', 'Probablysafe Fuel', 'Taxico', 'Clam Fuel', 'Arko-ish', 'Saurus Gas', 'Immobil', 'Card Fuel', '77', 'Gas & Go'];
+const FUEL = ['Two Stripes Gas', 'Probablysafe Fuel', 'Taxico', 'Clam Fuel', 'Almost Empty Gas', 'Saurus Gas', 'Immobil', 'Card Fuel', '77', 'Gas & Go'];
 
 /** Every fuel station is an open canopy tall enough to drive under, and every price sign has one near it. */
 export function stationsHavePumps() {

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Copies everything the game keeps about players out of Supabase, locked so that only the owner can open it. pa-backup.timer runs it every night (docs/pa/HOSTING.md, "Backups").
-# Two files a day: game (progress, friends, blocks, reports, closed accounts) and signin (which Google or Discord sign-in is which account).
+# Two files a day: game (progress, friends, blocks, reports, closed accounts) and signin (which sign-in at Google, Discord and others is which account).
 # Nothing is ever written to the disk unlocked, and old copies are only thrown away after a new one worked.
 set -euo pipefail; umask 077
 here=${PA_DIR:-/opt/pa-vacation}; dir=${BACKUP_DIR:-$here/backups}; keep=${BACKUP_DAYS:-30}

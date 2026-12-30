@@ -33,7 +33,7 @@ export function notesNeverCarryAnythingThatPays() {
 }
 /** Every source that the game names when it pays is one the server knows, or it would quietly pay next to nothing. */
 export function everySourceIsKnownToTheServer() {
-  const known = new Set([...Object.keys(EARN), 'gig', 'race', 'jump']); let n = 0; for (const f of fs.readdirSync('src', { recursive: true }) as string[]) if (f.endsWith('.ts') && !f.startsWith('net/')) for (const m of fs.readFileSync('src/' + f, 'utf8').matchAll(/econ\.(?:money|xp)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*?, '([a-z]+):?'(?: \+ [\w.]+)?\)/g)) { n++; ok(known.has(m[1]), `src/${f} pays as '${m[1]}', which is not in EARN (server/book.js)`); }
+  const known = new Set([...Object.keys(EARN), 'gig', 'race', 'jump', 'hike']); let n = 0; for (const f of fs.readdirSync('src', { recursive: true }) as string[]) if (f.endsWith('.ts') && !f.startsWith('net/')) for (const m of fs.readFileSync('src/' + f, 'utf8').matchAll(/econ\.(?:money|xp)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*?, '([a-z]+):?'(?: \+ [\w.]+)?\)/g)) { n++; ok(known.has(m[1]), `src/${f} pays as '${m[1]}', which is not in EARN (server/book.js)`); }
   ok(n >= 14, `only ${n} found`); ok(Object.keys(rules).length > 50, 'the server lacks rules'); return `${n} places`;
 }
 /** Alone, nothing is asked of a server. */

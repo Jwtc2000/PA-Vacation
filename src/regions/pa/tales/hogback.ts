@@ -70,6 +70,7 @@ export class Hogback extends Tale {
   private async begin() {
     await G.ui.fade(true); let set: Set1914; const looks = [{ shape: 'm1', hair: 0, skin: 0, x: ['bucket', 'moustache'], hat: '#4b4038', tint: '#5d6672' }, { shape: 'm0', hair: 1, skin: 3, x: ['bucket'], hat: '#6b5a44', tint: '#a58a6c' }, { shape: 'm2', hair: 0, skin: 1, x: ['cap', 'beard'], hat: '#3d4348', tint: '#8b7f6a' }, { shape: 'm1', hair: 2, skin: 4, x: ['bucket', 'beard'], hat: '#2f2b28', tint: '#7a6248' }, { shape: 'm0', hair: 0, skin: 2, x: ['cap'], hat: '#574636', tint: '#8f6a5a' }];
     let folk: Person[]; try { [set, folk] = await Promise.all([Set1914.make(), Promise.all(looks.map((l, i) => Person.make(wear(l, ['Deckhand Bibs', 'Flannel Shirt', 'Cable Sweater', 'Deckhand Bibs', 'Flannel Shirt'][i]))))]); } catch (e) { console.warn('1914', e); await G.ui.fade(false); G.ui.toast('That did not load. Try again.', 'note', this.n); return; }
+    if (G.veh.cur) G.veh.leave(true); // a board stepped on in the dark, while that loaded
     // two of the crew by the hose, and three people on the walks
     const spots: [number, number, number, number][] = [[CREW.X, CREW.Y, CREW.X, CREW.Y], [CREW.X - 7, CREW.Y + 5, CREW.X - 7, CREW.Y + 5], [-200, 34, 140, 34], [170, -34, -240, -34], [96, 33, 96, 33]];
     const crew = folk.map((p, i) => { const [a, b, c, d] = spots[i], from = at(a, b), to = at(c, d); set.scene.add(p.root); p.root.position.set(from.x, up(FRONT + (Math.abs(b) > 27 && Math.abs(b) < 41 ? .6 : 0)), from.z); p.root.rotation.y = i < 2 ? yaw(200 + i * 60) : i === 4 ? yaw(180) : 0; p.play(a === c ? 'Idle_Loop' : 'Walk_Loop', 0); return { p, from, to, s: a === c ? -1 : 0 }; });
@@ -95,6 +96,7 @@ export class Hogback extends Tale {
     const R = this.run; if (!R || R.busy) return; R.busy = true; const P = G.player; this.hud(); G.snd.kitchen('sizzle', 0); if (!moved) await G.ui.fade(true); this.run = null; G.r.domElement.style.filter = ''; past.leave(); if (P.mode === 'busy') P.mode = 'foot'; for (const c of R.crew) c.p.dispose(); if (R.hose) { R.hose.gun.removeFromParent(); R.hose.jet.removeFromParent(); }
     if (!moved) { const b = { x: FOOT.x - 1.6, z: FOOT.z + 1.2 }; P.teleport(b.x, G.world.T.at(b.x, b.z) + .3, b.z, 1.2 + Math.PI); await G.ui.wait(() => G.world.ready(b.x, b.z), 8000); P.teleport(b.x, G.world.T.at(b.x, b.z) + .3, b.z, Math.atan2(FOOT.x - b.x, FOOT.z - b.z)); } R.set.dispose(); if (!moved) { await G.ui.fade(false); if (R.up) G.ui.banner(this.n, 'Talk to Opal.', true); }
   }
+  swapped() { super.swapped(); if (this.run) void this.end(); }
   private V = new THREE.Vector3(); private D = new THREE.Vector3(); private W = new THREE.Vector3();
   update(dt: number) {
     const V = this.run; if (!V) return; if (away(C) > NEAR) { if (!V.busy) void this.end(true); return; } V.set.update(dt); for (const c of V.crew) this.stroll(c, dt);

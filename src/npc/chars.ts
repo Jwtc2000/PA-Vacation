@@ -6,7 +6,7 @@ import { flow } from './hair';
 import { wear } from './suit';
 import { HOODIE } from '../regions/pa/gear';
 import { Cutter, readCut, type Cut } from './cut';
-import { U } from '../world/materials'; import { REGION } from '../core/region';
+import { U } from '../world/materials'; import { REGION } from '../core/region'; import { inStep } from '../pa/stride';
 import { lightPerson } from '../pa/peoplelight';
 import { eyesOf, browOf, creased, glint, shaded } from '../regions/pa/faces';
 import { addPeople, atHome, dyes, freshLook, hatted, worn } from '../regions/pa/people';
@@ -68,6 +68,10 @@ export function dyeOf(g: THREE.BufferGeometry, f?: string) {
 /** 1 on the waist of the body mesh, where one sports outfit leaves a gap: painted as high-waisted leggings. The mesh is stored in a -1 to 1 box. */
 function underOf(m: THREE.SkinnedMesh) { const g = m.geometry; if (g.attributes.aUnder) return; const si = g.attributes.skinIndex, sw = g.attributes.skinWeight, o = new Float32Array(si.count), B = m.skeleton.bones.map(b => /^(pelvis|spine_0[123]|thigh_[lr])$/.test(b.name)); if (!shaded('body')) for (let i = 0; i < si.count; i++) if (g.attributes.position.getY(i) < .2) for (let k = 0; k < 4; k++) if (B[si.getComponent(i, k)]) o[i] += sw.getComponent(i, k); g.setAttribute('aUnder', new THREE.BufferAttribute(o, 1)); }
 const dye = (f: string | undefined, u: number, v: number) => { const b = PB[(f ?? '').slice(2)]; return !b ? 0 : u > b[0] && u < b[2] && v > b[1] && v < b[3] ? 2 : 1; };
+/** Skin: light that went in under the surface comes out red just past the shadow edge, which is what keeps faces from looking like plastic. */
+export const SSS = `\n#if NUM_DIR_LIGHTS>0\n{float nl=dot(normal,directionalLights[0].direction);outgoingLight+=diffuseColor.rgb*vec3(1.,.32,.2)*(smoothstep(-.45,.35,nl)-clamp(nl,0.,1.)*.75)*.3*min(directionalLights[0].color,vec3(3.));}\n#endif`;
+/** Cloth: fibres catch light at grazing angles, a soft pale sheen along the outline. */
+const SHEEN = `{float sh=pow(1.-max(dot(normalize(vViewPosition),normal),0.),4.);outgoingLight+=mix(diffuseColor.rgb,vec3(.5),.5)*sh*.16*(1.-uNight*.8);}`;
 function pmat(r: string, f: string | undefined, a: number | undefined, tint?: string, pant?: string) {
   if (r === 'eyes') return mat('eyes' + (f ?? ''), () => { const m = new THREE.MeshStandardMaterial({ map: tex(f ?? 's_eye'), roughness: f ? .16 : .25 }); if (f) glint(m); return m; });
   const pb = r.startsWith('cloth') ? PB[(f ?? '').slice(2)] : undefined; const over = r === 'cloth0' && /fisherman/.test(f ?? ''); /* the jumper hangs over the waistband */ if (r.startsWith('cloth') && !pb) tint = undefined; return mat(`${r}|${f}|${tint}|${pb ? pant : ''}`, () => {
@@ -78,7 +82,7 @@ diffuseColor.a*=texture2D(map,vMapUv).a;diffuseColor.rgb*=pow(strandHi,2.1)*.95+
 outgoingLight+=(diffuseColor.rgb*.5*pow(k,22.)+vec3(.012)*pow(k,90.))*w*strand*min(directionalLights[0].color,vec3(2.));}
 #endif
 #include <opaque_fragment>`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <opaque_fragment>', `float rim=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=diffuseColor.rgb*rim*${r === 'body' ? '.10' : '.05'}*(1.-uNight*.7);\n#include <opaque_fragment>`); lightPerson(s); }; m.customProgramCacheKey = () => 'char' + (r === 'body') + (r === 'hair') + !!pb + over; return m;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight;').replace('#include <opaque_fragment>', `float rim=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=diffuseColor.rgb*rim*${r === 'body' ? '.10' : '.05'}*(1.-uNight*.7);${r === 'body' ? SSS : r.startsWith('cloth') ? SHEEN : ''}\n#include <opaque_fragment>`); lightPerson(s); }; m.customProgramCacheKey = () => 'char2' + r.startsWith('cloth') + (r === 'body') + (r === 'hair') + !!pb + over; return m;
   });
 }
 function glb(n: string) { let p = glbs.get(n); if (!p) { p = gltf.loadAsync(`assets/chars/${n}.glb`).then(g => g.scene); glbs.set(n, p); } return p; }
@@ -114,7 +118,7 @@ export class Person {
     put = atHome(put, manifest);
     const look = (put.wear ?? 0) & 8 && !((put.wear ?? 0) & 1) ? { ...put, outfit: put.shape[0] === 'm' ? 8 : 4, tint: REGION.uw ? '#e3b93a' : HOODIE } : put; // the gold hoodie is the sweater mesh in gold, with a hood added (suit.ts)
     const set = manifest.shapes[look.shape], o = set[look.outfit % set.length], hs = manifest.hair[look.shape], bald = look.hair < 0 || hatted(look), hr = hs[Math.max(0, look.hair) % hs.length], male = look.shape[0] === 'm', skins = manifest.skins[look.shape] ?? manifest.skins[male ? 'm' : 'f'], skin = skins[look.skin % skins.length];
-    const [bg, hg] = await Promise.all([glb(o.glb), glb(hr.glb)]), more = await extras(look); const prev = this.cur; for (const f of this.off.splice(0)) f(); this.cut(null); this.covered = false; this.root.clear(); this.hi = []; this.lo = []; this.act.clear(); this.look = put; this.over = undefined;
+    const [bg, hg] = await Promise.all([glb(o.glb), glb(hr.glb)]), more = await extras(look); const prev = this.cur; for (const f of this.off.splice(0)) f(); this.cut(null); this.covered = this.armor = false; this.root.clear(); this.hi = []; this.lo = []; this.act.clear(); this.look = put; this.over = undefined;
     const b = skClone(bg), h = skClone(hg); let sk!: THREE.Skeleton, bind!: THREE.Matrix4; b.traverse(q => { if ((q as THREE.Bone).isBone) this.bones[q.name] = q as THREE.Bone; });
     const take = (q: THREE.SkinnedMesh, hair: boolean) => {
       const nm = (q.name || q.parent?.name || '').replace(/_\d+$/, ''), low = nm.endsWith('_lod'), r = nm.replace('_lod', ''), pt = o.parts.find(e => e.r === r); q.material = hair ? pmat('hair', hr.f, hr.a, hairOf(look, hr.name)) : r === 'body' ? pmat('body', skin, 0) : pmat(r, r === 'eyes' ? eyesOf(look) : pt?.f, pt?.a, r === 'cloth0' ? look.tint : r === 'brow' ? browOf(look) : undefined, look.pant);
@@ -130,6 +134,11 @@ export class Person {
   cut(m: Cut | null) { if (!m) { this.cutter?.free(); this.cutter = undefined; } else if (this.cutter) this.cutter.set(m); else if (this.look.hair >= 0) this.cutter = new Cutter(this, m); }
   /** Puts on what the bits of Look.wear say: 1 husky suit, 2 duck hat, 4 foam finger, 8 hoodie. The suit covers everything, hat included. */
   private put(w: number) { if (!(w & 15)) return; if (w & 1) { this.off.push(wear(this, 'husky')); this.covered = true; } else { if (w & 8) this.off.push(wear(this, 'hoodie')); if (w & 2) this.off.push(wear(this, 'duck')); } if (w & 4) this.off.push(wear(this, 'finger')); for (const m of [...this.hi, ...this.lo]) if (this.covered) m.visible = false; }
+  private armor = false;
+  /** Puts the flying suit on over everything, or takes it off and gives the clothes back. */
+  suit(on: boolean) { if (on === this.armor) return; this.armor = on; for (const f of this.off.splice(0)) f(); this.covered = on; if (on) this.off.push(wear(this, 'rocket')); const l = this.lod; this.lod = -1; this.setLod(Math.max(0, l)); if (!on) this.put(this.look.wear ?? 0); }
+  /** Adds or takes away parts of one detail level. */
+  part(low: boolean, m: THREE.Object3D, out = false) { const L = low ? this.lo : this.hi; if (!out) L.push(m); else if (L.includes(m)) L.splice(L.indexOf(m), 1); }
   /** Skinned parts of one detail level, hair included. */
   meshes(low: boolean) { return (low && this.lo.length ? this.lo : this.hi) as THREE.SkinnedMesh[]; }
   /** Recolours the main garment without rebuilding the character. */
@@ -138,18 +147,24 @@ export class Person {
   private action(n: string) { let a = this.act.get(n); if (!a) { const c = clips.get(n) ?? clips.get('Idle_Loop')!; a = this.mixer.clipAction(c); this.act.set(n, a); } return a; }
   /** Cross-fades the looping base animation. */
   play(n: string, fade = .22, speed = 1) {
+    if (this.pin > 0) return;
     this.rate = speed;
-    this.seat = n.startsWith('Sitting'); if (!fade) this.grow(9); if (this.cur === n) { if (!this.over) this.action(n).timeScale = speed; return; } const o = this.cur && this.act.get(this.cur), a = this.action(n); this.cur = n; this.stands(STAND.test(n)); a.enabled = true; a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = speed; if (this.over) return; a.reset(); a.play(); if (o && fade) { a.setEffectiveWeight(1); a.crossFadeFrom(o, fade, false); } else { o && o.stop(); a.setEffectiveWeight(1); }
+    this.seat = n.startsWith('Sitting'); if (!fade) this.grow(9); if (this.cur === n) { if (!this.over) this.action(n).timeScale = speed; return; } const was = this.cur, o = was && this.act.get(was), a = this.action(n); this.cur = n; this.stands(STAND.test(n)); a.enabled = true; a.setLoop(THREE.LoopRepeat, Infinity); a.timeScale = speed; if (this.over) return; a.reset(); if (o && fade && !REGION.uw) inStep(was, o, n, a); a.play(); if (o && fade) { a.setEffectiveWeight(1); a.crossFadeFrom(o, fade, false); } else { o && o.stop(); a.setEffectiveWeight(1); }
   }
   private seat = false;
   /** Seats and table tops have one height, so people take the standard size while they sit. */
   private grow(dt: number) { const h = this.look.h ?? 1, g = this.seat ? Math.min(1.02, Math.max(.98, h)) : h, s = this.inner.scale.x; if (Math.abs(s - g) > 1e-4) this.inner.scale.setScalar(s + (g - s) * Math.min(1, dt * 7)); }
+  /** Holds the base animation at a share of its length, for bodies that follow something else. rate is what others online are told about its speed. */
+  scrub(n: string, p: number, rate = 1) { if (this.over) this.over = (this.over.a.stop(), undefined); this.pin = 0; this.play(n, .16, 0); this.pin = 2; const a = this.action(n); a.time = p * a.getClip().duration; this.mixer.update(0); this.rate = rate; }
+  /** Updates during which nothing else may change the base animation, because something scrubs it. */ private pin = 0;
+  /** How far through its base animation the body is, 0 to 1. */
+  get phase() { const a = this.act.get(this.cur); return a ? a.time / a.getClip().duration % 1 : 0; }
   /** Plays a clip once over the base loop, then returns to it. */
   once(n: string, dur?: number, speed = 1, hold = false) { const c = clips.get(n); if (!c) return 0; const b = this.act.get(this.cur), a = this.action(n); if (this.over && this.over.a !== a) this.over.a.fadeOut(.15); a.reset(); a.enabled = true; a.setLoop(dur ? THREE.LoopRepeat : THREE.LoopOnce, dur ? Infinity : 1); a.clampWhenFinished = true; a.timeScale = speed; a.setEffectiveWeight(1); a.fadeIn(.15); a.play(); b?.fadeOut(.15); const d = dur ?? c.duration / speed; this.over = { a, until: hold ? Infinity : this.t + d - .18 }; return d; }
   release() { if (this.over) this.over.until = 0; }
   get busy() { return !!this.over; }
-  update(dt: number) { this.t += dt; this.grow(dt); if (this.over && this.t >= this.over.until) { this.over.a.fadeOut(.2); const a = this.action(this.cur); a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.fadeIn(.2); a.play(); this.over = undefined; } this.mixer.update(dt); }
-  dispose() { gone(this.root); this.cut(null); this.root.removeFromParent(); this.mixer.stopAllAction(); this.skel.dispose(); }
+  update(dt: number) { this.t += dt; if (this.pin > 0) this.pin--; this.grow(dt); if (this.over && this.t >= this.over.until) { this.over.a.fadeOut(.2); const a = this.action(this.cur); a.reset(); a.enabled = true; a.setEffectiveWeight(1); a.fadeIn(.2); a.play(); this.over = undefined; } this.mixer.update(dt); }
+  dispose() { gone(this.root); this.root.traverse(o => (o as THREE.SkinnedMesh).skeleton?.dispose()); /* hair and clothes have skeletons of their own */ this.cut(null); this.root.removeFromParent(); this.mixer.stopAllAction(); this.skel.dispose(); }
 }
 let seed = 1; const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 /** Styles that hide the face are rare or left out. */

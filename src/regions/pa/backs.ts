@@ -14,8 +14,8 @@ export interface Mural { /** Building and wall. */ b: number; w: number; /** 0 f
 export const FASCIA: Record<number, string> = REGION.uw ? {} : { 4037: '#b06a2a', 560: '#6f2b27' };
 export const MURALS: Mural[] = REGION.uw ? [] : [
   { b: 72, w: 1, scene: 0, at: .5, width: 15.4, tall: 4.9, foot: 1.5 }, { b: 402, w: 2, scene: 1, at: .5, width: 14.4, tall: 4.6, foot: .1 },
-  { b: 1318, w: 3, scene: 2, at: .55, width: 8.4, tall: 1.7, foot: 2.7 }, { b: 332, w: 3, scene: 3, at: .16, width: 4.2, tall: 3.8, foot: .3 },
-  { b: 423, w: 4, scene: 4, at: .55, width: 5.2, tall: 1.5, foot: .5 }, { b: 327, w: 1, scene: 4, at: .3, width: 6.4, tall: 1.9, foot: .5 }, { b: 433, w: 3, scene: 4, at: .6, width: 5.6, tall: 1.7, foot: .4 },
+  { b: 1318, w: 3, scene: 2, at: .55, width: 8.4, tall: 1.7, foot: 2.7 },
+  { b: 423, w: 4, scene: 4, at: .55, width: 5.2, tall: 1.5, foot: .5 }, { b: 433, w: 3, scene: 4, at: .6, width: 5.6, tall: 1.7, foot: .4 },
   { b: 1276, w: 3, scene: 5, at: .7, width: 9.4, tall: 4.7, foot: 0 }, { b: 4037, w: 3, scene: 6, at: .77, width: 14, tall: 4.4, foot: 0, front: true },
 ];
 export const isBack = (b: BData, i: number) => !!b.bk?.includes(i);

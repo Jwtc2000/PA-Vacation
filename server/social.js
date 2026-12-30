@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { again, contacts, mild, young } from './filter.js';
 import { Bucket, cut, isObj } from './validate.js';
-import { BAN, HOLD, HOUR, LONGEST, MUTE, RULES, WHY } from './rules.js';
+import { BAN, HOLD, HOUR, LONGEST, MUTE, RULES, SHUT, SHUT_MOST, WHY } from './rules.js';
 
 /** Lines of chat remembered for each player while they are here, and sent along with a report. */ const LINES = 10;
 const ASK_MS = 10 * 60000, hash = (...a) => crypto.createHash('sha256').update(a.join('\n')).digest('base64url');
@@ -12,7 +12,9 @@ export const browserKey = v => typeof v === 'string' && /^[A-Za-z0-9_-]{20,64}$/
 const line = (v, n) => typeof v === 'string' ? cut(v.normalize('NFKC').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ').trim(), n) : '';
 
 export class Social {
-  constructor(lobby, store, cfg) { this.lobby = lobby; this.store = store; this.cfg = cfg; this.asks = new Map(); this.sent = new Map(); /** Reports left to each player and each address. */ this.left = new Map(); this.shut = new Map(); /** Reports the owner has not been told of yet. */ this.news = []; this.toldAt = 0; }
+  constructor(lobby, store, cfg) { this.lobby = lobby; this.store = store; this.cfg = cfg; this.asks = new Map(); this.sent = new Map(); /** Reports left to each player and each address. */ this.left = new Map(); this.shut = new Map(); /** Reports the owner has not been told of yet. */ this.news = []; this.toldAt = 0; /** The address codes of players just put out, for an hour, in case the owner shuts their address next. */ this.put = new Map(); this.secret = cfg.addressKey || crypto.randomBytes(32); }
+  /** What an address is written down as, or an account somebody signs in with (accounts.js). Without the key nobody can tell which it was, or try them all to find out. */
+  code(v, kind = 'address') { return crypto.createHmac('sha256', this.secret).update(kind + '\n' + v).digest('hex').slice(0, 32); }
   /** Who a member is on file. An account id comes from the accounts (member.uid) when there are any. */
   static key(m) { return m.uid ? 'u:' + m.uid : m.key ?? null; }
 
@@ -29,7 +31,9 @@ export class Social {
     // The browser asks which state somebody is in and only says whether online play is offered there (src/social/gate.ts); the rules have a date, and it has to be the one agreed to.
     if (this.cfg.ageGate !== false && d?.place !== true) return 'place'; if (this.cfg.ageGate !== false && d?.rules !== RULES) return 'rules'; Social.name(s, d?.bid); s.data.out = {}; s.data.marks = {};
     // When the store cannot be reached the door stays open, as it does for accounts: one outage should not shut everybody out.
-    try { for (const k of [s.data.key, Social.of(s)]) { const q = k && await this.store.closed(k); if (q) { s.data.out = out(q); return 'closed'; } } s.data.marks = await this.store.marks(Social.of(s)); } catch (e) { console.error('closed', e.message); }
+    try { for (const k of [s.data.key, Social.of(s)]) { const q = k && await this.store.closed(k); if (q) { /* a banned player's address is learned only from the banned player */ if (q.shut) await this.store.shutAt(k, this.code(s.data.ip)); s.data.out = out(q); return 'closed'; } }
+      // Other people can share the address: a school, a home, a phone company. Whoever had an account before the ban is let in, and only a new one has to wait.
+      const code = this.code(s.data.ip), q = await this.store.shutOf(code); if (q && !(s.data.account?.since < q.at)) { s.data.out = { ref: code.slice(0, 8) }; return 'address'; } s.data.marks = await this.store.marks(Social.of(s)); } catch (e) { console.error('closed', e.message); }
     /* the address comes last: whoever else is behind it is not told what for */ const t = this.shut.get(s.data.ip)?.till; if (t > Date.now()) return 'closed'; if (t) this.shut.delete(s.data.ip); return '';
   }
   /** Somebody took a seat: fetches whom they have blocked, so nothing passes between them from the first moment on. */
@@ -85,7 +89,7 @@ export class Social {
   /** A player's friends and blocks. A friend on an open server of the same map comes with its code, to join them; one somewhere private is only shown as online. */
   async list(me, region = 'uw') {
     const on = new Map(); for (const [m, c] of this.seated()) if (m.socket) on.set(Social.key(m), [m, c]);
-    const friends = (await this.store.friends(me)).map(f => { const q = on.get(f.key), c = q?.[1]; return { ref: ref(me, f.key), name: q?.[0].name ?? f.name, on: !!q, pid: q?.[0].pid, code: c?.open && c.mode === 'hang' && c.region === region ? c.code : undefined }; }).sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
+    const friends = (await this.store.friends(me)).map(f => { const q = on.get(f.key), c = q?.[1]; return { ref: ref(me, f.key), name: q?.[0].name ?? f.name, on: !!q, pid: q?.[0].pid, code: c?.open && c.mode !== 'royale' && c.region === region ? c.code : undefined }; }).sort((a, b) => b.on - a.on || a.name.localeCompare(b.name));
     return { ok: true, friends, blocks: (await this.store.blocks(me)).map(b => ({ ref: ref(me, b.key), name: b.name })) };
   }
 
@@ -111,13 +115,19 @@ export class Social {
   /** Closes an account, or a browser that has none, and puts whoever is using it out now: until then, or for good without a time. A browser can forget its secret, so for those the address stays shut for a while too. */
   async close(key, why, till) {
     /* 'age' has the browser remember an answer of under 18, as if it had given one at the age question */ const bye = why === 'underage' ? { why: 'age' } : { why: 'closed', ...out({ why, till }) };
+    for (const [m] of this.seated()) if (Social.key(m) === key && m.socket?.data.ip && why !== 'underage' && why !== 'check') this.put.set(key, { code: this.code(m.socket.data.ip), at: Date.now() });
     await this.store.close(key, why, till); if (why === 'underage') await this.books?.forget(key); for (const q of [...this.lobby.queue]) if (Social.of(q.socket) === key) { q.socket.emit('bye', bye); q.socket.disconnect(true); }
     for (const [m, c] of [...this.seated()]) if (Social.key(m) === key) { const s = m.socket; if (key.startsWith('b:') && s?.data.ip && this.cfg.shutMs) this.shut.set(s.data.ip, { till: Math.min(till ?? Infinity, Date.now() + this.cfg.shutMs), key }); c.remove(m); s?.emit('bye', bye); s?.disconnect(true); }
   }
   /** Lets an account back in, and the address it was put out from, and ends a mute. */
   async reopen(key) { await this.store.reopen(key); await this.store.unmark(key, 'mute'); for (const [m] of this.seated()) if (Social.key(m) === key && this.muted(m)) { delete m.socket.data.marks.mute; this.hush(m); } for (const [ip, q] of this.shut) if (q.key === key) this.shut.delete(ip); }
+  /** Shuts new accounts out where a closed player comes from, for the worst cases: at the address they were just put out from, and at those they try again from. Not for good, never longer than the closure, and never for somebody who may be under 18. */
+  async shutAddress(key, ms) {
+    const q = await this.store.closed(key); if (!q || q.why === 'underage' || q.why === 'check') return 0; const till = ms === 0 ? 0 : Math.min(Date.now() + Math.min(ms > 0 ? ms : SHUT, SHUT_MOST), q.till ?? Infinity);
+    await this.store.shutFor(key, till); const p = this.put.get(key); this.put.delete(key); if (till && p) await this.store.shutAt(key, p.code); return till;
+  }
   /** Forgets old requests; the lobby's sweep calls it. */
-  sweep(now = Date.now()) { this.alert(); for (const [k, t] of this.asks) if (t < now) this.asks.delete(k); for (const [k, t] of this.sent) if (now - t > HOUR) this.sent.delete(k); for (const [k, q] of this.shut) if (q.till < now) this.shut.delete(k); for (const [k, b] of this.left) if (b.idle) this.left.delete(k); }
+  sweep(now = Date.now()) { this.alert(); this.store.tidyShut?.(now); for (const [k, q] of this.put) if (now - q.at > HOUR) this.put.delete(k); for (const [k, t] of this.asks) if (t < now) this.asks.delete(k); for (const [k, t] of this.sent) if (now - t > HOUR) this.sent.delete(k); for (const [k, q] of this.shut) if (q.till < now) this.shut.delete(k); for (const [k, b] of this.left) if (b.idle) this.left.delete(k); }
 }
 /** What a closed player is told: what for, and until when. */
 const out = q => ({ for: q.why, ...(q.till ? { till: q.till } : {}) });
@@ -132,7 +142,7 @@ export function ownerRoutes(app, social, cfg, json) {
     const now = Date.now(); if (now - since > 60000) { since = now; bad = 0; } r.setHeader('Cache-Control', 'no-store');
     const got = crypto.createHash('sha256').update((q.headers.authorization ?? '').replace(/^Bearer /, '')).digest(); /* the right token always works: strangers sending wrong ones must not lock the owner out */ if (!crypto.timingSafeEqual(got, want)) { if (++bad > 20) return r.status(429).json({ error: 'Too many wrong tokens. Wait a minute.' }); return r.status(401).json({ error: 'Wrong token' }); } next();
   }, json);
-  const run = f => async (q, r) => { try { const a = await f(q.body ?? {}); r.status(a ? 200 : 404).json(a || { error: 'No such report' }); } catch (e) { console.error('owner', e); r.status(500).json({ error: 'Server error' }); } };
+  const run = f => async (q, r) => { try { const a = await f(q.body ?? {}); r.status(a?.error ? 409 : a ? 200 : 404).json(a || { error: 'No such report' }); } catch (e) { console.error('owner', e); r.status(500).json({ error: 'Server error' }); } };
   // A report's id, or a player's key ('u:' or 'b:'): the owner may act on somebody nobody reported.
   const S = social.store, find = async id => { if (typeof id !== 'string') return null; if (/^[ub]:[\w-]{1,80}$/.test(id)) return { who: id, name: id }; const q = await S.find(id); return q?.who ? { ...q, id } : null; };
   const span = (v, d) => Number.isFinite(v) && v > 0 ? Date.now() + Math.min(v, LONGEST) : Date.now() + d;
@@ -148,6 +158,11 @@ export function ownerRoutes(app, social, cfg, json) {
   act('close', w => `closed: ${w}`, (k, why) => social.close(k, why));
   act('reopen', () => 'reopened', k => social.reopen(k));
   act('dismiss', () => 'dismissed', () => { });
+  app.post('/owner/shut', run(async b => {
+    const q = await find(b.id); if (!q) return null; const till = await social.shutAddress(q.who, b.ms); if (!till && b.ms !== 0) return { error: 'Close or ban that account first. The address of somebody closed as under 18, or paused for it, is never kept.' };
+    await S.note({ who: q.who, op: till ? 'shut' : 'unshut', report: q.id, till: till || undefined }); return { ok: true, name: q.name, till, key: q.who };
+  }));
+  app.post('/owner/open', run(async b => { if (typeof b.id !== 'string' || !/^[0-9a-f]{8}$/.test(b.id)) return { error: 'That takes the eight letters and digits the player was shown.' }; const n = await S.unshut(b.id); if (!n) return { error: 'No address is shut under that number.' }; await S.note({ op: 'unshut' }); return { ok: true, name: 'that address' }; }));
   app.get('/owner/reports', run(async () => ({ reports: await Promise.all((await S.reports()).map(async q => ({ ...q, before: q.who && !q.outcome ? (await S.log(q.who)).filter(e => e.report !== q.id) : [] }))) })));
   app.get('/owner/log', run(async () => ({ log: await S.log() })));
   // A report that has gone to the police or to the CyberTipline must outlive its 90 days.

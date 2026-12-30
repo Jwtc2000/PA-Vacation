@@ -149,6 +149,14 @@ def sedan(c):  # a family sedan of the late nineties
     c.lay('side', rect(-.82, .50, .82, .54), 'paint', .012, .012)
 
 @car
+def taxi(c):  # the family sedan in the colours of the town's cab company: yellow, a dark band with checks, a lit sign on the roof
+    MATS['paint'] = ((.93, .55, .03), .28, .1); sedan(c); d = 'navy'; MATS[d] = ((.008, .032, .045), .3, .1)
+    c.lay('side', rect(.92, .60, -.98, .84), d, .0032); [c.lay('side', rect(.90 - k * .115, .845 + (k % 2) * .035, .785 - k * .115, .88 + (k % 2) * .035), 'black', .0032) for k in range(16)]
+    c.words('side', (-.04, .72), .17, 'CAB-EZON', '#f6c02c', '#17323b', .006); c.words('rear', (0, .84), .09, 'TAXI', '#081f2b', '#f0a81e', .006)
+    MATS['sign'] = ((.95, .42, .04), .15, .1); c.box('black', (-.36, -.42, 1.39), (.36, -.16, 1.45), .01); sign = c.box('sign', (-.33, -.40, 1.45), (.33, -.18, 1.61), .02)
+    body, c.solid, c.tree = c.solid, [sign], None; [c.words(v, (0, 1.53), .115, 'TAXI', '#14181a', '#f6b52e', .004, reach=9) for v in ('front', 'rear')]; c.solid, c.tree = body, None
+
+@car
 def sedan2(c):  # a big old boxy one
     def face(c, h, W, b):
         slats(-.24, -.04, .34, 5, 'chrome', 'chrome', None, .01, .006)(c, h, W, b); lamps(c, [(.42, h - .20), (.61, h - .20), (.61, h - .06), (.42, h - .06)], None, 'lamp', 'chrome'); lamps(c, [(.63, h - .20), (.82, h - .20), (.82, h - .06), (.63, h - .06)], [(.84, h - .20), (.92, h - .20), (.92, h - .06), (.84, h - .06)], 'lamp', 'chrome')

@@ -4,10 +4,20 @@ import { readGrid } from '../server/grid.js';
 import { Terrain, type ChunkData, type WorldMeta } from '../src/world/types';
 import type { Site } from '../src/regions/pa/landmarks/build';
 import { church, Y as QY } from '../src/regions/pa/landmarks/church';
+import { civic } from '../src/regions/pa/landmarks/civic';
+import { garage } from '../src/regions/pa/landmarks/garage';
 import { hall, students, Y as SY } from '../src/regions/pa/landmarks/college';
+import { fairstage, grandstand } from '../src/regions/pa/landmarks/fairground';
 import { federal, Y as FY } from '../src/regions/pa/landmarks/federal';
 import { carnegie, Y as CY } from '../src/regions/pa/landmarks/carnegie';
 import { firehouse, Y as HY } from '../src/regions/pa/landmarks/firehouse';
+import { harborhall, Y as EY } from '../src/regions/pa/landmarks/harborhall';
+import { hotel } from '../src/regions/pa/landmarks/hotel';
+import { shingles } from '../src/regions/pa/landmarks/shingles';
+import { hotelWing } from '../src/regions/pa/landmarks/hotelwing';
+import { over, pavilion, ROOF } from '../src/regions/pa/landmarks/pavilion';
+import { hobbyshop, winebar } from '../src/regions/pa/landmarks/quayshops';
+import { pumphouse, warehouse } from '../src/regions/pa/landmarks/yardworks';
 import { library, Y as LY } from '../src/regions/pa/landmarks/library';
 import { roofAt, sealife } from '../src/regions/pa/landmarks/sealife';
 import { BRIDGE, transitcenter, Y as TY } from '../src/regions/pa/landmarks/transitcenter';
@@ -26,7 +36,20 @@ const ALL: [string, Lot, () => Site, [number, number, number, number][], number]
   ['Public library', LOTS.library, () => library(T), [[-49, -31, -36, 7], [-34, -19, -12, 1], [-9, -18, 9, 19], [11, -21, 28, 20]], 40000],
   ['College students', LOTS.students, () => students(T), [[-10, -8, 9, 3], [-36, -8, -12, 2]], 40000],
   ['College hall', LOTS.hall, () => hall(T), [[-26, -28, -4, 3], [0, -16, 24, 15]], 40000],
+  ['Parking garage', LOTS.garage, () => garage(T), [[-7.5, -43, 6.8, 43]], 40000],
+  ['Civic Field grandstand', LOTS.civic, () => civic(T), [[-40, -2, 40, 11]], 40000],
   ['Gateway Transit Center', LOTS.transit, () => transitcenter(T), [[-21, -10, -11, 11], [-11, -7.5, 13, 5]], 40000],
+  ['Dark events hall', LOTS.harborhall, () => harborhall(T), [[-10, -14, 10, 14]], 60000],
+  ['Open shelter', LOTS.pavilion, () => pavilion(T), [[-5, -4, 4, 4]], 20000],
+  ['Pump house', LOTS.pumphouse, () => pumphouse(T), [[-6, -8, 5, 6]], 30000],
+  ['Metal warehouse', LOTS.warehouse, () => warehouse(T), [[-10, -8, 10, 8]], 30000],
+  ['Yellow craft shop', LOTS.hobbyshop, () => hobbyshop(T), [[-9, -3, 9, 3]], 30000],
+  ['Waterfront hotel', LOTS.hotel, () => hotel(T), [[-90, -10, 88, 10]], 95000],
+  ['Hotel wing by the bluff', LOTS.hotelWing, () => hotelWing(T), [[0, -9.5, 36, -4.5], [-38, -11.5, -10, -4.5]], 60000],
+  ['Shingled restaurant', LOTS.shingles, () => shingles(T), [[-12, -11, 11, 10], [-31, -12, -13, 6]], 30000],
+  ['Wine bar', LOTS.winebar, () => winebar(T), [[-3, -7.5, 3, 8]], 40000],
+  ['Fairgrounds grandstand', LOTS.grandstand, () => grandstand(T), [[-25, -15, 25, 0]], 60000],
+  ['Fairgrounds stage', LOTS.fairstage, () => fairstage(T), [[-4.5, -2, 4.5, 2]], 60000],
 ];
 /** Most of the model lies on the building it stands in for, and no other building, tree or street is in the way. */
 export function theirLotsAreClear() {
@@ -48,6 +71,9 @@ export function theirHeightsAreReal() {
   ok(Math.abs(LOTS.students.y + SY.two - 114.5) < .1 && Math.abs(LOTS.hall.y + SY.low - 111.25) < .1 && Math.abs(LOTS.hall.y + SY.glass - 113.7) < .1, 'College: roofs'); for (const x of [12, 39.8]) { const b = at(LOTS.students, x, 0) - .16; ok(Math.abs(b) < .35, `College: the ground at the end of the footbridge is off by ${b}`); } ok(at(LOTS.students, 26, 0) < -2.5, 'College: no room under the footbridge');
   for (const [x, z] of [[0, 13], [18, 0], [-5, 15]]) { const h = at(LOTS.transit, x, z); ok(Math.abs(h) < .3, `Gateway Transit Center: plaza at ${h}`); } ok(Math.abs(LOTS.transit.y + TY.ridge - 15.9) < .1 && Math.abs(LOTS.transit.y + TY.wing - 10.85) < .05, 'Gateway Transit Center: roofs'); const e = at(LOTS.transit, -19.6, -20); ok(e > -1.4 && e < BRIDGE.y, `Gateway Transit Center: the platform at the end of the footbridge is at ${e}`);
 }
+/** The new ones by West End Park: a person fits under the shelter's low edge, its roof is where the lidar has it, and the floors lie on the ground. */
+export function theParksNeighboursStandRight() { ok(over(ROOF.back + .4) - .5 > 2.3 && Math.abs(LOTS.pavilion.y + ROOF.high - 10.4) < .15, 'Open shelter: roof'); ok(EY.grey < EY.glass && EY.glass < EY.tower, 'Events hall: tops');
+  for (const [n, l, p] of [['Open shelter', LOTS.pavilion, [[0, 5], [0, -2]]], ['Events hall', LOTS.harborhall, [[0, 28], [0, -30]]], ['Pump house', LOTS.pumphouse, [[8, 14], [14, 0]]], ['Metal warehouse', LOTS.warehouse, [[0, 14], [14, 0]]]] as const) for (const [x, z] of p) { const h = T.at(...place(l, x, z)) - l.y; ok(h < .4 && h > -1.2, `${n}: the ground at ${x}, ${z} is ${h}`); } }
 export function noGrassThroughThePaving() { for (const [l, z] of [[LOTS.federal, 1.4], [LOTS.carnegie, 1.4], [LOTS.firehouse, 1.4], [LOTS.church, 28], [LOTS.sealife, 11], [LOTS.library, -36]] as const) { const [x, y] = place(l, 0, z), C = 128, p = paving(Math.floor(x / C) * C, Math.floor(y / C) * C, C); ok(p.some(q => inside(q.p, x, y)), `no paving at building ${l.id}`); } ok(!paving(5000, 5000, 128).length, 'paving everywhere'); }
 /** A person can walk from the street corner past the clock tower, under the pavilion, through the arcade and over the footbridge to the buses, without a high step or a wall in the way. */
 export function theTransitCenterIsOpen() {

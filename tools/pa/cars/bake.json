@@ -9,6 +9,7 @@
   "compact": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.58, "tris": 6500, "tex": 512, "lod": 900},
   "boxtruck": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.8, "tris": 7500, "tex": 512, "lod": 900},
   "ambulance": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.8, "tris": 7500, "tex": 512, "lod": 900},
+  "taxi": {"ry": 180, "s": 1, "wheels": 0.63, "tris": 7000, "tex": 512, "lod": 900},
   "police": {"ry": 180, "s": 0.96, "paint": "^paint", "wheels": 0.758, "tris": 6500, "tex": 512, "lod": 900},
   "foodtruck": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.76, "tris": 7500, "tex": 512, "lod": 900},
   "pizzatruck": {"ry": 180, "s": 1, "paint": "^paint", "wheels": 0.76, "tris": 7500, "tex": 512, "lod": 900},

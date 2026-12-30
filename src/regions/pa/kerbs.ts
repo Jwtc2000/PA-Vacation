@@ -1,20 +1,20 @@
-/** Which curbs are painted in Port Angeles: red where nobody may stop, yellow where trucks load. Read from street photos (tools/pa/read_kerbs.py). */
+/** Which curbs are painted in Port Angeles: red where nobody may stop, yellow where trucks load, green where people may stop for a few minutes. Read from street photos (tools/pa/read_kerbs.py). */
 import type { Geo, V3 } from '../../world/geo';
 import { layer, PLAIN } from '../../world/spec';
 import { type ChunkData, hash } from '../../world/types';
 
-export const KERB: Record<'r' | 'y', [number, number, number]> = { r: [158, 46, 42], y: [212, 164, 40] };
+export const KERB: Record<'r' | 'y' | 'g', [number, number, number]> = { r: [158, 46, 42], y: [212, 164, 40], g: [38, 112, 72] };
 /** The game's curb can lie this far from the city's line, where a street is not quite as wide as the real one. */
 export const NEAR = 2.2;
 /** The paint on a piece of curb with its middle at x, z that runs along ux, uz. */
-export function painted(at: NonNullable<ChunkData['kp']>, x: number, z: number, ux: number, uz: number): 'r' | 'y' | 'n' | undefined {
-  let best = NEAR, c: 'r' | 'y' | 'n' | undefined; for (const [k, ax, az, bx, bz] of at) {
+export function painted(at: NonNullable<ChunkData['kp']>, x: number, z: number, ux: number, uz: number): 'r' | 'y' | 'g' | 'n' | 'f' | undefined {
+  let best = NEAR, c: 'r' | 'y' | 'g' | 'n' | 'f' | undefined; for (const [k, ax, az, bx, bz] of at) {
     if (k === 'c') continue;     const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, t = ((x - ax) * dx + (z - az) * dz) / L; if (t < -.4 || t > L + .4 || Math.abs(dx * ux + dz * uz) / L < .8) continue;
     const o = Math.abs((x - ax) * dz - (z - az) * dx) / L; if (o < best) { best = o; c = k; }
   } return c;
 }
 /** The colour of one piece: tyres and weather have worn some of them back towards the concrete. */
-export function worn(c: 'r' | 'y', x: number, z: number): [number, number, number] { const k = hash(Math.round(x), Math.round(z)) ** 2 * .4; return KERB[c].map((v, i) => Math.round(v + ([188, 186, 179][i] - v) * k)) as [number, number, number]; }
+export function worn(c: 'r' | 'y' | 'g', x: number, z: number): [number, number, number] { const k = hash(Math.round(x), Math.round(z)) ** 2 * .4; return KERB[c].map((v, i) => Math.round(v + ([188, 186, 179][i] - v) * k)) as [number, number, number]; }
 /** Bare curbs are old here: grey-brown with dirt and moss, about as dark as the street, and no two lengths alike. Measured in street photos; fresh concrete would shine beside the asphalt. */
 export function oldKerb(x: number, z: number): [number, number, number] { const k = .86 + .28 * hash(Math.round(x * 3), Math.round(z * 3)), moss = hash(Math.round(x / 9), Math.round(z / 9)); return [(104 - 14 * moss) * k, (102 - 9 * moss) * k, (95 - 20 * moss) * k]; }
 /** The raised yellow curb that divides Lincoln Street: cast lengths with sloping sides and dark joints. Only the chunk that holds its middle builds a length. */

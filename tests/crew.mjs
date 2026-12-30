@@ -4,8 +4,8 @@ import { io } from 'socket.io-client';
 import { createServer } from '../server/index.js';
 import { PAPERS } from './papers.mjs';
 import { AGAIN_MS, Crews, LINGER_MS, SHOW_MS, TOWN, stops } from '../server/crew.js';
-import { COUNT_MS, FIELD, JOBS, OPEN_MS } from '../server/gigs.js';
-import { AIR, airStops } from '../server/rules.gen.js';
+import { COUNT_MS, FIELD, HIKE, JOBS, OPEN_MS } from '../server/gigs.js';
+import { AIR, HIKES, airStops, rests } from '../server/rules.gen.js';
 import { ground } from '../server/ground.js';
 import { STATE } from '../server/validate.js';
 let pass = 0; const t = async (name, fn) => { try { await fn(); pass++; console.log('ok  ', name); } catch (e) { console.error('FAIL', name, e); process.exitCode = 1; } };
@@ -25,6 +25,16 @@ await t('nothing counts before the start, and checkpoints only count in order', 
 await t('a teleport, other wheels or getting off takes a racer out; a gap in the line does not', () => {
   let w = race('a', 'b', 'c', 'd'); w.to('a', ...LOOP[8], 100); assert.equal(w.me('b', 'a'), undefined, 'teleported'); w.to('b', SX, SZ, 100, 'scooter'); assert.equal(w.c.of.has('b'), false, 'changed wheels'); w.to('c', SX, SZ, 100, ''); assert.equal(w.c.of.has('c'), false, 'flew'); assert.ok(w.c.of.has('d'));
   w = race('a', 'b'); w.drive('a', 0, 1); w.to('a', ...LOOP[4], 12000); assert.equal(w.me('a').who[0].gate, 4, 'lag'); assert.ok(w.c.leave('b', w.now)); w.drive('a', 4, LOOP.length - 1); assert.ok(w.me('a').who[0].time);
+});
+await t('a hike with friends: everybody waits for everybody, and each is paid the same', () => {
+  const H = HIKES.find(h => h.id === 'high'), R = rests('high', HIKE.rests), w = town('a', 'b', 'c'); for (const p of 'abc') w.P[p] = at(H.p[0], H.p[1], 'foot'); w.P.c = at(SX, SZ, 'foot'); const walk = (p, i) => { const q = w.P[p], n = Math.ceil(Math.hypot(R[i].x - q.x, R[i].z - q.z) / 5); for (let k = 1; k <= n; k++) w.to(p, q.x + (R[i].x - q.x) * k / n, q.z + (R[i].z - q.z) * k / n, 1000, 'foot'); };
+  assert.equal(w.open('c', 'hike', 'high').err, 'far'); w.now += AGAIN_MS; const r = w.open('a', 'hike', 'high'); assert.ok(r.ok, r.err); assert.ok(w.join('b', r.id).ok); assert.ok(w.c.go('a', w.now)); w.tick(1); assert.equal(w.me('a').phase, 'run'); const cur = () => w.me('a').stops.findIndex(s => !s.done);
+  assert.equal(cur(), 1); walk('a', 1); assert.equal(cur(), 1, 'did not wait'); assert.ok(w.me('b').who.find(m => m.pid === 'a').here); walk('b', 1); assert.equal(cur(), 2); w.to('a', R[4].x, R[4].z, 100, 'foot'); w.to('b', R[2].x, R[2].z, 100, 'foot'); w.to('a', R[2].x, R[2].z, 100, 'foot'); assert.equal(cur(), 2, 'a teleport counted');
+  w.now += 30000; for (let i = 2; i < R.length; i++) { w.to('a', w.P.a.x, w.P.a.z, 1000, 'foot'); walk('a', i); if (i === 3) { w.tick(HIKE.wait * 1000 + 1000); assert.equal(cur(), 4, 'waited for ever'); w.now += 1; w.P.b = { ...w.P.a }; w.c.mine('b').who.get('b').at = null; } w.to('b', w.P.b.x, w.P.b.z, 1000, 'foot'); if (i !== 3) walk('b', i); }
+  const g = w.me('a'); assert.equal(g.phase, 'over', JSON.stringify(g.stops)); assert.equal(g.res.n, 2); const pay = w.c.wage('a', 'high'); assert.ok(pay > 25 && pay < 200, `$${pay}`); assert.equal(w.c.wage('b', 'high'), pay); assert.equal(w.c.wage('a', 'high'), 0, 'paid twice');
+});
+await t('the dash is run on foot, the others are not', () => {
+  const D = TOWN.courses['pa-dash'], w = town('a', 'b'); w.P.a = at(...D[0]); assert.equal(w.open('a', 'race', 'pa-dash').err, 'kind'); w.P.a = at(...D[0], 'foot'); w.P.b = at(...D[0], 'foot'); const r = w.open('a', 'race', 'pa-dash'); assert.ok(r.ok, r.err); assert.ok(w.join('b', r.id).ok); w.c.go('a', w.now); w.tick(1); w.tick(COUNT_MS); for (let i = 1; i < D.length; i++) w.to('a', ...D[i], 19000); assert.ok(w.me('a').who[0].time > 1000, JSON.stringify(w.me('a').who)); w.P.a = at(SX, SZ, 'foot'); assert.equal(w.c.leave('a', w.now), true); w.now += AGAIN_MS; assert.equal(w.open('a').err, 'kind', 'ran a car race');
 });
 await t('only those at the line race; one alone has no race', () => {
   const w = town('a', 'b', 'c'), r = w.open('a'); w.join('b', r.id); w.join('c', r.id); w.P.c = at(0, 900); w.tick(OPEN_MS); assert.deepEqual(w.me('a').who.map(m => m.pid), ['a', 'b']); assert.equal(w.c.of.has('c'), false);

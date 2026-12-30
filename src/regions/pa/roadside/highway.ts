@@ -1,0 +1,64 @@
+/** The faces of highway signs with more than words on them: route markers, arrows, warning diamonds with a road drawn on, striped markers at a bridge. Drawn after the public-domain designs of the
+ *  federal and the state's sign manuals, each for a board of the plan (boards.ts); `t` holds the words that change. Upright on the sheet; a diamond is the square's inscribed one. */
+type X2 = CanvasRenderingContext2D;
+const W = '#e9ebe6', K = '#17191a', G = '#0f7a4d', Y = '#e3a51a', BROWN = '#4f2a24', FONT = 'Overpass, "Highway Gothic", "Arial Narrow", Arial, sans-serif';
+const text = (x: X2, s: string, cx: number, cy: number, h: number, w: number, c = W) => { x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${h * 1.38}px ${FONT}`; x.fillText(s, cx, cy + h * .06, w); };
+const poly = (x: X2, p: number[], c: string) => { x.fillStyle = c; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.closePath(); x.fill(); };
+const way = (x: X2, p: number[], w: number, c = K) => { x.strokeStyle = c; x.lineWidth = w; x.lineJoin = 'miter'; x.lineCap = 'butt'; x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo(p[i], p[i + 1]); x.stroke(); };
+/** An arrow of length l round (cx, cy), turned by a (0 points right, clockwise). */
+const arrow = (x: X2, cx: number, cy: number, l: number, t: number, a: number, c = W) => { x.save(); x.translate(cx, cy); x.rotate(a); poly(x, [-l / 2, -t / 2, l * .08, -t / 2, l * .08, -t * 1.5, l / 2, 0, l * .08, t * 1.5, l * .08, t / 2, -l / 2, t / 2], c); x.restore(); };
+const field = (x: X2, w: number, h: number, c: string, line = W) => { x.fillStyle = c; x.fillRect(0, 0, w, h); const e = Math.min(w, h) * .035; x.strokeStyle = line; x.lineWidth = e * .8; x.beginPath(); x.roundRect(e, e, w - 2 * e, h - 2 * e, e * 2); x.stroke(); };
+/** The white shield of a federal road, s wide, with its number. */
+const shield = (x: X2, cx: number, cy: number, s: number, n: string) => { x.save(); x.translate(cx, cy); x.scale(s / 100, s / 100); x.fillStyle = W; x.beginPath(); x.moveTo(-34, -40); x.quadraticCurveTo(-16, -34, 0, -42); x.quadraticCurveTo(16, -34, 34, -40); x.lineTo(48, -24); x.quadraticCurveTo(38, -8, 47, 10); x.quadraticCurveTo(48, 30, 22, 33); x.quadraticCurveTo(8, 34, 0, 44); x.quadraticCurveTo(-8, 34, -22, 33); x.quadraticCurveTo(-48, 30, -47, 10); x.quadraticCurveTo(-38, -8, -48, -24); x.closePath(); x.fill(); x.restore(); text(x, n, cx, cy, s * .36, s * .72, K); };
+/** The state road's marker: the outline of a head in a wig, s wide, with its number. */
+const head = (x: X2, cx: number, cy: number, s: number, n: string, on = W, ink = K) => { x.save(); x.translate(cx, cy); x.scale(s / 100, s / 100); x.fillStyle = on; x.beginPath(); x.arc(0, -8, 40, 0, 7); x.fill(); poly(x, [-40, -8, -48, 14, -38, 30, -26, 28, -34, 46, 34, 46, 26, 28, 38, 30, 48, 14, 40, -8], on); x.restore(); text(x, n, cx, cy + s * .02, s * .27, s * .62, ink); };
+const diamond = (x: X2, w: number, h: number) => { x.fillStyle = Y; x.fillRect(0, 0, w, h); const e = w * .05; way(x, [w / 2, e, w - e, h / 2, w / 2, h - e, e, h / 2, w / 2, e, w - e, h / 2], w * .014); };
+/** Those that stand on their corner. */
+export const CORNERED = ['wind', 'cross', 'ahead', 'tee'];
+export const PICTURES: Record<string, (x: X2, w: number, h: number, t: string[]) => void> = {
+  /** A federal route, its direction, what it is called and an arrow or a distance: number, direction, name, distance or nothing. */
+  route: (x, w, h, [n, dir, name, far]) => { field(x, w, h, G); shield(x, w * .27, h * .3, w * .27, n); text(x, dir, w * .66, h * .28, h * .105, w * .34); text(x, name, w / 2, h * .6, h * .09, w * .74); if (far) text(x, far, w / 2, h * .8, h * .085, w * .5); else arrow(x, w * .5, h * .82, h * .26, h * .085, -Math.PI / 4); },
+  exit: (x, w, h) => { field(x, w, h, G); text(x, 'EXIT', w / 2, h * .28, h * .17, w * .8); arrow(x, w / 2, h * .66, h * .44, h * .11, -Math.PI / 4); },
+  /** The state route's number on its marker, with a word over it and more below. */
+  state: (x, w, h, [n, over, ...under]) => { field(x, w, h, G); const top = over ? .13 : 0, s = Math.min(w * .5, h * .4); if (over) text(x, over, w / 2, h * .13, h * .075, w * .8); head(x, w / 2, h * (top + .06) + s * .5, s, n, W, K); const y0 = top + .1 + s / h; under.forEach((q, i) => text(x, q, w / 2, h * (y0 + (i + .5) * (.94 - y0) / under.length), h * Math.min(.1, (.94 - y0) / under.length * .62), w * .86)); },
+  marker: (x, w, h, [n]) => { x.fillStyle = K; x.fillRect(0, 0, w, h); head(x, w / 2, h / 2, Math.min(w, h) * .92, n); },
+  /** Yellow and black stripes that slant down to the road: to the left, or with `r` to the right. */
+  stripes: (x, w, h, [r]) => { x.fillStyle = Y; x.fillRect(0, 0, w, h); x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); const e = r ? 1 : -1; for (let y = -h; y < h * 2; y += w * 1.0) way(x, [0, y - e * w * .5, w, y + e * w * .5], w * .42); x.restore(); },
+  /** Two street names with their arrows. */
+  names: (x, w, h, [a, b]) => { x.fillStyle = Y; x.fillRect(0, 0, w, h); text(x, a, w * .4, h * .29, h * .23, w * .68, K); arrow(x, w * .88, h * .29, w * .16, h * .09, 0, K); arrow(x, w * .12, h * .72, w * .16, h * .09, Math.PI, K); text(x, b, w * .58, h * .72, h * .23, w * .68, K); },
+  wind: (x, w, h) => { diamond(x, w, h); way(x, [w * .56, h * .74, w * .56, h * .58, w * .42, h * .5, w * .42, h * .36], w * .075); arrow(x, w * .42, h * .3, h * .16, w * .075, -Math.PI / 2, K); },
+  cross: (x, w, h) => { diamond(x, w, h); way(x, [w / 2, h * .24, w / 2, h * .76], w * .1); way(x, [w * .24, h / 2, w * .76, h / 2], w * .1); },
+  tee: (x, w, h, [l]) => { diamond(x, w, h); way(x, [w / 2, h * .24, w / 2, h * .76], w * .1); way(x, [w / 2, h / 2, w * (l ? .24 : .76), h / 2], w * .1); },
+  /** A lower speed limit is coming. */
+  ahead: (x, w, h, [, , n]) => { diamond(x, w, h); arrow(x, w / 2, h * .25, h * .18, w * .06, -Math.PI / 2, K); x.fillStyle = W; x.fillRect(w * .36, h * .37, w * .28, h * .37); x.strokeStyle = K; x.lineWidth = w * .008; x.strokeRect(w * .37, h * .38, w * .26, h * .35); text(x, 'SPEED', w / 2, h * .43, h * .05, w * .22, K); text(x, 'LIMIT', w / 2, h * .505, h * .05, w * .22, K); text(x, n, w / 2, h * .63, h * .13, w * .2, K); },
+  /** An old wooden board with a white oval on it that leaves nothing to read. */
+  oval: (x, w, h) => { x.fillStyle = '#4a2f27'; x.fillRect(0, 0, w, h); for (const [r, c] of [[.4, '#2b1c18'], [.375, '#dcdad0'], [.345, '#8a8376'], [.335, '#dcdad0']] as const) { x.fillStyle = c; x.beginPath(); x.ellipse(w * .47, h * .52, w * r * 1.08, h * r, 0, 0, 7); x.fill(); } },
+  /** The sign at the city's edge: the outline of the state in white, and in it the city's name. */
+  city: (x, w, h, t) => { field(x, w, h, G); poly(x, [.08, .2, .13, .24, .2, .22, .21, .32, .24, .2, .22, .1, .92, .1, .92, .82, .62, .82, .42, .88, .3, .84, .22, .72, .1, .66, .12, .44].map((v, i) => v * (i % 2 ? h : w)), W); t.forEach((q, i) => text(x, q, w * .56, h * (.33 + i * .24), h * .13, w * .6, G)); },
+  /** A brown sign of the national park: lines of white words that start at the left. One that begins with ^ has an arrow straight on before it, and with > or / an arrow to the right or up to the right at the far edge; a line that is - alone draws a rule. */
+  park: (x, w, h, t) => { field(x, w, h, BROWN); const n = t.filter(q => q !== '-').length, r = h * .86 / n, size = Math.min(r * .5, w * .11); let i = 0; const inset = t.some(q => q[0] === '^') ? w * .24 : w * .08;
+    for (const q of t) { if (q === '-') { x.fillStyle = W; x.fillRect(w * .03, h * .07 + i * r - h * .006, w * .94, h * .012); continue; } const y = h * .07 + (i++ + .5) * r, far = q[0] === '>' || q[0] === '/', s = q.replace(/^[\^>/]/, ''); x.fillStyle = W; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `600 ${size * 1.3}px ${FONT}`; x.fillText(s, inset, y + size * .08, w - inset - w * (far ? .24 : .06));
+      if (q[0] === '^') arrow(x, w * .13, y + r * .4, r * 1.05, r * .24, -Math.PI / 2); if (far) arrow(x, w * .87, y, r * .72, r * .2, q[0] === '>' ? 0 : -Math.PI / 4); } },
+  /** The big board at the way into the national park. */
+  entrance: (x, w, h) => { x.fillStyle = '#2d2422'; x.fillRect(0, 0, w, h); x.fillStyle = W; x.textAlign = 'left'; x.textBaseline = 'middle'; for (const [s, y, q] of [['Welcome', .17, .1], ['Olympic', .5, .235], ['National Park', .775, .19]] as const) { x.font = `${q > .1 ? 600 : 700} ${h * q * 1.15}px ${q > .1 ? 'Georgia, "Times New Roman", serif' : FONT}`; x.fillText(s, w * .09, h * y, w * .8); } },
+  /** Boards that lie one on another, with room for loose ones that say how the road is. */
+  slatted: (x, w, h, [s]) => { x.fillStyle = '#4a2a28'; x.fillRect(0, 0, w, h); for (let i = 0; i < 5; i++) { x.fillStyle = ['#50302d', '#54312e', '#4c2c2a', '#523230', '#452725'][i]; x.fillRect(w * .03, h * (i / 5 + .012), w * .94, h * .176); } x.fillStyle = W; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${h * .2}px Rockwell, "Roboto Slab", Georgia, serif`; x.fillText(s, w * .5, h * .15, w * .86); },
+  /** The left lane only turns left, the other goes on or turns right. */
+  lanes: (x, w, h) => { field(x, w, h, W, K); text(x, 'ONLY', w * .27, h * .84, h * .1, w * .36, K); text(x, 'OR', w * .73, h * .84, h * .1, w * .2, K); x.strokeStyle = K; x.lineWidth = w * .075; for (const [a, b, e] of [[.3, .13, -1], [.73, .9, 1]]) { x.beginPath(); x.moveTo(w * a, h * .7); x.quadraticCurveTo(w * a, h * .42, w * b, h * .34); x.stroke(); arrow(x, w * (b - e * .02), h * .33, w * .2, w * .085, e > 0 ? -.45 : Math.PI + .45, K); } arrow(x, w * .7, h * .42, h * .56, w * .075, -Math.PI / 2, K); },
+  /** The middle lane is for turning, from both sides. */
+  middle: (x, w, h) => { field(x, w, h, W, K); text(x, 'CENTER', w / 2, h * .13, h * .085, w * .82, K); text(x, 'LANE', w / 2, h * .26, h * .085, w * .7, K); text(x, 'ONLY', w / 2, h * .88, h * .085, w * .7, K); for (const e of [-1, 1]) { x.strokeStyle = K; x.lineWidth = w * .1; x.beginPath(); x.moveTo(w * (.5 + e * .13), h * (.56 + e * .2)); x.quadraticCurveTo(w * (.5 + e * .13), h * .56, w * (.5 - e * .1), h * (.56 - e * .05)); x.stroke(); arrow(x, w * (.5 - e * .22), h * (.56 - e * .075), w * .26, w * .1, e > 0 ? Math.PI + .3 : .3, K); } },
+  /** The way to a hospital: a white H on blue. */
+  hospital: (x, w, h) => { field(x, w, h, '#1f4f9a'); text(x, 'H', w / 2, h * .52, h * .6, w * .8); },
+  /** The way to a federal road: a word, its shield and an arrow that turns left. */
+  toward: (x, w, h, [a, n]) => { field(x, w, h, G); text(x, a, w / 2, h * .13, h * .1, w * .5); shield(x, w / 2, h * .43, w * .62, n); way(x, [w * .7, h * .92, w * .7, h * .78, w * .4, h * .78], w * .09, W); arrow(x, w * .32, h * .78, w * .26, w * .1, Math.PI, W); },
+  /** Somebody who reads a book: a library is near. */
+  library: (x, w, h) => { field(x, w, h, G); x.fillStyle = W; x.beginPath(); x.arc(w * .42, h * .25, w * .11, 0, 7); x.fill(); poly(x, [.3, .4, .5, .4, .56, .56, .5, .62, .6, .84, .22, .84, .26, .6].map((v, i) => v * (i % 2 ? h : w)), W); poly(x, [.52, .5, .66, .56, .82, .42, .82, .64, .66, .76, .54, .7].map((v, i) => v * (i % 2 ? h : w)), W); way(x, [w * .66, h * .56, w * .66, h * .76], w * .02, G); },
+  /** Where a street ends: a black arrow to both sides. */
+  both: (x, w, h) => { x.fillStyle = Y; x.fillRect(0, 0, w, h); x.strokeStyle = K; x.lineWidth = w * .02; x.strokeRect(w * .03, h * .04, w * .94, h * .92); way(x, [w * .28, h / 2, w * .72, h / 2], h * .17); poly(x, [.08, .5, .34, .2, .34, .8].map((v, i) => v * (i % 2 ? h : w)), K); poly(x, [.92, .5, .66, .2, .66, .8].map((v, i) => v * (i % 2 ? h : w)), K); },
+  /** A lane for bicycles begins farther on. */
+  bikelane: (x, w, h) => { field(x, w, h, W, K); x.strokeStyle = K; x.lineWidth = w * .035; for (const e of [.32, .68]) { x.beginPath(); x.arc(w * e, h * .31, w * .13, 0, 7); x.stroke(); } way(x, [w * .32, h * .31, w * .42, h * .19, w * .6, h * .19, w * .68, h * .31], w * .035); way(x, [w * .42, h * .19, w * .5, h * .31, w * .6, h * .19, w * .57, h * .13, w * .64, h * .13], w * .035); text(x, 'LANE', w / 2, h * .62, h * .13, w * .7, K); text(x, 'AHEAD', w / 2, h * .82, h * .13, w * .78, K); },
+  /** Left turns give way while the round light is green. */
+  greenball: (x, w, h) => { field(x, w, h, W, K); ['LEFT TURN', 'YIELD', 'ON GREEN'].forEach((q, i) => text(x, q, w / 2, h * (.14 + i * .17), h * .105, w * .84, K)); x.fillStyle = '#1f8a5a'; x.beginPath(); x.arc(w / 2, h * .77, h * .13, 0, 7); x.fill(); },
+  /** The place to stop at a red light. */
+  stophere: (x, w, h) => { field(x, w, h, W, K); text(x, 'STOP', w / 2, h * .16, h * .15, w * .8, K); text(x, 'HERE ON', w / 2, h * .33, h * .09, w * .7, K); text(x, 'RED', w / 2, h * .5, h * .15, w * .66, K); arrow(x, w * .5, h * .78, h * .36, h * .1, Math.PI * .82, K); },
+};

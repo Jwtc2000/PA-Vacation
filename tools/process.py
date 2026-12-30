@@ -257,6 +257,7 @@ def mkgraph(recs):
         while par[a] != a: par[a] = par[par[a]]; a = par[a]
         return a
     for e in E: par[f(e[0])] = f(e[1])
+    if not E: return {'n': [], 'e': []}      # a district may have no footpaths
     big = collections.Counter(f(e[0]) for e in E).most_common(1)[0][0]; E = [e for e in E if f(e[0]) == big]
     us = sorted({n for e in E for n in e[:2]}); mp = {o: i for i, o in enumerate(us)}; res = []
     for a, b, pts, q, L_ in E:
@@ -345,9 +346,11 @@ for e in list(Wy.values()) + R:
 print('named grounds', [g['n'] for g in grounds])
 places = grounds + [dict(n=a['t']['name'], x=round(a['P'].representative_point().x, 1), z=round(a['P'].representative_point().y, 1)) for a in ar if a['t'].get('name') and PLAY.contains(a['P'].representative_point())] + [dict(n=p[4], x=p[1], z=p[2]) for p in props if len(p) > 4]
 # a ground can be both a named area and a named school ground (Stevens Middle School in Port Angeles): keep one of each name at one spot
+import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pa')); from shared_lists import save; from local_names import table; PLAIN = table(os.environ.get('REGION', 'uw'), 'places')   # no real business is named
+for p in places: p['n'] = PLAIN.get(p['n'], p['n'])
 places = list({(p['n'], p['x'], p['z']): p for p in places}.values())
 jd('world.json', dict(origin=[OX, OY], x0=gx0, z0=gz0, w=W // 2, h=H // 2, cell=2, hmin=hmin, hs=1 / 300, lake=round(lake, 2), chunk=CH, chunks=keys, play=r2(list(PLAY.exterior.coords)[:-1]), campus=[r2(list(p.simplify(2).exterior.coords)) for p in polys(CAMP)], places=places))
-jd('registry.json', reg); jd('pois.json', pois)
+jd('registry.json', reg); save(O + '/pois.json', pois)
 cv2.imwrite(O + '/aerial.jpg', cv2.resize(aer, (W // 2, H // 2), interpolation=cv2.INTER_AREA)[:, :, ::-1], [1, 80])
 
 # ---------------- phone map

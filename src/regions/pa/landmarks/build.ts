@@ -47,6 +47,10 @@ export class Site {
     this.slope(style, c, [[x0, y, z1], [x1, y, z1], [b, t, e], [a, t, e]]); this.slope(style, c, [[x1, y, z0], [x0, y, z0], [a, t, d], [b, t, d]]); this.slope(style, c, [[x1, y, z1], [x1, y, z0], [b, t, d], [b, t, e]]); this.slope(style, c, [[x0, y, z0], [x0, y, z1], [a, t, e], [a, t, d]]);
     if (e - d > .05 && b - a > .05) this.flat([[a, d], [a, e], [b, e], [b, d]], t, lid);
   }
+  /** A map place in the building's own frame. */
+  here([X, Z]: P2): P2 { const l = this.lot; return [l.dx * (X - l.x) + l.dz * (Z - l.z), -l.dz * (X - l.x) + l.dx * (Z - l.z)]; }
+  /** The wall between two map places, from left to right as seen from outside: its zero is the left end. Also its length. */
+  edge(a: P2, b: P2): [Side, number] { const p = this.here(a), q = this.here(b); return [this.side(p[0], p[1], Math.atan2(-(q[1] - p[1]), q[0] - p[0])), Math.hypot(q[0] - p[0], q[1] - p[1])]; }
   side(x: number, z: number, a: number) { return new Side(this, x, z, a); }
   /** The four sides of a block: front, back, and the ends at x1 and x0. Each one's own middle is its zero. */
   sides(x0: number, z0: number, x1: number, z1: number) { const X = (x0 + x1) / 2, Z = (z0 + z1) / 2; return { front: this.side(X, z1, 0), back: this.side(X, z0, Math.PI), right: this.side(x1, Z, Q), left: this.side(x0, Z, -Q) }; }

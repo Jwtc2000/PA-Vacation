@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { G } from '../../../core/ctx';
 import { REGION } from '../../../core/region';
-import { layout, piles, type XZ } from '../fleet/berths';
+import { layout, piles, RED, type XZ } from '../fleet/berths';
 import { parts, shore } from './things';
 
 /** Birds at once, how far from the player they find a place to stand, and how close is too close. */
@@ -20,7 +20,7 @@ class Gulls {
     const make = (g: THREE.BufferGeometry, q: THREE.Material) => { const i = new THREE.InstancedMesh(g, q, N); i.count = 0; i.visible = false; i.frustumCulled = false; i.castShadow = i.receiveShadow = true; G.scene.add(i); return i; }; this.fly = make(a.g, w); this.stand = make(b.g, m); this.poles = piles(layout().floats);
   }
   /** Places to stand near the player: pile caps and the tops of logs. */
-  private scout(x: number, z: number) { const y = G.world.meta.lake + PILE; this.spots = [...this.poles.filter(q => Math.hypot(q[0] - x, q[1] - z) < REACH).map((q): Perch => [q[0], y, q[1]]), ...shore.logs(x, z, REACH)]; }
+  private scout(x: number, z: number) { const y = G.world.meta.lake + PILE; this.spots = [...this.poles.filter(q => Math.hypot(q[0] - x, q[1] - z) < REACH).map((q): Perch => [q[0], y, q[1]]), ...RED.filter(q => Math.hypot(q[0] - x, q[1] - z) < REACH).map((q): Perch => [q[0], 6.42, q[1]]), ...shore.logs(x, z, REACH)]; }
   private free(far: number) { const p = G.player.p, L = this.spots.filter(q => Math.hypot(q[0] - p.x, q[2] - p.z) > far && !this.birds.some(b => b.perch && Math.hypot(b.perch[0] - q[0], b.perch[2] - q[2]) < 1)); return L.length ? L[(Math.random() * L.length) | 0] : null; }
   private circle(b: Gull) { const q = this.spots[(Math.random() * this.spots.length) | 0]; b.st = 'fly'; b.perch = null; b.c.set(q[0] + rnd(-25, 25), q[1] + rnd(7, 22), q[2] + rnd(-25, 25)); b.r = rnd(12, 30); b.dir = Math.random() < .5 ? 1 : -1; b.t = rnd(12, 45); }
   private place() {

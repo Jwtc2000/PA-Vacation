@@ -44,13 +44,19 @@ export function noTreeStandsInABridge() {
 }
 /** One deck, as on the aerial photo, with sidewalks that the paths on both banks lead to. */
 export function lauridsenIsOneDeck() {
-  const [, c] = C.find(([k]) => k === '2_11')!; assert.equal(LAURIDSEN.w, 16); assert.deepEqual(LAURIDSEN.lm, [2, -3.7, 2, 3.7, 3, 0]); assert.equal(c.d!.length, 1, 'no footbridges beside it');
+  const [, c] = C.find(([k]) => k === '2_11')!; assert.equal(LAURIDSEN.w, 19); assert.deepEqual(LAURIDSEN.lm, [2, 6, 2, -5.3, 12, 1, 13, -2]); assert.equal(LAURIDSEN.nr, 1, 'its walls and railings are in the plan'); assert.equal(c.d!.length, 1, 'no footbridges beside it');
   const n = LAURIDSEN.p.length, ends = [[LAURIDSEN.p[0], LAURIDSEN.p[2]], [LAURIDSEN.p[n - 3], LAURIDSEN.p[n - 1]]], met = new Set<string>();
-  for (const [, q] of C) for (const r of q.r ?? []) if (r.c === 'foo') for (const i of [0, r.p.length - 2]) ends.forEach((e, k) => { if (Math.abs(Math.hypot(r.p[i] - e[0], r.p[i + 1] - e[1]) - 6.8) < .02) met.add(`${k} ${r.p[i]} ${r.p[i + 1]}`); });
+  for (const [, q] of C) for (const r of q.r ?? []) if (r.c === 'foo') for (const i of [0, r.p.length - 2]) ends.forEach((e, k) => { if (Math.abs(Math.hypot(r.p[i] - e[0], r.p[i + 1] - e[1]) - 8.3) < .02) met.add(`${k} ${r.p[i]} ${r.p[i + 1]}`); });
   assert.equal(met.size, 4, 'a sidewalk at each corner'); assert.deepEqual([kerbs(0, 14), kerbs(5, 14), kerbs(12, 14)], [[.03, .16], [.16, .16], [.16, .03]]);
 }
 /** 47 feet across: two lanes, two bicycle lanes and two sidewalks, with no step in the roadway. */
 export function eighthStreetHasSidewalks() {
   const two = cars.filter(d => d.c === 'ter' && d.p.length > 150); assert.equal(two.length, 2);
   for (const d of two) { assert.equal(d.w, 14.7); assert.deepEqual(d.lm, [2, -3.7, 2, 3.7, 3, 0]); for (let i = 3; i < d.p.length; i += 3) assert.ok(Math.abs(d.p[i + 1] - d.p[i - 2]) < .3, 'a step in the deck'); }
+}
+/** The Truck Route's ramp over the highway is one lane, but 8.2 m between its rails on the county's aerial photo: Jordan found the game's too narrow at 4.2 m. */
+export function theTruckRouteRampIsItsRealWidth() {
+  const d = cars.find(d => d.c === 'pri' && Math.hypot(d.p[0] + 2381.5, d.p[2] - 1285.4) < 3)!; assert.ok(d, 'no ramp'); assert.equal(d.w, 8.2); assert.deepEqual(d.lm, [1, 2.9, 4, -3.5]);
+  const nav = JSON.parse(readFileSync(D + 'nav.json', 'utf8')).car.e as { p: number[]; w: number; o?: number; la?: number }[], e = nav.find(e => Math.hypot(e.p[0] + 2381.5, e.p[1] - 1285.4) < 3 && Math.hypot(e.p[e.p.length - 2] + 2387.1, e.p[e.p.length - 1] - 1250.6) < 3)!;
+  assert.equal(e.w, 8.2); assert.equal(e.o, 1, 'one way'); assert.equal(e.la, 1, 'one lane');
 }

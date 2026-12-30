@@ -1,12 +1,14 @@
 /** Rules of the world: time, weather, people to talk to, things to find, the route line and everything you can press E on. */
+import { armed } from '../regions/pa/bash/armed';
 import * as THREE from 'three';
-import { G, angDiff, emit, on } from '../core/ctx';
+import { G, angDiff, emit, on, room } from '../core/ctx';
 import { hash } from '../world/types';
 import { saving, writeSave } from '../core/state';
 import { keep } from '../account/account';
 import { CAST, DUCKS, PHOTO_SPOTS, WEATHER } from './data';
 import { boats } from '../regions/pa/boats/boating';
 import { planes } from '../regions/pa/planes/flying';
+import { riders } from '../regions/pa/planes/riders';
 import { Router, type Route } from './route';
 import type { Npc } from '../npc/crowd';
 import { Kit, KM } from '../world/kit';
@@ -17,6 +19,7 @@ import { past } from '../regions/pa/past';
 import { mustSnow, settled } from '../regions/pa/snow';
 import { PREVIEW, soloMs } from '../regions/pa/events/calendar';
 import { livePlace, liveWeather, pollWeather, realClock, sharedSky, sunOn } from '../regions/live';
+import { cab } from '../regions/pa/duty';
 
 export interface Prompt { label: string; go: () => void; d: number; key?: 'use' | 'ride' }
 export interface Spot { x: number; z: number; n: string }
@@ -26,7 +29,7 @@ export const STOPS: Spot[] = [{ x: -286, z: 219, n: 'Red Square' }, { x: -124, z
 /** The campus clock when everyone shares one sky: a day lasts 24 real minutes. ms is the server's time. */
 export function campus(ms: number) { const h = ms / 60000 + 9; return { day: Math.floor(h / 24), hour: h % 24 }; }
 /** The same day and hour always bring the same weather, so every player sees the same sky. */
-export function forecast(day: number, hour: number) { const r = hash((day % 5000) * 11 + 3, Math.floor(hour / 4) + 7); return WEATHER[[.3, .5, .68, .82, .94, 1].findIndex(t => r < t)] ?? 'clear'; }
+export function forecast(day: number, hour: number) { const r = hash((day % 5000) * 11 + 3, Math.floor(hour / 2) + 7); return WEATHER[[.24, .48, .68, .83, .93, 1].findIndex(t => r < t)] ?? 'clear'; }
 
 export class Game {
   ped!: Router; car!: Router; /** What the route line follows: the footpaths, or the streets where few footpaths are mapped. */ get gps() { return REGION.roadRoutes ? this.car : this.ped; } target: Spot | null = null; route: Route | null = null; prompts: Prompt[] = []; scene = false; private routeT = 0; private marker = new THREE.Group(); private ducks: THREE.InstancedMesh[] = []; private lastHour = -1; private saveT = 60; /** Weather Siddarth was asked for holds until the next change. */ private wish = -1;
@@ -58,15 +61,15 @@ export class Game {
   private clock(dt: number) { const s = G.s, L = livePlace(REGION, G.set.live); G.world.sky.sol = SPRING; if (L) { /* a real place: its own wall clock, sun and sky */ const ms = G.net.on ? G.net.now() : soloMs(), c = realClock(ms, L.tz); s.day = c.day; s.hour = c.hour; G.world.sky.sol = sunOn(ms, L); if (!G.net.on && !PREVIEW) void pollWeather(L, () => this.weather(), ms); if (sharedSky(G.net.on)) this.weather(); } else if (G.net.on) { const c = campus(G.net.now()); s.day = c.day; s.hour = c.hour; } else { s.hour += dt / 60 * G.set.timeScale; if (s.hour >= 24) { s.hour -= 24; s.day++; } } this.hourly(); }
   private hourly() { const h = Math.floor(G.s.hour); if (h === this.lastHour) return; this.lastHour = h; emit('hour', { hour: h }); this.weather(); if (h >= 8 && h <= 21 && Math.hypot(G.player.p.x + 240, G.player.p.z - 40) < 420) G.snd.ui('bell'); }
   /** Siddarth can overrule the forecast until the next block of hours. */
-  wishWeather(w: string) { this.wish = G.s.day * 6 + Math.floor(G.s.hour / 4); G.s.weather = w; G.world.sky.set(w as 'clear'); }
-  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 6 + Math.floor(s.hour / 4)) return; const ms = G.net.on ? G.net.now() : soloMs(); G.world.sky.snowed = settled(REGION, G.net.on, ms); s.weather = (mustSnow(REGION, G.net.on, ms) && 'snow') || (!G.net.on && livePlace(REGION, G.set.live) && liveWeather()) || forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
+  wishWeather(w: string) { this.wish = G.s.day * 12 + Math.floor(G.s.hour / 2); G.s.weather = w; G.world.sky.set(w as 'clear'); }
+  weather() { const s = G.s; if (!G.net.on && this.wish === s.day * 12 + Math.floor(s.hour / 2)) return; const ms = G.net.on ? G.net.now() : soloMs(); G.world.sky.snowed = settled(REGION, G.net.on, ms); s.weather = (mustSnow(REGION, G.net.on, ms) && 'snow') || (!G.net.on && livePlace(REGION, G.set.live) && liveWeather()) || forecast(s.day, s.hour); G.world.sky.set(s.weather as 'clear'); }
 
   // ---------------- route line
   /** Recomputes the route on the next frame. */
   reroute() { this.routeT = 0; const t = G.s.waypoint, q = G.player.p; this.target = t; this.route = t ? this.gps.find(q.x, q.z, t.x, t.z) : null; }
   mark(x: number, z: number, n: string) { G.s.waypoint = { x, z, n }; this.reroute(); }
   /** Fades out, moves the player and waits for the streets to load. `settle` can then pick a better spot nearby, before the picture comes back. */
-  async travel(x: number, z: number, settle?: () => [number, number]) { if (this.scene || G.mission?.air || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); if (settle) [x, z] = settle(); G.player.teleport(x, landing(x, z), z); await G.ui.fade(false); } finally { this.scene = false; } }
+  async travel(x: number, z: number, settle?: () => [number, number]) { if (this.scene || G.mission?.air || G.mission?.away || G.royale?.no('Fast travel')) return; this.scene = true; try { if (G.veh.cur) G.veh.leave(true); if (G.player.mode === 'sit') G.player.stand(); await G.ui.fade(true); G.rag.up(); const y = () => Math.max(G.world.T.at(x, z), G.world.meta.lake) + .3; G.player.teleport(x, y(), z); await G.ui.wait(() => G.world.ready(x, z), 15000); if (settle) [x, z] = settle(); G.player.teleport(x, landing(x, z), z); await G.ui.fade(false); } finally { this.scene = false; } }
 
   // ---------------- people
   async talkTo(n: Npc) {
@@ -85,9 +88,9 @@ export class Game {
 
   // ---------------- every frame
   collectPrompts() {
-    const L = this.prompts; L.length = 0; const P = G.player, p = P.p; if (this.scene || G.ui.blocking || G.foot?.on || G.titan?.gear.flying || G.mission?.air || G.ss.prompts(L)) return; if (G.veh.cur?.kind === 'boat') { boats.aboard(L); return; } if (G.veh.cur?.kind === 'plane') { planes.aboard(L); return; } if (P.mode === 'vehicle') { G.trials.prompts(L); L.push({ label: G.veh.cur?.kind === 'car' ? 'Get out' : 'Get off', go: () => G.veh.leave(), d: 9, key: 'ride' }); return; } if (G.barber?.sit) { G.barber.prompts(L); return; } if (P.mode === 'sit') { L.push({ label: 'Stand up', go: () => P.stand(), d: 0 }); return; }
-    if (G.transit.prompts(L)) { L.sort((a, b) => a.d - b.d); return; } G.race.prompts(L); G.pizza.prompts(L); G.barber.prompts(L); G.foot.prompts(L); G.jobs.prompts(L); G.errands.prompts(L); G.secret?.prompts(L); G.hood?.prompts(L); G.thieves?.prompts(L); G.pets?.prompts(L); G.extras?.prompts(L); G.pals.prompts(L); G.royale.prompts(L); G.titan?.prompts(L); G.mission?.prompts(L); G.undead?.prompts(L); G.duel?.prompts(L); const n = G.crowd.near(2.3), last = (id?: string, who?: { n: string }) => id && who ? who.n.split(' ').at(-2) : ''; if (n) { const d = Math.hypot(n.x - p.x, n.z - p.z), r = G.mog.rival(n.actor), c = G.chess.has(n.actor), w = n.name.split(' '); L.push({ label: r ? `Challenge ${last(r.id, r)}` : c ? `Play chess with ${last(n.actor, c)}` : `Talk to ${w[/^(Dr\.|Officer)$/.test(w[0]) ? 2 : 0]}`, go: () => void this.talkTo(n), d: d + (d > .5 ? Math.abs(angDiff(P.yaw, Math.atan2(n.x - p.x, n.z - p.z))) * .35 : 0) - (n.actor ? .9 : -.5) }); }
-    const s = G.crowd.seatNear(p.x, p.z); if (s && G.others.free(s.x, s.z)) L.push({ label: 'Sit down', go: () => P.sit(s.x, s.y, s.z, s.yaw), d: 1.6 }); const v = G.veh.nearest(); if (v) L.push({ label: v.label, go: v.go, d: 5, key: 'ride' }); L.sort((a, b) => a.d - b.d);
+    const L = this.prompts; L.length = 0; const P = G.player, p = P.p; if (this.scene || G.ui.blocking || G.foot?.on || G.titan?.gear.flying || G.mission?.air || G.ss.prompts(L)) return; if (G.veh.cur?.kind === 'boat') { boats.aboard(L); return; } if (G.veh.cur?.kind === 'plane') { planes.aboard(L); return; } if (P.mode === 'vehicle') { G.trials.prompts(L); L.push({ label: cab.up ? 'Take my car off' : G.veh.cur?.kind === 'car' ? 'Get out' : 'Get off', go: () => { if (!cab.held()) G.veh.leave(); }, d: 9, key: 'ride' }); return; } if (G.barber?.sit) { G.barber.prompts(L); return; } if (P.mode === 'sit') { L.push({ label: 'Stand up', go: () => P.stand(), d: 0 }); return; }
+    if (cab.aboard(L) || riders.aboard(L) || G.transit.prompts(L)) { L.sort((a, b) => a.d - b.d); return; } { const R = room(); if (R) { R.prompts(L); G.mission?.indoors(L); G.duel?.prompts(L); L.sort((a, b) => a.d - b.d); return; } } G.race.prompts(L); G.pizza.prompts(L); G.barber.prompts(L); G.foot.prompts(L); G.jobs.prompts(L); G.errands.prompts(L); G.secret?.prompts(L); G.hood?.prompts(L); G.thieves?.prompts(L); G.pets?.prompts(L); G.extras?.prompts(L); G.pals.prompts(L); G.royale.prompts(L); G.titan?.prompts(L); G.mission?.prompts(L); G.undead?.prompts(L); G.duel?.prompts(L); const n = G.crowd.near(2.3), last = (id?: string, who?: { n: string }) => id && who ? who.n.split(' ').at(-2) : ''; if (n) { const d = Math.hypot(n.x - p.x, n.z - p.z), r = G.mog.rival(n.actor), c = G.chess.has(n.actor), w = n.name.split(' '); L.push({ label: r ? `Challenge ${last(r.id, r)}` : c ? `Play chess with ${last(n.actor, c)}` : `Talk to ${w[/^(Dr\.|Officer)$/.test(w[0]) ? 2 : 0]}`, go: () => void this.talkTo(n), d: d + (d > .5 ? Math.abs(angDiff(P.yaw, Math.atan2(n.x - p.x, n.z - p.z))) * .35 : 0) - (n.actor ? .9 : -.5) }); }
+    const s = G.crowd.seatNear(p.x, p.z); if (s && G.others.free(s.x, s.z)) L.push({ label: 'Sit down', go: () => P.sit(s.x, s.y, s.z, s.yaw), d: 1.6 }); const v = G.veh.nearest(); if (v) L.push({ label: v.label, go: v.go, d: 5, key: 'ride' }); L.sort((a, b) => a.d - b.d); if (armed.on) this.prompts = L.filter(q => q.key === 'ride'); /* PA-Vacation: nobody talks to a person with a bat up */
   }
   update(dt: number) {
     const s = G.s, P = G.player, p = P.p; s.playtime += dt; this.clock(dt); past.time(); if (this.scene) this.prompts.length = 0;
@@ -97,7 +100,7 @@ export class Game {
     this.saveT -= dt; if (this.saveT < 0) { this.saveT = 60; if (!this.scene && P.mode !== 'vehicle' && !G.ss.flying && !G.royale.air && !G.titan?.air && !G.mission?.air) void this.save(); }
     this.collectPrompts(); if (G.input.consume('use') && !G.ui.blocking) { const q = this.prompts.find(e => e.key !== 'ride'); if (q) { G.snd.ui('click'); q.go(); } } if (P.mode === 'foot' && G.input.consume('horn') && !G.ui.blocking) { G.others.emote(0); const n = G.crowd.near(7); if (n) G.crowd.bark(n, pick(['Hey!', 'Go Dawgs.'])); }
   }
-  async save() { const s = G.s, P = G.player; if (!past.on /* 1914 stands on the sea */ && !G.world.outside(P.p.x, P.p.z) && G.veh.cur?.kind !== 'boat' && G.veh.cur?.kind !== 'plane' && !G.ss.flying && !G.titan?.air && !G.mission?.air) { s.x = P.p.x; s.y = P.p.y; s.z = P.p.z; s.yaw = P.yaw; } s.howl = { track: G.snd.track, on: G.snd.playing }; try { await writeSave(s); keep(saving.view(s)); return true; } catch (e) { console.error(e); G.ui.toast('Could not save. The browser blocked storage for this page.', 'warn'); return false; } }
+  async save() { const s = G.s, P = G.player; if (!past.on /* 1914 stands on the sea */ && !room() && !G.world.outside(P.p.x, P.p.z) && G.veh.cur?.kind !== 'boat' && G.veh.cur?.kind !== 'plane' && !riders.inside && !G.ss.flying && !G.titan?.air && !G.mission?.air && !G.mission?.away) { s.x = P.p.x; s.y = P.p.y; s.z = P.p.z; s.yaw = P.yaw; } s.howl = { track: G.snd.track, on: G.snd.playing }; try { await writeSave(s); keep(saving.view(s)); return true; } catch (e) { console.error(e); G.ui.toast('Could not save. The browser blocked storage for this page.', 'warn'); return false; } }
   private syncDucks() { const M = new THREE.Matrix4(), Q = new THREE.Quaternion(); for (const m of this.ducks) { let n = 0; DUCKS.forEach(([x, z], i) => { if (G.s.found.includes('d' + i)) return; M.compose(new THREE.Vector3(x, G.world.T.at(x, z) + .02, z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), i * 1.7), new THREE.Vector3().setScalar(m.userData.s)); m.setMatrixAt(n++, M); }); m.count = n; m.instanceMatrix.needsUpdate = true; } }
   /** Landmarks and people in frame for a photo. */
   inFrame(): string[] { const c = G.cam.position, f = G.cam.getWorldDirection(new THREE.Vector3()), o: string[] = [], h = Math.tan(G.cam.fov * Math.PI / 360) * G.cam.aspect; const see = (x: number, z: number, pad: number) => { const dx = x - c.x, dz = z - c.z, l = Math.hypot(f.x, f.z) || 1, a = (dx * f.x + dz * f.z) / l, b = Math.abs(dx * f.z - dz * f.x) / l; return a > 0 && b < a * h + pad; }; for (const q of G.others.list()) if (q.dist < 22 && see(q.x, q.z, 0)) o.push(q.name); for (const [n, x, z, r] of PHOTO_SPOTS) { const d = Math.hypot(x - c.x, z - c.z); if (d < r * 2.2 && (d < r * .5 || see(x, z, 4))) o.push(n); } for (const n of G.crowd.list) if (n.on && n.actor && n.dist < 14 && see(n.x, n.z, 0)) o.push(n.name); if (G.world.sky.night > .6) o.push('Night'); return o; }

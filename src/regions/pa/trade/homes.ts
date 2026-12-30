@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { G, angDiff } from '../../../core/ctx';
+import { saving, type SaveState } from '../../../core/state';
 import { book } from '../../../net/book';
 import { CG, grp } from '../../../world/world';
 import { usd } from '../../../game/econ';
@@ -18,11 +19,13 @@ import { give, T } from './save';
 export const WEEK = 7 * 864e5; const AHEAD = 4 * WEEK;
 export const paid = () => { const h = T().home; return !!h && h.until > nowMs(); };
 interface Stay { i: number; u: Unit; f: Frame; /** Whose: '' for the player's own or an empty one being looked at. */ of: string; own: boolean; v: HomeView; g: THREE.Group; items: THREE.Object3D[]; walls: RAPIER.Collider[]; cols: RAPIER.Collider[] }
+/** The save as it is written while furniture is being carried: what is in hand counts as in storage, so closing the page with a sofa in your arms does not lose the sofa. */
+export function stowed(s: SaveState, hold: { k: string; on: { k: string }[] } | null): SaveState { if (!hold || s !== G.s /* online: the save on this computer has other things in it */ || !s.trade) return s; const have = { ...s.trade.have }; for (const q of [hold, ...hold.on]) give(have, q.k, 1); return { ...s, trade: { ...s.trade, have } }; }
 class Homes implements Thing {
   in: Stay | null = null; /** Being carried: what, how far it is turned, and where it would stand. */ hold: { k: string; r: number; c: number; at: Placed; ok: boolean; g: THREE.Object3D; /** What stands on it, as far as it is from its middle when it is not turned. */ on: Placed[] } | null = null; private pad?: THREE.Mesh; private busy = false; private hid = new Set<string>(); private sat = -1;
   init() {
     HOMES.forEach((u, i) => { const [x, z, yaw] = u.door, s = sign([['FOR RENT', '#ffd95e'], [u.n.toUpperCase(), '#ffffff'], [`${usd(u.rent)} a week, or ${usd(u.usd)}`, '#ffffff']], .9, .62, '#2f4a3a', 384), g = new THREE.Group(), p = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.5, .06), new THREE.MeshStandardMaterial({ color: '#f3efe6' })); p.position.set(0, .75, -.04); s.position.set(0, 1.2, 0); p.castShadow = true; const b = s.clone(); b.rotation.y = Math.PI; b.position.z = -.08; g.add(p, s, b); const sx = x + Math.cos(yaw) * 1.5, sz = z - Math.sin(yaw) * 1.5; g.position.set(sx, G.world.T.at(sx, sz), sz); g.rotation.y = yaw + Math.PI; g.name = 'home:' + i; G.scene.add(g); });
-    this.pad = new THREE.Mesh(new THREE.BoxGeometry(1, .015, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false })); this.pad.visible = false; G.scene.add(this.pad); online.onState = () => void this.heard(); book.busy.push(() => !!this.hold); book.swapped.push(() => { if (this.hold) { drop(this.hold.g); this.hold = null; this.pad!.visible = false; } if (this.in?.own) void this.leave(); });
+    this.pad = new THREE.Mesh(new THREE.BoxGeometry(1, .015, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: .45, depthWrite: false })); this.pad.visible = false; G.scene.add(this.pad); online.onState = () => void this.heard(); book.busy.push(() => !!this.hold); const view = saving.view; saving.view = s => stowed(view(s), this.hold); book.swapped.push(() => { if (this.hold) { drop(this.hold.g); this.hold = null; this.pad!.visible = false; } if (this.in?.own) void this.leave(); });
     // indoors the ride key moves furniture, and nobody gets a skateboard out
     const V = G.veh, near = V.nearest.bind(V), ride = V.enter.bind(V); V.nearest = () => this.in ? this.second() : near(); V.enter = (...a) => { if (!this.in) ride(...a); };
     // indoors: no rain or snow past the camera, and lamplight after dark

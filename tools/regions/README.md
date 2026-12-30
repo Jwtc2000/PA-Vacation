@@ -132,6 +132,12 @@ repository root, `clear_streets.py`, `clear_stops.py`, `clear_paths.py` and `mak
 
 `python tools/pa/make_yard.py` (after make_carts.py, make_trailers.py and make_fences.py) stands what people keep in yards, on porches and beside shops: toys, garden furniture, pots, grills, flags, guard posts. Each part of town has its own list, `tools/regions/pa-yard-*.json`, read by eye from street photos; the script's head says what a line holds and `src/regions/pa/yard.ts` has the models.
 
+`python tools/pa/garden_walls.py` (after make_retaining.py, make_fences.py and make_garden_steps.py, before make_yard.py) stands the low walls of stone, concrete, blocks, brick or timbers that hold up a front lawn beside the sidewalk, from `tools/regions/pa-garden-walls-*.json`: each was seen in a street photo, and the 2017 lidar points gave its line, foot and top. They share `rw` in `world.json` with the high retaining walls, so make_retaining.py takes them away and this has to run again after it.
+
+`python tools/pa/photo_bushes.py` (after make_gardens.py and make_garden_steps.py; run it again after either) plants the bushes and clipped hedges of front yards (`bu`) from `tools/regions/pa-bushes-*.json`: place, size, shape and leaf colour of each, looked at one by one in street photos. The shrubs measured from the air (`garden.bin`) and small map trees that are the same plants are taken away. `src/regions/pa/plants/shrubs.ts` draws them.
+
+`python tools/pa/make_garden_steps.py` (after make_gardens.py and make_fences.py, before make_yard.py) puts the steps between a sidewalk and a front yard on the map (`gs`), from `tools/regions/pa-garden-steps.json`, read by eye from street photos. The ground says how long and how high each flight is; the front path then leads to its top.
+
 `python tools/pa/make_flags.py` (after make_shopsigns.py) hangs the lamp post banners and stands the feather flags listed in `tools/regions/pa-flags.json`, and writes `flags.json`. Run it again when lamp posts move.
 
 `python tools/pa/make_campaign.py` stands the parody campaign signs (yards, busy corners, main roads) and writes `campaign.json`. Where they stand is made up; the names are jokes and live in `src/regions/pa/campaign.ts`. Run it again when streets, buildings or trees move.
@@ -148,6 +154,10 @@ sign and one shop with one name, gives repair shops and fire stations roll-up do
 stalls in every lot with the parked cars standing in them; a car dealer's lot is full. Signs name the right trade: `trades.py` reads it from
 the kind and the words of the real name, and makes up a name that says the same (something Pizza, something Tires). Real names never reach
 the game. The sign sheet holds 840 names; offices give way to shops when it is full.
+
+Port Angeles keeps `pois.json`, `uses.json` and `wires.json` with one entry on each line (one sign, one building number under its type,
+one pole or wire), so that two changes to different entries merge by themselves. A tool that writes one of them calls `save(path, data)`
+from `tools/pa/shared_lists.py`; `python3 tools/pa/shared_lists.py` puts all three back in that form, and `tests/pa_lists` checks it.
 
 ## Sea and creeks
 
@@ -214,16 +224,27 @@ REGION=pa python tools/make_ridge.py data/cache
 
 The 2017 lidar stops near Heart O' the Hills, so the upper road stands on the USGS 1/3 arc-second DEM (about 10 m), smoothed to a steady grade of at most 9%. The three short tunnels near the top are open cuts in the ground, and `src/regions/pa/ridgeroad.ts` closes the hill over them. `make_ridge.py` rounds the road's bends (`round_bends.py`) and levels the ground beside its parking lots (`level_lots.py`).
 
+Little River Road and the roads that lead to it (US 101 west of town, the start of Highway 112, Olympic Hot Springs Road and Black Diamond Road) are added after that, with the names, widths and places in `pa-back-roads.json`:
+
+```
+python tools/pa/back_roads.py data/cache
+```
+
+It fits each road to the bed that the 1 m lidar shows, levels the road, keeps the banks and drops beside it as surveyed, finds level pull-offs with a hillside behind them, marks where the aerial photographs show trees (`woods_back.json`) and widens `reach.ts`. At the end it prints how far the ground is off the survey. Run it on the files as they stand in the last commit (`git checkout public/data-pa src/regions/pa/reach.ts` when it has already run), and run it again after `make_ridge.py`, which writes `ridge.bin` and `roads_wide.json` anew without these roads. `make_gravel_sounds.py` makes the sounds.
+
 ## Airports and the districts round them
 
 `pa-west.json` (the streets round Fairchild airport) and `pa-south.json` (Monroe Road and Lawson Airpark) are districts: built like a region of their own, in the frame of the region that `joins`
 names, and then added to its map. From `data/raw-pa-west`, with `REGION=pa-west`, run `fetch_gis.py`, `fetch_imagery.py`, `osm_from_overture.py` (or `fetch_osm.py`), `fetch_lidar.py`, `process.py`,
 `fetch_overture.py`, `fetch_city.py`, `place_city.py` and `refine_buildings.py`, then from the root, with `REGION_ANY_DIR=1` too, `clear_streets.py`, `clear_paths.py` and `grade_roads.py`. The same for
-`pa-south`, which lies outside the city and has no `city` layers. The result is kept in `data/cache`. Then, from the root and after the town's own tools:
+`pa-south`, which lies outside the city and has no `city` layers. `pa-east.json` (US 101 and the shops east of town, up to the second grocery store and past it) was
+made the same way, and then `place_business.py` was run in `data/raw-pa-east` with `REGION=pa-east`, for its gas stations, parking lots and shop signs. The result is kept in `data/cache`. Then, from the root and after the town's own tools:
 
 ```sh
-python tools/pa/join_districts.py    # chunks, ground (ridge.bin), streets (nav.json), building types and where players may go (reach.ts)
+python tools/pa/join_districts.py    # chunks, ground (ridge.bin), streets (nav.json), shop signs, building types and where players may go (reach.ts)
+                                     # with `pa-east` behind it, only that district is joined again and the others stay as they are; make_airports.py is not needed then
 python tools/pa/make_airports.py     # runways, taxiways, paint, lights, hangars, planes and the hospital's helipad
+python tools/pa/taper_roads.py       # streets draw in where the district's are narrower
 python tools/pa/make_wires.py
 python tools/pa/road_rules.py
 REGION=pa REGION_ANY_DIR=1 python tools/make_far_buildings.py
@@ -233,7 +254,7 @@ python tools/pa/far_woods.py
 
 All are safe to repeat. Run them again after taking another copy of `public/data-pa`, after setting `src/regions/pa/reach.ts` back too. `tools/pa/read_airports.py` makes `tools/regions/pa-airports.json`:
 the pavement, read from the echo strength of the 2017 lidar, the taxiways and hangars of OpenStreetMap, and a list of every airfield in the county by the FAA's airport records, with a 1 for those on the
-game's land. The others (Sequim Valley, Diamond Point, Forks, Quillayute, Sekiu and the private strips near them) need districts of their own. Building ids of a district start at 5,000,000 and 6,000,000.
+game's land. The others (Sequim Valley, Diamond Point, Forks, Quillayute, Sekiu and the private strips near them) need districts of their own. Building ids of a district start at 5,000,000, 6,000,000 and 9,000,000.
 
 ## Edmonds
 

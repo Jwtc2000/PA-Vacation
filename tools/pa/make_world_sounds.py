@@ -2,7 +2,8 @@
 Written into public/assets/snd/ours/, in place of the original game's recordings (src/audio/sound.ts). What moves air or knocks wood is modelled; the rest is cut from public domain Freesound recordings, taken from
 https://huggingface.co/datasets/Fhrozen/FSD50k. Two belong here: the rain fell in Discovery Park in Seattle, and the crow is an American crow recorded by the US National Park Service.
 A loop must run on past its end for as long as its cross-fade, so its last part is laid under its first.
-usage: python tools/pa/make_world_sounds.py <cache dir>   (see own_sounds.py)"""
+usage: python tools/pa/make_world_sounds.py <cache dir> [names of the only sounds to make]   (see own_sounds.py)"""
+import sys
 import numpy as np
 from own_sounds import R, SR, band, fade, knock, load, loud, mix, put_loop, put_takes, ring, room, trim, write
 
@@ -29,6 +30,7 @@ CAW = [(a, b) for _, a, b in crow]
 TAKES = {  # name: (loudness in the game, seconds to die away at the end, takes)
  'step_floor': (.42, .06, [lambda i=i, a=a, b=b: cut(i, 'step_floor', a, b, 70, 9000) for i, a, b in steps]),
  'land': (1, .08, [lambda a=a, b=b, f=f: mix((0, 1, thump(f, .2)), (0, .9, fade(loud(cut(389658, 'land', a, b, 60, 6000)), .002, .08))) for a, b, f in ((.34, .7, 58), (1.58, 1.9, 64), (2.56, 2.86, 54))]),
+ 'jump': (.34, .05, [lambda a=a, b=b, f=f: mix((0, 1, fade(loud(cut(389658, 'jump', a, b, 180, 5200)), .004, .07)), (0, .28, thump(f, .09, .4)), (.03, .16, swish(.2, 350, 2300 + f * 4, .3))) for a, b, f in ((.34, .5, 92), (1.58, 1.73, 100), (2.56, 2.7, 86), (.36, .5, 106))]),  # the push of two shoes off the ground, and only a breath of air: nobody hears their own shirt
  'body_fall': (0.85, .1, [lambda i=i, a=a, b=b, f=f: mix((0, .7, thump(f, .22, .6)), (0, 1.1, fade(loud(cut(i, 'body_fall', a, b, 50, 5000)), .002, .1)), (.09, .35, fade(loud(cut(396429, 'body_fall', .62, 1.1, 200, 6000)), .02, .3))) for i, a, b, f in ((346692, .46, .78, 62), (346693, .78, 1.15, 56), (346694, .46, .85, 68), (346695, .6, .9, 59))]),
  'door': (.6, .2, [lambda i=i, a=a, b=b: cut(i, 'door', a, b, 50, 9000) for i, a, b in ((413272, .48, 1.4), (428347, .4, .95), (424160, 5.66, 6.5))]),
  'crash': (.8, .5, [lambda: cut(346299, 'crash', 2.66, 5.2, 40, 12000), lambda: cut(340566, 'crash', .08, 1.5, 50, 9000), lambda: mix((0, 1, fade(cut(54850, 'crash', .16, .7, 40, 9000), .002, .3)), (.04, .5, fade(cut(340566, 'crash', .1, 1.2, 200, 9000), .01, .8)))]),
@@ -86,7 +88,10 @@ LOOPS = {  # name: (loudness in the game, bus, seconds, cross-fade, how loud it 
  'rain': (.7, 'amb', 16, 1.5, .12, rain), 'wind': (.6, 'amb', 16, 0, .1, wind), 'crowd': (.5, 'amb', 20, 1.5, .14, people), 'night': (.3, 'amb', 11, 1.2, .08, bugs),
  'roll_board': (.6, 'sfx', 4, .4, .13, board), 'roll_bike': (.4, 'sfx', 3, 0, .05, bike), 'roll_scooter': (.4, 'sfx', 3, .3, .09, scooter), 'skid': (.5, 'sfx', 1.6, .3, .17, tires),
 }
-for name, (g, end, L) in TAKES.items(): put_takes(name, g, [fade(loud(trim(f())), .003, end) for f in L])
-for name, a in LOOPS.items(): put_loop(name, *a)
-put_takes('drone', .5, [fade(hum(12 * SR) * .13, .01, .01)])
+ONLY = sys.argv[2:]; WANT = lambda n: not ONLY or n in ONLY
+for name, (g, end, L) in TAKES.items():
+    if WANT(name): put_takes(name, g, [fade(loud(trim(f())), .003, end) for f in L])
+for name, a in LOOPS.items():
+    if WANT(name): put_loop(name, *a)
+if WANT('drone'): put_takes('drone', .5, [fade(hum(12 * SR) * .13, .01, .01)])
 write()

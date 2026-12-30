@@ -29,6 +29,8 @@ export class Strongbox extends Tale {
   fact = 'On December 16, 1863, a flood down Valley Creek carried off the customs house and killed two of its men. The gold said to be in its strongbox was never found.';
   private wand?: THREE.Group; private beep = 0;
   where() { return GUS; }
+  /** A save made while the third find was being read has all three dug up and the box not yet in hand. */
+  stage() { if (this.at === 1 && this.stat('dug') >= 3) G.s.stats['tale:' + this.id] = 2; super.stage(); }
   /** The spot the detector is after, while there is one. */
   get goal(): Spot | null { return this.at === 1 ? HUNTS[this.stat('hunt') % HUNTS.length][this.stat('dug')] ?? null : null; }
   next(): Step | null {

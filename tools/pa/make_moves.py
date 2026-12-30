@@ -71,6 +71,22 @@ def swing(m, k, back=0):
         q = smooth(L[b]); a = unit(q.mean(0)); d = mul(q, inv(a)); d = np.where(d[:, 3:] < 0, -d, d); h = np.arccos(np.clip(d[:, 3], -1, 1)) * k; d = np.c_[unit(d[:, :3]) * np.sin(h)[:, None], np.cos(h)]; L[b] = mul(d, a)
     o = Move.of(L, m.pel, m.fps); m.W = o.W
     if back: m.turn('upperarm_l', axis(X, back)); m.turn('upperarm_r', axis(X, back))
+def arms(m, back, fwd, bend, out=7, tuck=0, twist=5, gaze=3, curl=.25):
+    """Arms that swing from the shoulder against the legs, by the numbers of a gait study: the actor held them nearly still. back and fwd are how far the upper arm goes
+    (degrees from hanging), bend the elbow at each end, out how far they stand off the body, tuck how much the hands come in towards the middle in front, twist the turn of the
+    chest that goes with it, gaze how far below level the eyes look. The forearm follows the upper arm a little late and the hand follows the forearm."""
+    P = m.pos(); n = len(m); t = np.arange(n) / (n - 1) * 2 * np.pi; c = np.fft.rfft((P['foot_r'] - P['foot_l'])[:-1, 2])[1]; wave = lambda late: np.cos(t + np.angle(c) - late)
+    w = wave(.12)
+    for b, k in (('spine_01', .3), ('spine_02', .4), ('spine_03', .3), ('neck_01', -.6), ('Head', -.4)): m.lean(b, y=-twist * k * w)
+    f = rot(m.W['Head'], Z).mean(0); off = np.degrees(np.arctan2(-f[1], np.hypot(f[0], f[2]))) - gaze; m.lean('neck_01', x=-off * .5); m.lean('Head', x=-off * .5); keep = m.local()
+    for s, sx in (('_l', 1), ('_r', -1)):
+        up = (1 + sx * w) / 2; fl = (1 + sx * wave(.55)) / 2; a = np.radians(back + (fwd - back) * up); e = np.radians(bend[0] + (bend[1] - bend[0]) * fl); o = np.radians(out + 2.5 * (1 - up)); i = np.radians(tuck * (.35 + .65 * fl))
+        u = np.c_[sx * np.sin(o), -np.cos(o) * np.cos(a), np.cos(o) * np.sin(a)]; g = a + e; h = np.c_[sx * np.sin(o) * np.cos(e) - sx * np.sin(i) * np.sin(e), -np.cos(g) * np.cos(i), np.sin(g) * np.cos(i)]
+        yaw = axis(Y, -twist * .7 * w); u, h = rot(yaw, unit(u)), rot(yaw, unit(h)); hinge = np.cross(u, h); m.W['upperarm' + s] = mul(frame(u, hinge), inv(RIG.fr['upperarm' + s])); m.W['lowerarm' + s] = mul(frame(h, hinge), inv(RIG.fr['lowerarm' + s]))
+        m.W['hand' + s] = mul(axis(rot(yaw, X), 7 * sx * wave(1.3) - 4), m.W['lowerarm' + s])
+        for b in BONES:
+            if b.endswith(s) and b.split('_')[0] in ('thumb', 'index', 'middle'): m.W[b] = mul(m.W[RIG.up[b]], keep[b])
+    return hands(m, curl, curl)
 def run(name, speed, T, down, height, bounce, lift, lean, arms=1., back=0):
     """Trunk and arms from a recorded run; the legs by the numbers of a runner's stride at this speed: time on the ground, heel lift, knee drive."""
     c, v, t0 = cycle(take(name), 70); n = round(T * FPS / 2) * 2 + 1; m = twin(close(even(c, n))); print(f'  {name}: recorded {v:.2f} m/s, {t0:.2f} s a cycle')
@@ -143,9 +159,10 @@ def noise(n, seed, loop=True):
 # ---------- the list: one entry for each name the game plays
 def make():
     C = {}; print('recorded'); X3 = lambda a, b=0, c=0: (a, b, c)
-    C['Walk_Loop'] = walk('Neutral_FW', 1.35, 1.08); C['Walk_Formal_Loop'] = walk('Proud_FW', 1.35, 1.08); C['Walk_Carry_Loop'] = walk('HandsInPockets_FW', 1.35, 1.12, lean=-7)  # the last name is the original's; nobody carries anything in it
+    C['Walk_Loop'] = arms(walk('Neutral_FW', 1.35, 1.08), -23, 17, (11, 31)); C['Walk_Formal_Loop'] = arms(walk('Proud_FW', 1.35, 1.08), -19, 14, (9, 24), out=6, twist=3, gaze=0); C['Walk_Carry_Loop'] = walk('HandsInPockets_FW', 1.35, 1.12, lean=-7)  # the last name is the original's; nobody carries anything in it
     C['Walk_Easy'] = walk('SwingShoulders_FW', 1.35, 1.1); C['Walk_Back'] = walk('ArmsBehindBack_FW', 1.35, 1.14); C['Walk_Phone'] = walk('OnPhoneRight_FW', 1.35, 1.12)
-    C['Jog_Fwd_Loop'] = run('Neutral_FR', 3.3, .74, .34, .875, .032, .16, 5, 1.9, 14); C['Sprint_Loop'] = run('Rushed_FR', 6.4, .6, .23, .885, .03, .30, 6, 1.8, 12)
+    C['Jog_Fwd_Loop'] = arms(run('Neutral_FR', 3.3, .74, .34, .875, .032, .16, -3), -50, 9, (78, 106), out=11, tuck=16, twist=9, gaze=4, curl=.5)
+    C['Sprint_Loop'] = arms(run('Rushed_FR', 6.4, .6, .23, .885, .03, .30, -4), -64, 34, (72, 104), out=12, tuck=12, twist=12, gaze=5, curl=.35)
     C['Idle_Loop'] = B = idle('Neutral_ID', 6); C['Idle_FoldArms_Loop'] = idle('ArmsFolded_ID', 6); C['Idle_TalkingPhone_Loop'] = idle('OnPhoneRight_ID', 6)
     S = B.cut(0, 1); S = S.at(np.zeros(2), FPS); one = lambda T: Pose(T, S); hl, hr = S.pos()['hand_l'][0], S.pos()['hand_r'][0]; D = np.array
     print('posed')

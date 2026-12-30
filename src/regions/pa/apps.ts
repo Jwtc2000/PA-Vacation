@@ -6,6 +6,7 @@ import { guideApp } from './nature/guide';
 import { journalApp } from './journal';
 import { cardsApp } from './places';
 import { gigsApp } from './work';
+import { cab } from './duty';
 import { harborApp } from './trade/app';
 
 /** The parts of the phone an app draws with. */
@@ -20,5 +21,6 @@ export function townApps() {
   P.a_trade = function (b) { harborApp(this as unknown as Parameters<typeof harborApp>[0], b); };
   guideApp(); journalApp(); folkApp();
   P.a_gigs = function (b) { gigsApp(b, rows => this.list(b, rows), (...a) => this.li(...a), () => this.ui.close()); };
+  const uber = P.a_uber; P.a_uber = function (b) { if (!cab.app(b, rows => this.list(b, rows), (...a) => this.li(...a), () => this.ui.close())) uber.call(this, b); };
   P.a_cards = function (b) { cardsApp(b, rows => this.list(b, rows), (...a) => this.li(...a), () => this.ui.close()); };
 }
