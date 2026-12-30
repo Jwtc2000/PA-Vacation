@@ -53,9 +53,9 @@ export interface Window { f: 2 | 3; s: 'S' | 'W' | 'N' | 'E'; at: number; w: num
 export const WINDOWS: Window[] = [
   // the second floor: wide windows on Front Street and round the corner, long low ones under the ceiling behind them (newspaper photographs of 2019)
   ...([[1, 5.1, 5], [6.95, 8.05, 1], [9.3, 12.9, 4]] as const).map(([a, b, n]): Window => ({ f: 2, s: 'S', at: (a + b) / 2, w: b - a, lo: .99, hi: 2.24, n })), { f: 2, s: 'S', at: 14.05, w: .43, lo: 1.2, hi: 1.84, n: 1 }, laurel(2, 5 * BAY + 1.05, 6 * BAY - .15, .99, 2.19, 6),
-  ...([[1.2, 5.3, 6], [BAY + 1, 2 * BAY - .05, 7], [2 * BAY + 1, 3 * BAY - .05, 7], [3 * BAY + 1.1, 3 * BAY + 3.65, 3], [3 * BAY + 4.2, 4 * BAY - .1, 2], [4 * BAY + .97, 4 * BAY + 2.2, 2], [4 * BAY + 2.9, 5 * BAY - .05, 3]] as const).map(([a, b, n]) => laurel(2, a, b, 1.49, 2.19, n)), ...[11.05, 12.95].map((at): Window => ({ f: 2, s: 'N', at, w: .9, lo: .2, hi: 1.6, n: 1 })),
+  ...([[1.2, 5.3, 6], [BAY + 1, 2 * BAY - .05, 7], [2 * BAY + 1, 3 * BAY - .05, 7], [3 * BAY + 1.1, 3 * BAY + 3.65, 3], [3 * BAY + 4.2, 4 * BAY - .1, 2], [4 * BAY + .97, 4 * BAY + 2.2, 2], [4 * BAY + 2.9, 5 * BAY - .05, 3]] as const).map(([a, b, n]) => laurel(2, a, b, 1.49, 2.19, n)), ...[12.7, 14.2].map((at): Window => ({ f: 2, s: 'N', at, w: .75, lo: .2, hi: 1.6, n: 1 })),
   // the third floor: narrow ones in threes, and one alone in the middle of the front
-  ...[1.6, 3.2, 4.85, 7.7, 10.65, 12.4, 14.2].map((at): Window => ({ f: 3, s: 'S', at, w: .75, lo: .71, hi: 2.42, n: 1 })), ...[0, 1, 2, 3, 4, 5].flatMap(k => [1.85, 3.22, 4.6].map(m => laurel(3, k * BAY + m - .4, k * BAY + m + .4, .71, 2.42, 1))), ...[7.25, 9.05, 10.85, 12.55, 14.25].map((at): Window => ({ f: 3, s: 'N', at, w: .8, lo: .38, hi: 1.78, n: 1 })),
+  ...[1.6, 3.2, 4.85, 7.7, 10.65, 12.4, 14.2].map((at): Window => ({ f: 3, s: 'S', at, w: .75, lo: .71, hi: 2.42, n: 1 })), ...[0, 1, 2, 3, 4, 5].flatMap(k => [1.85, 3.22, 4.6].map(m => laurel(3, k * BAY + m - .4, k * BAY + m + .4, .71, 2.42, 1))), ...[9.15, 11.65, 13, 14.4].map((at): Window => ({ f: 3, s: 'N', at, w: at < 10 ? .95 : .75, lo: .38, hi: 1.78, n: 1 })),
   { f: 3, s: 'E', at: 17, w: .6, lo: 1, hi: 1.7, n: 1 }, // the small window of room 15, onto the roof next door
 ];
 

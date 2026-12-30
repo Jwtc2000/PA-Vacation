@@ -16,6 +16,7 @@ import { greenhouse } from '../regions/pa/greenhouse';
 import { ramps } from '../regions/pa/ramps';
 import { bedCurbs } from '../regions/pa/beds';
 import { gardenSteps } from '../regions/pa/gardensteps';
+import { backRamp } from '../regions/pa/backramp';
 import { crumbs, divide, oldKerb, painted, worn } from '../regions/pa/kerbs';
 import { cutsLines, meetings, onRoad, paintLines, paintMarks } from '../regions/pa/lanes';
 import { paintShapes } from '../regions/pa/airfield';
@@ -464,6 +465,7 @@ function extras(d: ChunkData, g: Geo, col: Col | null, near: boolean, scatter: n
   });
   if (!R.uw && near) { const cuts = meetings(d.r ?? []); for (const r of d.r ?? []) if (r.lm?.some((k, i) => i % 2 === 0 && k > 8)) onRoad(r.p, r.lm, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH, (q, c) => { g.set(P('plaster'), c); g.quad(q[0], q[1], q[2], q[3], [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1]); }, cuts); } // PA-Vacation: crisp edge lines and raised markers
   if (d.kp) divide(d, g, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH);
+  if (near && !R.uw && W.stores) { const k = PLANS.findIndex(p => p.id === 'corner'); if (d.b?.some(b => b.i === PLANS[k].b)) backRamp(g, col, W.stores[k], (x, z) => T.at(x, z)); }
   if (near && d.gs) gardenSteps(d.gs, g, col, (x, z) => T.at(x, z));
   if (near && d.ck) bedCurbs(d.ck, g, (x, z) => T.at(x, z), (x, z) => x >= x0 && x < x0 + CH && z >= z0 && z < z0 + CH);
   if (near && (d.cr || d.ti)) ramps(d, g, (x, z) => T.at(x, z));

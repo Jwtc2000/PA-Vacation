@@ -29,7 +29,7 @@ NEW = {HOTEL: ('hotel', 10.9, RED, '#3b3d40'), GARAGE: ('industrial', 7.4, OXBLO
 SHOPS = {'Midtown Hotel': (HOTEL, 15.6, -4, 1, 0), 'Corner Table Restaurant': (HOTEL, 6, 0, 0, 1), 'Corner Table Breakfast & Cocktails': (HOTEL, 0, -3.3, -1, 0), 'The Midtown Hotel': (HOTEL, 0, -2.7, -1, 0), 'Wants & Needs Gifts': (GIFTS, 8, -88.4, 0, -1), 'Tideline Art Gallery': (GALLERY, 33, -88.8, 0, -1), 'Shoestring Truck Rental': (GARAGE, 38.5, -15, 1, 0), 'Crack o’ Dawn Doughnuts': (DOUGH, 18.4, 0, 0, 1)}
 SIGNS = {'Midtown Hotel': (HOTEL, 'E'), 'Corner Table Restaurant': (HOTEL, 'S'), 'Corner Table Breakfast & Cocktails': (HOTEL, 'W'), 'The Midtown Hotel': (HOTEL, 'W', 1), 'Wants & Needs Gifts': (GIFTS, 'N'), 'Tideline Art Gallery': (GALLERY, 'N'), 'Shoestring Truck Rental': (HALL, 'E'), 'Crack o’ Dawn Doughnuts': (DOUGH, 'S')}
 LOT = ((-1.2, .3), (52.3, .3), (52.3, -91), (-1.2, -91))      # everything inside goes: the trees and cars the map had put on the empty lot
-PAVED = [(HOTEL, ((0, -55.5), (15.6, -55.5), (15.6, -33.2), (0, -33.2))), (HOTEL, ((38.5, -89.4), (52.2, -89.4), (52.2, -.2), (38.5, -.2)))]      # the hotel's car park and the rental yard were asphalt; the low yard between was gravel
+PAVED = [(HOTEL, ((-1.6, -53), (0, -55.5), (15.6, -55.5), (15.6, -33.2), (0, -33.2), (0, -37.6), (-1.6, -37.6))), (HOTEL, ((38.5, -89.4), (52.2, -89.4), (52.2, -.2), (38.5, -.2)))]      # the hotel's car park and the rental yard were asphalt; the low yard between was gravel
 CARS = [(4.2, -52.4, 1), (7, -52.4, 1), (12.6, -52.4, 1), (3.6, -36.4, 1), (9.2, -36.4, 1), (41.2, -12, 0), (41.2, -17.6, 0), (41.2, -23.2, 0), (41.2, -34.4, 0), (49.6, -70, 0), (49.6, -75.6, 0), (41.6, -80, 0), (22, -52, 0), (30.5, -47.4, 0)]      # u, v, nose along u (0) or along v (1)
 
 
@@ -67,10 +67,20 @@ def walls(Wall, W, long, up, plain, slab, dot):
     w.win(L - 5.1, L - 3.6, .75, 2.75, 1, 1, TRIM, '#39444a', .08).win(L - 2.4, L - .9, .75, 2.75, 1, 1, TRIM, '#39444a', .08).box(L - 3.6, L - 2.4, 2.45, 2.85, TRIM, .06, .08).door(L - 3.45, L - 2.55, 0, 2.3, '#e4e5e1', 1).sign(L - 6.1, L - .5, 2.95, 3.75, .3).sign(L - 5.3, L - .1, 9.3, 9.95, .16)
     for a, b in ((5.2, 3.6), (2.4, .8)): w.box(L - a, L - b, 0, .72, LEDGE, .15, .6, 'stone').hedge(L - a + .2, L - b - .3, .72, 1.05, '#5d6b3c', .25, .55)
     w = W(HOTEL, 'E'); t = up(HOTEL, 'E', 10.9); w.panel(0, 33.2, 0, 12, CREAM).box(0, 33.2, t - .12, t + .04, CAP, -.3, .1).box(1.3, 7.3, t - 1.75, t - .5, '#414b40', .03, .06).sign(1.5, 7.1, t - 1.65, t - .6, .07)      # the painted HOTEL over the garage roof
-    w = W(HOTEL, 'N'); t = up(HOTEL, 'N', 10.9); w.panel(0, 15.6, 0, 12, HAZE).box(0, 15.6, t - .12, t + .04, CAP, -.3, .1).box(10.3, 14.9, t - 1.5, t - .85, '#2c3238', .03, .07).box(0, 15.6, 0, .5, '#8f9290', 0, .05, 'concrete')
-    for x in (.9, 2.6, 4.3, 6, 7.9): w.win(x, x + .9, t - 3.4, t - 2, 1, 2, '#c9cdcb', '#48525a', .06)
-    for x in (2.2, 4.1): w.win(x, x + .9, t - 6.6, t - 5.2, 1, 2, '#c9cdcb', '#48525a', .06)
-    w.door(6.2, 7.2, t - 7.1, t - 5, '#59626a').box(5.6, 9.6, t - 7.25, t - 7.1, '#6b7074', 0, 1.1).bar(9.6, 13.6, t - 7.2, .1, '#6b7074', .16, .6).rail(5.6, 9.6, t - 7.1, t - 6.1, '#6b7074', 1.1).door(1.2, 2.2, 0, 2.1, '#59626a')      # the outside stair to the upper floors
+    # the back, after street views of 2015 and 2018: four narrow windows and a wide one over the iron stair, two below, a barred one, the kitchen's vent shelf, meters and cooler. The way in at its corner is the restaurant's (stores/plans.ts, backramp.ts)
+    w = W(HOTEL, 'N'); t = up(HOTEL, 'N', 10.9); IRON, TAN = '#8d8878', '#a8a294'; w.panel(0, 15.6, 0, 12, TAN).box(0, 15.6, t - .12, t + .04, CAP, -.3, .1).box(10.3, 14.9, t - 1.5, t - .85, '#2c5a48', .03, .07)
+    for m in (1.2, 2.6, 3.95, 5.3): w.win(m - .375, m + .375, t - 3.4, t - 2, 1, 2, '#dcdfdd', '#48525a', .06)
+    w.win(5.97, 6.93, t - 3.4, t - 2, 2, 1, '#dcdfdd', '#48525a', .06)
+    for m in (1.4, 2.9): w.win(m - .375, m + .375, t - 6.6, t - 5.2, 1, 2, '#dcdfdd', '#48525a', .06)
+    w.win(7.45, 8.35, t - 6.4, t - 5, 6, 1, IRON, '#4a4d4b', .08)
+    w.box(4.5, 8.4, t - 4.15, t - 4, IRON, 0, 1.1).rail(4.5, 8.4, t - 4, t - 3, IRON, 1.1).bar(1, 4.5, .1, t - 4.1, IRON, .2, .75).bar(1, 4.5, 1, t - 3.1, IRON, .05, 1.08).bar(8.15, 8.15 + .05, t - 4, t + .4, IRON, .05, .3).bar(7.75, 7.8, t - 4, t + .4, IRON, .05, .3)
+    for a in (4.7, 8.1): w.bar(a, a + .06, t - 5, t - 4.15, IRON, .08, .4)
+    w.box(11.7, 13.3, 2.95, 3.1, '#8a8474', 0, .75).box(12, 13, 3.1, 4.2, '#b9bab4', .05, .65)      # the kitchen's fan on its shelf
+    for a in (11.85, 13.05): w.box(a, a + .1, 2.3, 2.95, '#8a8474', 0, .5)
+    for a in (8.9, 9.45, 10): w.box(a, a + .28, 1.5, 1.9, '#86897f', .03, .2).box(a + .11, a + .16, 1.9, 5.2 if a < 9 else 3.1, '#8f8b7d', .03, .08)
+    w.box(9.4, 13.9, 3.06, 3.12, '#8f8b7d', .03, .08).box(10.1, 11.2, .05, 1.1, '#9a9c94', .35, 1.25).box(10.2, 11.1, 1.1, 1.14, '#4b4e4c', .45, 1.15)      # its big cooler on the ground
+    w.box(8.2, 9.5, .38, .44, '#26282a', .25, .7).box(8.2, 9.5, .44, .85, '#26282a', .22, .27)      # an iron bench
+    for a in (8.25, 9.35): w.box(a, a + .06, 0, .38, '#26282a', .28, .66)
     # ---- the garage: a front with clay-tile eaves between piers and a stepped gable in the middle, three wide doorways, dark red side walls
     def roofline(w, tiles, piers):      # tiled eaves, stepped back as they rise, over a dark red panel, between pink piers with peaked caps
         for a, b in tiles:
@@ -92,7 +102,9 @@ def walls(Wall, W, long, up, plain, slab, dot):
     w = W(GARAGE, 'E'); w.panel(0, 6.2, 0, 12, OXBLOOD, 'brick').door(3.4, 4.4, 0, 2.15, '#2b2422').box(.4, .9, 4.5, 4.8, '#5a5e60', .05, .3)
     w = W(HALL, 'E'); t = up(HALL, 'E', 6.6); w.panel(0, 31.3, 0, 12, OXBLOOD, 'brick').box(0, 31.3, t - .2, t + .04, '#7d7f80', -.3, .2).box(7.6, 13.4, 2.1, 4.75, '#e9e8e2', .04, .1).box(7.6, 13.4, 4.1, 4.75, '#b5302a', .1, .13).box(7.6, 13.4, 2.1, 2.75, '#2f4f93', .1, .13).sign(7.9, 13.1, 2.85, 4, .14)
     w.door(22.5, 25.9, 0, 3.3, '#55504c').box(22.3, 26.1, 3.3, 3.5, '#3c2a26', 0, .1)
-    plain(HALL, 'WN', OXBLOOD, 'brick'); plain(DOUGH, 'WN', OXBLOOD, 'brick'); plain(GARAGE, 'W', OXBLOOD, 'brick'); plain(REAR, 'WE', OXBLOOD, 'siding')
+    plain(HALL, 'W', '#7d7a70', 'concrete'); plain(HALL, 'N', OXBLOOD, 'brick'); plain(DOUGH, 'WN', OXBLOOD, 'brick'); plain(GARAGE, 'W', OXBLOOD, 'brick'); plain(REAR, 'E', OXBLOOD, 'siding')
+    w = W(REAR, 'W'); w.panel(0, 5.8, 0, 12, '#7d7a70', 'concrete').box(.3, 2.2, .05, 1.35, '#2f7f78', .25, 1.5).box(.3, 2.2, 1.35, 1.45, '#256a64', .2, 1.55).box(2.7, 4.3, 1.75, 2.55, '#e9e8e2', .02, .05).box(2.7, 4.3, 2.55, 2.85, '#a5262a', .02, .05)      # the bare concrete side toward the hotel's car park: a bin, a sign, gas bottles
+    for a in (2.75, 3.4, 4.05): w.box(a, a + .5, .05, 1.05, '#e6e8e6', .3, .8).box(a + .13, a + .37, 1.05, 1.2, '#d3d6d4', .43, .67)
     w = W(REAR, 'N'); t = up(REAR, 'N', 6.05); w.panel(0, 22.9, 0, 12, OXBLOOD, 'siding').box(0, 22.9, t - .16, t + .04, '#5a2a27', -.3, .14).box(0, 22.9, 3.25, 3.4, '#5a2a27', 0, .06)      # the back: two storeys over the low yard, an outside stair
     for a, b in ((1.4, 3.8), (11.8, 14.2), (17.2, 20)): w.win(a, b, 4.5, 5.7, 2, 2, '#d8d6cf', '#48525a', .06)
     for a, b in ((11.6, 14.4), (17, 20.2)): w.win(a, b, .9, 2.3, 3, 2, '#d8d6cf', '#48525a', .06)
@@ -109,7 +121,8 @@ def walls(Wall, W, long, up, plain, slab, dot):
     for x in (24.6, 27.4): w.win(x, x + 1.3, t - 3, t - 1.9, 2, 2, '#f0efe9', '#5a6468', .05)
     w = W(GIFTS, 'W'); t = up(GIFTS, 'W', 5.5); w.panel(0, 32.9, 0, 12, BARK, 'siding').box(0, 32.9, t - .14, t + .04, '#3a2f29', -.3, .12)      # no photo shows this side: shop windows like the front's, then a plain wall
     for a, b in ((1, 4.4), (5.6, 9), (10.4, 13.8)): w.win(a + .1, b - .1, .7, 2.5, 2, 1, '#2f3437', '#3d484d', .07).box(a, b, 2.6, 2.85, AWNING, 0, 1).box(a, b, 2.85, 3.2, '#a02c26', 0, .55)
-    w.door(15.2, 16.2, 0, 2.15, '#2b2f31'); plain(GIFTS, 'S', BARK, 'siding')
+    w.door(15.2, 16.2, 0, 2.15, '#2b2f31'); w = W(GIFTS, 'S'); t = up(GIFTS, 'S', 5.5); q = t - 5.5; w.panel(0, 16.1, 0, 12, '#c9b08c', 'stucco').box(0, 16.1, t - .14, t + .04, '#54463c', -.3, .12)      # toward the hotel's lot: tan, with small dark red windows (street views of 2015)
+    for a, b in ((5, 6.3), (7.7, 9.3), (10.7, 12), (13.3, 14.6)): w.box(a - .12, b + .12, q + 1.35, q + 2.75, '#7d2a2c', 0, .06).win(a, b, q + 1.47, q + 2.63, 2, 1, '#7d2a2c', '#48525a', .08)
     # ---- the gallery: a turquoise shop front under a wide brown board, a porch with a lattice fence beside it; peach stucco to the car park
     w = W(GALLERY, 'N'); L = 11.3; t = up(GALLERY, 'N', 4.5); T = t + 1.1; w.panel(0, L, 0, 12, UMBER, 'stucco').box(0, L, 2.75, T, UMBER, 0, .32, 'siding').box(0, L, T, T + .1, '#3f3128', -.2, .4).sign(.6, 5.6, 3.05, T - .35, .34)
     w.box(.2, 5.2, 0, 2.75, TEAL, .02, .08, 'stucco').win(.5, 3.2, .8, 2.45, 2, 1, '#2d6f6b', '#3a474b', .1).door(3.6, 4.7, 0, 2.2, '#2d6f6b', 1).box(.2, 5.2, 2.3, 2.75, '#c9b23f', .08, .11)
