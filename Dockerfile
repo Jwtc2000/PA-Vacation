@@ -1,7 +1,7 @@
 # PA-Vacation's game server with the built game inside (docs/pa/HOSTING.md). hosting/compose.yaml runs it.
 FROM node:22-slim AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 RUN npm ci --include=dev
 COPY . .
 RUN npm run build && npm prune --omit=dev
