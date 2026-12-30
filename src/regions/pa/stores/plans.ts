@@ -24,10 +24,10 @@ export interface Plan {
   /** How far round the room the ground is brought down to the floor, where the usual 4.3 m would dig a pit into the slope next door. */ reach?: number;
   /** Real windows: the wall each is in (its two corners as in the map data), from where to where along it, and from which to which height over the floor. */ views?: { wall: [number, number, number, number]; s: number; e: number; lo: number; hi: number }[];
   /** Other buildings of the map the room runs on into: the walls between them are open inside. */ through?: number[];
-  /** An open archway with no doors or glass in it: how high its arch is, and the colour of the wall round it. */ arch?: [rise: number, tint: string];
+  /** An open archway with no doors or glass in it: how high its arch is, and the colour of the wall round it; where there are several arches side by side, from where to where each goes. */ arch?: [rise: number, tint: string, spans?: [number, number][]];
 }
 /** The corner block that stood at Front and Laurel until 2019 (tools/pa/old_corner.py): the walls of the hotel and of the garage beside it that have windows. */
-const FRONT: Plan['wall'] = [-127.4, -182.1, -114.14, -173.87], LAUREL: Plan['wall'] = [-109.89, -210.31, -127.4, -182.1], TILED: Plan['wall'] = [-114.14, -173.87, -94.69, -161.8];
+const FRONT: Plan['wall'] = [-127.4, -182.1, -114.14, -173.87], LAUREL: Plan['wall'] = [-109.89, -210.31, -127.4, -182.1], TILED: Plan['wall'] = [-109.22, -170.82, -94.69, -161.8], DOUGH: Plan['wall'] = [-114.14, -173.87, -109.22, -170.82];
 const views = (wall: Plan['wall'], lo: number, hi: number, ...at: [number, number][]) => at.map(([s, e]) => ({ wall, s, e, lo, hi }));
 /** The wall and door of a landmark's way in, and the landmark's outline, in game metres. */
 const way = (k: keyof typeof WAYS): Pick<Plan, 'b' | 'wall' | 'at' | 'door' | 'head' | 'bare' | 'shell'> => { const l = LOTS[k], w = WAYS[k], s = k === 'library' ? -1 : 1, [a, b] = [-3, 3].map(e => place(l, w.x + e * s, w.z)); return { b: l.id, wall: [a[0], a[1], b[0], b[1]], at: 3, door: w.half * 2, head: w.top, bare: true, shell: SHELLS[k].flatMap(([x, z]) => place(l, x, z)) }; };
@@ -52,8 +52,9 @@ export const PLANS: Plan[] = [
   { id: 'library', ...way('library'), left: 17.8, right: 9.2, deep: 34, high: 3.7, paint: '#2f4a4b', ink: '#dfe0da', out: [[-17.8, -3.6, 0, 5.4], [3.6, 9.2, 0, 5.4]] },
   { id: 'sealife', ...way('sealife'), left: 23.2, right: 7.4, deep: 11.5, high: 3.15, paint: '#24494d', ink: '#d9b25a', out: [[-23.2, -14.5, 0, 5.3], [1.5, 7.4, 5.3, 11.5], [-1.9, 1.5, 8.4, 11.5]] },
   // the corner restaurant under the old hotel, and the old garage next door. The hotel's street door and stairs take the corner cut out of the restaurant
-  { id: 'corner', b: 2019101, wall: FRONT, at: 7.3, left: 7, right: 8, deep: 32.9, out: [[4.4, 8, 0, 7.5]], door: 1.9, high: 3.3, paint: '#3c6763', ink: '#e6e2d8', bare: true, head: 2.3, reach: 2.8, clear: .1, views: [...views(FRONT, .6, 2.6, [.5, 3.3], [3.6, 6.1], [8.5, 11.4]), ...views(LAUREL, .8, 2.7, [28.1, 29.6], [30.8, 32.3]), ...views(LAUREL, 2.6, 3.2, [6.38, 10.72], [17.15, 21.48])] },
-  { id: 'rental', b: 2019102, through: [2019112, 2019122], wall: TILED, at: 3.975, left: 3.675, right: 18.6, deep: 42.9, door: 6.05, high: 4.5, paint: '#402725', ink: '#f2e3c2', bare: true, arch: [.55, '#402725'], head: 3.4, reach: 2.8, clear: .1, views: views(TILED, .45, 2.95, [8.2, 11.3], [11.6, 14.7]) },
+  { id: 'corner', b: 2019101, wall: FRONT, at: 3.92, left: 3.62, right: 11.38, deep: 32.9, out: [[9.28, 11.38, 0, 7.5]], door: 1.8, high: 3.3, paint: '#3c6763', ink: '#e6e2d8', bare: true, head: 2.25, reach: 2.8, clear: .1, views: [...views(FRONT, .6, 2.55, [.94, 2.89], [4.9, 6.17], [7.15, 8.55], [9.5, 12.8]), ...views(LAUREL, .8, 2.7, [28.1, 29.6], [30.8, 32.3]), ...views(LAUREL, 2.6, 3.2, [17.15, 21.48])] },
+  { id: 'rental', b: 2019102, through: [2019112, 2019122], wall: TILED, at: 8.25, left: 13.75, right: 8.55, deep: 42.9, out: [[-13.75, -7.95, 0, 6.5]], door: 15.5, high: 4.45, paint: '#4c382c', ink: '#f2e3c2', bare: true, arch: [.75, '#4c382c', [[-7.75, -1.35], [.65, 7.75]]], head: 4, reach: 2.8, clear: .1 },
+  { id: 'donuts', b: 2019132, wall: DOUGH, at: 3.55, left: 3.25, right: 1.95, deep: 5.9, door: 1.8, high: 3.4, paint: '#c3282c', ink: '#f6e7a8', bare: true, head: 2.25, reach: 1.6, clear: .1, views: views(DOUGH, .97, 3.1, [1.02, 2.6]) },
   // the shop at each fuel station (fuel.ts)
   ...FUEL.map((f, i): Plan => ({ id: fuelId(i), ...f, door: 2.2, high: 3.2, paint: '#2f5d50', ink: '#ffe9a8', bare: true, head: 2.3, reach: 2.8 })),
 ];

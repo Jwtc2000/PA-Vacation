@@ -7,7 +7,7 @@ export interface Body extends Box { vx: number; vz: number; spin: number; m: num
 export interface Blow { /** The shortest way to move a out of b. */ x: number; z: number; d: number; /** How fast they met, m/s. 0 when they were already parting. */ v: number; /** Where they touch. */ at: [number, number] }
 
 /** Loaded weights in kg of the vehicles that a car's footprint would get wrong. */
-const KG: Record<string, number> = { bus: 13000, schoolbus: 11000, logtruck: 29000, fireengine: 17000, garbagetruck: 16000, flatbed: 8000, boxtruck: 6500, delivery: 5000, servicetruck: 5500, foodtruck: 4500, pizzatruck: 4500, ambulance: 4600, police: 2000, couch: 450, hotdog: 450, swan: 450 };
+const KG: Record<string, number> = { bus: 13000, schoolbus: 11000, logtruck: 29000, fireengine: 17000, garbagetruck: 16000, flatbed: 8000, boxtruck: 6500, rentaltruck: 6500, delivery: 5000, servicetruck: 5500, foodtruck: 4500, pizzatruck: 4500, ambulance: 4600, police: 2000, couch: 450, hotdog: 450, swan: 450 };
 /** What a car weighs, from what it is and its footprint. */
 export function weight(type: string, len: number, w: number) { const k = len * w * 180; return KG[type] ?? (['van', 'pickup', 'lifted', 'car5', 'car8'].includes(type) ? k * 1.25 : k); }
 const inertia = (b: Body) => b.m * (b.l * b.l + b.w * b.w) / 3;

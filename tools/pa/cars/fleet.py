@@ -295,16 +295,22 @@ def cabover(c, W, F, R, r, nose, cabrear, tail, roof=2.18, mat='paint', dual=Tru
     return D
 
 @car
-def boxtruck(c):  # a moving truck
+def boxtruck(c, livery=True):  # a moving truck
     W, F, R, r, nose, tail = 1.0, 2.05, -1.75, .40, 2.95, -3.55; cabover(c, W, F, R, r, nose, .92, tail)
     B = c.box('white', (-1.16, tail + .02, .98), (1.16, .80, 3.02), .03, 1); c.solid = [B]; c.tree = None
     for s in (1, -1):
         for z in (1.0, 2.98): c.tube('steel', [(s * 1.165, tail + .03, z), (s * 1.165, .79, z)], .03, 5)
         for y in (tail + .03, .79): c.tube('steel', [(s * 1.16, y, .98), (s * 1.16, y, 3.0)], .03, 5)
         c.box('black', (s * 1.0 - .13, R - .72, .42), (s * 1.0 + .13, R - .68, .95)); c.box('red', (s * 1.0 - .08, tail - .01, .78), (s * 1.0 + .08, tail + .03, .90)); c.box('amber', (s * 1.12 - .04, .76, 2.86), (s * 1.12 + .04, .83, 2.92))
-    c.lay('side', [(.78, 1.35), (.78, 1.75), (-.6, 2.35), (-1.6, 1.95), (-2.4, 2.2), (-3.4, 1.7), (-3.4, 1.35)], 'paint', .004); c.lay('side', [(.78, 1.22), (.78, 1.30), (-3.4, 1.30), (-3.4, 1.22)], 'sockeye', .004)
+    if livery: c.lay('side', [(.78, 1.35), (.78, 1.75), (-.6, 2.35), (-1.6, 1.95), (-2.4, 2.2), (-3.4, 1.7), (-3.4, 1.35)], 'paint', .004); c.lay('side', [(.78, 1.22), (.78, 1.30), (-3.4, 1.30), (-3.4, 1.22)], 'sockeye', .004)
     for z in [1.1 + .3 * k for k in range(6)]: c.seam('rear', [(-1.05, z), (1.05, z)], .014)
     c.seam('rear', [(-1.05, 1.02), (-1.05, 2.86), (1.05, 2.86), (1.05, 1.02)], .02, closed=True); c.box('black', (-1.1, tail - .06, .55), (1.1, tail + .04, .68)); c.box('plate', (-.15, tail - .07, .72), (.15, tail - .05, .88)); c.box('chrome', (-.06, tail - .01, 1.14), (.06, tail + .03, 1.2)); c.box('gap', (-1.0, tail + .06, .86), (1.0, .7, .98))
+
+@car
+def rentaltruck(c):  # the moving truck in the colours of a rental firm that does not exist: white, with an orange and a blue wedge under its name
+    MATS['paint'] = MATS['white']; MATS['ink'] = ((.012, .05, .2), .35, 0); MATS['zest'] = ((.85, .16, .012), .35, 0); boxtruck(c, False)
+    c.words('side', (-2.05, 2.52), .44, 'SHOESTRING', '#1c3f86', None, .006, slant=.12); c.lay('side', [(-1.0, 1.62), (-3.2, 1.62), (-3.2, 2.22)], 'zest', .004); c.lay('side', [(-.4, 2.22), (-.4, 1.62), (-.86, 1.62), (-3.06, 2.22)], 'ink', .004)
+    c.words('front', (0, 2.72), .24, 'SHOESTRING', '#1c3f86', None, .006, reach=9); c.words('rear', (0, 2.5), .26, 'SHOESTRING', '#1c3f86', None, .006)
 
 @car
 def ambulance(c):

@@ -3,7 +3,7 @@
 import { COUNTERS, STORE_NAMES, KIOSK, type StoreId } from './names';
 import { PLANS, type Plan } from './plans';
 import { isFuel } from './fuel';
-import { corner, rental } from './corner';
+import { corner, donuts, rental } from './corner';
 
 /** What a shelf holds; drawn in art.ts. */
 export type Goods = 'cans' | 'cereal' | 'bottles' | 'jars' | 'chips' | 'bread' | 'rolls' | 'soap' | 'pills' | 'makeup' | 'books' | 'toys' | 'games' | 'paint' | 'boxes' | 'tools' | 'bulbs' | 'coffee' | 'pets' | 'garden' | 'shoes' | 'towels' | 'bait' | 'mugs' | 'bins' | 'novels' | 'spirits';
@@ -11,6 +11,7 @@ export type Kind = 'gondola' | 'shelf' | 'cooler' | 'chest' | 'peg' | 'produce' 
   /** For the diner, the movie house, the library and the marine life center. */ | 'partition' | 'screen' | 'seats' | 'drape' | 'glow' | 'booth' | 'stool' | 'jukebox' | 'poster' | 'mural' | 'aquarium' | 'pool' | 'desk' | 'rug' | 'bones' | 'pendant' | 'lamp' | 'popcorn'
   /** For the bars. */ | 'pooltable' | 'dartboard' | 'cues' | 'tv' | 'stage' | 'dance' | 'speaker' | 'mic' | 'neon' | 'flags' | 'taps'
   /** For the old garage (garage.ts). */ | 'boxtruck' | 'shrouded' | 'boat' | 'tires' | 'drum' | 'pump' | 'truss'
+  /** For the restaurant and the doughnut shop on the same corner (decor.ts). */ | 'archchair' | 'archstool' | 'pubstool' | 'fan' | 'patch' | 'vinyl' | 'iron' | 'hanging' | 'panes' | 'gate' | 'globe' | 'sedan' | 'cone' | 'ladder' | 'can' | 'coil' | 'brooms' | 'bear'
   | 'block' | 'planks' | 'dartcab' | 'trestle' | 'curtain' | 'keg'
   /** For the grocery store's counters. */ | 'selfcheck' | 'flowers';
 /** Which way a fixture's front looks: 0 toward the door, 1 right, 2 away from the door, 3 left (as seen by someone walking in). */
@@ -229,7 +230,7 @@ const make: Record<StoreId, (r: Room) => Pick<Layout, 'floor' | 'wall' | 'trim' 
     r.body('clerk', -1.75, 6.9, 1, 'staff').body('mc', 2.9, 11.5, 0, 'staff', 'Idle_Talking_Loop').body('s1', 2.2, 10.2, 2, 'shopper', 'Dance_Loop').body('s2', 3.7, 9.9, 3, 'shopper', 'Dance_Loop').body('s3', -.15, 8.9, 3, 'shopper', 'Sitting_Idle_Loop').body('s4', 2.48, 6.8, 1, 'shopper', 'Sitting_Idle_Loop').body('s5', 3.92, 6.8, 3, 'shopper', 'Sitting_Idle_Loop').body('s6', 4.98, 4.1, 1, 'shopper', 'Sitting_Idle_Loop'); r.taken();
     return { floor: 'wood', wall: '#cfc39a', trim: '#5a3a22', tones: ['#6b5748', '#a88763'], mood: { base: .58, env: 1, lamps: [[-.85, 4.6, 2, '#ffd9a0', .6], [-.85, 7.1, 2, '#ffd9a0', .6], [-.85, 9.6, 2, '#ffd9a0', .6], [3.9, 13.2, 2.4, '#ffb060', .9], [3.2, 4.1, 1.7, '#ffe6c0', .4], [5.7, 4.1, 1.7, '#ffe6c0', .4], [3.2, 6.8, 1.7, '#ffe6c0', .4], [5.7, 6.8, 1.7, '#ffe6c0', .4], [7, 10.4, 1.6, '#fff0cf', .5], [0, 1.4, 1.9, '#ffe6c0', .4], [5, 1.6, 1.7, '#ffe6c0', .4]] } };
   },
-  corner, rental,
+  corner, rental, donuts,
   temple(r) {
     // the ballroom as its photos show it: eight posts, tables down both sides, the stage in the back wall with steps and a door at each end, and a snack counter in the corner to the right of it. The lobby is a guess: no photo of it was found
     const BLUE = '#3f6478', PALE = '#8d9cab', CREAM = '#e3cd9c', OAK = '#93633c', DARK = '#1d2025', flat = { solid: false } as const;

@@ -1,32 +1,33 @@
 """The corner of Front and Laurel as it stood until the autumn of 2019: a three-storey hotel with a restaurant on the corner, an old garage with a tiled front next to it, a gift shop and an art
 gallery on Railroad Avenue and a small truck rental office. All five were torn down for a new hotel that was never built; the lot is gravel today. The game shows the corner before that.
 Where and how high: the 2017 lidar, flown while they stood. What they looked like: street photos of March 2015 (Mapillary, CC BY-SA) and, to look at only, the county's 2015 aerial and the
-state's 2016 shoreline photo. The hotel's two street walls: newspaper photos of 2019, to look at only. Not seen in any photo and guessed: the gift shop's wall on Laurel Street. The names are made up.
+state's 2016 shoreline photo. The hotel's two street walls: newspaper photos of 2019, to look at only. The shop fronts and the garage's front: street views of 2014, 2015 and 2018 on Google Maps, to look at only. Not seen in any photo and guessed: the gift shop's wall on Laurel Street. The names are made up.
 
 `python tools/pa/old_corner.py` clears the lot and lists the five outlines; then tools/pa/make_buildings.py puts them on the map and tools/pa/photo_walls.py gives them their parts and walls
 (the numbers below, in the form churches.py explains). Safe to repeat."""
 import glob, json, math
 
 O = (-127.4, -182.1, .8497, .5273)      # the frame: the corner of the two sidewalks; u east along Front Street, v towards Front Street (the lot is at v < 0)
-HOTEL, GARAGE, GIFTS, GALLERY, HUT, HALL, REAR, DESK = 2019101, 2019102, 2019103, 2019104, 2019105, 2019112, 2019122, 2019115
+HOTEL, GARAGE, GIFTS, GALLERY, HUT, HALL, REAR, DESK, DOUGH = 2019101, 2019102, 2019103, 2019104, 2019105, 2019112, 2019122, 2019115, 2019132
 BOXES = {HOTEL: (0, 15.6, -33.2, 0), GARAGE: (15.6, 38.5, -43.3, 0), GIFTS: (-.3, 15.8, -88.4, -55.5), GALLERY: (27.5, 38.8, -88.8, -62.5), HUT: (39, 47.2, -59, -46.5)}
 FRAMES = {i: O for i in BOXES}
 RED, BAND, CREAM, HAZE, CAP, PINE, LEDGE, TRIM = '#b5643c', '#96918a', '#c4b8a0', '#b3babd', '#6a6b68', '#2c3a33', '#3c6763', '#1f3a38'      # hotel: orange paint, concrete bands, cream side, pale blue back, cap, green canopy, stone blocks painted dark green, the frames between them
-OXBLOOD, TILE, BUFF, ZINC, SOOT = '#54292a', '#7a3125', '#94806a', '#9b9d9c', '#402725'      # garage: dark red walls, clay tiles, buff edges, grey metal roof
+OXBLOOD, TILE, BUFF, ZINC, SOOT = '#54292a', '#a33d33', '#9a4238', '#9b9d9c', '#4c382c'      # garage: dark red walls, clay tiles, their caps, grey metal roof, the brown beam over its doorways
+ROSE, WINE, IVORY = '#d6a692', '#7d302e', '#e6e7e0'      # its front: pink piers and band, dark red panels under the tiles; the white frames of the shop windows
 BARK, SIDING, AWNING = '#5b4a40', '#d8d7cf', '#b3332b'      # gift shop: dark brown boards, white boards to the yard, red awnings
 PEACH, UMBER, TEAL, LATH = '#d6a084', '#5b4636', '#3f8d88', '#b08d57'      # gallery: peach side, brown board over the windows, turquoise shop front, wooden lattice
 # heights are above each outline's lowest ground (hotel 5.31 m above the sea, garage 4.97, gift shop 4.42, gallery 3.4, office 4.88); the roofs are the lidar's
 PARTS = {
     HOTEL: [(HOTEL, 0, 15.6, -33.2, 0, 10.9, None, '', RED, '#3b3d40', 'stucco', CAP)],
-    GARAGE: [(GARAGE, 15.6, 38.5, -6.2, 0, 7.4, None, '', OXBLOOD, '#77787a', 'brick', BUFF), (HALL, 15.6, 38.5, -37.5, -6.2, 6.6, 9.5, 'v', OXBLOOD, ZINC, 'brick', '#7d7f80'), (REAR, 15.6, 38.5, -43.3, -37.5, 6.05, None, '', OXBLOOD, '#8d8e8c', 'siding', '#5a2a27')],
+    GARAGE: [(GARAGE, 21.4, 38.5, -6.2, 0, 7.4, None, '', OXBLOOD, '#77787a', 'brick', BUFF), (DOUGH, 15.6, 21.4, -6.2, 0, 7.4, None, '', OXBLOOD, '#77787a', 'brick', BUFF), (HALL, 15.6, 38.5, -37.5, -6.2, 6.6, 9.5, 'v', OXBLOOD, ZINC, 'brick', '#7d7f80'), (REAR, 15.6, 38.5, -43.3, -37.5, 6.05, None, '', OXBLOOD, '#8d8e8c', 'siding', '#5a2a27')],
     GIFTS: [(GIFTS, -.3, 15.8, -88.4, -55.5, 5.5, None, '', BARK, '#6f7275', 'siding', '#3a2f29')],
     GALLERY: [(GALLERY, 27.5, 38.8, -88.8, -62.5, 4.5, None, '', UMBER, '#4a4b4c', 'stucco', '#3f3128')],
     HUT: [(HUT, 39, 47.2, -59, -46.5, 4.1, None, '', '#7d2f2b', '#6c6d6e', 'siding', '#e4e3dd'), (DESK, 39.4, 47.2, -55.6, -48.6, 4.9, None, '', '#7d2f2b', '#6c6d6e', 'siding', '#e4e3dd')],
 }
 NEW = {HOTEL: ('hotel', 10.9, RED, '#3b3d40'), GARAGE: ('industrial', 7.4, OXBLOOD, ZINC), GIFTS: ('store', 5.5, BARK, '#6f7275'), GALLERY: ('store', 4.5, UMBER, '#4a4b4c'), HUT: ('store', 4.1, '#7d2f2b', '#6c6d6e')}
 # made-up names: building, where the sign starts out (u, v), which way it faces (u, v)
-SHOPS = {'Midtown Hotel': (HOTEL, 15.6, -4, 1, 0), 'Corner Table Restaurant': (HOTEL, 6, 0, 0, 1), 'Corner Table Breakfast & Cocktails': (HOTEL, 0, -3.3, -1, 0), 'The Midtown Hotel': (HOTEL, 0, -2.7, -1, 0), 'Wants & Needs Gifts': (GIFTS, 8, -88.4, 0, -1), 'Tideline Art Gallery': (GALLERY, 33, -88.8, 0, -1), 'Shoestring Truck Rental': (GARAGE, 38.5, -15, 1, 0)}
-SIGNS = {'Midtown Hotel': (HOTEL, 'E'), 'Corner Table Restaurant': (HOTEL, 'S'), 'Corner Table Breakfast & Cocktails': (HOTEL, 'W'), 'The Midtown Hotel': (HOTEL, 'W', 1), 'Wants & Needs Gifts': (GIFTS, 'N'), 'Tideline Art Gallery': (GALLERY, 'N'), 'Shoestring Truck Rental': (HALL, 'E')}
+SHOPS = {'Midtown Hotel': (HOTEL, 15.6, -4, 1, 0), 'Corner Table Restaurant': (HOTEL, 6, 0, 0, 1), 'Corner Table Breakfast & Cocktails': (HOTEL, 0, -3.3, -1, 0), 'The Midtown Hotel': (HOTEL, 0, -2.7, -1, 0), 'Wants & Needs Gifts': (GIFTS, 8, -88.4, 0, -1), 'Tideline Art Gallery': (GALLERY, 33, -88.8, 0, -1), 'Shoestring Truck Rental': (GARAGE, 38.5, -15, 1, 0), 'Crack o’ Dawn Doughnuts': (DOUGH, 18.4, 0, 0, 1)}
+SIGNS = {'Midtown Hotel': (HOTEL, 'E'), 'Corner Table Restaurant': (HOTEL, 'S'), 'Corner Table Breakfast & Cocktails': (HOTEL, 'W'), 'The Midtown Hotel': (HOTEL, 'W', 1), 'Wants & Needs Gifts': (GIFTS, 'N'), 'Tideline Art Gallery': (GALLERY, 'N'), 'Shoestring Truck Rental': (HALL, 'E'), 'Crack o’ Dawn Doughnuts': (DOUGH, 'S')}
 LOT = ((-1.2, .3), (52.3, .3), (52.3, -91), (-1.2, -91))      # everything inside goes: the trees and cars the map had put on the empty lot
 PAVED = [(HOTEL, ((0, -55.5), (15.6, -55.5), (15.6, -33.2), (0, -33.2))), (HOTEL, ((38.5, -89.4), (52.2, -89.4), (52.2, -.2), (38.5, -.2)))]      # the hotel's car park and the rental yard were asphalt; the low yard between was gravel
 CARS = [(4.2, -52.4, 1), (7, -52.4, 1), (12.6, -52.4, 1), (3.6, -36.4, 1), (9.2, -36.4, 1), (41.2, -12, 0), (41.2, -17.6, 0), (41.2, -23.2, 0), (41.2, -34.4, 0), (49.6, -70, 0), (49.6, -75.6, 0), (41.6, -80, 0), (22, -52, 0), (30.5, -47.4, 0)]      # u, v, nose along u (0) or along v (1)
@@ -46,9 +47,11 @@ def walls(Wall, W, long, up, plain, slab, dot):
     for m in (1.6, 3.2, 4.85, 7.7, 10.65, 12.4, 14.2): w.win(m - .375, m + .375, 7.57 + q, 9.28 + q, 1, 2, '#d5d7d2', '#3d464b', .07)
     for a, b, n in ((1, 5.1, 5), (6.95, 8.05, 1), (9.3, 12.9, 4)): w.win(a, b, 4.85 + q, 6.1 + q, n, 1, '#d9dcd8', '#6d7b80', .06)
     w.box(0, L, 0, 3.64, LEDGE, 0, .06, 'stone').box(-1.9, L, 3.64, 3.86, PINE, 0, 1.9).box(-1.8, L - .1, 3.61, 3.64, '#c4c5ba', .15, 1.8)      # the shop front of green stone and its canopy with pale sheets, which goes round the corner
-    for a, b in ((.5, 3.3), (3.6, 6.4), (8.2, 11.4)): w.win(a, b, .55, 2.6, 2, 1, TRIM, '#39444a', .08)
-    w.door(6.8, 7.8, 0, 2.3, '#2b3033', 1).door(12.3, 13.4, 0, 2.3, '#3a2e28', 1).sign(1.2, 9.4, 2.72, 3.4, .2)
-    for x in (11.6, 14.1): w.hedge(x, x + .6, 0, 1.5, '#2f4a35', .3, .9)      # two clipped firs in pots by the hotel door
+    for a, b, n in ((.94, 2.89, 1), (4.9, 6.17, 1), (7.15, 8.55, 1), (9.5, 12.9, 2)): w.win(a, b, .6, 2.55, n, 1, TRIM if n == 1 and a > 7 else IVORY, '#39444a', .08)
+    w.door(3.3, 4.18, 0, 2.2, IVORY, 1).win(4.25, 4.67, .1, 2.2, 1, 1, IVORY, '#39444a', .06).box(13.42, 14.76, 0, 2.6, '#2a2420', .06, .08, 'stucco').door(13.55, 14.4, 0, 2.2, '#3a2e28', 1).win(14.45, 14.72, .1, 2.2, 1, 1, '#3a2e28', '#39444a', .09).sign(.05, 13.2, 2.62, 3.4, .2)
+    w.win(13.83, 14.26, 5.06 + q + .31, 5.7 + q + .31, 1, 1, '#e9ebe7', '#6d7b80', .06)      # the small one over the stairs
+    for x in (12.93, 14.85): w.box(x, x + .42, 0, .42, '#3b3f40', .3, .72).hedge(x - .04, x + .46, .42, .95, '#5a6b38', .26, .76)      # two round shrubs in pots by the hotel door
+    for a, c in ((.15, '#1f2224'), (.68, '#2c62a0')): w.box(a, a + .46, .25, 1.15, c, .9, 1.32).box(a + .1, a + .36, 0, .25, c, 1, 1.2)      # newspaper boxes
     dot(w, 14.75, 3.05, .42, '#e3d9bd', .3, .38); dot(w, 14.75, 3.05, .2, '#a33a2c', .38, .41, 7); w.box(14.2, 14.3, 3.4, 3.48, '#3a3d3f', .1, .8)      # the lounge's round sign on its bracket
     t = up(HOTEL, 'W', 10.9); w = W(HOTEL, 'W'); L = 33.2; d = 5.383; frame(w, L, [(k * d, k * d + .9, 0 if k < 5 else 3.95) for k in range(7)], 0, t)
     for k in range(6):
@@ -69,18 +72,27 @@ def walls(Wall, W, long, up, plain, slab, dot):
     for x in (2.2, 4.1): w.win(x, x + .9, t - 6.6, t - 5.2, 1, 2, '#c9cdcb', '#48525a', .06)
     w.door(6.2, 7.2, t - 7.1, t - 5, '#59626a').box(5.6, 9.6, t - 7.25, t - 7.1, '#6b7074', 0, 1.1).bar(9.6, 13.6, t - 7.2, .1, '#6b7074', .16, .6).rail(5.6, 9.6, t - 7.1, t - 6.1, '#6b7074', 1.1).door(1.2, 2.2, 0, 2.1, '#59626a')      # the outside stair to the upper floors
     # ---- the garage: a front with clay-tile eaves between piers and a stepped gable in the middle, three wide doorways, dark red side walls
-    w = W(GARAGE, 'S'); L = 22.9; w.panel(0, L, 0, 12, SOOT, 'stucco').box(0, L, 3.55, 3.95, '#2f2220', 0, .12, 'stucco')
-    for a in (0, 7.25, 14.95, 22.2): w.box(a, a + .7, 0, 6.95, SOOT, 0, .22, 'stucco').box(a - .08, a + .78, 6.95, 7.15, BUFF, 0, .3, 'stucco').box(a, a + .12, 0, 5.3, BUFF, .22, .3)
-    for a, b in ((.7, 7.25), (15.65, 22.2)):      # the tiled eaves, stepped back as they rise
-        w.arch(a + .25, b - .25, 0, 3.45, '#4a2c28', '#1c1f21', .55, .1).box(a + .6, b - .6, 4.2, 5.05, '#4f2623', .02, .06, 'stucco')
-        for k, (lo, hi, o) in enumerate(((5.55, 5.8, .55), (5.8, 6.05, .4), (6.05, 6.3, .25), (6.3, 6.55, .1))): w.box(a - .05, b + .05, lo, hi, TILE if k % 2 else '#843a2b', 0, o, 'stucco')
-    w.box(7.95, 14.95, 0, 3.3, '#1c1f21', .02, .06, 'stucco').box(7.95, 14.95, 3.1, 3.55, '#2a2422', 0, .8).win(8.2, 11.3, .4, 3, 2, 1, '#2a2d2f', '#2e373b', .08).win(11.6, 14.7, .4, 3, 2, 1, '#2a2d2f', '#2e373b', .08)
-    for a, b, hi in ((7.95, 14.95, 6.5), (9.2, 13.7, 7), (10.3, 12.6, 7.5)): w.box(a, b, hi - .6, hi, SOOT, -.3, .16, 'stucco').box(a - .06, b + .06, hi, hi + .12, BUFF, -.3, .24, 'stucco')
-    w.box(9.6, 13.3, 4.3, 5.4, '#33201e', .02, .06, 'stucco')
+    def roofline(w, tiles, piers):      # tiled eaves, stepped back as they rise, over a dark red panel, between pink piers with peaked caps
+        for a, b in tiles:
+            w.box(a, b, 4.85, 5.7, WINE, .02, .06, 'stucco')
+            for k, (lo, hi, o) in enumerate(((5.7, 6.05, .62), (6.05, 6.4, .47), (6.4, 6.75, .32), (6.75, 7.1, .17))): w.box(a - .05, b + .05, lo, hi, TILE if k % 2 else '#b04a3f', 0, o, 'stucco')
+        for a, b in piers: w.box(a, b, 0, 7.15, ROSE, 0, .22, 'stucco').box(a - .06, b + .06, 7.15, 7.3, BUFF, 0, .3, 'stucco').box((a * 3 + b) / 4, (a + b * 3) / 4, 7.3, 7.45, BUFF, 0, .28, 'stucco')
+    w = W(DOUGH, 'S'); L = 5.8; w.panel(0, L, 0, 12, ROSE, 'stucco'); roofline(w, [(.85, 4.95)], [(0, .85), (4.95, L)])      # the doughnut shop: a wide arch of small panes over its door and windows, red curtains, a brown foot
+    w.box(.85, 4.95, 0, 4.15, SOOT, .02, .05, 'stucco').arch(.98, 4.86, 3.3, 4.1, '#cfd2b8', '#2e3a33', .7, .1).box(.95, 4.9, 3.2, 3.32, '#e4e4d6', .05, .14)
+    for k in range(1, 9): x = .98 + 3.88 * k / 9; w.box(x - .025, x + .025, 3.3, 3.42 + .66 * (1 - (2 * k / 9 - 1) ** 2) ** .5, '#cfd2b8', .1, .13)
+    w.box(.95, 2.7, .95, 3.2, '#d9d6c4', .05, .09).box(1.02, 2.64, 1.02, 3.13, '#23282a', .09, .1).box(1.02, 2.64, 2.75, 3.13, '#efede4', .1, .13).box(1.02, 1.4, 1.02, 2.75, '#8f2f33', .1, .12).box(2.3, 2.64, 1.02, 2.75, '#8f2f33', .1, .12).box(1.82, 1.86, 1.02, 3.13, '#d9d6c4', .1, .14)
+    w.box(4.47, 4.9, .95, 3.2, '#d9d6c4', .05, .09).box(4.52, 4.85, 1.02, 3.13, '#8f2f33', .09, .11).box(4.52, 4.85, 2.75, 3.13, '#efede4', .11, .13).box(2.7, 4.47, 2.3, 3.2, '#d9d6c4', .05, .08).box(2.8, 4.37, 2.42, 3.1, '#2e3a33', .08, .1)
+    for a, b in ((.85, 2.7), (4.47, 4.95)): w.box(a, b, 0, .5, '#4b2c26', 0, .14, 'stucco').box(a, b, .5, .95, '#5e3a30', 0, .1, 'stucco')
+    w.door(3.1, 4, 0, 2.2, '#8f2f33', 1).sign(1.05, 4.7, 4.22, 4.8, .1)
+    dot(w, 5.4, 3.35, .5, '#a5262a', .62, .72); dot(w, 5.4, 3.35, .44, '#efe3b8', .72, .75); dot(w, 5.4, 3.35, .24, '#c3282c', .75, .78, 7); w.box(5.36, 5.44, 3.87, 3.95, '#3a3d3f', .2, .8)      # its round sign on a bracket
+    w = W(GARAGE, 'S'); L = 17.1; w.panel(0, L, 0, 12, ROSE, 'stucco'); roofline(w, [(.1, 5), (11.3, 16)], [(-.05, .5), (16, L)])
+    for a in (5, 10.5): w.box(a, a + .85, 4.85, 7.15, ROSE, 0, .22, 'stucco').box(a - .06, a + .91, 7.15, 7.3, BUFF, 0, .3, 'stucco')
+    w.box(5.85, 10.5, 4.85, 6.2, WINE, .02, .06, 'stucco').box(0, L, 4.78, 4.85, '#b9b5ae', .05, .12)      # a low gable in the middle and a pipe along the band
+    for a, b, hi in ((5.85, 10.5, 6.75), (6.5, 9.85, 7.05), (7.2, 9.15, 7.35)): w.box(a, b, hi - .6, hi, ROSE, -.3, .12, 'stucco').box(a - .06, b + .06, hi, hi + .12, BUFF, -.3, .2, 'stucco')
     w = W(GARAGE, 'E'); w.panel(0, 6.2, 0, 12, OXBLOOD, 'brick').door(3.4, 4.4, 0, 2.15, '#2b2422').box(.4, .9, 4.5, 4.8, '#5a5e60', .05, .3)
     w = W(HALL, 'E'); t = up(HALL, 'E', 6.6); w.panel(0, 31.3, 0, 12, OXBLOOD, 'brick').box(0, 31.3, t - .2, t + .04, '#7d7f80', -.3, .2).box(7.6, 13.4, 2.1, 4.75, '#e9e8e2', .04, .1).box(7.6, 13.4, 4.1, 4.75, '#b5302a', .1, .13).box(7.6, 13.4, 2.1, 2.75, '#2f4f93', .1, .13).sign(7.9, 13.1, 2.85, 4, .14)
     w.door(22.5, 25.9, 0, 3.3, '#55504c').box(22.3, 26.1, 3.3, 3.5, '#3c2a26', 0, .1)
-    plain(HALL, 'WN', OXBLOOD, 'brick'); plain(GARAGE, 'W', OXBLOOD, 'brick'); plain(REAR, 'WE', OXBLOOD, 'siding')
+    plain(HALL, 'WN', OXBLOOD, 'brick'); plain(DOUGH, 'WN', OXBLOOD, 'brick'); plain(GARAGE, 'W', OXBLOOD, 'brick'); plain(REAR, 'WE', OXBLOOD, 'siding')
     w = W(REAR, 'N'); t = up(REAR, 'N', 6.05); w.panel(0, 22.9, 0, 12, OXBLOOD, 'siding').box(0, 22.9, t - .16, t + .04, '#5a2a27', -.3, .14).box(0, 22.9, 3.25, 3.4, '#5a2a27', 0, .06)      # the back: two storeys over the low yard, an outside stair
     for a, b in ((1.4, 3.8), (11.8, 14.2), (17.2, 20)): w.win(a, b, 4.5, 5.7, 2, 2, '#d8d6cf', '#48525a', .06)
     for a, b in ((11.6, 14.4), (17, 20.2)): w.win(a, b, .9, 2.3, 3, 2, '#d8d6cf', '#48525a', .06)

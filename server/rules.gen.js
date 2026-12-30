@@ -76,6 +76,15 @@ const PA = {
 			null,
 			"taxi",
 			0
+		],
+		[
+			-84.4,
+			-160.4,
+			-.56,
+			1,
+			null,
+			"rentaltruck",
+			0
 		]
 	],
 	live: {
