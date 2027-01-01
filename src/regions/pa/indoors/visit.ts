@@ -18,14 +18,16 @@ import { hollow, stands, type Chunk } from './shell';
 interface Door { b: BData; x: number; y: number; z: number; yaw: number; h?: House | null }
 interface Stay { d: Door; h: House; g: THREE.Mesh; walls: RAPIER.Collider[]; c?: Chunk; back: () => void; right?: Right; sat?: Item }
 const NEAR = 1.5, LAMP = new THREE.Color('#ffdcae');
+/** Other places that count as indoors in the same way, such as the hotel's floors. */
+export const ALSO: (() => boolean)[] = [];
 
 class Visit implements Thing {
   /** The house the player is in: `visit.in?.h.id`. */
   in: Stay | null = null; private busy = false; private known = new WeakMap<object, Door[]>(); private shops?: Set<number>;
   init() {
     // indoors nobody gets a skateboard out, and there is no rain past the camera and lamplight after dark
-    const V = G.veh, near = V.nearest.bind(V), ride = V.enter.bind(V); V.nearest = () => this.in ? null : near(); V.enter = (...a) => { if (!this.in) ride(...a); };
-    const sky = G.world.sky, was = sky.update.bind(sky); sky.update = (...a) => { was(...a); if (!this.in) return; sky.shelter(); const n = sky.night; sky.hemi.intensity = Math.max(sky.hemi.intensity, .75 + n * .35); if (n > .3) sky.hemi.color.lerp(LAMP, n * .7); };
+    const inside = () => !!this.in || ALSO.some(q => q()), V = G.veh, near = V.nearest.bind(V), ride = V.enter.bind(V); V.nearest = () => inside() ? null : near(); V.enter = (...a) => { if (!inside()) ride(...a); };
+    const sky = G.world.sky, was = sky.update.bind(sky); sky.update = (...a) => { was(...a); if (!inside()) return; sky.shelter(); const n = sky.night; sky.hemi.intensity = Math.max(sky.hemi.intensity, .75 + n * .35); if (n > .3) sky.hemi.color.lerp(LAMP, n * .7); };
   }
   /** The front doors of a part of the map. A business with a sign is no home, and nor is a motel. */
   private doors(c: Chunk): Door[] {

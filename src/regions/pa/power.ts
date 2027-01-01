@@ -21,7 +21,7 @@ export const SPECS = {
 const KIND: Record<string, keyof typeof SPECS> = {
   sedan: 'old', wagon: 'old', hatch: 'old', compact: 'old', car6: 'old', sedan2: 'quick', car1: 'sport', car7: 'sport', uwfm: 'sport', police: 'police',
   car8: 'suv', car5: 'pickup', pickup: 'pickup', lifted: 'pickup', doutrive: 'pickup', car4: 'rough', bokaroo: 'rough', van: 'van', car3: 'van', ambulance: 'ambulance',
-  boxtruck: 'truck', delivery: 'truck', foodtruck: 'truck', pizzatruck: 'truck', servicetruck: 'truck', flatbed: 'truck', fireengine: 'fire', bus: 'bus', schoolbus: 'bus', garbagetruck: 'garbage', logtruck: 'log',
+  boxtruck: 'truck', rentaltruck: 'truck', delivery: 'truck', foodtruck: 'truck', pizzatruck: 'truck', servicetruck: 'truck', flatbed: 'truck', fireengine: 'fire', bus: 'bus', schoolbus: 'bus', garbagetruck: 'garbage', logtruck: 'log',
   dirtbike: 'dirt', couch: 'tub', hotdog: 'odd', swan: 'odd',
 };
 /** What a type of vehicle can do. One that is not in the list goes by its length. */

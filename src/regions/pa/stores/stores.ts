@@ -70,7 +70,7 @@ export function updateStores() {
     const d = Math.max(0, -room(s, P.x, P.z)); if (d > FAR) { if (s.made) unmake(s); if (s.staffed) staff(s, false); continue; }
     if (!s.made) { if (d < (rush ? 25 : NEAR) && !busy) { make(s); busy = true; } else continue; } const b = s.made!, near = d < 45; if (near !== s.staffed && (near || d > 60)) staff(s, near); if (near) pace(s);
     // the doors slide behind the glass beside them for anyone within a few steps
-    const at = (x: number, y: number, z: number) => { const [u, v] = toLocal(s.f, x, z); return Math.hypot(u * .8, v) < 3.4 && Math.abs(y - s.y) < 2.5; }, want = at(P.x, P.y, P.z) || [...G.others.map.values()].some(o => o.s && at(o.x, s.y, o.z)) ? 1 : 0; if (want && s.open < .02 && d < 4) G.snd.ui('open');
+    const at = (x: number, y: number, z: number) => { const [u, v] = toLocal(s.f, x, z); return Math.hypot(u * .8, v) < 3.4 && Math.abs(y - s.y) < 2.5; }, want = at(P.x, P.y, P.z) || [...G.others.map.values()].some(o => o.s && at(o.x, s.y, o.z)) ? 1 : 0; if (want && s.open < .02 && d < 4 && !s.L.plan.arch) G.snd.ui('open');
     s.open += (want - s.open) * .12; if (Math.abs(want - s.open) < .004) s.open = want; b.doors.forEach((o, i) => { const u = (i ? 1 : -1) * (GAP / 4 + s.open * (GAP / 2 - .06)); o.position.x = s.f.ux * u + s.f.vx * .1; o.position.z = s.f.uz * u + s.f.vz * .1; o.visible = true; });
     if (s.alive && d < 25) s.alive.update(Date.now() / 1000 % 86400);
     if (d === 0 && P.y > s.y - 1 && P.y < s.y + s.ceil) { here = s; if (!s.been) { s.been = true; G.ui.banner(s.L.name, STORE_NAMES[s.L.plan.id].line); G.econ.reward('place', 'store-' + s.L.plan.id); } }

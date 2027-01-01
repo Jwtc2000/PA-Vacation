@@ -17,6 +17,7 @@ import { races } from './races';
 import { locals } from './folk/locals';
 import { fishing } from './trade/fishing';
 import { homes } from './trade/homes';
+import { upstairs } from './hotel/hotel';
 import { visit } from './indoors/visit';
 import { pier } from './trade/pier';
 import { tales } from './tales/tales';
@@ -40,7 +41,7 @@ import { vanBash } from './bash/game';
 /** A spot on the maps: where, its name, and whether it is done with (drawn pale), and its color if not the usual one. */
 export interface Mark { x: number; z: number; n: string; done?: boolean; c?: string }
 export interface Thing { init?(): void | Promise<void>; prompts?(L: Prompt[]): void; update?(dt: number): void; marks?(): Mark[]; /** The save's stats are now somebody else's story: the player went online or came back (src/net/book.ts). Anything standing about because of them has to be put right. */ swapped?(): void }
-export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, visit, events, finds, gather, yule, locals, boats, planes, riders, jumping, errands, eggs, lesson, paintball, chess, vanBash, trail, practice];
+export const THINGS: Thing[] = [guide, races, caper, light, tales, work, cab, places, nature, outing, arrival, fishing, pier, homes, visit, upstairs, events, finds, gather, yule, locals, boats, planes, riders, jumping, errands, eggs, lesson, paintball, chess, vanBash, trail, practice];
 
 export const town = {
   init() { for (const t of THINGS) void t.init?.(); book.swapped.push(() => { for (const t of THINGS) t.swapped?.(); }); },
