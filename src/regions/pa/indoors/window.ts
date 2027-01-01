@@ -20,9 +20,13 @@ vec3 homeRoom(vec2 p,vec3 d,float bw,float fh,float id){
  }else if(k==t.x){c=wall*.82;if(q.y<.09)c=vec3(.8);}
  else if(d.y>0.){c=vec3(.9,.89,.86);float r=length(q.xz-vec2(bw*.5,1.9));if(r<.2)c=vec3(1.6,1.5,1.25);}
  else{c=mix(vec3(.45,.3,.18),vec3(.62,.47,.3),h)*(.85+.15*step(.5,fract(q.z*5.)));vec2 r=abs(q.xz-vec2(bw*.5,2.))-vec2(.9,.6);if(max(r.x,r.y)<0.&&g>.4)c=mix(vec3(.55,.25,.22),vec3(.25,.35,.5),f);}
- return c*(1.-.12*q.z);}
+ vec3 up=q-vec3(bw*.5,fh-.25,1.9);/* at night the lamp on the ceiling leaves the corners and the floor dimmer */
+ return c*(1.-.12*q.z)*mix(1.,1.5/(1.+.3*dot(up,up)),uNight);}
 `;
 const HOMES = ['house', 'brick'].map(s => `sid==${SID.indexOf(s)}`).join('||');
+/** The light in a home at night, in place of an office's `tone`, which was cold white in 4 windows of 10 and so bright that the warm ones paled too: a yellow lamp, in some houses a whiter one, each room as bright as it likes,
+ *  and here and there only a television, which flickers. Everyone sees the same rooms lit. */
+const HOME_LIGHT = `{float hl=h21(vec2(id,17.)),hw=h21(vec2(vA.w*19.,2.));vec3 glow=mix(vec3(1.,.61,.29),vec3(1.,.76,.50),step(.7,hw))*(.45+.5*hl);if(h21(vec2(id,23.))<.09)glow=vec3(.20,.33,.62)*(.55+.3*vn(vec2(uTime*2.3,id*50.)));tone=mix(tone,glow,uNight);}`;
 /** In place of the plain room behind a home's window, and curtains at its sides. dayK is how much of an unlit room shows by day. */
-export const HOME_ROOM = REGION.uw ? '' : `if((${HOMES})&&st<.5){r=homeRoom(q,vt,bw,fh,id*97.);dayK=.3;float cu=h21(vec2(id,31.));vec3 cl=cu<.25?vec3(.78,.74,.62):cu<.5?vec3(.5,.58,.68):vec3(.7,.45,.4);float side=step(w*.5-.19,abs(p.x))*step(cu,.75);r=mix(r,cl*(.7+.3*sin(p.x*95.)),side);r=mix(r,vec3(.7,.69,.64)*(.8+.2*step(.5,fract(q.y*14.))),blind*(1.-side));}`;
+export const HOME_ROOM = REGION.uw ? '' : `if((${HOMES})&&st<.5){r=homeRoom(q,vt,bw,fh,id*97.);dayK=.3;float cu=h21(vec2(id,31.));vec3 cl=cu<.25?vec3(.78,.74,.62):cu<.5?vec3(.5,.58,.68):vec3(.7,.45,.4);float side=step(w*.5-.19,abs(p.x))*step(cu,.75);r=mix(r,cl*(.7+.3*sin(p.x*95.)),side);r=mix(r,vec3(.7,.69,.64)*(.8+.2*step(.5,fract(q.y*14.))),blind*(1.-side));${HOME_LIGHT}}`;
 export const HOME_DAY = REGION.uw ? '.05' : 'dayK';
