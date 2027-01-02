@@ -19,6 +19,7 @@ import { ground, OWN_TILE, texName } from '../regions/pa/surfaces';
 import { HOUSE_WALL, HOUSE_WINDOW } from '../regions/pa/houses';
 import { MURAL, MURAL_GLSL, REAR, REAR_WINDOW } from '../regions/pa/backs';
 import { MOTEL, MOTEL_SHIFT, MOTEL_WINDOW } from '../regions/pa/motels';
+import { sunlitSide } from '../regions/pa/sunside';
 import { CLAD, CLAD_BOARDS, CLAD_BUMP, CLAD_KIND, CLAD_OWN } from '../regions/pa/walls';
 import { SHOP, SHOP_DOOR, SHOP_PANE, SHOP_ROOM } from '../regions/pa/oldtown';
 import { FIRST, GOODS, GOODS_PANE } from '../regions/pa/goods';
@@ -243,7 +244,7 @@ ${SHOP}${GOODS}${MURAL_GLSL}${HOME_GLSL}`).replace('#include <map_fragment>', `
         .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
         .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=gEmis;');
     };
-    m.customProgramCacheKey = () => far ? 'archFar' : 'arch'; return m;
+    m.customProgramCacheKey = () => far ? 'archFar' : 'arch'; return REGION.uw ? m : sunlitSide(m);
   }
 
   /** site: the photograph to fade into far off, for ground that is not near Seattle. */
